@@ -10,7 +10,7 @@ This is the VS Code port of the JetBrains plugin in `../intellij`. The walkthrou
 2. Type a question, or run **Code Walkthrough: Ask for a Walkthrough...** from the command palette.
 3. Move with **Next Step** and **Previous Step** (view title bar, or the step panel), reply under a step to ask about it, and press play for narration.
 
-Menus carry every action; none has a default keybinding. Bind the `codeWalkthrough.*` commands yourself if you want shortcuts.
+Menus carry every action. Keys, as in the JetBrains plugin: Ctrl+Alt+Shift+W asks (with code selected, the prompt starts as a question about it), Ctrl+Alt+Shift+] and Ctrl+Alt+Shift+[ move between steps. **Code Walkthrough: Choose Narration Voice** picks the Read Aloud voice by language, then by name (type to search); **Show Step Explanation** brings the step panel back after you close it.
 
 ## Agents
 
@@ -20,10 +20,17 @@ API keys are never settings. **Set an API Key...** keeps one in VS Code's secret
 
 Finished chats are kept per workspace in the chat's recents menu.
 
+## Gemini Live voice on your subscription
+
+`codeWalkthrough.voice.engine` set to `subscription` (the default) runs Gemini Live in your own Chrome, in Gemini's web client, hosted by the Chrome extension in `../intellij/extension`. The extension host listens on `127.0.0.1` (a free port, a random token per run), and **Start Voice Session** opens a pairing page in your default browser, so that browser must be the Chrome with the extension.
+
+Install the extension as the root README's [Install the Chrome extension](../README.md#install-the-chrome-extension) says: `pnpm build:extension`, then `chrome://extensions`, Developer mode, **Load unpacked**, `intellij/extension/.output/chrome-mv3`. Gemini hears the step on screen as text and as a picture of its code (a plain PNG drawn in TypeScript, no syntax colours), and acts by saying fixed English phrases that the host reads from its captions. It needs a local VS Code window: on a remote or web workspace the pairing page's address is not reachable from your browser.
+
+Google may suspend an account that uses Gemini's web client this way; the `apiKey` engine is the safe choice.
+
 ## Not ported
 
 - **Microsoft Copilot** (the Windows-only web service) is skipped.
-- **Gemini Live voice** and its Chrome extension bridge: the mic button only focuses the chat box so system dictation (Win+H) can type into it.
 - **PADE reply link** (finding and replying into the PADE session the window was opened from): the detection reads Windows processes and PADE's data folders, and is not ported yet.
 - The Windows account (MSAL) sign-in fallback for narration.
 

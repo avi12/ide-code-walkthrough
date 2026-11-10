@@ -51,16 +51,26 @@
     "commands": [
       { "command": "codeWalkthrough.ask", "title": "Ask for a Walkthrough...", "category": "Code Walkthrough", "icon": "$(comment-discussion)" },
       { "command": "codeWalkthrough.replyToStep", "title": "Reply About This Step...", "category": "Code Walkthrough", "icon": "$(reply)" },
-      { "command": "codeWalkthrough.next", "title": "Next Step", "category": "Code Walkthrough", "icon": "$(arrow-right)" },
-      { "command": "codeWalkthrough.previous", "title": "Previous Step", "category": "Code Walkthrough", "icon": "$(arrow-left)" },
+      { "command": "codeWalkthrough.next", "title": "Next Step", "category": "Code Walkthrough", "icon": "$(arrow-right)", "enablement": "codeWalkthrough.canNext" },
+      { "command": "codeWalkthrough.previous", "title": "Previous Step", "category": "Code Walkthrough", "icon": "$(arrow-left)", "enablement": "codeWalkthrough.canPrevious" },
+      { "command": "codeWalkthrough.showStep", "title": "Show Step Explanation", "category": "Code Walkthrough", "icon": "$(book)" },
+      { "command": "codeWalkthrough.chooseVoice", "title": "Choose Narration Voice", "category": "Code Walkthrough", "icon": "$(unmute)" },
       { "command": "codeWalkthrough.narrate", "title": "Read This Step Aloud", "category": "Code Walkthrough", "icon": "$(unmute)" },
       { "command": "codeWalkthrough.cancel", "title": "Stop the Agent", "category": "Code Walkthrough", "icon": "$(debug-stop)" },
       { "command": "codeWalkthrough.reset", "title": "New Chat", "category": "Code Walkthrough", "icon": "$(add)" },
       { "command": "codeWalkthrough.refreshAgents", "title": "Look for Agents Again", "category": "Code Walkthrough", "icon": "$(refresh)" },
       { "command": "codeWalkthrough.setApiKey", "title": "Set an API Key...", "category": "Code Walkthrough" },
       { "command": "codeWalkthrough.clearApiKey", "title": "Clear an API Key...", "category": "Code Walkthrough" },
+      { "command": "codeWalkthrough.setGeminiKey", "title": "Set the Gemini API Key...", "category": "Code Walkthrough" },
+      { "command": "codeWalkthrough.clearGeminiKey", "title": "Clear the Gemini API Key", "category": "Code Walkthrough" },
+      { "command": "codeWalkthrough.toggleVoice", "title": "Start or Stop the Voice Conversation", "category": "Code Walkthrough", "icon": "$(mic)" },
       { "command": "codeWalkthrough.clearRecents", "title": "Clear Recent Chats", "category": "Code Walkthrough" },
       { "command": "codeWalkthrough.openSettings", "title": "Open Settings", "category": "Code Walkthrough", "icon": "$(gear)" }
+    ],
+    "keybindings": [
+      { "command": "codeWalkthrough.ask", "key": "ctrl+alt+shift+w", "mac": "cmd+alt+shift+w" },
+      { "command": "codeWalkthrough.next", "key": "ctrl+alt+shift+]", "mac": "cmd+alt+shift+]", "when": "codeWalkthrough.canNext" },
+      { "command": "codeWalkthrough.previous", "key": "ctrl+alt+shift+[", "mac": "cmd+alt+shift+[", "when": "codeWalkthrough.canPrevious" }
     ],
     "menus": {
       "view/title": [
@@ -70,6 +80,8 @@
         { "command": "codeWalkthrough.openSettings", "when": "view == codeWalkthrough.chat", "group": "navigation@4" },
         { "command": "codeWalkthrough.refreshAgents", "when": "view == codeWalkthrough.chat", "group": "1_agents@1" },
         { "command": "codeWalkthrough.setApiKey", "when": "view == codeWalkthrough.chat", "group": "1_agents@2" },
+        { "command": "codeWalkthrough.chooseVoice", "when": "view == codeWalkthrough.chat", "group": "1_agents@3" },
+        { "command": "codeWalkthrough.showStep", "when": "view == codeWalkthrough.chat", "group": "2_recents@0" },
         { "command": "codeWalkthrough.clearRecents", "when": "view == codeWalkthrough.chat", "group": "2_recents@1" }
       ],
       "editor/context": [
@@ -89,13 +101,13 @@
           "enum": [
             "auto", "claude", "codex", "opencode", "copilot", "gemini", "anthropic-api", "openai-api", "gemini-api",
             "meta-api", "xai-api", "mistral-api", "deepseek-api", "groq-api", "openrouter-api", "ollama", "lm-studio",
-            "openai-compatible"
+            "openai-compatible", "microsoft-copilot"
           ],
           "enumDescriptions": [
             "The first installed CLI (never an API agent: those send code out)",
             "Claude Code CLI", "Codex CLI", "opencode CLI", "GitHub Copilot CLI", "Gemini CLI",
             "Anthropic API", "OpenAI API", "Gemini API", "Meta Llama API", "xAI API", "Mistral API", "DeepSeek API",
-            "Groq API", "OpenRouter", "Ollama (local)", "LM Studio (local)", "Any OpenAI-compatible server"
+            "Groq API", "OpenRouter", "Ollama (local)", "LM Studio (local)", "Any OpenAI-compatible server", "Microsoft Copilot (copilot.com; Windows 10 or later)"
           ],
           "description": "The agent that answers. API keys are never stored in settings: use the Set an API Key command, or the provider's environment variable."
         },
@@ -145,7 +157,7 @@
           "enum": ["windowsVoiceTyping", "geminiLive", "off"],
           "enumDescriptions": [
             "Focus the chat box so your system's dictation (Win+H on Windows) types into it",
-            "A hands-free Gemini Live conversation (not available in the VS Code extension yet)",
+            "A hands-free Gemini Live conversation (Your Gemini API key engine; the subscription engine is not available in the VS Code extension yet)",
             "No mic button"
           ],
           "description": "What the mic button does."
@@ -160,29 +172,31 @@
           "default": "subscription",
           "enum": ["subscription", "apiKey"],
           "enumDescriptions": ["Your Gemini subscription, through the Chrome extension", "Your Gemini API key"],
-          "description": "Which engine a Gemini Live voice session runs on (not available in the VS Code extension yet)."
+          "description": "Which engine a Gemini Live voice session runs on. The API-key engine needs a key: use the Set the Gemini API Key command, or the GEMINI_API_KEY environment variable."
         },
         "codeWalkthrough.voice.liveModel": {
           "type": "string",
-          "default": "gemini-2.5-flash-native-audio-preview-12-2025",
+          "default": "gemini-3.8-live",
           "description": "The Gemini Live model for the API-key voice engine."
         },
         "codeWalkthrough.voice.liveVoice": {
           "type": "string",
-          "default": "Puck",
+          "default": "Kore",
           "description": "The Gemini Live voice."
         },
         "codeWalkthrough.voice.liveLanguage": {
           "type": "string",
-          "default": "en-US",
-          "description": "The language Gemini Live speaks and listens in, as a BCP 47 tag."
+          "default": "en",
+          "enum": ["en", "he"],
+          "enumDescriptions": ["English", "Hebrew"],
+          "description": "The language Gemini Live speaks and listens in."
         }
       }
     }
   },
   "scripts": {
     "compile": "tsc --noEmit && svelte-check --tsconfig ./webview/tsconfig.json",
-    "lint": "oxlint --deny-warnings src webview",
+    "lint": "oxlint --deny-warnings src webview test",
     "test": "vitest run",
     "build": "node scripts/build.ts",
     "package": "pnpm build && vsce package --no-dependencies"

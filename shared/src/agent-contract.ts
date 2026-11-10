@@ -22,7 +22,8 @@ export const AGENT_IDS = [
   "openrouter-api",
   "ollama",
   "lm-studio",
-  "openai-compatible"
+  "openai-compatible",
+  "microsoft-copilot"
 ] as const;
 export type AgentId = (typeof AGENT_IDS)[number];
 

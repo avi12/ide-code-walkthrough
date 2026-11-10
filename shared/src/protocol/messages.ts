@@ -22,14 +22,28 @@ export type WebviewMessage =
   | { readonly type: "cancel" }
   | { readonly type: "reset" }
   | { readonly type: "mic" }
-  | { readonly type: "narrate" };
+  | { readonly type: "narrate" }
+  /** The chat page opened the microphone and speakers the host asked for in `voiceOpen`. */
+  | { readonly type: "voiceDevicesReady" }
+  | { readonly type: "voiceDevicesFailed"; readonly reason: string }
+  /** Base64 of 16-bit little-endian PCM at 16 kHz from the microphone. */
+  | { readonly type: "voiceMic"; readonly pcm: string }
+  /** The speakers started or finished playing what the host sent with `voiceAudio`. */
+  | { readonly type: "voiceSpeaking"; readonly isSpeaking: boolean };
 
 export type WebviewMessageType = WebviewMessage["type"];
 
 /** Host to the chat webview. */
 export type ChatHostMessage =
   | { readonly type: "state"; readonly data: ChatView }
-  | { readonly type: "focusPrompt"; readonly data: FocusPromptView };
+  | { readonly type: "focusPrompt"; readonly data: FocusPromptView }
+  /** Open the microphone and speakers; `workletUri` is the microphone processor script the page may load. */
+  | { readonly type: "voiceOpen"; readonly workletUri: string }
+  /** Base64 of 16-bit little-endian PCM at 24 kHz for the speakers. */
+  | { readonly type: "voiceAudio"; readonly pcm: string }
+  /** Drop whatever the speakers have queued (the user talked over Gemini). */
+  | { readonly type: "voiceFlush" }
+  | { readonly type: "voiceClose" };
 
 /** Host to the step webview. */
 export type StepHostMessage =

@@ -8,13 +8,13 @@ import {
   modelSuggestions,
   supportedEfforts
 } from "@ide-code-walkthrough/shared";
-import { CLI_DISPLAY_NAMES, isCliTool } from "@ide-code-walkthrough/shared/node";
+import { CLI_DISPLAY_NAMES, isCliTool, MICROSOFT_COPILOT_NAME } from "@ide-code-walkthrough/shared/node";
 import type { AreaView } from "@ide-code-walkthrough/shared/protocol";
 import { areaId, OWN_AREA_ID } from "@ide-code-walkthrough/shared/protocol";
 import type { AgentCatalog } from "../views/view-builders.ts";
 
 export const displayNameOf = (agent: AgentId): string =>
-  isCliTool(agent) ? CLI_DISPLAY_NAMES[agent] : (apiProviderById(agent)?.displayName ?? agent);
+  isCliTool(agent) ? CLI_DISPLAY_NAMES[agent] : (agent === "microsoft-copilot" ? MICROSOFT_COPILOT_NAME : (apiProviderById(agent)?.displayName ?? agent));
 
 const areaOf = (step: WalkthroughStep): AreaView | null => {
   const name = step.area ?? inferredAreaName(step.file);

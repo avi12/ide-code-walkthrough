@@ -66,7 +66,10 @@ export class StepPresenter implements vscode.Disposable {
     if (editor === undefined || step === undefined) {
       return;
     }
-    this.#paint(editor.document, step, sentence);
+    const focus = this.#paint(editor.document, step, sentence);
+    if (focus !== undefined) {
+      editor.revealRange(toRange(focus, editor.document), vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+    }
   }
 
   clear(): void {
@@ -81,16 +84,18 @@ export class StepPresenter implements vscode.Disposable {
     this.#focusDecoration.dispose();
   }
 
-  #paint(document: vscode.TextDocument, step: WalkthroughStep, sentence: number | undefined): void {
+  /** Paints the step's lines and the sentence's on top; returns the sentence's lines when it narrows the step. */
+  #paint(document: vscode.TextDocument, step: WalkthroughStep, sentence: number | undefined): LineSpan | undefined {
     const editor = this.#editor;
     if (editor === undefined) {
-      return;
+      return undefined;
     }
     const whole = spanOf(step.lines, document.lineCount);
     editor.setDecorations(this.#stepDecoration, whole === undefined ? [] : [toRange(whole, document)]);
     const focus = sentence === undefined ? undefined : spanOf(focusLines(step, sentence), document.lineCount);
     const isNarrowing = focus !== undefined && sentence !== undefined && step.focus[sentence] !== undefined;
     editor.setDecorations(this.#focusDecoration, isNarrowing ? [toRange(focus, document)] : []);
+    return isNarrowing ? focus : undefined;
   }
 
   #clearDecorations(): void {

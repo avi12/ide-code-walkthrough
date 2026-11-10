@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { onMessage, parseChatHostMessage, type ChatView } from "@ide-code-walkthrough/shared/protocol";
   import { send } from "../lib/host.ts";
+  import { handleVoiceMessage, isVoiceHostMessage } from "../voice/voice-controller.ts";
   import Header from "./Header.svelte";
   import Messages from "./Messages.svelte";
   import StepNav from "./StepNav.svelte";
@@ -13,6 +14,10 @@
 
   onMount(() => {
     const stop = onMessage(window, parseChatHostMessage, message => {
+      if (isVoiceHostMessage(message)) {
+        handleVoiceMessage(message);
+        return;
+      }
       if (message.type === "state") {
         view = message.data;
         return;

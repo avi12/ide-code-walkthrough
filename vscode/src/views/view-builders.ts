@@ -14,13 +14,15 @@ import type {
   ModelOption,
   ModelView,
   RecentView,
-  ReplyTarget,
+  VoiceView,
   StepLinkView,
   StepView,
   TurnView,
   WalkthroughView
 } from "@ide-code-walkthrough/shared/protocol";
 import { AUTO_AGENT_ID, DEFAULT_EFFORT_ID, agentId, effortId, stepKey } from "@ide-code-walkthrough/shared/protocol";
+import { NO_PADE_ROUTING } from "../pade/reply-routing.ts";
+import type { ReplyRouting } from "../pade/reply-routing.ts";
 import type { SessionSnapshot } from "../session/snapshot.ts";
 import { currentStep, stepCount } from "../session/snapshot.ts";
 
@@ -46,6 +48,10 @@ export interface ChatChoices {
   readonly effortOf: (agent: AgentId) => Effort | undefined;
   readonly recents: readonly RecentSummary[];
   readonly isMicEnabled: boolean;
+  /** Where replies go; absent means the extension's own chat. */
+  readonly reply?: ReplyRouting;
+  /** The voice conversation; absent means none. */
+  readonly voice?: VoiceView;
 }
 
 const NO_MODEL = "" as const;
@@ -125,10 +131,10 @@ export const chatViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, cata
     updatedAt: recent.updatedAt as RecentView["updatedAt"],
     agentName: recent.agent === undefined ? null : catalog.displayName(recent.agent)
   })),
-  canReplyToPade: false,
-  replyTarget: "CHAT" satisfies ReplyTarget,
+  canReplyToPade: (choices.reply ?? NO_PADE_ROUTING).canReplyToPade,
+  replyTarget: (choices.reply ?? NO_PADE_ROUTING).chosen,
   isMicEnabled: choices.isMicEnabled,
-  voice: { isLive: false, state: "IDLE", captions: [], error: null }
+  voice: choices.voice ?? { isLive: false, state: "IDLE", captions: [], error: null }
 });
 
 export interface NarrationOptions {
@@ -149,7 +155,8 @@ export const stepKeyOf = (snapshot: SessionSnapshot): StepView["key"] | undefine
 export const stepViewOf = (
   snapshot: SessionSnapshot,
   narration: NarrationOptions,
-  catalog: AgentCatalog
+  catalog: AgentCatalog,
+  reply: ReplyRouting = NO_PADE_ROUTING
 ): StepView | undefined => {
   const step = currentStep(snapshot);
   const key = stepKeyOf(snapshot);
@@ -167,7 +174,7 @@ export const stepViewOf = (
     count: stepCount(snapshot),
     isNarrationEnabled: narration.isEnabled,
     isAutoPlay: narration.isAutoPlay,
-    canReplyToPade: false,
-    replyTarget: "CHAT"
+    canReplyToPade: reply.canReplyToPade,
+    replyTarget: reply.chosen
   };
 };

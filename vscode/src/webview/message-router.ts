@@ -1,6 +1,6 @@
 import type { AgentChoice, ChatId, Effort, ModelId, TurnId } from "@ide-code-walkthrough/shared";
 import { effortById } from "@ide-code-walkthrough/shared";
-import type { WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
+import type { ReplyTarget, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
 import { agentChoiceById } from "../settings/settings-model.ts";
 
 /** What a page can make the host do; `routeMessage` maps every message to exactly one of these. */
@@ -9,6 +9,7 @@ export interface HostActions {
   ask(text: string): void;
   stepReply(text: string): void;
   goTo(turn: TurnId, stepIndex: number): void;
+  setTarget(target: ReplyTarget): void;
   setModel(choice: AgentChoice, model: ModelId | undefined): void;
   setEffort(effort: Effort | undefined): void;
   openRecent(id: ChatId): void;
@@ -47,6 +48,7 @@ export const routeMessage = (message: WebviewMessage, actions: HostActions): voi
       actions.goTo(message.turn, message.stepIndex);
       return;
     case "setTarget":
+      actions.setTarget(message.target);
       return;
     case "setModel":
       actions.setModel(agentChoiceById(message.agent), message.model === "" ? undefined : message.model);

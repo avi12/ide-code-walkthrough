@@ -9,11 +9,12 @@ const STEP_PANEL_TYPE = "codeWalkthrough.step";
 export class StepPanel {
   readonly #extensionUri: vscode.Uri;
   readonly #onMessage: (message: WebviewMessage) => void;
-  readonly #onClosed: () => void;
+  readonly #onClosed: (isClosedByUser: boolean) => void;
+  #isClosingForUs = false;
   #panel: vscode.WebviewPanel | undefined;
   #lastStep: StepHostMessage | undefined;
 
-  constructor(extensionUri: vscode.Uri, onMessage: (message: WebviewMessage) => void, onClosed: () => void) {
+  constructor(extensionUri: vscode.Uri, onMessage: (message: WebviewMessage) => void, onClosed: (isClosedByUser: boolean) => void) {
     this.#extensionUri = extensionUri;
     this.#onMessage = onMessage;
     this.#onClosed = onClosed;
@@ -48,7 +49,9 @@ export class StepPanel {
     });
     panel.onDidDispose(() => {
       this.#panel = undefined;
-      this.#onClosed();
+      const isClosedByUser = !this.#isClosingForUs;
+      this.#isClosingForUs = false;
+      this.#onClosed(isClosedByUser);
     });
     this.#panel = panel;
   }
@@ -64,6 +67,7 @@ export class StepPanel {
   }
 
   close(): void {
+    this.#isClosingForUs = this.#panel !== undefined;
     this.#panel?.dispose();
   }
 

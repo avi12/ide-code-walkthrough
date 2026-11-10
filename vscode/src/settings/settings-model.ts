@@ -12,6 +12,8 @@ import {
   voiceName
 } from "@ide-code-walkthrough/shared";
 import type { RatePercent } from "@ide-code-walkthrough/shared";
+import { DEFAULT_LIVE_MODEL, DEFAULT_LIVE_VOICE, liveLanguageById, liveModel, liveVoice } from "@ide-code-walkthrough/shared/voice";
+import type { LiveLanguageId, LiveModel, LiveVoice } from "@ide-code-walkthrough/shared/voice";
 
 export const MIC_MODES = ["windowsVoiceTyping", "geminiLive", "off"] as const;
 export type MicMode = (typeof MIC_MODES)[number];
@@ -59,9 +61,9 @@ export interface NarrationSettings {
 
 export interface LiveSettings {
   readonly engine: VoiceEngineKind;
-  readonly model: string;
-  readonly voice: string;
-  readonly language: string;
+  readonly model: LiveModel;
+  readonly voice: LiveVoice;
+  readonly language: LiveLanguageId;
 }
 
 export interface WalkthroughSettings {
@@ -75,12 +77,7 @@ export interface WalkthroughSettings {
   baseUrl(agent: AgentId): string | undefined;
 }
 
-const DEFAULT_LIVE: LiveSettings = {
-  engine: "subscription",
-  model: "gemini-2.5-flash-native-audio-preview-12-2025",
-  voice: "Puck",
-  language: "en-US"
-};
+const DEFAULT_ENGINE: VoiceEngineKind = "subscription";
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -135,10 +132,10 @@ export const readSettings = (reader: ConfigReader): WalkthroughSettings => {
     micMode: oneOf(MIC_MODES, reader.get(CONFIG_KEYS.micMode), "windowsVoiceTyping"),
     isPadeReplyEnabled: flagOf(reader.get(CONFIG_KEYS.padeReplyEnabled), true),
     live: {
-      engine: oneOf(VOICE_ENGINES, reader.get(CONFIG_KEYS.voiceEngine), DEFAULT_LIVE.engine),
-      model: textOf(reader.get(CONFIG_KEYS.liveModel))?.trim() || DEFAULT_LIVE.model,
-      voice: textOf(reader.get(CONFIG_KEYS.liveVoice))?.trim() || DEFAULT_LIVE.voice,
-      language: textOf(reader.get(CONFIG_KEYS.liveLanguage))?.trim() || DEFAULT_LIVE.language
+      engine: oneOf(VOICE_ENGINES, reader.get(CONFIG_KEYS.voiceEngine), DEFAULT_ENGINE),
+      model: liveModel(textOf(reader.get(CONFIG_KEYS.liveModel)) ?? "") ?? DEFAULT_LIVE_MODEL,
+      voice: liveVoice(textOf(reader.get(CONFIG_KEYS.liveVoice)) ?? "") ?? DEFAULT_LIVE_VOICE,
+      language: liveLanguageById(textOf(reader.get(CONFIG_KEYS.liveLanguage))).id
     },
     model: (agent) => {
       const text = entryOf(models, agent)?.trim();

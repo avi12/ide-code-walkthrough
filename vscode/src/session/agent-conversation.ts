@@ -1,4 +1,4 @@
-import type { AgentBackend, AgentChoice, AgentEvent, AgentRun, SessionId } from "@ide-code-walkthrough/shared";
+import type { AgentBackend, AgentChoice, AgentEvent, AgentId, AgentRun, SessionId } from "@ide-code-walkthrough/shared";
 import type { AgentDirectory, AnswerParser } from "../ports/agent-ports.ts";
 import type { WalkthroughSettings } from "../settings/settings-model.ts";
 import type { SessionStore } from "./session-store.ts";
@@ -7,6 +7,12 @@ import type { SessionSnapshot } from "./snapshot.ts";
 export const NO_AGENT_MESSAGE =
   "No agent found. Install Claude Code, Codex, opencode, Copilot CLI or Gemini CLI, or pick an API agent in Settings";
 export const NO_FOLDER_MESSAGE = "Open a folder first: the agent needs a project to read";
+
+/** A PADE conversation to continue, by the agent that owns it; its session id is not the chat's own. */
+export interface ResumeTarget {
+  readonly agent: AgentId;
+  readonly conversationId: SessionId;
+}
 
 export interface ConversationDeps {
   readonly store: SessionStore;
@@ -29,14 +35,14 @@ export class AgentConversation {
     this.#deps = deps;
   }
 
-  async send(prompt: string): Promise<void> {
+  async send(prompt: string, target?: ResumeTarget): Promise<void> {
     const { store, projectRoot, settings } = this.#deps;
     if (projectRoot === undefined) {
       store.addTurn("agent", NO_FOLDER_MESSAGE);
       return;
     }
     const current = settings();
-    const backend = await this.#resolve(current.agent);
+    const backend = await this.#resolve(target === undefined ? current.agent : { kind: "fixed", agent: target.agent });
     if (backend === undefined) {
       store.addTurn("agent", NO_AGENT_MESSAGE);
       return;
@@ -49,12 +55,12 @@ export class AgentConversation {
       {
         projectRoot,
         prompt,
-        resumeSessionId: this.#ownSessionId,
+        resumeSessionId: target?.conversationId ?? this.#ownSessionId,
         model: current.model(backend.agent),
         effort: current.effort(backend.agent)
       },
       (event) => {
-        this.#onEvent(event, runGeneration);
+        this.#onEvent(event, runGeneration, target === undefined);
       }
     );
   }
@@ -90,7 +96,7 @@ export class AgentConversation {
     return backend;
   }
 
-  #onEvent(event: AgentEvent, runGeneration: number): void {
+  #onEvent(event: AgentEvent, runGeneration: number, isOwn: boolean): void {
     const isStale = runGeneration !== this.#generation;
     if (isStale) {
       return;
@@ -98,7 +104,9 @@ export class AgentConversation {
     const { store } = this.#deps;
     switch (event.type) {
       case "session":
-        this.#ownSessionId = event.sessionId;
+        if (isOwn) {
+          this.#ownSessionId = event.sessionId;
+        }
         return;
       case "progress":
         store.update((snapshot) => ({ ...snapshot, progress: event.text }));
@@ -110,7 +118,7 @@ export class AgentConversation {
         this.#finish(`The agent failed: ${event.message}`);
         return;
       case "finished":
-        if (event.sessionId !== undefined) {
+        if (isOwn && event.sessionId !== undefined) {
           this.#ownSessionId = event.sessionId;
         }
         this.#finish(event.text);

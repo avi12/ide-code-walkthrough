@@ -38,6 +38,7 @@ export function supportedEfforts(agent: AgentId): readonly Effort[] {
     case "ollama":
     case "lm-studio":
     case "openai-compatible":
+    case "microsoft-copilot":
       return [];
   }
 }

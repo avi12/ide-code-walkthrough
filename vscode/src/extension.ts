@@ -1,7 +1,10 @@
 import * as vscode from "vscode";
 import { API_PROVIDERS, apiProviderById } from "@ide-code-walkthrough/shared";
 import type { ApiProvider } from "@ide-code-walkthrough/shared";
+import { selectedLines, selectionQuestion } from "./editor/ask-prefill.ts";
 import { WalkthroughHost } from "./host/walkthrough-host.ts";
+import type { HostOptions } from "./host/walkthrough-host.ts";
+import { chooseNarrationVoice } from "./host/voice-command.ts";
 import { CHAT_VIEW_ID } from "./webview/chat-view-provider.ts";
 
 const COMMAND_PREFIX = "codeWalkthrough";
@@ -34,6 +37,24 @@ const setApiKey = async (host: WalkthroughHost): Promise<void> => {
   void vscode.window.showInformationMessage(`${provider.displayName} key saved.`);
 };
 
+const setGeminiKey = async (host: WalkthroughHost): Promise<void> => {
+  const key = await vscode.window.showInputBox({
+    prompt: "Gemini API key for the voice conversation (kept in VS Code's secret storage; GEMINI_API_KEY overrides it)",
+    password: true,
+    ignoreFocusOut: true
+  });
+  if (key === undefined || key.trim() === "") {
+    return;
+  }
+  await host.geminiKeys.set(key);
+  void vscode.window.showInformationMessage("Gemini API key saved.");
+};
+
+const clearGeminiKey = async (host: WalkthroughHost): Promise<void> => {
+  await host.geminiKeys.clear();
+  void vscode.window.showInformationMessage("Gemini API key cleared.");
+};
+
 const clearApiKey = async (host: WalkthroughHost): Promise<void> => {
   const provider = await pickProvider("Clear the API key for which provider?");
   if (provider === undefined) {
@@ -44,17 +65,23 @@ const clearApiKey = async (host: WalkthroughHost): Promise<void> => {
   void vscode.window.showInformationMessage(`${provider.displayName} key cleared.`);
 };
 
-const askFromPalette = async (host: WalkthroughHost): Promise<void> => {
-  const question = await vscode.window.showInputBox({
-    prompt: "What should the walkthrough explain?",
-    placeHolder: "How does login work?",
-    ignoreFocusOut: true
-  });
-  if (question === undefined || question.trim() === "") {
-    return;
-  }
+/** The chat's prompt gets focus; with code selected in the editor, it starts as a question about that code. */
+const askFromEditor = async (host: WalkthroughHost): Promise<void> => {
+  const editor = vscode.window.activeTextEditor;
+  const selection = editor?.selection;
+  const prefill =
+    editor === undefined || selection === undefined || selection.isEmpty
+      ? null
+      : selectionQuestion({
+          file: vscode.workspace.asRelativePath(editor.document.uri, false),
+          lines: selectedLines({
+            startLine: selection.start.line,
+            endLine: selection.end.line,
+            isEndAtLineStart: selection.end.character === 0
+          })
+        });
   await host.chat.reveal();
-  await host.session.ask(question);
+  host.focusPrompt(prefill);
 };
 
 const replyFromPalette = async (host: WalkthroughHost): Promise<void> => {
@@ -64,14 +91,15 @@ const replyFromPalette = async (host: WalkthroughHost): Promise<void> => {
   }
 };
 
-export function activate(context: vscode.ExtensionContext): void {
-  const host = new WalkthroughHost(context);
+/** `options` is for tests; VS Code passes only the context. */
+export function activate(context: vscode.ExtensionContext, options: HostOptions = {}): void {
+  const host = new WalkthroughHost(context, options);
   const command = (name: string, run: () => unknown): vscode.Disposable =>
     vscode.commands.registerCommand(`${COMMAND_PREFIX}.${name}`, run);
   context.subscriptions.push(
     host,
     vscode.window.registerWebviewViewProvider(CHAT_VIEW_ID, host.chat, { webviewOptions: { retainContextWhenHidden: true } }),
-    command("ask", () => askFromPalette(host)),
+    command("ask", () => askFromEditor(host)),
     command("replyToStep", () => replyFromPalette(host)),
     command("next", () => {
       host.session.next();
@@ -86,9 +114,24 @@ export function activate(context: vscode.ExtensionContext): void {
       host.session.reset();
     }),
     command("narrate", () => host.narrateCurrentStep()),
+    command("showStep", () => {
+      host.showStep();
+    }),
+    command("chooseVoice", () =>
+      chooseNarrationVoice({
+        voices: () => host.narrationVoices(),
+        current: () => host.settings().narration.voice,
+        save: (voice) => host.chooseVoice(voice)
+      })
+    ),
     command("refreshAgents", () => host.refreshAgents()),
     command("setApiKey", () => setApiKey(host)),
     command("clearApiKey", () => clearApiKey(host)),
+    command("setGeminiKey", () => setGeminiKey(host)),
+    command("clearGeminiKey", () => clearGeminiKey(host)),
+    command("toggleVoice", () => {
+      host.voice.toggle();
+    }),
     command("clearRecents", () => {
       host.clearRecents();
     }),

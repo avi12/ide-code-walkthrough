@@ -17,6 +17,7 @@ const recorder = () => {
     ask: record("ask"),
     stepReply: record("stepReply"),
     goTo: record("goTo"),
+    setTarget: record("setTarget"),
     setModel: record("setModel"),
     setEffort: record("setEffort"),
     openRecent: record("openRecent"),
@@ -54,6 +55,7 @@ describe("message validation and routing", () => {
   it("routes valid ones", () => {
     expect(route({ type: "ask", text: "hi" })).toEqual(['ask "hi"']);
     expect(route({ type: "goTo", turn: 2, stepIndex: 1 })).toEqual(["goTo 2 1"]);
+    expect(route({ type: "setTarget", target: "PADE" })).toEqual(["setTarget \"PADE\""]);
     expect(route({ type: "setModel", agent: "claude", model: "" })).toEqual(['setModel {"kind":"fixed","agent":"claude"} undefined']);
     expect(route({ type: "setModel", agent: "auto", model: "x" })).toEqual(['setModel {"kind":"auto"} "x"']);
     expect(route({ type: "setEffort", effort: "" })).toEqual(["setEffort undefined"]);

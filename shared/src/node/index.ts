@@ -10,3 +10,6 @@ export * from "./stream-parser.ts";
 export * from "./stream-parsers.ts";
 export * from "./tool-activity.ts";
 export * from "./narration/index.ts";
+export * from "./copilot/index.ts";
+export * from "./pade/index.ts";
+export * from "./glic/index.ts";

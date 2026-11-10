@@ -22,7 +22,7 @@ const whole = (fields: Fields, name: string): number | undefined => {
 const isReplyTarget = (value: string | undefined): value is ReplyTarget =>
   REPLY_TARGETS.some((target) => target === value);
 
-const BARE_TYPES = ["ready", "clearRecents", "next", "previous", "cancel", "reset", "mic", "narrate"] as const;
+const BARE_TYPES = ["ready", "clearRecents", "next", "previous", "cancel", "reset", "mic", "narrate", "voiceDevicesReady"] as const;
 type BareType = (typeof BARE_TYPES)[number];
 const isBareType = (value: string): value is BareType => BARE_TYPES.some((type) => type === value);
 
@@ -75,15 +75,49 @@ export function parseWebviewMessage(data: unknown): WebviewMessage | undefined {
       const url = text(fields, "url");
       return url === undefined ? undefined : { type, url };
     }
+    case "voiceDevicesFailed": {
+      const reason = text(fields, "reason");
+      return reason === undefined ? undefined : { type, reason };
+    }
+    case "voiceMic": {
+      const pcm = text(fields, "pcm");
+      return pcm === undefined ? undefined : { type, pcm };
+    }
+    case "voiceSpeaking": {
+      const isSpeaking = fields["isSpeaking"];
+      return typeof isSpeaking === "boolean" ? { type, isSpeaking } : undefined;
+    }
     default:
       return undefined;
   }
 }
 
+const parseVoiceHostMessage = (fields: Fields, type: string): ChatHostMessage | undefined => {
+  switch (type) {
+    case "voiceOpen": {
+      const workletUri = text(fields, "workletUri");
+      return workletUri === undefined ? undefined : { type, workletUri };
+    }
+    case "voiceAudio": {
+      const pcm = text(fields, "pcm");
+      return pcm === undefined ? undefined : { type, pcm };
+    }
+    case "voiceFlush":
+    case "voiceClose":
+      return { type };
+    default:
+      return undefined;
+  }
+};
+
 /** The payload is trusted to be the view the host itself built; only the envelope is checked. */
 export function parseChatHostMessage(data: unknown): ChatHostMessage | undefined {
   const fields = asFields(data);
   const type = fields && text(fields, "type");
+  const voice = fields && type !== undefined ? parseVoiceHostMessage(fields, type) : undefined;
+  if (voice !== undefined) {
+    return voice;
+  }
   const payload = fields && asFields(fields["data"]);
   if (!payload) {
     return undefined;

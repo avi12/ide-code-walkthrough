@@ -15,7 +15,10 @@ export default defineConfig(({ mode }) => {
     root: here("."),
     plugins: [svelte()],
     resolve: {
-      alias: { "@ide-code-walkthrough/shared/narration": here("../../shared/src/narration/index.ts") }
+      alias: {
+        "@ide-code-walkthrough/shared/narration": here("../../shared/src/narration/index.ts"),
+        "@ide-code-walkthrough/shared/voice/audio": here("../../shared/src/voice/audio.ts")
+      }
     },
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
     build: {

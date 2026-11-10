@@ -8,6 +8,8 @@
     ".": "./src/index.ts",
     "./node": "./src/node/index.ts",
     "./protocol": "./src/protocol/index.ts",
+    "./voice": "./src/voice/index.ts",
+    "./voice/audio": "./src/voice/audio.ts",
     "./schemas/*": "./resources/schemas/*"
   },
   "scripts": {
