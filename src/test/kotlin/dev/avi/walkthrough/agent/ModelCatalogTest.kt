@@ -1,11 +1,12 @@
 package dev.avi.walkthrough.agent
 
+import dev.avi.walkthrough.AgentChoice
 import dev.avi.walkthrough.model.ModelId
+import dev.avi.walkthrough.ui.ModelOption
 import dev.avi.walkthrough.ui.ModelView
 import dev.avi.walkthrough.ui.PageMessage
 import dev.avi.walkthrough.ui.PageMessages
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -13,19 +14,36 @@ import org.junit.jupiter.api.Test
 
 internal class ModelCatalogTest {
   @Test
-  fun `only the CLI agents take a model`() {
-    assertTrue(ModelCatalog.isChoosable(AgentKind.CLAUDE))
-    assertFalse(ModelCatalog.isChoosable(AgentKind.MICROSOFT_COPILOT))
-    assertNull(ModelView.of(AgentKind.MICROSOFT_COPILOT, chosen = null))
-    assertNull(ModelView.of(kind = null, chosen = null))
+  fun `Microsoft Copilot suggests no model, the CLIs do`() {
+    assertTrue(ModelCatalog.suggestions(AgentKind.CLAUDE).isNotEmpty())
+    assertTrue(ModelCatalog.suggestions(AgentKind.MICROSOFT_COPILOT).isEmpty())
   }
 
   @Test
-  fun `the picker shows the chosen model and the agent's suggestions`() {
-    val view = ModelView.of(AgentKind.CLAUDE, ModelId("opus"))
-    assertEquals("opus", view?.current)
-    assertTrue("sonnet" in view?.suggestions.orEmpty())
-    assertEquals("", ModelView.of(AgentKind.CLAUDE, chosen = null)?.current)
+  fun `the picker lists what is installed, Microsoft Copilot only on Windows 10 or newer`() {
+    val installed = listOf(AgentKind.CLAUDE, AgentKind.GEMINI)
+    assertEquals(installed + AgentKind.MICROSOFT_COPILOT, OfferedAgents.of(installed, isWindows10OrNewer = true))
+    assertEquals(installed, OfferedAgents.of(installed, isWindows10OrNewer = false))
+    val view = ModelView.of(OfferedAgents.of(installed, true), AgentChoice.Auto, AgentKind.CLAUDE) { null }
+    val agents =
+      view
+        ?.options
+        ?.map { it.agent }
+        .orEmpty()
+        .distinct()
+    assertEquals(listOf("auto", "claude", "gemini", "microsoft-copilot"), agents)
+    assertTrue(view?.options.orEmpty().any { it.agent == "claude" && it.model == "opus" })
+    assertEquals(1, view?.options.orEmpty().count { it.agent == "microsoft-copilot" })
+  }
+
+  @Test
+  fun `a fixed agent shows its chosen model as the current entry`() {
+    val view =
+      ModelView.of(listOf(AgentKind.CLAUDE), AgentChoice.Fixed(AgentKind.CLAUDE), AgentKind.CLAUDE) {
+        ModelId("opus")
+      }
+    assertEquals(ModelOption("claude", "Claude Code", "opus"), view?.current)
+    assertNull(ModelView.of(emptyList(), AgentChoice.Auto, resolved = null) { null })
   }
 
   @Test
@@ -36,8 +54,15 @@ internal class ModelCatalogTest {
   }
 
   @Test
-  fun `the page's set-model message clears the choice when blank`() {
-    assertEquals(PageMessage.SetModel(ModelId("opus")), PageMessages.parse("""{"type":"setModel","model":"opus"}"""))
-    assertEquals(PageMessage.SetModel(null), PageMessages.parse("""{"type":"setModel","model":" "}"""))
+  fun `the page's set-model message names an agent and clears the model when blank`() {
+    assertEquals(
+      PageMessage.SetModel(AgentChoice.Fixed(AgentKind.CLAUDE), ModelId("opus")),
+      PageMessages.parse("""{"type":"setModel","agent":"claude","model":"opus"}""")
+    )
+    assertEquals(
+      PageMessage.SetModel(AgentChoice.Auto, null),
+      PageMessages.parse("""{"type":"setModel","agent":"auto","model":""}""")
+    )
+    assertNull(PageMessages.parse("""{"type":"setModel","agent":"nope","model":""}"""))
   }
 }

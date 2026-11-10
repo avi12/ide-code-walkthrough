@@ -70,13 +70,15 @@
     }
   }
 
-  // One 16px line glyph per kind of model, picked by what the name says; the stroke follows the theme
+  // One 16px line glyph per kind of model or agent, picked by what its name says; the stroke follows the theme
   const MODEL_ICONS = [
     [/opus|pro\b/, '<path d="M8 2l5 4-5 8-5-8z"/><path d="M3 6h10"/>'],
-    [/sonnet|codex/, '<path d="M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6z"/>'],
+    [/sonnet|codex|claude/, '<path d="M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6z"/>'],
     [/haiku|flash|mini/, '<path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l6-6"/>'],
     [/gpt|o\d/, '<path d="M8 2l5 3v6l-5 3-5-3V5z"/><circle cx="8" cy="8" r="1.6"/>'],
-    [/gemini/, '<path d="M8 2c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/>']
+    [/gemini/, '<path d="M8 2c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/>'],
+    [/microsoft|copilot/, '<path d="M2 3h5v5H2zM9 3h5v5H9zM2 10h5v3H2zM9 10h5v3H9z"/>'],
+    [/auto/, '<path d="M3 13L11 5M10 2v3M13 4h-3M13 8h-2M6 2v2"/>']
   ];
   const DEFAULT_MODEL_ICON = '<path d="M3 5h10M3 11h10"/><circle cx="6" cy="5" r="1.6"/><circle cx="10" cy="11" r="1.6"/>';
 
@@ -85,34 +87,37 @@
     return `<svg class="model-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${glyph}</svg>`;
   }
 
-  function modelLabel(name) {
-    return `${modelIcon(name)}<span>${name ? escapeHtml(name) : "Default model"}</span>`;
-  }
-
   function escapeHtml(text) {
     return text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
   }
 
-  // The agent's suggested models; one chosen earlier that is not suggested stays listed
+  // An entry reads as its model, or as "<agent> default" when it only names the agent
+  function optionLabel({ agent, agentName, model }) {
+    const text = model || (agent === "auto" ? agentName : `${agentName} default`);
+    return `${modelIcon(model || agent)}<span>${escapeHtml(text)}</span>`;
+  }
+
+  const sameOption = (first, second) => first.agent === second.agent && first.model === second.model;
+
+  // Every agent installed here (and Microsoft Copilot on Windows) with its models, the one in use marked
   function renderModel() {
     const menu = byId("model");
     menu.hidden = !state.model;
     if (!state.model) {
       return;
     }
-    const { current, suggestions } = state.model;
-    const names = ["", ...suggestions, ...(current && !suggestions.includes(current) ? [current] : [])];
-    menu.querySelector("summary").innerHTML = modelLabel(current);
+    const { current, options } = state.model;
+    menu.querySelector("summary").innerHTML = optionLabel(current);
     byId("model-list").replaceChildren(
-      ...names.map((name) => {
+      ...options.map((option) => {
         const item = document.createElement("li");
         item.role = "option";
         item.tabIndex = 0;
-        item.ariaSelected = String(name === current);
-        item.innerHTML = modelLabel(name);
+        item.ariaSelected = String(sameOption(option, current));
+        item.innerHTML = optionLabel(option);
         item.addEventListener("click", () => {
           menu.open = false;
-          send("setModel", { model: name });
+          send("setModel", { agent: option.agent, model: option.model });
         });
         item.addEventListener("keydown", (event) => event.key === "Enter" && item.click());
         return item;

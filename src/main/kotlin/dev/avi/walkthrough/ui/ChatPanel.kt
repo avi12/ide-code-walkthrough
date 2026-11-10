@@ -7,6 +7,7 @@ import com.intellij.openapi.util.Key
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.jcef.JBCefApp
 import com.intellij.util.ui.JBUI
+import dev.avi.walkthrough.AgentChoice
 import dev.avi.walkthrough.ReplyTarget
 import dev.avi.walkthrough.Settings
 import dev.avi.walkthrough.WalkthroughSession
@@ -67,7 +68,13 @@ internal class ChatPanel(
         routing = routing,
         isMicEnabled = isMicEnabled,
         voice = voice,
-        chosenModel = snapshot.agent?.let { Settings.get().model(it) }
+        model =
+          ModelView.of(
+            offered = snapshot.offeredAgents,
+            choice = Settings.get().agent,
+            resolved = snapshot.agent,
+            modelOf = Settings.get()::model
+          )
       )
     )
   }
@@ -84,11 +91,15 @@ internal class ChatPanel(
     }
   }
 
-  /** The model is the agent's own setting, so it is remembered per agent and applies from the next prompt. */
+  /** The agent and model are the user's settings, kept per agent; they apply from the next prompt. */
   private fun chooseModel(message: PageMessage.SetModel) {
-    val kind = session.current.agent ?: return
-    Settings.get().setModel(kind, message.model)
-    push()
+    val settings = Settings.get()
+    settings.agent = message.agent
+    val kind = (message.agent as? AgentChoice.Fixed)?.kind
+    if (kind != null) {
+      settings.setModel(kind, message.model)
+    }
+    ApplicationManager.getApplication().executeOnPooledThread { session.refresh() }
   }
 
   /** The mic button: a Gemini Live conversation when that is the mic mode, otherwise Windows voice typing. */

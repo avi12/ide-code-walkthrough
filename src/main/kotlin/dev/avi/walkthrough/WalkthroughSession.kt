@@ -25,19 +25,17 @@ internal class WalkthroughSession(
   private val conversation = AgentConversation(store, projectRoot)
 
   init {
-    ApplicationManager.getApplication().executeOnPooledThread {
-      refreshPadeLink()
-      conversation.refreshAgent()
-    }
+    ApplicationManager.getApplication().executeOnPooledThread { refresh() }
   }
 
   val current: SessionSnapshot
     get() = store.current
 
-  /** Looks for the PADE session again (PADE may open this project after the IDE started). Blocking. */
-  fun refreshPadeLink(): PadeLink? {
+  /** Looks again for the PADE session (it may open this project after the IDE started) and the agent. Blocking. */
+  fun refresh(): PadeLink? {
     val link = projectRoot?.let { PadeLinkDetector.detect(it) }
     store.update { it.copy(padeLink = link) }
+    conversation.refreshAgent()
     return link
   }
 
@@ -68,7 +66,7 @@ internal class WalkthroughSession(
       return
     }
     ApplicationManager.getApplication().executeOnPooledThread {
-      when (val link = refreshPadeLink()) {
+      when (val link = refresh()) {
         is PadeLink.Bridge -> sendToPade(link, prompt)
         is PadeLink.Resume -> conversation.send(prompt, ConversationTarget.Pade(link.conversationId, link.agent))
         null -> store.addTurn(Role.AGENT, "No PADE session found for this project; reply to the chat instead")

@@ -47,6 +47,7 @@ internal class ViewsTest {
       progress = null,
       streamingText = "",
       agent = AgentKind.CLAUDE,
+      offeredAgents = listOf(AgentKind.CLAUDE),
       padeLink = null
     )
 

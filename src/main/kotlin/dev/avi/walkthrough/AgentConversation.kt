@@ -6,6 +6,7 @@ import dev.avi.walkthrough.agent.AgentKind
 import dev.avi.walkthrough.agent.AgentRegistry
 import dev.avi.walkthrough.agent.AgentRequest
 import dev.avi.walkthrough.agent.AgentRun
+import dev.avi.walkthrough.agent.OfferedAgents
 import dev.avi.walkthrough.agent.WalkthroughParser
 import dev.avi.walkthrough.model.Role
 import dev.avi.walkthrough.model.SessionId
@@ -94,7 +95,7 @@ internal class AgentConversation(
         is ConversationTarget.Pade -> AgentChoice.Fixed(target.agent)
       }
     val backend = AgentRegistry.resolve(choice, preferred = store.current.padeLink?.agent)
-    store.update { it.copy(agent = backend?.kind) }
+    store.update { it.copy(agent = backend?.kind, offeredAgents = OfferedAgents.here()) }
     return backend
   }
 

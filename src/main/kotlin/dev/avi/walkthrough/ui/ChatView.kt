@@ -1,5 +1,6 @@
 package dev.avi.walkthrough.ui
 
+import dev.avi.walkthrough.AgentChoice
 import dev.avi.walkthrough.ReplyTarget
 import dev.avi.walkthrough.SessionSnapshot
 import dev.avi.walkthrough.agent.AgentKind
@@ -33,23 +34,49 @@ internal data class ChatView(
   val voice: VoiceView
 )
 
-/** The model picker beside the agent's name: what is chosen now ("" is the agent's default) and what to suggest. */
+/** One entry of the picker: an agent ([agent] is its id, or Auto) with one of its models ("" for its default). */
+internal data class ModelOption(
+  val agent: String,
+  val agentName: String,
+  val model: String
+)
+
+/** The picker beside the mic: the entry in use, and every agent installed here with the models it suggests. */
 internal data class ModelView(
-  val current: String,
-  val suggestions: List<String>
+  val current: ModelOption,
+  val options: List<ModelOption>
 ) {
   companion object {
-    /** Null for an agent that picks its own model, and before an agent is known. */
     fun of(
-      kind: AgentKind?,
-      chosen: ModelId?
+      offered: List<AgentKind>,
+      choice: AgentChoice,
+      resolved: AgentKind?,
+      modelOf: (AgentKind) -> ModelId?
     ): ModelView? {
-      val isChoosable = kind != null && ModelCatalog.isChoosable(kind)
-      return if (kind != null && isChoosable) {
-        ModelView(current = chosen?.value.orEmpty(), suggestions = ModelCatalog.suggestions(kind).map { it.value })
-      } else {
-        null
+      if (resolved == null) {
+        return null
       }
+      val auto = ModelOption(AgentKind.AUTO_ID, "Auto", "")
+      val options =
+        listOf(auto) +
+          offered.flatMap { kind ->
+            val models = ModelCatalog.suggestions(kind).map { it.value }
+            (listOf("") + models).map { ModelOption(kind.id, kind.displayName, it) }
+          }
+      val chosen = modelOf(resolved)?.value.orEmpty()
+      val current =
+        when (choice) {
+          AgentChoice.Auto -> auto
+          is AgentChoice.Fixed -> ModelOption(resolved.id, resolved.displayName, chosen)
+        }
+      val hasCurrent = current in options
+      val listed =
+        if (hasCurrent) {
+          options
+        } else {
+          options + current
+        }
+      return ModelView(current = current, options = listed)
     }
   }
 }
@@ -147,7 +174,7 @@ internal object ChatViews {
     routing: ReplyRouting,
     isMicEnabled: Boolean,
     voice: VoiceView = VoiceView.OFF,
-    chosenModel: ModelId? = null
+    model: ModelView? = null
   ) = ChatView(
     turns = snapshot.turns.map(::turnView),
     cursor = snapshot.cursor,
@@ -157,7 +184,7 @@ internal object ChatViews {
     progress = snapshot.progress,
     streamingText = snapshot.streamingText,
     agentName = snapshot.agent?.displayName,
-    model = ModelView.of(snapshot.agent, chosenModel),
+    model = model,
     canReplyToPade = routing.canReplyToPade,
     replyTarget = routing.effective,
     isMicEnabled = isMicEnabled,

@@ -23,6 +23,7 @@ internal data class SessionSnapshot(
   val progress: String?,
   val streamingText: String,
   val agent: AgentKind?,
+  val offeredAgents: List<AgentKind>,
   val padeLink: PadeLink?
 ) {
   private fun stepsOf(turn: TurnId) =
@@ -51,7 +52,7 @@ internal data class SessionSnapshot(
   fun movedBy(delta: Int) = cursor?.let { at(it.copy(stepIndex = it.stepIndex + delta)) } ?: this
 
   companion object {
-    val EMPTY = SessionSnapshot(emptyList(), null, false, null, "", null, null)
+    val EMPTY = SessionSnapshot(emptyList(), null, false, null, "", null, emptyList(), null)
   }
 }
 

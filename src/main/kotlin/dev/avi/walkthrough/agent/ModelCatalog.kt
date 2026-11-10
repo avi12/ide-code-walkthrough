@@ -12,8 +12,5 @@ internal object ModelCatalog {
       AgentKind.GEMINI to listOf("gemini-2.5-pro", "gemini-2.5-flash")
     )
 
-  /** Microsoft Copilot picks its own model; the other agents take one on their command line. */
-  fun isChoosable(kind: AgentKind) = kind.launch is AgentLaunch.Cli
-
   fun suggestions(kind: AgentKind) = SUGGESTIONS[kind].orEmpty().map(::ModelId)
 }

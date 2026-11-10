@@ -4,7 +4,9 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
+import dev.avi.walkthrough.AgentChoice
 import dev.avi.walkthrough.ReplyTarget
+import dev.avi.walkthrough.agent.AgentKind
 import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.StepCursor
 import dev.avi.walkthrough.model.TurnId
@@ -31,6 +33,7 @@ internal sealed interface PageMessage {
 
   /** The model typed or picked in the chat header; blank goes back to the agent's default. */
   data class SetModel(
+    val agent: AgentChoice,
     val model: ModelId?
   ) : PageMessage
 
@@ -80,7 +83,7 @@ internal object PageMessages {
       "setTarget" to { message ->
         ReplyTarget.entries.firstOrNull { it.name == message.text("target") }?.let { PageMessage.SetTarget(it) }
       },
-      "setModel" to { message -> message.text("model")?.let { PageMessage.SetModel(ModelId.ofOrNull(it)) } },
+      "setModel" to ::parseSetModel,
       "openLink" to { message -> message.text("url")?.let { PageMessage.OpenLink(it) } },
       "height" to { message -> message.int("px")?.let { PageMessage.Height(it) } },
       "next" to { _ -> PageMessage.Next },
@@ -90,6 +93,17 @@ internal object PageMessages {
       "mic" to { _ -> PageMessage.Mic },
       "narrate" to { _ -> PageMessage.Narrate }
     )
+
+  private fun parseSetModel(message: JsonObject): PageMessage? {
+    val agent = message.text("agent") ?: return null
+    val model = message.text("model") ?: return null
+    val isKnown = agent == AgentKind.AUTO_ID || AgentKind.byId(agent) != null
+    return if (isKnown) {
+      PageMessage.SetModel(AgentChoice.byId(agent), ModelId.ofOrNull(model))
+    } else {
+      null
+    }
+  }
 
   private fun parseGoTo(message: JsonObject): PageMessage? {
     val turn = message.int("turn") ?: return null
