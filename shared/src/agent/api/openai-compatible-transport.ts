@@ -1,0 +1,104 @@
+import type { Effort } from "../../agent-contract.ts";
+import type { ChatReply, ChatTransport } from "../../agent-contract.ts";
+import type { ModelId } from "../../model.ts";
+import type { ApiConfig, ApiProvider } from "./api-types.ts";
+import { resolveUrl, scrubKey } from "./api-types.ts";
+import type { HttpOutcome } from "./http.ts";
+import { HTTP_STATUS, HTTP_TIMEOUTS_MS, send } from "./http.ts";
+import type { ModelDiscovery } from "./model-discovery.ts";
+import { sharedModelDiscovery } from "./model-discovery.ts";
+import { openAiChatBody, openAiChatBodyViolation, openAiFailure, parseOpenAiChat } from "./openai-wire.ts";
+
+export type ChatBodyBuilder = (model: ModelId, prompt: string, provider: ApiProvider, effort: Effort | undefined) => unknown;
+
+type ModelChoice =
+  | { readonly kind: "chosen"; readonly model: ModelId }
+  | { readonly kind: "none"; readonly reason: string };
+
+export interface OpenAiTransportOptions {
+  readonly discovery?: ModelDiscovery;
+  readonly buildBody?: ChatBodyBuilder;
+}
+
+/** Chats through `POST {baseUrl}/chat/completions`: OpenAI, Ollama, LM Studio and other compatible servers. */
+export class OpenAiCompatibleTransport implements ChatTransport {
+  private readonly discovery: ModelDiscovery;
+  private readonly buildBody: ChatBodyBuilder;
+
+  constructor(
+    private readonly config: ApiConfig,
+    options: OpenAiTransportOptions = {}
+  ) {
+    this.discovery = options.discovery ?? sharedModelDiscovery;
+    this.buildBody = options.buildBody ?? openAiChatBody;
+  }
+
+  async ask(prompt: string, signal: AbortSignal): Promise<ChatReply> {
+    const choice = await this.chooseModel();
+    if (choice.kind === "none") {
+      return { type: "failed", message: choice.reason };
+    }
+    const body = this.buildBody(choice.model, prompt, this.config.provider, this.config.effort);
+    const violation = openAiChatBodyViolation(body);
+    if (violation !== undefined) {
+      return { type: "failed", message: `Internal error, bad request body: ${violation}` };
+    }
+    const { key } = this.config;
+    const outcome = await send({
+      url: resolveUrl(this.config.baseUrl, "chat/completions"),
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+        ...(key === undefined ? {} : { authorization: `Bearer ${key}` })
+      },
+      body: JSON.stringify(body),
+      timeoutMs: HTTP_TIMEOUTS_MS.chatReply,
+      signal
+    });
+    return this.reply(outcome, choice.model);
+  }
+
+  private reply(outcome: HttpOutcome, model: ModelId): ChatReply {
+    const name = this.config.provider.displayName;
+    switch (outcome.kind) {
+      case "timeout":
+        return { type: "failed", message: `${name} did not answer in time` };
+      case "cancelled":
+        return { type: "failed", message: "The request was cancelled" };
+      case "unreachable":
+        return { type: "failed", message: this.unreachable() };
+      case "response":
+        break;
+    }
+    if (outcome.status !== HTTP_STATUS.ok) {
+      return { type: "failed", message: openAiFailure(this.config.provider, outcome.status, outcome.body, model, this.config.key) };
+    }
+    const parsed = parseOpenAiChat(outcome.body);
+    return parsed.kind === "parsed"
+      ? { type: "answered", text: parsed.value, conversation: undefined }
+      : { type: "failed", message: `${name} sent an unexpected reply` };
+  }
+
+  private unreachable(): string {
+    const { provider, baseUrl, key } = this.config;
+    if (!provider.isLocal) {
+      return scrubKey(`Could not connect to ${baseUrl}`, key);
+    }
+    const product = provider.displayName.split(" (")[0] ?? provider.displayName;
+    return `Could not connect to ${provider.displayName} at ${baseUrl}. Start ${product} and try again.`;
+  }
+
+  private async chooseModel(): Promise<ModelChoice> {
+    const { provider, model, baseUrl, key } = this.config;
+    const known = model ?? provider.defaultModel;
+    if (known !== undefined) {
+      return { kind: "chosen", model: known };
+    }
+    const found = await this.discovery.models(provider, baseUrl, key);
+    const first = found.kind === "found" ? found.models[0] : undefined;
+    return first === undefined
+      ? { kind: "none", reason: `Pick a model for ${provider.displayName} in the model picker: it listed none to use.` }
+      : { kind: "chosen", model: first };
+  }
+}
