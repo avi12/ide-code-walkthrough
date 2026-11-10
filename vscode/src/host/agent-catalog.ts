@@ -1,0 +1,34 @@
+import type { AgentId, WalkthroughStep } from "@ide-code-walkthrough/shared";
+import {
+  AREA_LABELS,
+  EFFORT_LABELS,
+  apiProviderById,
+  inferredAreaName,
+  knownArea,
+  modelSuggestions,
+  supportedEfforts
+} from "@ide-code-walkthrough/shared";
+import { CLI_DISPLAY_NAMES, isCliTool } from "@ide-code-walkthrough/shared/node";
+import type { AreaView } from "@ide-code-walkthrough/shared/protocol";
+import { areaId, OWN_AREA_ID } from "@ide-code-walkthrough/shared/protocol";
+import type { AgentCatalog } from "../views/view-builders.ts";
+
+export const displayNameOf = (agent: AgentId): string =>
+  isCliTool(agent) ? CLI_DISPLAY_NAMES[agent] : (apiProviderById(agent)?.displayName ?? agent);
+
+const areaOf = (step: WalkthroughStep): AreaView | null => {
+  const name = step.area ?? inferredAreaName(step.file);
+  if (name === undefined) {
+    return null;
+  }
+  const known = knownArea(name);
+  return { id: known === undefined ? OWN_AREA_ID : areaId(known), label: known === undefined ? name : AREA_LABELS[known] };
+};
+
+export const agentCatalog: AgentCatalog = {
+  displayName: displayNameOf,
+  modelSuggestions: (agent) => modelSuggestions(agent, () => undefined),
+  supportedEfforts,
+  effortLabel: (effort) => EFFORT_LABELS[effort],
+  areaOf
+};

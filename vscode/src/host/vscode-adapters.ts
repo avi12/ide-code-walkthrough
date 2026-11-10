@@ -1,0 +1,40 @@
+import * as vscode from "vscode";
+import { CONFIG_SECTION } from "../settings/settings-model.ts";
+import type { ConfigKey, ConfigReader, ConfigWriter } from "../settings/settings-model.ts";
+import type { DirectoryEntry, ProjectFiles } from "../tools/project-tools.ts";
+
+export const workspaceConfigReader = (): ConfigReader => ({
+  get: (key: ConfigKey) => vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(key)
+});
+
+export const workspaceConfigWriter = (): ConfigWriter => ({
+  update: async (key, value) => {
+    await vscode.workspace.getConfiguration(CONFIG_SECTION).update(key, value, vscode.ConfigurationTarget.Global);
+  }
+});
+
+const isSymbolicLink = (type: vscode.FileType): boolean => (type & vscode.FileType.SymbolicLink) !== 0;
+
+/** The workspace folder's files through `workspace.fs`, so remote and virtual workspaces work; links are not followed. */
+export const workspaceProjectFiles = (root: vscode.Uri): ProjectFiles => ({
+  list: async (path) => {
+    try {
+      const entries = await vscode.workspace.fs.readDirectory(path === "" ? root : vscode.Uri.joinPath(root, path));
+      return entries
+        .filter(([, type]) => !isSymbolicLink(type))
+        .map(([name, type]): DirectoryEntry => ({ name, isDirectory: (type & vscode.FileType.Directory) !== 0 }));
+    } catch {
+      return undefined;
+    }
+  },
+  read: async (path) => {
+    const uri = vscode.Uri.joinPath(root, path);
+    try {
+      const stat = await vscode.workspace.fs.stat(uri);
+      const isPlainFile = (stat.type & vscode.FileType.File) !== 0 && !isSymbolicLink(stat.type);
+      return isPlainFile ? await vscode.workspace.fs.readFile(uri) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+});

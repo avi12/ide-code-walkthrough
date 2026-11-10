@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { CONFIG_KEYS, agentChoiceById, agentChoiceId, clampRate, readSettings, withEntry } from "./settings-model.ts";
+import type { ConfigKey } from "./settings-model.ts";
+
+const readerOf = (values: Partial<Record<ConfigKey, unknown>>) => ({ get: (key: ConfigKey) => values[key] });
+
+describe("readSettings", () => {
+  it("falls back to defaults when nothing is set", () => {
+    const settings = readSettings(readerOf({}));
+    expect(settings.agent).toEqual({ kind: "auto" });
+    expect(settings.narration.isEnabled).toBe(true);
+    expect(settings.narration.isAutoPlay).toBe(false);
+    expect(settings.narration.voice).toBe("en-US-AriaNeural");
+    expect(settings.micMode).toBe("windowsVoiceTyping");
+    expect(settings.live.engine).toBe("subscription");
+  });
+
+  it("reads a fixed agent, its model and a supported effort", () => {
+    const settings = readSettings(
+      readerOf({
+        [CONFIG_KEYS.agent]: "claude",
+        [CONFIG_KEYS.models]: { claude: " sonnet ", codex: "" },
+        [CONFIG_KEYS.efforts]: { claude: "high", opencode: "low" }
+      })
+    );
+    expect(settings.agent).toEqual({ kind: "fixed", agent: "claude" });
+    expect(settings.model("claude")).toBe("sonnet");
+    expect(settings.model("codex")).toBeUndefined();
+    expect(settings.effort("claude")).toBe("high");
+    expect(settings.effort("opencode")).toBeUndefined();
+  });
+
+  it("ignores an unknown agent, a malformed map and a bad address", () => {
+    const settings = readSettings(
+      readerOf({
+        [CONFIG_KEYS.agent]: "nope",
+        [CONFIG_KEYS.models]: "not a map",
+        [CONFIG_KEYS.baseUrls]: { ollama: "not a url", "lm-studio": "http://localhost:1234" },
+        [CONFIG_KEYS.micMode]: "shout"
+      })
+    );
+    expect(settings.agent).toEqual({ kind: "auto" });
+    expect(settings.model("claude")).toBeUndefined();
+    expect(settings.baseUrl("ollama")).toBeUndefined();
+    expect(settings.baseUrl("lm-studio")).toBe("http://localhost:1234");
+    expect(settings.micMode).toBe("windowsVoiceTyping");
+  });
+});
+
+describe("agent choice", () => {
+  it("round-trips through its id", () => {
+    expect(agentChoiceId(agentChoiceById("codex"))).toBe("codex");
+    expect(agentChoiceId(agentChoiceById("auto"))).toBe("auto");
+  });
+});
+
+describe("clampRate", () => {
+  it("keeps the rate within the voice range", () => {
+    expect(clampRate(500)).toBe(100);
+    expect(clampRate(-90)).toBe(-50);
+    expect(clampRate(12.4)).toBe(12);
+    expect(clampRate("fast")).toBe(0);
+  });
+});
+
+describe("withEntry", () => {
+  it("sets, replaces and removes one agent entry without touching the rest", () => {
+    expect(withEntry({ claude: "opus" }, "codex", "gpt-5")).toEqual({ claude: "opus", codex: "gpt-5" });
+    expect(withEntry({ claude: "opus" }, "claude", "haiku")).toEqual({ claude: "haiku" });
+    expect(withEntry({ claude: "opus", codex: "x" }, "claude", undefined)).toEqual({ codex: "x" });
+    expect(withEntry(undefined, "claude", "opus")).toEqual({ claude: "opus" });
+  });
+});

@@ -1,0 +1,13 @@
+import type { NarrationClip } from "@ide-code-walkthrough/shared";
+import { buildSubtitleSpans } from "@ide-code-walkthrough/shared";
+import type { NarrationView } from "@ide-code-walkthrough/shared/protocol";
+import { milliseconds } from "@ide-code-walkthrough/shared/protocol";
+
+/** What the step page plays and shows: the audio, the text cut into words, and when each word starts. */
+export const narrationViewOf = (key: NarrationView["key"], text: string, clip: NarrationClip): NarrationView => ({
+  key,
+  mimeType: clip.mimeType,
+  audio: Buffer.from(clip.audio).toString("base64"),
+  spans: buildSubtitleSpans(text, clip.words),
+  starts: clip.words.map((word) => milliseconds(word.offsetMilliseconds))
+});
