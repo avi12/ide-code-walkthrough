@@ -47,7 +47,14 @@ internal object RecentCodec {
       addProperty("explanation", step.explanation)
       step.mermaid?.let { addProperty("mermaid", it) }
       addProperty("narration", step.narration)
+      add("focus", JsonArray().apply { step.focus.forEach { add(rangeJson(it)) } })
       step.area?.let { addProperty("area", it.value) }
+    }
+
+  private fun rangeJson(range: LineRange) =
+    JsonObject().apply {
+      addProperty("start", range.start)
+      addProperty("end", range.end)
     }
 
   private fun turn(json: JsonObject) =
@@ -73,6 +80,13 @@ internal object RecentCodec {
       explanation = json.get("explanation").asString,
       mermaid = json.get("mermaid")?.asString,
       narration = json.get("narration").asString,
-      area = AreaName.ofOrNull(json.get("area")?.asString)
+      area = AreaName.ofOrNull(json.get("area")?.asString),
+      focus =
+        json
+          .get(
+            "focus"
+          )?.asJsonArray
+          ?.map { LineRange(it.asJsonObject.get("start").asInt, it.asJsonObject.get("end").asInt) }
+          .orEmpty()
     )
 }

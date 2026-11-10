@@ -67,6 +67,11 @@ internal sealed interface PageMessage {
     val anchor: Rectangle
   ) : PageMessage
 
+  /** The sentence of the narration being spoken, so its lines can light up; -1 when none is. */
+  data class NarrationFocus(
+    val sentence: Int
+  ) : PageMessage
+
   data class OpenLink(
     val url: String
   ) : PageMessage
@@ -120,6 +125,7 @@ internal object PageMessages {
       "deleteRecent" to { message -> message.text("id")?.let { PageMessage.DeleteRecent(ChatId(it)) } },
       "clearRecents" to { _ -> PageMessage.ClearRecents },
       "tooltip" to ::parseTooltip,
+      "narrationFocus" to { message -> message.int("sentence")?.let { PageMessage.NarrationFocus(it) } },
       "openLink" to { message -> message.text("url")?.let { PageMessage.OpenLink(it) } },
       "height" to { message -> message.int("px")?.let { PageMessage.Height(it) } },
       "next" to { _ -> PageMessage.Next },

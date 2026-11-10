@@ -14,7 +14,15 @@ import org.junit.jupiter.api.Test
 
 internal class RecentsTest {
   private val step =
-    WalkthroughStep(ProjectPath("src/a.kt"), LineRange(1, 5), "Start", "It starts", "flowchart LR\n A --> B", "Starts")
+    WalkthroughStep(
+      ProjectPath("src/a.kt"),
+      LineRange(1, 5),
+      "Start",
+      "It starts",
+      "flowchart LR\n A --> B",
+      "Starts",
+      focus = listOf(LineRange(1, 2), LineRange(3, 5))
+    )
   private val turns =
     listOf(
       ChatTurn(TurnId(0), Role.USER, "How does \"startup\" work?\nPlease be brief", null),

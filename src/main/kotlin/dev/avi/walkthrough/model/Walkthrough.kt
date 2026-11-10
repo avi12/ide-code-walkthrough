@@ -8,7 +8,9 @@ internal data class WalkthroughStep(
   val explanation: String,
   val mermaid: String?,
   val narration: String,
-  val area: AreaName? = AreaName.inferred(file)
+  val area: AreaName? = AreaName.inferred(file),
+  /** The lines to light up while each sentence of [narration] is spoken, in order; may be empty. */
+  val focus: List<LineRange> = emptyList()
 )
 
 /** The answer to a "how does X work" question, walked from the entry point onwards. */

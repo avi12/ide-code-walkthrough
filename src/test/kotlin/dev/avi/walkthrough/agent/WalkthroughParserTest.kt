@@ -183,4 +183,19 @@ internal class WalkthroughParserTest {
     assertNull(WalkthroughJson.projectPath("D:\\x\\b.kt"))
     assertNull(WalkthroughJson.projectPath("a/../../b.kt"))
   }
+
+  @Test
+  fun `focus ranges are kept when they sit inside the step and dropped when they do not`() {
+    val json =
+      """{"title":"T","steps":[{"file":"a.kt","startLine":10,"endLine":30,"title":"S","explanation":"E",""" +
+        """"focus":[{"startLine":12,"endLine":15},{"startLine":2,"endLine":4},{"startLine":20,"endLine":40},""" +
+        """{"startLine":25,"endLine":28}]}]}"""
+    val step =
+      WalkthroughParser
+        .parse("```walkthrough\n$json\n```")
+        .walkthrough
+        ?.steps
+        ?.single()
+    assertEquals(listOf(LineRange(12, 15), LineRange(25, 28)), step?.focus)
+  }
 }

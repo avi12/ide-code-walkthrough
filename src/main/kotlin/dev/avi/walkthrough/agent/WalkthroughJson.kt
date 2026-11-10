@@ -39,7 +39,8 @@ internal object WalkthroughJson {
       explanation = explanation,
       mermaid = json.text("mermaid")?.let(::unfenceMermaid),
       narration = json.text("narration") ?: title,
-      area = AreaName.ofOrNull(json.text("area")) ?: AreaName.inferred(file)
+      area = AreaName.ofOrNull(json.text("area")) ?: AreaName.inferred(file),
+      focus = focusRanges(json, lines)
     )
   }
 
@@ -55,6 +56,15 @@ internal object WalkthroughJson {
       ProjectPath(normalized)
     }
   }
+
+  /** The `focus` ranges that lie inside the step's own [lines]; one outside it (or malformed) is dropped. */
+  private fun focusRanges(
+    json: JsonObject,
+    lines: LineRange
+  ): List<LineRange> =
+    (json.get("focus")?.takeIf { it.isJsonArray }?.asJsonArray ?: return emptyList())
+      .mapNotNull { (it as? JsonObject)?.let(::lineRange) }
+      .filter { it.start >= lines.start && it.end <= lines.end }
 
   private fun lineRange(json: JsonObject): LineRange? {
     val start = json.wholeNumber("startLine") ?: return null

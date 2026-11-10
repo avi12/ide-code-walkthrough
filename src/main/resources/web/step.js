@@ -25,7 +25,7 @@
   let stepKey = null;
   let isNarrationRequested = false;
 
-  const narration = new Narration(subtitles, renderPlayButton);
+  const narration = new Narration(subtitles, renderPlayButton, (sentence) => send("narrationFocus", { sentence }));
   const fitReply = bindComposer(replyText, submitReply);
   bindReplyTarget(replyTarget);
 

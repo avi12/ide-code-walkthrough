@@ -25,7 +25,8 @@ internal object WalkthroughPrompt {
     |      "title": "Entry point: the command is registered",
     |      "explanation": "Markdown. Why this code matters and how it works, then what it hands to the next step.",
     |      "mermaid": "sequenceDiagram\n  User->>App: click\n  App->>Api: fetch",
-    |      "narration": "Two to four plain spoken sentences about this step."
+    |      "narration": "Two to four plain spoken sentences about this step.",
+    |      "focus": [{"startLine": 14, "endLine": 18}, {"startLine": 20, "endLine": 30}]
     |    }
     |  ]
     |}
@@ -44,6 +45,8 @@ internal object WalkthroughPrompt {
     |- `mermaid` is optional: add Mermaid source (a sequenceDiagram or a flowchart) only when a diagram
     |  makes the step clearer; otherwise omit the field.
     |- `narration` is read aloud: 2 to 4 plain spoken sentences, no code, symbols, file paths or markdown.
+    |- `focus` is optional: one line range per sentence of `narration`, in the same order and each inside the
+    |  step's own range, so the code the voice is talking about lights up while it speaks.
     |- The block must be valid JSON: escape quotes and newlines inside strings. Nothing comes after the block.
     """.trimMargin()
 

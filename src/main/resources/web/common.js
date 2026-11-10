@@ -204,7 +204,10 @@ window.Walkthrough = (() => {
    * clip: { audio (base64), mimeType, spans: [{ text, word }], starts: [ms per word] }
    */
   class Narration {
-    constructor(subtitles, onStateChange) {
+    constructor(subtitles, onStateChange, onSentence) {
+      this.onSentence = onSentence;
+      this.sentenceWords = [];
+      this.sentence = -1;
       this.subtitles = subtitles;
       this.onStateChange = onStateChange;
       this.audio = null;
@@ -234,7 +237,9 @@ window.Walkthrough = (() => {
       this.audio = new Audio(this.url);
       this.starts = clip.starts ?? [];
       this.renderSubtitles(clip.spans ?? []);
-      this.sentenceStarts = sentenceStartTimes(clip.spans ?? [], this.starts);
+      this.sentenceWords = sentenceStartWords(clip.spans ?? []).filter((word) => this.starts[word] !== undefined);
+      this.sentenceStarts = this.sentenceWords.map((word) => this.starts[word]);
+      this.sentence = -1;
       this.audio.addEventListener("play", () => this.tick());
       this.audio.addEventListener("pause", () => this.changed());
       this.audio.addEventListener("ended", () => {
@@ -281,6 +286,10 @@ window.Walkthrough = (() => {
         this.url = null;
       }
       this.current = -1;
+      if (this.sentence !== -1) {
+        this.sentence = -1;
+        this.onSentence?.(-1);
+      }
       this.changed();
     }
 
@@ -316,6 +325,11 @@ window.Walkthrough = (() => {
         return;
       }
       this.current = index;
+      const sentence = index < 0 ? -1 : this.sentenceWords.findLastIndex((word) => word <= index);
+      if (sentence !== this.sentence) {
+        this.sentence = sentence;
+        this.onSentence?.(sentence);
+      }
       for (const [word, element] of this.wordElements) {
         element.classList.toggle("current", word === index);
         element.classList.toggle("spoken", index >= 0 && word < index);
@@ -331,22 +345,22 @@ window.Walkthrough = (() => {
   const SENTENCE_BREAK = /[.!?…]|\n\s*\n/;
   const SENTENCE_RESTART_MS = 1500;
 
-  /** When each sentence of the spoken text starts: the start of its first word. */
-  function sentenceStartTimes(spans, starts) {
-    const times = [];
+  /** The index of the first word of each sentence of the spoken text. */
+  function sentenceStartWords(spans) {
+    const words = [];
     let isSentenceStart = true;
     for (const span of spans) {
       const isWord = Number.isInteger(span.word) && span.word >= 0;
       if (isWord) {
-        if (isSentenceStart && starts[span.word] !== undefined) {
-          times.push(starts[span.word]);
+        if (isSentenceStart) {
+          words.push(span.word);
         }
         isSentenceStart = SENTENCE_END.test(span.text.trim());
       } else if (SENTENCE_BREAK.test(span.text)) {
         isSentenceStart = true;
       }
     }
-    return times;
+    return words;
   }
 
   /** The time to jump to: forwards the next sentence start; backwards this sentence's start, or the previous one. */

@@ -3,6 +3,7 @@ package dev.avi.walkthrough.ui
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.editor.Inlay
 import com.intellij.openapi.editor.LogicalPosition
+import com.intellij.openapi.editor.ScrollType
 import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.editor.impl.EditorEmbeddedComponentManager
 import com.intellij.openapi.editor.markup.HighlighterLayer
@@ -14,6 +15,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.jcef.JBCefApp
 import com.intellij.util.ui.JBUI
+import dev.avi.walkthrough.model.LineRange
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Dimension
@@ -36,6 +38,7 @@ internal class StepEmbed(
   private val page: WebPage
   private val holder: ContentHolder
   private val inlay: Inlay<*>?
+  private var focusHighlighter: RangeHighlighter? = null
 
   init {
     Disposer.register(parent, this)
@@ -88,6 +91,26 @@ internal class StepEmbed(
     }
   }
 
+  /** Lights up the lines the voice is on (a stronger shade inside the step's own), or clears it for null. */
+  fun focusLines(range: LineRange?) {
+    focusHighlighter?.dispose()
+    focusHighlighter = null
+    val document = editor.document
+    val clamped =
+      range?.let { DocumentLines.clamp(start = it.start, end = it.end, lineCount = document.lineCount) } ?: return
+    val accent = JBUI.CurrentTheme.Focus.focusColor()
+    val background = ColorUtil.mix(editor.colorsScheme.defaultBackground, accent, FOCUS_STRENGTH)
+    focusHighlighter =
+      editor.markupModel.addRangeHighlighter(
+        document.getLineStartOffset(clamped.first),
+        document.getLineEndOffset(clamped.last),
+        HighlighterLayer.SELECTION,
+        TextAttributes(null, background, null, null, Font.PLAIN),
+        HighlighterTargetArea.LINES_IN_RANGE
+      )
+    editor.scrollingModel.scrollTo(LogicalPosition(clamped.first, 0), ScrollType.MAKE_VISIBLE)
+  }
+
   /** Puts the step's first lines near the top, leaving room below for the explanation. */
   fun scrollIntoView() {
     val topLine = (lines.first - CONTEXT_LINES_ABOVE).coerceAtLeast(0)
@@ -138,6 +161,7 @@ internal class StepEmbed(
     }
 
   override fun dispose() {
+    focusHighlighter?.dispose()
     if (!editor.isDisposed) {
       editor.setCustomCursor(this, null)
     }
@@ -159,6 +183,7 @@ internal class StepEmbed(
 
   private companion object {
     const val HIGHLIGHT_STRENGTH = 0.14
+    const val FOCUS_STRENGTH = 0.34
     const val GUTTER_BAR_WIDTH = 3
     const val MINIMUM_HEIGHT = 40
     const val INLAY_PRIORITY = 0

@@ -160,6 +160,7 @@ internal class StepPresenter(
     }
     when (message) {
       is PageMessage.Height -> shown?.embed?.resize(message.pixels)
+      is PageMessage.NarrationFocus -> shown?.embed?.focusLines(key.step.focus.getOrNull(message.sentence))
       is PageMessage.StepReply -> reply(key = key, text = message.text)
       PageMessage.Narrate -> narrate(key)
       else -> Unit
