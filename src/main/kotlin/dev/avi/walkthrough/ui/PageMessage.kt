@@ -12,6 +12,7 @@ import dev.avi.walkthrough.model.ChatId
 import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.StepCursor
 import dev.avi.walkthrough.model.TurnId
+import java.awt.Rectangle
 
 /** What a page (the chat or a step's explanation) asks the IDE to do. */
 internal sealed interface PageMessage {
@@ -59,6 +60,12 @@ internal sealed interface PageMessage {
   ) : PageMessage
 
   data object ClearRecents : PageMessage
+
+  /** The page's request to show (or, with blank [text], hide) a tooltip under the element at [anchor], in CSS pixels. */
+  data class Tooltip(
+    val text: String,
+    val anchor: Rectangle
+  ) : PageMessage
 
   data class OpenLink(
     val url: String
@@ -112,6 +119,7 @@ internal object PageMessages {
       "openRecent" to { message -> message.text("id")?.let { PageMessage.OpenRecent(ChatId(it)) } },
       "deleteRecent" to { message -> message.text("id")?.let { PageMessage.DeleteRecent(ChatId(it)) } },
       "clearRecents" to { _ -> PageMessage.ClearRecents },
+      "tooltip" to ::parseTooltip,
       "openLink" to { message -> message.text("url")?.let { PageMessage.OpenLink(it) } },
       "height" to { message -> message.int("px")?.let { PageMessage.Height(it) } },
       "next" to { _ -> PageMessage.Next },
@@ -131,6 +139,12 @@ internal object PageMessages {
     } else {
       null
     }
+  }
+
+  private fun parseTooltip(message: JsonObject): PageMessage? {
+    val text = message.text("text") ?: return null
+    val anchor = Rectangle(message.int("x") ?: 0, message.int("y") ?: 0, message.int("w") ?: 0, message.int("h") ?: 0)
+    return PageMessage.Tooltip(text, anchor)
   }
 
   private fun parseGoTo(message: JsonObject): PageMessage? {

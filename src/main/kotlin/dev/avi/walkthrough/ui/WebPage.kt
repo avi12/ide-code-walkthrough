@@ -12,7 +12,6 @@ import com.intellij.ui.jcef.JBCefBrowserBase
 import com.intellij.ui.jcef.JBCefJSQuery
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
-import org.cef.handler.CefDisplayHandlerAdapter
 import org.cef.handler.CefLoadHandlerAdapter
 import javax.swing.JComponent
 
@@ -59,7 +58,7 @@ internal class WebPage(
     Disposer.register(this, query)
     WebResources.install(browser = browser, parent = this)
     query.addHandler { raw ->
-      PageMessages.parse(raw)?.let { message -> onEdt { onMessage(message) } }
+      PageMessages.parse(raw)?.let { message -> onEdt { route(message) } }
       null
     }
     browser.jbCefClient.addLoadHandler(
@@ -72,19 +71,6 @@ internal class WebPage(
           if (frame.isMain) {
             onEdt { connect() }
           }
-        }
-      },
-      browser.cefBrowser
-    )
-    browser.jbCefClient.addDisplayHandler(
-      object : CefDisplayHandlerAdapter() {
-        // The embedded browser has no tooltip of its own; the IDE shows the page's titles as it shows any tooltip
-        override fun onTooltip(
-          cefBrowser: CefBrowser,
-          text: String?
-        ): Boolean {
-          onEdt { component.toolTipText = text?.takeIf { it.isNotBlank() } }
-          return true
         }
       },
       browser.cefBrowser
@@ -127,6 +113,14 @@ internal class WebPage(
   private fun execute(script: String) {
     val cefBrowser = browser.cefBrowser
     cefBrowser.executeJavaScript(script, cefBrowser.url, 0)
+  }
+
+  private fun route(message: PageMessage) {
+    if (message is PageMessage.Tooltip) {
+      PageTooltips.show(owner = component, text = message.text, anchor = message.anchor)
+    } else {
+      onMessage(message)
+    }
   }
 
   private fun onEdt(action: () -> Unit) {

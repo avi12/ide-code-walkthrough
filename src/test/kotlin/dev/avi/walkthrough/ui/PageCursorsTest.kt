@@ -18,4 +18,10 @@ internal class PageCursorsTest {
   fun `the page's cursor message carries the css name`() {
     assertEquals(PageMessage.SetCursor("pointer"), PageMessages.parse("""{"type":"cursor","cursor":"pointer"}"""))
   }
+
+  @Test
+  fun `the page's tooltip message carries the text and the hovered element's box`() {
+    val message = PageMessages.parse("""{"type":"tooltip","text":"New chat","x":10,"y":4,"w":26,"h":26}""")
+    assertEquals(PageMessage.Tooltip("New chat", java.awt.Rectangle(10, 4, 26, 26)), message)
+  }
 }

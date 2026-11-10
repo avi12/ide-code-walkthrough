@@ -60,6 +60,39 @@ window.Walkthrough = (() => {
     }
   });
 
+  // The IDE shows a hovered element's title as its own tooltip: the page says which element, after a short rest
+  const TOOLTIP_DELAY_MS = 450;
+  let tipTarget = null;
+  let tipTimer = 0;
+  let isTipShown = false;
+
+  function hideTooltip() {
+    clearTimeout(tipTimer);
+    tipTarget = null;
+    if (isTipShown) {
+      isTipShown = false;
+      send("tooltip", { text: "" });
+    }
+  }
+
+  document.addEventListener("pointerover", (event) => {
+    const target = event.target.closest?.("[title]") ?? null;
+    if (target === tipTarget) {
+      return;
+    }
+    hideTooltip();
+    tipTarget = target;
+    if (target) {
+      tipTimer = setTimeout(() => {
+        const box = target.getBoundingClientRect();
+        isTipShown = true;
+        send("tooltip", { text: target.title, x: box.left, y: box.top, w: box.width, h: box.height });
+      }, TOOLTIP_DELAY_MS);
+    }
+  });
+  document.addEventListener("pointerdown", hideTooltip);
+  document.documentElement.addEventListener("mouseleave", hideTooltip);
+
   // Links open in the system browser, never inside the page
   document.addEventListener("click", (event) => {
     const link = event.target.closest?.("a[href]");
