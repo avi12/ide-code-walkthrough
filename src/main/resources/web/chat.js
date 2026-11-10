@@ -190,7 +190,8 @@
     if (!state.effort) {
       return;
     }
-    const levels = [{ id: "", label: "Default effort" }, ...state.effort.levels];
+    // Highest first: the menu opens upward, so the default ends up beside the button
+    const levels = [...state.effort.levels].reverse().concat({ id: "", label: "Default effort" });
     const current = levels.find(({ id }) => id === state.effort.current) ?? levels[0];
     const shown = current.id ? { id: current.id, label: `${current.label} effort` } : current;
     menu.querySelector("summary").innerHTML = effortLabel(shown);
