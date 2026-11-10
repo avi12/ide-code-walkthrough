@@ -4,6 +4,9 @@
   "type": "module",
   "packageManager": "pnpm@12.18.0",
   "scripts": {
-    "install:plugin": "node --disable-warning=ExperimentalWarning scripts/install-plugin.ts"
+    "install:plugin": "node --disable-warning=ExperimentalWarning scripts/install-plugin.ts",
+    "build:extension": "pnpm --filter @ide-code-walkthrough/extension build",
+    "check:extension": "pnpm --filter @ide-code-walkthrough/extension compile && pnpm --filter @ide-code-walkthrough/extension lint && pnpm --filter @ide-code-walkthrough/extension test",
+    "test:extension-chain": "pnpm --filter @ide-code-walkthrough/extension test:chain"
   }
 }

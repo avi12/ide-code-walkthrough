@@ -5,3 +5,7 @@ build
 .idea
 *.iml
 local.properties
+node_modules
+extension/.wxt
+extension/.output
+extension/.output-test
