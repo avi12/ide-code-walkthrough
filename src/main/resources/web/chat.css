@@ -129,8 +129,16 @@ body {
   white-space: normal;
 }
 
-.recents summary {
-  max-width: none;
+.bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recents summary.icon-only {
+  justify-content: center;
+  min-width: 26px;
+  padding: 2px 6px;
 }
 
 .recent {
@@ -157,6 +165,11 @@ body {
   flex: none;
   min-height: 22px;
   border-color: transparent;
+}
+
+.recents-empty {
+  display: block;
+  padding: 8px 10px;
 }
 
 .recents-clear {

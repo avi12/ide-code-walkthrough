@@ -202,7 +202,6 @@
   function renderRecents() {
     const menu = byId("recents");
     const recents = state.recents ?? [];
-    menu.hidden = recents.length === 0;
     const items = recents.map((recent) => {
       const item = document.createElement("li");
       item.role = "option";
@@ -239,7 +238,12 @@
     const clearButton = Object.assign(document.createElement("button"), { type: "button", textContent: "Delete all" });
     clearButton.addEventListener("click", () => send("clearRecents"));
     clear.append(clearButton);
-    byId("recents-list").replaceChildren(...items, ...(recents.length ? [clear] : []));
+    const empty = Object.assign(document.createElement("li"), {
+      className: "recents-empty muted",
+      role: "presentation",
+      textContent: "No recent chats yet. A chat is kept once it has been answered."
+    });
+    byId("recents-list").replaceChildren(...(recents.length ? [...items, clear] : [empty]));
   }
 
   function renderEffort() {
