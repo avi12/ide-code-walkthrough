@@ -17,6 +17,9 @@ import com.intellij.util.concurrency.AppExecutorUtil
 import dev.avi.walkthrough.agent.AgentKind
 import dev.avi.walkthrough.agent.AgentLaunch
 import dev.avi.walkthrough.agent.AgentRegistry
+import dev.avi.walkthrough.agent.api.ApiKeyStore
+import dev.avi.walkthrough.agent.api.ApiProvider
+import dev.avi.walkthrough.agent.api.ApiSettingsModel
 import dev.avi.walkthrough.model.RatePercent
 import dev.avi.walkthrough.ui.SettingsChangeListener
 import dev.avi.walkthrough.voice.GeminiLiveSettings
@@ -30,7 +33,12 @@ class SettingsConfigurable : BoundSearchableConfigurable("Code Walkthrough", "de
 
   /** Detected off the UI thread; null until known, so the agent list shows no install marks meanwhile. */
   @Volatile
-  private var installedAgents: Set<AgentKind>? = null
+  private var detected: Detected? = null
+
+  private data class Detected(
+    val installed: Set<AgentKind>,
+    val providersWithKey: Set<ApiProvider>
+  )
 
   override fun createPanel() =
     panel {
@@ -51,6 +59,7 @@ class SettingsConfigurable : BoundSearchableConfigurable("Code Walkthrough", "de
             .bindSelected({ settings.isPadeReplyEnabled }, { settings.isPadeReplyEnabled = it })
         }
       }
+      ApiAgentSettings.group(this)
       GeminiLiveSettings.group(this)
     }
 
@@ -69,17 +78,37 @@ class SettingsConfigurable : BoundSearchableConfigurable("Code Walkthrough", "de
             .comment(AGENT_COMMENT)
             .component
         CompletableFuture
-          .supplyAsync({ AgentRegistry.installed().toSet() }, AppExecutorUtil.getAppExecutorService())
-          .thenAccept { installed ->
-            installedAgents = installed
+          .supplyAsync(::detect, AppExecutorUtil.getAppExecutorService())
+          .thenAccept { result ->
+            detected = result
             ApplicationManager.getApplication().invokeLater({ combo.repaint() }, ModalityState.any())
           }
       }
     }
   }
 
+  private fun detect() =
+    Detected(
+      installed = AgentRegistry.installed().toSet(),
+      providersWithKey = ApiProvider.entries.filter { ApiKeyStore.lookup(it) != null }.toSet()
+    )
+
+  private fun apiLabel(
+    name: String,
+    provider: ApiProvider
+  ): String {
+    val known = detected ?: return name
+    val mark =
+      ApiSettingsModel.agentMark(
+        provider = provider,
+        hasKey = provider in known.providersWithKey,
+        hasAddress = settings.baseUrl(provider) != null
+      )
+    return "$name $mark"
+  }
+
   private fun agentLabel(choice: AgentChoice): String {
-    val installed = installedAgents
+    val installed = detected?.installed
     return when (choice) {
       AgentChoice.Auto -> {
         "Auto"
@@ -87,8 +116,10 @@ class SettingsConfigurable : BoundSearchableConfigurable("Code Walkthrough", "de
 
       is AgentChoice.Fixed -> {
         val name = choice.kind.displayName
+        val launch = choice.kind.launch
         when {
-          choice.kind.launch == AgentLaunch.WebService -> "$name (web, Windows account)"
+          launch == AgentLaunch.WebService -> "$name (web, Windows account)"
+          launch is AgentLaunch.Api -> apiLabel(name, launch.provider)
           installed == null -> name
           choice.kind in installed -> "$name (installed)"
           else -> "$name (not found)"
