@@ -1,0 +1,31 @@
+<?xml version='1.1' ?>
+<ivy-module version="2.0">
+  <info organisation="bundledModule" module="intellij.platform.refactoring" revision="WS-263.7307.202" />
+  <configurations>
+    <conf name="default" visibility="public" />
+  </configurations>
+  <publications>
+    <artifact name="intellij.platform.refactoring" ext="jar" conf="default" url="lib" />
+  </publications>
+  <dependencies>
+    <dependency org="bundledModule" name="intellij.libraries.fastutil" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.libraries.kotlinx.collections.immutable" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.analysis" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.analysis.impl" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.codeStyle" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.concurrency" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.core" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.core.impl" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.core.ui" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.editor.ui" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.ide.core" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.ide.core.impl" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.indexing" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.lvcs" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.projectModel" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.statistics" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.usageView" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.util.ex" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.util.ui" rev="WS-263.7307.202" />
+  </dependencies>
+</ivy-module>

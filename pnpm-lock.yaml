@@ -166,7 +166,7 @@ importers:
 
   .: {}
 
-  extension:
+  intellij/extension:
     dependencies:
       '@webext-core/messaging':
         specifier: ^4.0.0

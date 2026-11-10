@@ -1,0 +1,29 @@
+<?xml version='1.1' ?>
+<ivy-module version="2.0">
+  <info organisation="bundledPlugin" module="com.intellij.modules.jcef" revision="WS-263.7307.202" />
+  <configurations>
+    <conf name="default" visibility="public" />
+  </configurations>
+  <publications>
+    <artifact name="jcef-plugin" ext="jar" conf="default" url="plugins/jcef-plugin/lib" />
+    <artifact name="intellij.internal.jcef" ext="jar" conf="default" url="plugins/jcef-plugin/lib/modules" />
+    <artifact name="intellij.jcef.frontend" ext="jar" conf="default" url="plugins/jcef-plugin/lib/modules" />
+    <artifact name="intellij.libraries.jcef" ext="jar" conf="default" url="plugins/jcef-plugin/lib/modules" />
+    <artifact name="intellij.platform.ide.impl.jcef" ext="jar" conf="default" url="plugins/jcef-plugin/lib/modules" />
+    <artifact name="intellij.platform.ide.newUiOnboarding.jcef" ext="jar" conf="default" url="plugins/jcef-plugin/lib/modules" />
+    <artifact name="intellij.platform.ui.jcef" ext="jar" conf="default" url="plugins/jcef-plugin/lib/modules" />
+  </publications>
+  <dependencies>
+    <dependency org="bundledModule" name="intellij.libraries.jcef" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.concurrency" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.core" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.core.impl" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.core.ui" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.editor.ui" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.frontend" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.ide.core" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.ide.impl" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.ui.jcef" rev="WS-263.7307.202" />
+    <dependency org="bundledModule" name="intellij.platform.util.ui" rev="WS-263.7307.202" />
+  </dependencies>
+</ivy-module>

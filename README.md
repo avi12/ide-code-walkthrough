@@ -11,7 +11,7 @@ pnpm install:plugin              # build and unpack into your WebStorm (never wh
 
 **Tools | Code Walkthrough | Start Voice Session** (Ctrl+Alt+Shift+G), or the mic button when **Mic button** is set to Gemini Live, starts a hands-free conversation that starts walkthroughs, moves through the steps and answers questions about the step on screen. It runs on one of two engines, picked in **Settings | Tools | Code Walkthrough | Gemini Live voice | Runs on**:
 
-- **Your Gemini subscription** (the default): Gemini Live runs in your own Chrome, in Gemini's web client (`gemini.google.com/glic`), hosted by the Chrome extension in `extension/`. It needs the extension, installed as below.
+- **Your Gemini subscription** (the default): Gemini Live runs in your own Chrome, in Gemini's web client (`gemini.google.com/glic`), hosted by the Chrome extension in `intellij/extension/`. It needs the extension, installed as below.
 - **Your Gemini API key**: the official Gemini Live API, inside the IDE, billed to your key.
 
 > [!WARNING]
@@ -21,10 +21,10 @@ pnpm install:plugin              # build and unpack into your WebStorm (never wh
 
 ```
 pnpm install
-pnpm build:extension             # builds extension/.output/chrome-mv3
+pnpm build:extension             # builds intellij/extension/.output/chrome-mv3
 ```
 
-Then in Chrome: `chrome://extensions`, turn on Developer mode, **Load unpacked**, pick `extension/.output/chrome-mv3`. Sign in to Google in that Chrome. Rebuild and press the extension's reload button after a change.
+Then in Chrome: `chrome://extensions`, turn on Developer mode, **Load unpacked**, pick `intellij/extension/.output/chrome-mv3`. Sign in to Google in that Chrome. Rebuild and press the extension's reload button after a change.
 
 Start Voice Session opens a page on `http://127.0.0.1:<port>/code-walkthrough/pair` in your **default browser**, so make that Chrome the default (or paste the page's address into it). Without the extension, that page shows these steps.
 
@@ -61,11 +61,11 @@ pnpm check:extension            # tsc, oxlint, vitest (pairing URL, captions, pa
 pnpm test:extension-chain       # the whole chain in Chrome for Testing
 ```
 
-`test:extension-chain` builds the extension into `extension/.output-test`, starts Chrome for Testing (from `~/.cache/puppeteer/chrome`, or set `CHROME_FOR_TESTING`) headless, muted, with a fake microphone and a fresh temporary profile, serves a fake plugin endpoint, and answers every request to `gemini.google.com` with `extension/test/glic.test.html`, a stand-in for Gemini's client. It checks pairing, the brief typed with trusted keys, Live, the picture and the page content, a new view shared under a new tab id, the spoken nudge, captions growing and turning final, Live breaking and recovering, stop from the plugin, closing the window, a refused code, and an unavailable Gemini. It stops only the browser it started, by pid.
+`test:extension-chain` builds the extension into `intellij/extension/.output-test`, starts Chrome for Testing (from `~/.cache/puppeteer/chrome`, or set `CHROME_FOR_TESTING`) headless, muted, with a fake microphone and a fresh temporary profile, serves a fake plugin endpoint, and answers every request to `gemini.google.com` with `intellij/extension/test/glic.test.html`, a stand-in for Gemini's client. It checks pairing, the brief typed with trusted keys, Live, the picture and the page content, a new view shared under a new tab id, the spoken nudge, captions growing and turning final, Live breaking and recovering, stop from the plugin, closing the window, a refused code, and an unavailable Gemini. It stops only the browser it started, by pid.
 
 ### Limits
 
-- **The real Gemini path is unverified.** Nothing here ran against a signed-in `gemini.google.com`. Button labels, phrases and flag keys are Google's and can change; each is named once at the top of `extension/src/entrypoints/glic.content.ts`. The caption lines are read from `captions-scroller` (`extension/src/lib/captions-dom.ts`), also Google's markup.
+- **The real Gemini path is unverified.** Nothing here ran against a signed-in `gemini.google.com`. Button labels, phrases and flag keys are Google's and can change; each is named once at the top of `intellij/extension/src/entrypoints/glic.content.ts`. The caption lines are read from `captions-scroller` (`intellij/extension/src/lib/captions-dom.ts`), also Google's markup.
 - **Cues are heard, not called.** If Gemini paraphrases a cue, nothing happens; if it says one by accident, the IDE acts. The phrases are chosen to be unlikely in ordinary speech.
 - Chrome shows its "is debugging this browser" bar on the Gemini window while the brief is typed.
 - Chrome only, and the pairing page must open in the Chrome that has the extension.
