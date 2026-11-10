@@ -11,9 +11,7 @@ import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.util.Disposer
-import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.util.concurrency.AppExecutorUtil
 import dev.avi.walkthrough.SessionSnapshot
@@ -143,11 +141,11 @@ internal class StepPresenter(
     lastView = null
   }
 
-  private fun findFile(path: ProjectPath): VirtualFile? {
-    val root = project.guessProjectDir() ?: return null
-    return root.findFileByRelativePath(path.value)
-      ?: LocalFileSystem.getInstance().findFileByNioFile(root.toNioPath().resolve(path.value))
-  }
+  private fun findFile(path: ProjectPath): VirtualFile? = ProjectFiles.find(project = project, path = path)
+
+  /** The editor showing the current step, with its lines; on the EDT. */
+  val stepOnScreen: StepEmbed?
+    get() = shown?.embed
 
   private fun handle(
     key: StepKey,

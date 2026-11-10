@@ -12,7 +12,8 @@
         its snippet with the explanation and a diagram right below it</li>
       <li><b>Back and forward</b>: step through the walkthrough from the chat or from the explanation itself</li>
       <li><b>Voice</b>: ask with the mic, and hear each explanation read aloud by a Microsoft Edge voice; or talk
-        hands-free with Gemini Live (your own API key), which starts walkthroughs and moves through the steps</li>
+        hands-free with Gemini Live, on your Gemini subscription through the Code Walkthrough Chrome extension or on
+        your own API key, which starts walkthroughs and moves through the steps</li>
       <li><b>PADE</b>: when the IDE was opened from PADE, a reply continues the conversation in the PADE session</li>
     </ul>
   ]]></description>

@@ -28,7 +28,7 @@ import javax.swing.JPanel
 internal class StepEmbed(
   parent: Disposable,
   val editor: EditorEx,
-  private val lines: IntRange,
+  val lines: IntRange,
   onMessage: (PageMessage) -> Unit
 ) : Disposable {
   private val page: WebPage

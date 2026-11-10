@@ -26,9 +26,10 @@ internal sealed interface Briefing {
 internal object VoiceBrief {
   /** Marks the IDE's own turns, so Gemini tells them from the user's words. */
   const val IDE_PREFIX = "[IDE]"
-  private const val MAX_FIELD_CHARS = 1500
+  const val MAX_FIELD_CHARS = 1500
 
-  private val ROLE =
+  /** Shared with the subscription engine's brief (`voice/glic/GlicBrief`). */
+  val ROLE =
     """
     You are the voice of Code Walkthrough, a plugin in the user's JetBrains IDE. The user is a software engineer with their project open, and talks to you hands-free.
     """.trimIndent()
@@ -47,7 +48,8 @@ internal object VoiceBrief {
     Messages that start with $IDE_PREFIX come from the IDE, not from the user: the walkthrough on screen, the step the user is looking at, and answers that arrive from the coding agent. Trust them for every file name, line and fact about the code, and read the newest one again before you answer about the code.
     """.trimIndent()
 
-  private val STYLE =
+  /** Shared with the subscription engine's brief. */
+  val STYLE =
     """
     How you talk:
     - Stay brief: one to three natural spoken sentences, unless the user asks for more.
@@ -140,11 +142,14 @@ internal object VoiceBrief {
     }
   }
 
-  private fun capped(text: String): String {
+  fun capped(
+    text: String,
+    limit: Int = MAX_FIELD_CHARS
+  ): String {
     val trimmed = text.trim()
-    val isLong = trimmed.length > MAX_FIELD_CHARS
+    val isLong = trimmed.length > limit
     return if (isLong) {
-      "${trimmed.take(MAX_FIELD_CHARS)}..."
+      "${trimmed.take(limit)}..."
     } else {
       trimmed
     }
@@ -185,13 +190,13 @@ internal class BriefingTracker(
     briefedCursor = next.cursor
     return VoiceBrief.stepShown(next)?.let { Briefing.Quiet(it) }
   }
+}
 
-  /** The newest agent turn that was not there before, if any. */
-  private fun newAgentTurn(
-    before: SessionSnapshot,
-    after: SessionSnapshot
-  ): ChatTurn? {
-    val known = before.turns.map { it.id }.toSet()
-    return after.turns.lastOrNull { it.role == Role.AGENT && it.id !in known }
-  }
+/** The newest agent turn in [after] that was not in [before], if any: an answer that just arrived. */
+internal fun newAgentTurn(
+  before: SessionSnapshot,
+  after: SessionSnapshot
+): ChatTurn? {
+  val known = before.turns.map { it.id }.toSet()
+  return after.turns.lastOrNull { it.role == Role.AGENT && it.id !in known }
 }

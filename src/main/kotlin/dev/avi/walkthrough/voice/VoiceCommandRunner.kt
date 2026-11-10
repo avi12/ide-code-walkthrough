@@ -3,15 +3,17 @@ package dev.avi.walkthrough.voice
 import com.intellij.openapi.project.Project
 import dev.avi.walkthrough.ReplyTarget
 import dev.avi.walkthrough.WalkthroughSession
+import dev.avi.walkthrough.model.StepCursor
 import dev.avi.walkthrough.ui.ReplyTargetState
 
 /**
- * Runs Gemini's function calls on the walkthrough and words what came of each, for the tool response. Runs on the EDT,
- * where the walkthrough's own UI calls it too. A step move it reports is marked briefed in [tracker].
+ * Runs what the user asked for by voice on the walkthrough and words what came of each (for the API-key engine's tool
+ * response; the subscription engine reads the commands from Gemini's captions). Runs on the EDT,
+ * where the walkthrough's own UI calls it too. A step move it reports goes to [onStepReported].
  */
 internal class VoiceCommandRunner(
   private val project: Project,
-  private val tracker: BriefingTracker,
+  private val onStepReported: (StepCursor?) -> Unit,
   private val onEndRequested: () -> Unit
 ) {
   private val walkthrough
@@ -30,7 +32,7 @@ internal class VoiceCommandRunner(
     return LiveMessages.toolResponse(responses)
   }
 
-  private fun run(command: VoiceCommand): String =
+  fun run(command: VoiceCommand): String =
     when (command) {
       is VoiceCommand.WalkThrough -> {
         walkthrough.ask(command.question)
@@ -69,7 +71,7 @@ internal class VoiceCommandRunner(
     val before = walkthrough.current
     change()
     val after = walkthrough.current
-    tracker.markBriefed(after.cursor)
+    onStepReported(after.cursor)
     return VoiceBrief.stepMoved(before = before, after = after)
   }
 

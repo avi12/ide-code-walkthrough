@@ -39,7 +39,11 @@ internal class NarrationService {
     if (!settings.isNarrationEnabled) {
       return CompletableFuture.completedFuture(NarrationOutcome.Disabled)
     }
-    val request = NarrationRequest(text = text, voice = settings.narrationVoice, rate = settings.narrationRate)
+    return speak(NarrationRequest(text = text, voice = settings.narrationVoice, rate = settings.narrationRate))
+  }
+
+  /** Synthesizes [request] whether or not narration is on in the settings (e.g. the voice engine's spoken nudges). */
+  fun speak(request: NarrationRequest): CompletableFuture<NarrationOutcome> {
     val future =
       clips.get(request) {
         onPooledThread { synthesize(request) }

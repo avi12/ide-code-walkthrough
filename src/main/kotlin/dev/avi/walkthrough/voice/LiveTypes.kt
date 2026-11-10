@@ -1,5 +1,6 @@
 package dev.avi.walkthrough.voice
 
+import dev.avi.walkthrough.model.VoiceName
 import java.net.URI
 import java.net.URLEncoder
 
@@ -55,18 +56,23 @@ internal value class ResumeHandle(
   val value: String
 )
 
-/** The language Gemini speaks, as the reference voice tutor offers it. */
+/**
+ * The language Gemini speaks, as the reference voice tutor offers it. [nudgeVoice] reads the subscription engine's
+ * spoken nudges (see `voice/glic/GlicBrief`), in a voice that is not Gemini's.
+ */
 internal enum class LiveLanguage(
   val id: String,
   val displayName: String,
-  val rule: String
+  val rule: String,
+  val nudgeVoice: VoiceName
 ) {
-  ENGLISH("en", "English", "Speak English."),
+  ENGLISH("en", "English", "Speak English.", VoiceName("en-US-AndrewNeural")),
   HEBREW(
     "he",
     "Hebrew (עברית)",
     "Speak natural spoken Hebrew. Keep code, identifiers and technical terms in English. " +
-      "If the user switches to English, follow them."
+      "If the user switches to English, follow them.",
+    VoiceName("he-IL-AvriNeural")
   );
 
   companion object {

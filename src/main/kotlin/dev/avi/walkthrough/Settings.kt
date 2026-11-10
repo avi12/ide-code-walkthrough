@@ -11,6 +11,7 @@ import dev.avi.walkthrough.model.VoiceName
 import dev.avi.walkthrough.voice.LiveLanguage
 import dev.avi.walkthrough.voice.LiveModel
 import dev.avi.walkthrough.voice.LiveVoice
+import dev.avi.walkthrough.voice.VoiceEngineKind
 
 /** How the mic button turns speech into the prompt's text. */
 internal enum class MicMode(
@@ -62,6 +63,7 @@ internal class SettingsState {
   var liveModel: String = LiveModel.DEFAULT.value
   var liveVoice: String = LiveVoice.DEFAULT.value
   var liveLanguage: String = LiveLanguage.ENGLISH.id
+  var voiceEngine: String = VoiceEngineKind.DEFAULT.id
 }
 
 @Service(Service.Level.APP)
@@ -134,6 +136,12 @@ internal class Settings : PersistentStateComponent<SettingsState> {
     get() = LiveLanguage.byId(current.liveLanguage)
     set(value) {
       current.liveLanguage = value.id
+    }
+
+  var voiceEngine: VoiceEngineKind
+    get() = VoiceEngineKind.byId(current.voiceEngine)
+    set(value) {
+      current.voiceEngine = value.id
     }
 
   override fun getState() = current
