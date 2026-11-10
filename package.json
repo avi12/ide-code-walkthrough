@@ -1,0 +1,9 @@
+{
+  "name": "ide-code-walkthrough",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "scripts": {
+    "install:plugin": "node --disable-warning=ExperimentalWarning scripts/install-plugin.ts"
+  }
+}

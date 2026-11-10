@@ -59,5 +59,12 @@ Run after every change, all must pass:
 - `./gradlew test`
 - `./gradlew buildPlugin` (and `./gradlew verifyPlugin` before a release)
 
+# Install
+- `pnpm install:plugin [--skip-build]` (the winui-svelte installer, ported to
+  `scripts/`): builds, then unpacks into the user's own WebStorm plugins folder
+- It never closes WebStorm: while one runs it exits 2 and installs nothing
+- Run it only when someone asks for the plugin to be installed; it is the one
+  script that writes outside the repository
+
 # Git
 - `main`; digestible commits, one logical change each, message says what and why
