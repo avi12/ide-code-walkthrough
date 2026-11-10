@@ -12,6 +12,7 @@ import com.intellij.ui.jcef.JBCefBrowserBase
 import com.intellij.ui.jcef.JBCefJSQuery
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
+import org.cef.handler.CefDisplayHandlerAdapter
 import org.cef.handler.CefLoadHandlerAdapter
 import javax.swing.JComponent
 
@@ -71,6 +72,19 @@ internal class WebPage(
           if (frame.isMain) {
             onEdt { connect() }
           }
+        }
+      },
+      browser.cefBrowser
+    )
+    browser.jbCefClient.addDisplayHandler(
+      object : CefDisplayHandlerAdapter() {
+        // The embedded browser has no tooltip of its own; the IDE shows the page's titles as it shows any tooltip
+        override fun onTooltip(
+          cefBrowser: CefBrowser,
+          text: String?
+        ): Boolean {
+          onEdt { component.toolTipText = text?.takeIf { it.isNotBlank() } }
+          return true
         }
       },
       browser.cefBrowser
