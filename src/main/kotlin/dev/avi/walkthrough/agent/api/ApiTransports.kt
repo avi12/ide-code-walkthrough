@@ -18,10 +18,3 @@ internal class AnthropicTransport(
   override fun ask(prompt: String): ChatReply =
     ChatReply.Failed("${config.provider.displayName} is not implemented yet")
 }
-
-internal class OpenAiCompatibleTransport(
-  private val config: ApiConfig
-) : ChatTransport {
-  override fun ask(prompt: String): ChatReply =
-    ChatReply.Failed("${config.provider.displayName} is not implemented yet")
-}
