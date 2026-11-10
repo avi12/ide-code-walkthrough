@@ -12,13 +12,21 @@ internal object HttpStatus {
   const val PAYLOAD_TOO_LARGE = 413
   const val TOO_MANY_REQUESTS = 429
   const val UNAVAILABLE = 503
+  const val OVERLOADED = 529
 }
 
 /** The HTTP header names the plugin sets or reads. */
 internal object HttpHeader {
+  const val ANTHROPIC_VERSION = "anthropic-version"
   const val AUTHORIZATION = "Authorization"
   const val CONTENT_TYPE = "Content-Type"
   const val HOST = "Host"
   const val ORIGIN = "Origin"
   const val USER_AGENT = "User-Agent"
+  const val X_API_KEY = "x-api-key"
+}
+
+/** The media types the plugin sends or expects. */
+internal object MediaType {
+  const val JSON = "application/json"
 }

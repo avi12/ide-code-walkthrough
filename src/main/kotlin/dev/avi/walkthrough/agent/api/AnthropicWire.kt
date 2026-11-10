@@ -1,0 +1,118 @@
+package dev.avi.walkthrough.agent.api
+
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
+import com.google.gson.JsonParser
+import dev.avi.walkthrough.agent.ChatReply
+import dev.avi.walkthrough.agent.Effort
+import dev.avi.walkthrough.model.ModelId
+import dev.avi.walkthrough.net.HttpStatus
+import dev.avi.walkthrough.schema.JsonSchemas
+import dev.avi.walkthrough.schema.SchemaName
+import dev.avi.walkthrough.schema.SchemaResult
+
+/** The Anthropic Messages wire format as pure functions: build the request body, read the reply. */
+internal object AnthropicWire {
+  const val VERSION = "2023-06-01"
+  const val MESSAGES_PATH = "v1/messages"
+  val DEFAULT_MODEL = ModelId("claude-sonnet-5-5")
+
+  private const val ANSWER_TOKENS = 8192
+  private const val TEXT_BLOCK = "text"
+
+  /** Extended thinking budget for [effort]; null means no thinking. */
+  fun thinkingBudget(effort: Effort?): Int? =
+    when (effort) {
+      null -> null
+      Effort.LOW -> 2048
+      Effort.MEDIUM -> 8192
+      Effort.HIGH -> 16384
+      Effort.XHIGH -> 24000
+      Effort.MAX -> 32000
+    }
+
+  fun requestBody(
+    model: ModelId?,
+    effort: Effort?,
+    prompt: String
+  ): String {
+    val budget = thinkingBudget(effort)
+    val body = JsonObject()
+    body.addProperty("model", (model ?: DEFAULT_MODEL).value)
+    body.addProperty("max_tokens", ANSWER_TOKENS + (budget ?: 0))
+    if (budget != null) {
+      val thinking = JsonObject()
+      thinking.addProperty("type", "enabled")
+      thinking.addProperty("budget_tokens", budget)
+      body.add("thinking", thinking)
+    }
+    val message = JsonObject()
+    message.addProperty("role", "user")
+    message.addProperty("content", prompt)
+    val messages = JsonArray()
+    messages.add(message)
+    body.add("messages", messages)
+    return body.toString()
+  }
+
+  /** Turns a finished HTTP exchange into a reply; [key] is scrubbed from any message that quotes the server. */
+  fun reply(
+    status: Int,
+    body: String,
+    key: ApiKey?
+  ): ChatReply =
+    if (status == HttpStatus.OK) {
+      success(body)
+    } else {
+      ChatReply.Failed(failureMessage(status, body).scrub(key))
+    }
+
+  fun String.scrub(key: ApiKey?): String = key?.let { replace(it.value, "***") } ?: this
+
+  private fun success(body: String): ChatReply {
+    val invalid = JsonSchemas.validate(SchemaName.ANTHROPIC_MESSAGE_RESPONSE, body) as? SchemaResult.Invalid
+    if (invalid != null) {
+      return ChatReply.Failed("The Anthropic API sent an unexpected reply: ${invalid.summary()}")
+    }
+    val blocks = JsonParser.parseString(body).asJsonObject.getAsJsonArray("content")
+    val text =
+      blocks
+        .map { it.asJsonObject }
+        .filter { it.get("type").asString == TEXT_BLOCK }
+        .mapNotNull { it.get("text")?.asString }
+        .joinToString("")
+    return if (text.isBlank()) {
+      ChatReply.Failed("The Anthropic API replied with no text")
+    } else {
+      ChatReply.Answered(text = text, conversation = null)
+    }
+  }
+
+  private fun failureMessage(
+    status: Int,
+    body: String
+  ): String {
+    val suffix = errorMessage(body)?.let { ": $it" }.orEmpty()
+    return when (status) {
+      HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN -> "The Anthropic API rejected the API key (HTTP $status)"
+      HttpStatus.TOO_MANY_REQUESTS -> "The Anthropic API rate limit was reached, try again shortly$suffix"
+      HttpStatus.OVERLOADED -> "The Anthropic API is overloaded, try again shortly$suffix"
+      else -> "The Anthropic API failed (HTTP $status)$suffix"
+    }
+  }
+
+  private fun errorMessage(body: String): String? =
+    try {
+      JsonParser
+        .parseString(body)
+        .asJsonObject
+        .getAsJsonObject("error")
+        ?.get("message")
+        ?.asString
+    } catch (_: JsonParseException) {
+      null
+    } catch (_: IllegalStateException) {
+      null
+    }
+}
