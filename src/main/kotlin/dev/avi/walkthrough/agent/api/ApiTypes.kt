@@ -55,6 +55,8 @@ internal enum class ApiProvider(
   val access: ApiAccess,
   val keyVariable: String?,
   val defaultBaseUrl: BaseUrl?,
+  /** What to ask for when the user picked no model; null where the server's own list decides. */
+  val defaultModel: ModelId?,
   /** True when the model runs on this machine: nothing leaves it, and it costs nothing per call. */
   val isLocal: Boolean
 ) {
@@ -65,6 +67,7 @@ internal enum class ApiProvider(
     access = ApiAccess.KEY_REQUIRED,
     keyVariable = "ANTHROPIC_API_KEY",
     defaultBaseUrl = BaseUrl.of("https://api.anthropic.com"),
+    defaultModel = ModelId("claude-sonnet-5-5"),
     isLocal = false
   ),
   OPENAI(
@@ -74,6 +77,77 @@ internal enum class ApiProvider(
     access = ApiAccess.KEY_REQUIRED,
     keyVariable = "OPENAI_API_KEY",
     defaultBaseUrl = BaseUrl.of("https://api.openai.com/v1"),
+    defaultModel = ModelId("gpt-5-mini"),
+    isLocal = false
+  ),
+  GEMINI(
+    id = "gemini-api",
+    displayName = "Gemini API",
+    protocol = ApiProtocol.OPENAI_CHAT_COMPLETIONS,
+    access = ApiAccess.KEY_REQUIRED,
+    keyVariable = "GEMINI_API_KEY",
+    defaultBaseUrl = BaseUrl.of("https://generativelanguage.googleapis.com/v1beta/openai"),
+    defaultModel = ModelId("gemini-2.5-flash"),
+    isLocal = false
+  ),
+  META(
+    id = "meta-api",
+    displayName = "Meta Llama API",
+    protocol = ApiProtocol.OPENAI_CHAT_COMPLETIONS,
+    access = ApiAccess.KEY_REQUIRED,
+    keyVariable = "LLAMA_API_KEY",
+    defaultBaseUrl = BaseUrl.of("https://api.llama.com/compat/v1"),
+    defaultModel = ModelId("Llama-3.3-70B-Instruct"),
+    isLocal = false
+  ),
+  XAI(
+    id = "xai-api",
+    displayName = "xAI API",
+    protocol = ApiProtocol.OPENAI_CHAT_COMPLETIONS,
+    access = ApiAccess.KEY_REQUIRED,
+    keyVariable = "XAI_API_KEY",
+    defaultBaseUrl = BaseUrl.of("https://api.x.ai/v1"),
+    defaultModel = ModelId("grok-4"),
+    isLocal = false
+  ),
+  MISTRAL(
+    id = "mistral-api",
+    displayName = "Mistral API",
+    protocol = ApiProtocol.OPENAI_CHAT_COMPLETIONS,
+    access = ApiAccess.KEY_REQUIRED,
+    keyVariable = "MISTRAL_API_KEY",
+    defaultBaseUrl = BaseUrl.of("https://api.mistral.ai/v1"),
+    defaultModel = ModelId("mistral-large-latest"),
+    isLocal = false
+  ),
+  DEEPSEEK(
+    id = "deepseek-api",
+    displayName = "DeepSeek API",
+    protocol = ApiProtocol.OPENAI_CHAT_COMPLETIONS,
+    access = ApiAccess.KEY_REQUIRED,
+    keyVariable = "DEEPSEEK_API_KEY",
+    defaultBaseUrl = BaseUrl.of("https://api.deepseek.com/v1"),
+    defaultModel = ModelId("deepseek-chat"),
+    isLocal = false
+  ),
+  GROQ(
+    id = "groq-api",
+    displayName = "Groq API",
+    protocol = ApiProtocol.OPENAI_CHAT_COMPLETIONS,
+    access = ApiAccess.KEY_REQUIRED,
+    keyVariable = "GROQ_API_KEY",
+    defaultBaseUrl = BaseUrl.of("https://api.groq.com/openai/v1"),
+    defaultModel = ModelId("llama-3.3-70b-versatile"),
+    isLocal = false
+  ),
+  OPENROUTER(
+    id = "openrouter-api",
+    displayName = "OpenRouter",
+    protocol = ApiProtocol.OPENAI_CHAT_COMPLETIONS,
+    access = ApiAccess.KEY_REQUIRED,
+    keyVariable = "OPENROUTER_API_KEY",
+    defaultBaseUrl = BaseUrl.of("https://openrouter.ai/api/v1"),
+    defaultModel = ModelId("openai/gpt-5-mini"),
     isLocal = false
   ),
   OLLAMA(
@@ -83,6 +157,7 @@ internal enum class ApiProvider(
     access = ApiAccess.KEY_OPTIONAL,
     keyVariable = null,
     defaultBaseUrl = BaseUrl.of("http://localhost:11434/v1"),
+    defaultModel = null,
     isLocal = true
   ),
   LM_STUDIO(
@@ -92,6 +167,7 @@ internal enum class ApiProvider(
     access = ApiAccess.KEY_OPTIONAL,
     keyVariable = null,
     defaultBaseUrl = BaseUrl.of("http://localhost:1234/v1"),
+    defaultModel = null,
     isLocal = true
   ),
 
@@ -103,6 +179,7 @@ internal enum class ApiProvider(
     access = ApiAccess.KEY_OPTIONAL,
     keyVariable = "OPENAI_COMPATIBLE_API_KEY",
     defaultBaseUrl = null,
+    defaultModel = null,
     isLocal = false
   )
 }

@@ -81,6 +81,13 @@
   const MODEL_ICONS = [
     { pattern: /^anthropic-api$/, color: "#d97757", badge: "key", glyph: '<path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/>' },
     { pattern: /^openai-api$/, color: "#10a37f", badge: "key", glyph: '<path d="M8 2l5 3v6l-5 3-5-3V5z"/><circle cx="8" cy="8" r="1.6"/>' },
+    { pattern: /^gemini-api$/, color: "#6f7cf7", badge: "key", glyph: '<path d="M8 2c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/>' },
+    { pattern: /^meta-api$/, color: "#0a7cff", badge: "key", glyph: '<path d="M2 11c0-4 2-7 3.6-7S8 8 8 8s.8-4 2.4-4S14 7 14 11c0 1.4-.8 2-1.6 2-2 0-2.6-5-4.4-5S5.6 13 3.6 13C2.8 13 2 12.4 2 11z"/>' },
+    { pattern: /^xai-api$/, color: "#9aa4b5", badge: "key", glyph: '<path d="M3 3l10 10M13 3l-10 10M11 13l2.2-2.2"/>' },
+    { pattern: /^mistral-api$/, color: "#ff8205", badge: "key", glyph: '<path d="M2 3v10M2 3l3 3.5L8 3l3 3.5L14 3v10M8 7v6"/>' },
+    { pattern: /^deepseek-api$/, color: "#4d6bfe", badge: "key", glyph: '<path d="M2 9c2-4 7-5 11-2-1-2-3-3-5-3-4 0-6 3-6 5zM13 7c0 4-3 6-6 6-2 0-4-1-4-3"/><circle cx="10.5" cy="7.5" r=".6"/>' },
+    { pattern: /^groq-api$/, color: "#f55036", badge: "key", glyph: '<circle cx="8" cy="8" r="5.5"/><path d="M8 5.5v5M5.5 8h5"/>' },
+    { pattern: /^openrouter-api$/, color: "#8b7cf6", badge: "key", glyph: '<path d="M2 11h3c2 0 2-6 4.5-6H14M11.5 2.5L14 5l-2.5 2.5M2 5h3M9 11h5M11.5 8.5L14 11l-2.5 2.5"/>' },
     { pattern: /^ollama$/, color: "#d4a373", badge: "local", glyph: '<path d="M9.5 2v2.5M11.5 2v2.5M12 14V6.5c0-1.2-.8-2-2-2H5C3.8 4.5 3 5.2 3 6.2S3.8 8 5 8h3v6"/><path d="M9 6.2h.01"/>' },
     { pattern: /^lm-studio$/, color: "#3b9ae8", badge: "local", glyph: '<path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/>' },
     { pattern: /^openai-compatible$/, color: "#2fb8d6", glyph: '<path d="M5.5 2v3M10.5 2v3M4 5h8v3a4 4 0 0 1-8 0zM8 12v2"/>' },

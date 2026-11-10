@@ -29,6 +29,13 @@ internal enum class Effort(
 
         AgentKind.GEMINI,
         AgentKind.MICROSOFT_COPILOT,
+        AgentKind.GEMINI_API,
+        AgentKind.META_API,
+        AgentKind.XAI_API,
+        AgentKind.MISTRAL_API,
+        AgentKind.DEEPSEEK_API,
+        AgentKind.GROQ_API,
+        AgentKind.OPENROUTER_API,
         AgentKind.OLLAMA,
         AgentKind.LM_STUDIO,
         AgentKind.OPENAI_COMPATIBLE -> emptyList()

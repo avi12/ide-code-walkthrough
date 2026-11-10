@@ -49,6 +49,13 @@ internal enum class AgentKind(
   /** The API agents: paid by key or run locally, never picked by Auto (they send code out or need setup). */
   ANTHROPIC_API(ApiProvider.ANTHROPIC),
   OPENAI_API(ApiProvider.OPENAI),
+  GEMINI_API(ApiProvider.GEMINI),
+  META_API(ApiProvider.META),
+  XAI_API(ApiProvider.XAI),
+  MISTRAL_API(ApiProvider.MISTRAL),
+  DEEPSEEK_API(ApiProvider.DEEPSEEK),
+  GROQ_API(ApiProvider.GROQ),
+  OPENROUTER_API(ApiProvider.OPENROUTER),
   OLLAMA(ApiProvider.OLLAMA),
   LM_STUDIO(ApiProvider.LM_STUDIO),
   OPENAI_COMPATIBLE(ApiProvider.OPENAI_COMPATIBLE);

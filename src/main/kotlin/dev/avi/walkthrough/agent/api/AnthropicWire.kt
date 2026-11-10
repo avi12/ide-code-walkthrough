@@ -16,7 +16,6 @@ import dev.avi.walkthrough.schema.SchemaResult
 internal object AnthropicWire {
   const val VERSION = "2023-06-01"
   const val MESSAGES_PATH = "v1/messages"
-  val DEFAULT_MODEL = ModelId("claude-sonnet-5-5")
 
   private const val ANSWER_TOKENS = 8192
   private const val TEXT_BLOCK = "text"
@@ -39,7 +38,7 @@ internal object AnthropicWire {
   ): String {
     val budget = thinkingBudget(effort)
     val body = JsonObject()
-    body.addProperty("model", (model ?: DEFAULT_MODEL).value)
+    body.addProperty("model", (model ?: checkNotNull(ApiProvider.ANTHROPIC.defaultModel)).value)
     body.addProperty("max_tokens", ANSWER_TOKENS + (budget ?: 0))
     if (budget != null) {
       val thinking = JsonObject()

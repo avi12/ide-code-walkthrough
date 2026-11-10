@@ -4,6 +4,8 @@ import com.intellij.credentialStore.CredentialAttributes
 import com.intellij.credentialStore.Credentials
 import com.intellij.credentialStore.generateServiceName
 import com.intellij.ide.passwordSafe.PasswordSafe
+import dev.avi.walkthrough.voice.GeminiApiKey
+import dev.avi.walkthrough.voice.GeminiKeyStore
 
 /**
  * The key for each [ApiProvider]: its environment variable if set (it wins), otherwise the one saved in the IDE's
@@ -20,12 +22,16 @@ internal object ApiKeyStore {
       ?.takeIf { it.isNotEmpty() }
       ?.let(::ApiKey)
 
-  fun storedKey(provider: ApiProvider): ApiKey? =
-    PasswordSafe.instance
+  fun storedKey(provider: ApiProvider): ApiKey? {
+    if (provider == ApiProvider.GEMINI) {
+      return GeminiKeyStore.storedKey()?.let { ApiKey(it.value) }
+    }
+    return PasswordSafe.instance
       .getPassword(attributes(provider))
       ?.trim()
       ?.takeIf { it.isNotEmpty() }
       ?.let(::ApiKey)
+  }
 
   fun lookup(provider: ApiProvider): ApiKey? = environmentKey(provider) ?: storedKey(provider)
 
@@ -34,6 +40,10 @@ internal object ApiKeyStore {
     provider: ApiProvider,
     key: ApiKey?
   ) {
+    if (provider == ApiProvider.GEMINI) {
+      GeminiKeyStore.store(key?.let { GeminiApiKey(it.value) })
+      return
+    }
     PasswordSafe.instance.set(attributes(provider), key?.let { Credentials(provider.displayName, it.value) })
   }
 }

@@ -142,7 +142,7 @@ internal class OpenAiCompatibleTransportTest {
   fun `OpenAI with no model uses the default`() {
     FakeServer(mapOf(chat to ok)).use { server ->
       transport(server, provider = ApiProvider.OPENAI, key = ApiKey("k"), model = null).ask("x")
-      val expected = """"model":"${OpenAiCompatibleTransport.DEFAULT_OPENAI_MODEL.value}""""
+      val expected = """"model":"${checkNotNull(ApiProvider.OPENAI.defaultModel).value}""""
       assertTrue(
         server.seen
           .single()

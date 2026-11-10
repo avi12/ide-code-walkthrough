@@ -92,9 +92,7 @@ internal class OpenAiCompatibleTransport(
 
   private fun chooseModel(): ModelChoice {
     config.model?.let { return ModelChoice.Chosen(it) }
-    if (config.provider == ApiProvider.OPENAI) {
-      return ModelChoice.Chosen(DEFAULT_OPENAI_MODEL)
-    }
+    config.provider.defaultModel?.let { return ModelChoice.Chosen(it) }
     val found = discovery.models(config.provider, config.baseUrl, config.key)
     val first = (found as? DiscoveryResult.Found)?.models?.firstOrNull()
     return if (first != null) {
@@ -102,9 +100,5 @@ internal class OpenAiCompatibleTransport(
     } else {
       ModelChoice.None("Pick a model for ${config.provider.displayName} in the model picker: it listed none to use.")
     }
-  }
-
-  companion object {
-    val DEFAULT_OPENAI_MODEL = ModelId("gpt-5-mini")
   }
 }
