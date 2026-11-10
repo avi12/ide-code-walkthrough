@@ -64,6 +64,15 @@ body {
   color: var(--accent);
 }
 
+.icon-badge-bg {
+  fill: var(--bg);
+}
+
+.icon-badge {
+  color: var(--fg);
+  stroke-width: 1.1;
+}
+
 .model-list {
   position: absolute;
   bottom: calc(100% + 4px);
