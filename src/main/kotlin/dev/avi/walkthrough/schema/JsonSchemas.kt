@@ -25,7 +25,11 @@ internal enum class SchemaName(
   BRIDGE_SESSION_RESPONSE("bridge-session-response"),
   BRIDGE_VIEW_RESPONSE("bridge-view-response"),
   RECENT_CHAT("recent-chat"),
-  LIVE_SERVER_MESSAGE("live-server-message");
+  LIVE_SERVER_MESSAGE("live-server-message"),
+  OPENAI_CHAT_REQUEST("openai-chat-request"),
+  OPENAI_CHAT_RESPONSE("openai-chat-response"),
+  OPENAI_MODELS_RESPONSE("openai-models-response"),
+  OLLAMA_TAGS_RESPONSE("ollama-tags-response");
 
   val resource get() = "/schemas/$file.schema.json"
 }

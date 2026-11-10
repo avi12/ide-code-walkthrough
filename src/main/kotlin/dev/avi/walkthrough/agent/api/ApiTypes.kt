@@ -47,6 +47,7 @@ internal enum class ApiAccess {
 }
 
 /** The services reachable with an API key or a local server's address; one [AgentKind] each. */
+@Suppress("LongParameterList")
 internal enum class ApiProvider(
   val id: String,
   val displayName: String,
