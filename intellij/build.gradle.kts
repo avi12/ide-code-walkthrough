@@ -39,6 +39,11 @@ dependencies {
   testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+// The JSON schemas are shared with the VS Code side, so they live in ../shared
+sourceSets.main {
+  resources.srcDir("../shared/resources")
+}
+
 kotlin {
   jvmToolchain(24)
   compilerOptions {
