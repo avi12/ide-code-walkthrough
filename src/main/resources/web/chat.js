@@ -73,12 +73,23 @@
   }
 
   // One 16px line glyph and colour per model or agent, found by what its name says; first match wins
+  // The API agents scale their glyph down for a corner badge: a key (paid, sends code out) or a house (runs here)
+  const BADGES = {
+    key: '<circle cx="10.4" cy="11.6" r="1.5"/><path d="M11.5 12.7l3 3M13.4 14.6l1.2-1.2"/>',
+    local: '<path d="M9 12.6l3-2.8 3 2.8M10 12v3.2h4V12"/>'
+  };
   const MODEL_ICONS = [
+    { pattern: /^anthropic-api$/, color: "#d97757", badge: "key", glyph: '<path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/>' },
+    { pattern: /^openai-api$/, color: "#10a37f", badge: "key", glyph: '<path d="M8 2l5 3v6l-5 3-5-3V5z"/><circle cx="8" cy="8" r="1.6"/>' },
+    { pattern: /^ollama$/, color: "#d4a373", badge: "local", glyph: '<path d="M9.5 2v2.5M11.5 2v2.5M12 14V6.5c0-1.2-.8-2-2-2H5C3.8 4.5 3 5.2 3 6.2S3.8 8 5 8h3v6"/><path d="M9 6.2h.01"/>' },
+    { pattern: /^lm-studio$/, color: "#3b9ae8", badge: "local", glyph: '<path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/>' },
+    { pattern: /^openai-compatible$/, color: "#2fb8d6", glyph: '<path d="M5.5 2v3M10.5 2v3M4 5h8v3a4 4 0 0 1-8 0zM8 12v2"/>' },
     { pattern: /opus/, color: "#e0a526", glyph: '<path d="M2 12l1-7 3.5 3L8 3l1.5 5L13 5l1 7z"/>' },
     { pattern: /sonnet/, color: "#d97757", glyph: '<path d="M13 2C8 3 5 6 4 12l-1 2M4 12c4 0 7-2 9-10M6 9h4"/>' },
     { pattern: /haiku/, color: "#4caf7d", glyph: '<path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10zM3 13l6-6"/>' },
     { pattern: /gpt.*codex/, color: "#0ea5a5", glyph: '<path d="M8 2l5 3v6l-5 3-5-3V5zM6.6 6.4L5 8l1.6 1.6M9.4 6.4L11 8 9.4 9.6"/>' },
     { pattern: /gpt|^o\d/, color: "#10a37f", glyph: '<path d="M8 2l5 3v6l-5 3-5-3V5z"/><circle cx="8" cy="8" r="1.6"/>' },
+    { pattern: /llama/, color: "#d4a373", glyph: '<path d="M9.5 2v2.5M11.5 2v2.5M12 14V6.5c0-1.2-.8-2-2-2H5C3.8 4.5 3 5.2 3 6.2S3.8 8 5 8h3v6"/><path d="M9 6.2h.01"/>' },
     { pattern: /flash/, color: "#f5a60b", glyph: '<path d="M9 2L4 9h4l-1 5 5-7H8z"/>' },
     { pattern: /gemini/, color: "#6f7cf7", glyph: '<path d="M8 2c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/>' },
     { pattern: /^claude$/, color: "#d97757", glyph: '<path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/>' },
@@ -94,8 +105,11 @@
   };
 
   function modelIcon(name) {
-    const { color, glyph } = MODEL_ICONS.find(({ pattern }) => pattern.test(name.toLowerCase())) ?? DEFAULT_MODEL_ICON;
-    return `<svg class="model-icon" style="color:${color}" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${glyph}</svg>`;
+    const { color, glyph, badge } = MODEL_ICONS.find(({ pattern }) => pattern.test(name.toLowerCase())) ?? DEFAULT_MODEL_ICON;
+    const body = badge
+      ? `<g transform="scale(.8)">${glyph}</g><circle class="icon-badge-bg" cx="12" cy="12" r="4.2" stroke="none"/><g class="icon-badge">${BADGES[badge]}</g>`
+      : glyph;
+    return `<svg class="model-icon" style="color:${color}" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
   }
 
   function escapeHtml(text) {
