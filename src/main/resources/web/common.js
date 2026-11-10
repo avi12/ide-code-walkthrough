@@ -86,7 +86,13 @@ window.Walkthrough = (() => {
       tipTimer = setTimeout(() => {
         const box = target.getBoundingClientRect();
         isTipShown = true;
-        send("tooltip", { text: target.title, x: box.left, y: box.top, w: box.width, h: box.height });
+        send("tooltip", {
+          text: target.title,
+          x: Math.round(box.left),
+          y: Math.round(box.top),
+          w: Math.round(box.width),
+          h: Math.round(box.height)
+        });
       }, TOOLTIP_DELAY_MS);
     }
   });
