@@ -2,6 +2,8 @@ package dev.avi.walkthrough.voice.glic
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import dev.avi.walkthrough.net.HttpHeader
+import dev.avi.walkthrough.net.HttpStatus
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -50,8 +52,8 @@ internal class BridgeServer private constructor(
       method = exchange.requestMethod,
       path = exchange.requestURI.rawPath,
       query = QueryString.parse(exchange.requestURI.rawQuery),
-      authorization = exchange.requestHeaders.getFirst("Authorization"),
-      host = exchange.requestHeaders.getFirst("Host"),
+      authorization = exchange.requestHeaders.getFirst(HttpHeader.AUTHORIZATION),
+      host = exchange.requestHeaders.getFirst(HttpHeader.HOST),
       body = body
     )
 
@@ -71,7 +73,7 @@ internal class BridgeServer private constructor(
       response: BridgeResponse
     ) {
       val headers = exchange.responseHeaders
-      response.contentType?.let { headers.set("Content-Type", it) }
+      response.contentType?.let { headers.set(HttpHeader.CONTENT_TYPE, it) }
       response.headers.forEach { (name, value) -> headers.set(name, value) }
       val hasBody = response.body.isNotEmpty()
       val length =

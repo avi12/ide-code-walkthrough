@@ -5,6 +5,7 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
+import dev.avi.walkthrough.net.HttpStatus
 import dev.avi.walkthrough.voice.Speaker
 import java.net.URLDecoder
 
@@ -141,18 +142,6 @@ internal object BridgePaths {
     port: BridgePort,
     code: PairingCode
   ) = "http://$HOST:${port.value}$PAIR_PAGE?$CODE_PARAMETER=${code.value}"
-}
-
-internal object HttpStatus {
-  const val OK = 200
-  const val NO_CONTENT = 204
-  const val BAD_REQUEST = 400
-  const val UNAUTHORIZED = 401
-  const val FORBIDDEN = 403
-  const val NOT_FOUND = 404
-  const val METHOD_NOT_ALLOWED = 405
-  const val PAYLOAD_TOO_LARGE = 413
-  const val UNAVAILABLE = 503
 }
 
 /** Reads the extension's reports. Pure. */

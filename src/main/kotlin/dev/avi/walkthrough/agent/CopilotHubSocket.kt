@@ -1,5 +1,7 @@
 package dev.avi.walkthrough.agent
 
+import dev.avi.walkthrough.net.HttpHeader
+import dev.avi.walkthrough.net.HttpStatus
 import dev.avi.walkthrough.net.SocketOpening
 import dev.avi.walkthrough.net.WebSockets
 import dev.avi.walkthrough.net.WholeMessageListener
@@ -107,8 +109,8 @@ internal class CopilotHubSocket(
       client
         .newWebSocketBuilder()
         .connectTimeout(timeout)
-        .header(ORIGIN_HEADER, CopilotHubProtocol.ORIGIN)
-        .header(USER_AGENT_HEADER, CopilotHubProtocol.USER_AGENT)
+        .header(HttpHeader.ORIGIN, CopilotHubProtocol.ORIGIN)
+        .header(HttpHeader.USER_AGENT, CopilotHubProtocol.USER_AGENT)
     val opening =
       WebSockets.open(
         builder = builder,
@@ -126,7 +128,7 @@ internal class CopilotHubSocket(
 
   /** The hub turns away a stale or wrong-scope token with a 401. */
   private fun refused(statusCode: Int): HubOutcome =
-    if (statusCode == HTTP_UNAUTHORIZED) {
+    if (statusCode == HttpStatus.UNAUTHORIZED) {
       HubOutcome.TokenRefused
     } else {
       HubOutcome.Failed("The Copilot hub refused the connection (HTTP $statusCode)")
@@ -134,9 +136,6 @@ internal class CopilotHubSocket(
 
   private companion object {
     const val SERVICE_NAME = "the Copilot hub"
-    const val ORIGIN_HEADER = "Origin"
-    const val USER_AGENT_HEADER = "User-Agent"
-    const val HTTP_UNAUTHORIZED = 401
     val PING_INTERVAL: Duration = Duration.ofSeconds(10)
   }
 }

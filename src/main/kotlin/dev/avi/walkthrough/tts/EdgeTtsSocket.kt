@@ -1,5 +1,6 @@
 package dev.avi.walkthrough.tts
 
+import dev.avi.walkthrough.net.HttpHeader
 import dev.avi.walkthrough.net.SocketOpening
 import dev.avi.walkthrough.net.WebSockets
 import dev.avi.walkthrough.net.WholeMessageListener
@@ -47,9 +48,9 @@ internal class EdgeTtsSocket(
       client
         .newWebSocketBuilder()
         .connectTimeout(timeout)
-        .header(USER_AGENT_HEADER, EdgeTtsConstants.EDGE_USER_AGENT)
+        .header(HttpHeader.USER_AGENT, EdgeTtsConstants.EDGE_USER_AGENT)
     if (credential is TtsCredential.SignedIn) {
-      builder.header(AUTHORIZATION_HEADER, "Bearer ${credential.token.value}")
+      builder.header(HttpHeader.AUTHORIZATION, "Bearer ${credential.token.value}")
     }
     val opening =
       WebSockets.open(
@@ -95,8 +96,6 @@ internal class EdgeTtsSocket(
   }
 
   private companion object {
-    const val USER_AGENT_HEADER = "User-Agent"
-    const val AUTHORIZATION_HEADER = "Authorization"
     const val SERVICE_NAME = "the Read Aloud service"
   }
 }

@@ -1,6 +1,8 @@
 package dev.avi.walkthrough.tts
 
 import dev.avi.walkthrough.model.VoiceName
+import dev.avi.walkthrough.net.HttpHeader
+import dev.avi.walkthrough.net.HttpStatus
 import java.io.IOException
 import java.net.URI
 import java.net.URLEncoder
@@ -84,7 +86,7 @@ internal class EdgeTtsEngine(
       HttpRequest
         .newBuilder(URI.create("${EdgeTtsConstants.VOICES_URL}?$query"))
         .timeout(timeout)
-        .header("User-Agent", EdgeTtsConstants.EDGE_USER_AGENT)
+        .header(HttpHeader.USER_AGENT, EdgeTtsConstants.EDGE_USER_AGENT)
         .GET()
         .build()
     val response =
@@ -93,7 +95,7 @@ internal class EdgeTtsEngine(
       } catch (exception: IOException) {
         return VoiceListResult.Failed("Couldn't get the voice list: ${exception.message}")
       }
-    val isOk = response.statusCode() == HTTP_OK
+    val isOk = response.statusCode() == HttpStatus.OK
     if (!isOk) {
       return VoiceListResult.Failed("Couldn't get the voice list (${response.statusCode()})")
     }
@@ -212,7 +214,7 @@ internal class EdgeTtsEngine(
   ): ChunkOutcome {
     var outcome = socket.speak(ssml = ssml, credential = credential)
     for (delay in RATE_LIMIT_BACKOFF) {
-      val isRateLimited = (outcome as? ChunkOutcome.Refused)?.statusCode == HTTP_TOO_MANY_REQUESTS
+      val isRateLimited = (outcome as? ChunkOutcome.Refused)?.statusCode == HttpStatus.TOO_MANY_REQUESTS
       if (!isRateLimited) {
         return outcome
       }
@@ -223,7 +225,7 @@ internal class EdgeTtsEngine(
   }
 
   private fun refusalReason(statusCode: Int) =
-    if (statusCode == HTTP_TOO_MANY_REQUESTS) {
+    if (statusCode == HttpStatus.TOO_MANY_REQUESTS) {
       "The Read Aloud service is turning away requests for now (429); try again in a moment"
     } else {
       "The Read Aloud service refused the connection ($statusCode)"
@@ -231,11 +233,9 @@ internal class EdgeTtsEngine(
 
   private companion object {
     const val DEFAULT_TIMEOUT_SECONDS = 30L
-    const val HTTP_OK = 200
-    const val HTTP_TOO_MANY_REQUESTS = 429
 
     /** Unauthorized and forbidden: the only refusals a different credential could turn around. */
-    val AUTH_REFUSAL_STATUSES = setOf(401, 403)
+    val AUTH_REFUSAL_STATUSES = setOf(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN)
     val RATE_LIMIT_BACKOFF = listOf(250L, 500L, 1000L, 2000L, 4000L).map(Duration::ofMillis)
   }
 }
