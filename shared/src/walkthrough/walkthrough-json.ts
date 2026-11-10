@@ -1,0 +1,108 @@
+// Validates the walkthrough JSON into the strong model types; a step that does not validate is dropped.
+import type { LineRange, Walkthrough, WalkthroughStep } from "../model.ts";
+import { areaName, inferredAreaName } from "./area.ts";
+import { lineRange, projectPath } from "./brands.ts";
+import { isRecord } from "./fenced-blocks.ts";
+import type { JsonObject } from "./fenced-blocks.ts";
+import { reasonsFor, validate, violationIndexUnder } from "./schemas.ts";
+
+const MERMAID_FENCE = /^\s*(```|~~~)\s*mermaid\s*\n(.*?)\n?\s*(```|~~~)\s*$/s;
+const DEFAULT_TITLE = "Walkthrough";
+const STEPS_POINTER = "/steps";
+
+const text = (json: JsonObject, name: string): string | undefined => {
+  const value = json[name];
+  const trimmed = typeof value === "string" ? value.trim() : "";
+  return trimmed === "" ? undefined : trimmed;
+};
+
+const unfenceMermaid = (source: string): string | undefined => {
+  const inner = MERMAID_FENCE.exec(source)?.[2] ?? source;
+  const trimmed = inner.trim();
+  return trimmed === "" ? undefined : trimmed;
+};
+
+/** Undefined when the range ends before it starts; a missing `endLine` is the start line. */
+const rangeOf = (json: JsonObject): LineRange | undefined => {
+  const start = json["startLine"];
+  const end = json["endLine"] ?? start;
+  return typeof start === "number" && typeof end === "number" ? lineRange(start, end) : undefined;
+};
+
+/** The `focus` ranges that lie inside the step's own `lines`; one outside it (or ending before it starts) is dropped. */
+const focusRanges = (json: JsonObject, lines: LineRange): LineRange[] => {
+  const focus = json["focus"];
+  const items: readonly unknown[] = Array.isArray(focus) ? focus : [];
+  return items
+    .filter(isRecord)
+    .map(rangeOf)
+    .filter((range): range is LineRange => range !== undefined && range.start >= lines.start && range.end <= lines.end);
+};
+
+type StepOutcome =
+  | { readonly kind: "kept"; readonly step: WalkthroughStep }
+  | { readonly kind: "dropped"; readonly reason: string };
+
+const dropped = (reason: string): StepOutcome => ({ kind: "dropped", reason });
+
+const toStep = (json: JsonObject): StepOutcome => {
+  const rawFile = typeof json["file"] === "string" ? json["file"] : "";
+  const file = projectPath(rawFile);
+  if (file === undefined) {
+    return dropped(`/file: '${rawFile}' is not a path inside the project`);
+  }
+  const lines = rangeOf(json);
+  if (lines === undefined) {
+    return dropped("/endLine: ends before the step starts");
+  }
+  const title = text(json, "title");
+  if (title === undefined) {
+    return dropped("/title: is blank");
+  }
+  const explanation = text(json, "explanation");
+  if (explanation === undefined) {
+    return dropped("/explanation: is blank");
+  }
+  const mermaid = text(json, "mermaid");
+  return {
+    kind: "kept",
+    step: {
+      file,
+      lines,
+      title,
+      explanation,
+      mermaid: mermaid === undefined ? undefined : unfenceMermaid(mermaid),
+      narration: text(json, "narration") ?? title,
+      area: areaName(text(json, "area")) ?? inferredAreaName(file),
+      focus: focusRanges(json, lines)
+    }
+  };
+};
+
+/**
+ * Undefined when the block does not match the schema as a whole or no step survives. A step that breaks the schema, or
+ * the rules the schema cannot say (a path out of the project, an end line before the start), is dropped.
+ * A missing title reads as "Walkthrough", a missing narration as the step title.
+ */
+export const toWalkthrough = (json: JsonObject): Walkthrough | undefined => {
+  const result = validate("walkthrough", json);
+  const errors = result.kind === "invalid" ? result.errors : [];
+  const isBlockInvalid = errors.some((error) => violationIndexUnder(error, STEPS_POINTER) === undefined);
+  const rawSteps = json["steps"];
+  if (isBlockInvalid || !Array.isArray(rawSteps)) {
+    return undefined;
+  }
+  const items: readonly unknown[] = rawSteps;
+  const steps = items.flatMap((item, index): WalkthroughStep[] => {
+    const hasViolations = reasonsFor(errors, STEPS_POINTER, index).length > 0;
+    if (hasViolations || !isRecord(item)) {
+      return [];
+    }
+    const outcome = toStep(item);
+    return outcome.kind === "kept" ? [outcome.step] : [];
+  });
+  if (steps.length === 0) {
+    return undefined;
+  }
+  return { title: text(json, "title") ?? DEFAULT_TITLE, summary: text(json, "summary") ?? "", steps };
+};
