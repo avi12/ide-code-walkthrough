@@ -27,7 +27,11 @@ internal enum class SchemaName(
   RECENT_CHAT("recent-chat"),
   LIVE_SERVER_MESSAGE("live-server-message"),
   ANTHROPIC_MESSAGE_REQUEST("anthropic-message-request"),
-  ANTHROPIC_MESSAGE_RESPONSE("anthropic-message-response");
+  ANTHROPIC_MESSAGE_RESPONSE("anthropic-message-response"),
+  OPENAI_CHAT_REQUEST("openai-chat-request"),
+  OPENAI_CHAT_RESPONSE("openai-chat-response"),
+  OPENAI_MODELS_RESPONSE("openai-models-response"),
+  OLLAMA_TAGS_RESPONSE("ollama-tags-response");
 
   val resource get() = "/schemas/$file.schema.json"
 }

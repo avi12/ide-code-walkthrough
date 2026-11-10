@@ -11,10 +11,3 @@ internal object ApiTransports {
       ApiProtocol.OPENAI_CHAT_COMPLETIONS -> OpenAiCompatibleTransport(config)
     }
 }
-
-internal class OpenAiCompatibleTransport(
-  private val config: ApiConfig
-) : ChatTransport {
-  override fun ask(prompt: String): ChatReply =
-    ChatReply.Failed("${config.provider.displayName} is not implemented yet")
-}

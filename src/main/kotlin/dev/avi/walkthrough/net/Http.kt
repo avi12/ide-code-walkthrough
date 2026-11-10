@@ -1,4 +1,5 @@
 package dev.avi.walkthrough.net
+import java.time.Duration
 
 /** The HTTP status codes the plugin sends or reacts to. */
 internal object HttpStatus {
@@ -17,6 +18,7 @@ internal object HttpStatus {
 
 /** The HTTP header names the plugin sets or reads. */
 internal object HttpHeader {
+  const val ACCEPT = "Accept"
   const val ANTHROPIC_VERSION = "anthropic-version"
   const val AUTHORIZATION = "Authorization"
   const val CONTENT_TYPE = "Content-Type"
@@ -29,4 +31,23 @@ internal object HttpHeader {
 /** The media types the plugin sends or expects. */
 internal object MediaType {
   const val JSON = "application/json"
+}
+
+/** The media types the plugin sends. */
+internal object MediaType {
+  const val JSON = "application/json"
+}
+
+/** How long the plugin waits on an HTTP service. */
+internal object HttpTimeouts {
+  val CHAT_CONNECT: Duration = Duration.ofSeconds(10)
+
+  /** A whole reply from a model: slow local models can take minutes. */
+  val CHAT_REPLY: Duration = Duration.ofMinutes(5)
+
+  /** Asking a server what models it has; short so a closed port never stalls a picker. */
+  val DISCOVERY: Duration = Duration.ofMillis(1500)
+
+  /** Opening a TCP connection to see whether a local server is running. */
+  const val PORT_PROBE_MILLIS = 300
 }
