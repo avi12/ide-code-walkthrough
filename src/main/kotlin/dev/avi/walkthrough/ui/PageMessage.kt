@@ -5,6 +5,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import dev.avi.walkthrough.ReplyTarget
+import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.StepCursor
 import dev.avi.walkthrough.model.TurnId
 
@@ -26,6 +27,11 @@ internal sealed interface PageMessage {
 
   data class SetTarget(
     val target: ReplyTarget
+  ) : PageMessage
+
+  /** The model typed or picked in the chat header; blank goes back to the agent's default. */
+  data class SetModel(
+    val model: ModelId?
   ) : PageMessage
 
   data class OpenLink(
@@ -74,6 +80,7 @@ internal object PageMessages {
       "setTarget" to { message ->
         ReplyTarget.entries.firstOrNull { it.name == message.text("target") }?.let { PageMessage.SetTarget(it) }
       },
+      "setModel" to { message -> message.text("model")?.let { PageMessage.SetModel(ModelId.ofOrNull(it)) } },
       "openLink" to { message -> message.text("url")?.let { PageMessage.OpenLink(it) } },
       "height" to { message -> message.int("px")?.let { PageMessage.Height(it) } },
       "next" to { _ -> PageMessage.Next },

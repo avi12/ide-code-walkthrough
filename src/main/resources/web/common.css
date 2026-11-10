@@ -252,3 +252,12 @@ button.icon {
     scroll-behavior: auto !important;
   }
 }
+
+/* Native controls (the model list's popup, scrollbars) follow the IDE's theme, not the OS's */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}

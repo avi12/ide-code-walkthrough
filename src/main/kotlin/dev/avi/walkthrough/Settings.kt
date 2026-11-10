@@ -6,6 +6,7 @@ import com.intellij.openapi.components.State
 import com.intellij.openapi.components.Storage
 import com.intellij.openapi.components.service
 import dev.avi.walkthrough.agent.AgentKind
+import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.RatePercent
 import dev.avi.walkthrough.model.VoiceName
 import dev.avi.walkthrough.voice.LiveLanguage
@@ -60,6 +61,7 @@ internal class SettingsState {
   var isMsalFallbackEnabled: Boolean = false
   var micMode: String = MicMode.WINDOWS_VOICE_TYPING.id
   var isPadeReplyEnabled: Boolean = true
+  var models: MutableMap<String, String> = HashMap()
   var liveModel: String = LiveModel.DEFAULT.value
   var liveVoice: String = LiveVoice.DEFAULT.value
   var liveLanguage: String = LiveLanguage.ENGLISH.id
@@ -119,6 +121,20 @@ internal class Settings : PersistentStateComponent<SettingsState> {
     set(value) {
       current.isPadeReplyEnabled = value
     }
+
+  /** The model chosen for [kind], or null for the agent's own default. */
+  fun model(kind: AgentKind) = ModelId.ofOrNull(current.models[kind.id])
+
+  fun setModel(
+    kind: AgentKind,
+    model: ModelId?
+  ) {
+    if (model == null) {
+      current.models.remove(kind.id)
+    } else {
+      current.models[kind.id] = model.value
+    }
+  }
 
   var liveModel: LiveModel
     get() = LiveModel(current.liveModel.trim().ifEmpty { LiveModel.DEFAULT.value })

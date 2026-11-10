@@ -8,6 +8,7 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.jcef.JBCefApp
 import com.intellij.util.ui.JBUI
 import dev.avi.walkthrough.ReplyTarget
+import dev.avi.walkthrough.Settings
 import dev.avi.walkthrough.WalkthroughSession
 import dev.avi.walkthrough.voice.VoiceSession
 import javax.swing.JComponent
@@ -61,7 +62,13 @@ internal class ChatPanel(
     val isMicEnabled = MicInput.isAvailable || isLive
     page.send(
       OutgoingType.STATE,
-      ChatViews.from(snapshot = snapshot, routing = routing, isMicEnabled = isMicEnabled, voice = voice)
+      ChatViews.from(
+        snapshot = snapshot,
+        routing = routing,
+        isMicEnabled = isMicEnabled,
+        voice = voice,
+        chosenModel = snapshot.agent?.let { Settings.get().model(it) }
+      )
     )
   }
 
@@ -72,8 +79,16 @@ internal class ChatPanel(
     when (message) {
       is PageMessage.Ask -> ask(message.text)
       PageMessage.Mic -> mic()
+      is PageMessage.SetModel -> chooseModel(message)
       else -> Unit
     }
+  }
+
+  /** The model is the agent's own setting, so it is remembered per agent and applies from the next prompt. */
+  private fun chooseModel(message: PageMessage.SetModel) {
+    val kind = session.current.agent ?: return
+    Settings.get().setModel(kind, message.model)
+    push()
   }
 
   /** The mic button: a Gemini Live conversation when that is the mic mode, otherwise Windows voice typing. */

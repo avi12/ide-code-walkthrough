@@ -2,8 +2,11 @@ package dev.avi.walkthrough.ui
 
 import dev.avi.walkthrough.ReplyTarget
 import dev.avi.walkthrough.SessionSnapshot
+import dev.avi.walkthrough.agent.AgentKind
+import dev.avi.walkthrough.agent.ModelCatalog
 import dev.avi.walkthrough.model.ChatTurn
 import dev.avi.walkthrough.model.LineRange
+import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.ProjectPath
 import dev.avi.walkthrough.model.Role
 import dev.avi.walkthrough.model.StepCursor
@@ -23,11 +26,33 @@ internal data class ChatView(
   val progress: String?,
   val streamingText: String,
   val agentName: String?,
+  val model: ModelView?,
   val canReplyToPade: Boolean,
   val replyTarget: ReplyTarget,
   val isMicEnabled: Boolean,
   val voice: VoiceView
 )
+
+/** The model picker beside the agent's name: what is chosen now ("" is the agent's default) and what to suggest. */
+internal data class ModelView(
+  val current: String,
+  val suggestions: List<String>
+) {
+  companion object {
+    /** Null for an agent that picks its own model, and before an agent is known. */
+    fun of(
+      kind: AgentKind?,
+      chosen: ModelId?
+    ): ModelView? {
+      val isChoosable = kind != null && ModelCatalog.isChoosable(kind)
+      return if (kind != null && isChoosable) {
+        ModelView(current = chosen?.value.orEmpty(), suggestions = ModelCatalog.suggestions(kind).map { it.value })
+      } else {
+        null
+      }
+    }
+  }
+}
 
 /** The voice conversation in the chat: whether the mic button toggles it, its state and its live captions. */
 internal data class VoiceView(
@@ -121,7 +146,8 @@ internal object ChatViews {
     snapshot: SessionSnapshot,
     routing: ReplyRouting,
     isMicEnabled: Boolean,
-    voice: VoiceView = VoiceView.OFF
+    voice: VoiceView = VoiceView.OFF,
+    chosenModel: ModelId? = null
   ) = ChatView(
     turns = snapshot.turns.map(::turnView),
     cursor = snapshot.cursor,
@@ -130,7 +156,8 @@ internal object ChatViews {
     isBusy = snapshot.isBusy,
     progress = snapshot.progress,
     streamingText = snapshot.streamingText,
-    agentName = snapshot.agentName,
+    agentName = snapshot.agent?.displayName,
+    model = ModelView.of(snapshot.agent, chosenModel),
     canReplyToPade = routing.canReplyToPade,
     replyTarget = routing.effective,
     isMicEnabled = isMicEnabled,

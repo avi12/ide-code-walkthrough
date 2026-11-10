@@ -1,6 +1,7 @@
 package dev.avi.walkthrough.agent
 
 import com.google.gson.JsonParser
+import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.SessionId
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -68,5 +69,29 @@ internal class CliCommandsTest {
   fun `windows apps folders are dropped from path`() {
     val path = """C:\a;C:\Users\x\AppData\Local\Microsoft\WindowsApps;C:\b"""
     assertEquals("""C:\a;C:\b""", CliCommands.pathWithoutWindowsApps(path, separator = ";"))
+  }
+
+  @Test
+  fun `a chosen model reaches every CLI as its own flag`() {
+    val model = ModelId("m1")
+    val flags =
+      mapOf(
+        CliTool.CLAUDE to "--model",
+        CliTool.CODEX to "-m",
+        CliTool.OPENCODE to "--model",
+        CliTool.COPILOT to "--model",
+        CliTool.GEMINI to "-m"
+      )
+    for ((tool, flag) in flags) {
+      val arguments = CliCommands.invocation(tool, resume = null, model = model).arguments
+      assertEquals("m1", arguments[arguments.indexOf(flag) + 1], tool.name)
+      assertFalse(flag in CliCommands.invocation(tool, resume = null).arguments, tool.name)
+    }
+  }
+
+  @Test
+  fun `codex puts the model before the resume id and the stdin dash`() {
+    val arguments = CliCommands.invocation(CliTool.CODEX, id, ModelId("m1")).arguments
+    assertEquals(listOf("-m", "m1", "abc", "-"), arguments.takeLast(4))
   }
 }

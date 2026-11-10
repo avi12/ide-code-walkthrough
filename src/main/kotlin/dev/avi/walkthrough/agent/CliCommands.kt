@@ -1,5 +1,6 @@
 package dev.avi.walkthrough.agent
 
+import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.SessionId
 
 /** The arguments and environment for one headless, read-only CLI run; the prompt always goes to stdin. */
@@ -61,35 +62,37 @@ internal object CliCommands {
 
   fun invocation(
     tool: CliTool,
-    resume: SessionId?
+    resume: SessionId?,
+    model: ModelId? = null
   ): CliInvocation {
     val id = resume?.value
+    val modelArguments = model?.let { listOf(modelFlag(tool), it.value) }.orEmpty()
     val arguments =
       when (tool) {
         CliTool.CLAUDE -> {
-          CLAUDE + id?.let { listOf("--resume", it) }.orEmpty()
+          CLAUDE + modelArguments + id?.let { listOf("--resume", it) }.orEmpty()
         }
 
         CliTool.CODEX -> {
           if (id ==
             null
           ) {
-            listOf("exec") + CODEX_OPTIONS + "-"
+            listOf("exec") + CODEX_OPTIONS + modelArguments + "-"
           } else {
-            listOf("exec", "resume") + CODEX_OPTIONS + id + "-"
+            listOf("exec", "resume") + CODEX_OPTIONS + modelArguments + id + "-"
           }
         }
 
         CliTool.OPENCODE -> {
-          listOf("run", "--format", "json") + id?.let { listOf("--session", it) }.orEmpty()
+          listOf("run", "--format", "json") + modelArguments + id?.let { listOf("--session", it) }.orEmpty()
         }
 
         CliTool.COPILOT -> {
-          COPILOT + id?.let { listOf("--resume=$it") }.orEmpty()
+          COPILOT + modelArguments + id?.let { listOf("--resume=$it") }.orEmpty()
         }
 
         CliTool.GEMINI -> {
-          GEMINI + id?.let { listOf("--resume", it) }.orEmpty()
+          GEMINI + modelArguments + id?.let { listOf("--resume", it) }.orEmpty()
         }
       }
     val environment =
@@ -99,6 +102,12 @@ internal object CliCommands {
       }
     return CliInvocation(arguments, environment, isWindowsAppsHidden = tool == CliTool.CODEX)
   }
+
+  private fun modelFlag(tool: CliTool) =
+    when (tool) {
+      CliTool.CODEX, CliTool.GEMINI -> "-m"
+      else -> "--model"
+    }
 
   fun parser(
     tool: CliTool,

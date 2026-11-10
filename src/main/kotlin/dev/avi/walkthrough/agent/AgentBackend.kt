@@ -1,5 +1,6 @@
 package dev.avi.walkthrough.agent
 
+import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.SessionId
 import java.nio.file.Path
 
@@ -50,7 +51,9 @@ internal enum class AgentKind(
 internal data class AgentRequest(
   val projectRoot: Path,
   val prompt: String,
-  val resumeSessionId: SessionId?
+  val resumeSessionId: SessionId?,
+  /** The model to ask for; null leaves it to the agent's own default. */
+  val model: ModelId? = null
 )
 
 internal sealed interface AgentEvent {

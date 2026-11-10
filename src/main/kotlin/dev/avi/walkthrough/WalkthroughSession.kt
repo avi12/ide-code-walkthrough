@@ -25,7 +25,10 @@ internal class WalkthroughSession(
   private val conversation = AgentConversation(store, projectRoot)
 
   init {
-    ApplicationManager.getApplication().executeOnPooledThread { refreshPadeLink() }
+    ApplicationManager.getApplication().executeOnPooledThread {
+      refreshPadeLink()
+      conversation.refreshAgent()
+    }
   }
 
   val current: SessionSnapshot

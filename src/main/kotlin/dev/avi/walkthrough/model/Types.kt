@@ -53,3 +53,17 @@ internal data class LineRange(
 internal value class TurnId(
   val value: Int
 )
+
+/** A model name an agent understands (`opus`, `gpt-5`, `anthropic/claude-sonnet-5-5`); blank is never a model. */
+@JvmInline
+internal value class ModelId(
+  val value: String
+) {
+  init {
+    require(value.isNotBlank()) { "A model name cannot be blank" }
+  }
+
+  companion object {
+    fun ofOrNull(text: String?) = text?.trim()?.takeIf { it.isNotEmpty() }?.let(::ModelId)
+  }
+}

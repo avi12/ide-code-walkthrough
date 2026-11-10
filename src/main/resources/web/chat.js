@@ -56,6 +56,7 @@
     const isNearBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 40;
 
     byId("agent").textContent = state.agentName ?? "";
+    renderModel();
     byId("empty").hidden = state.turns.length > 0 || state.isBusy;
     renderTurns();
     renderBusy();
@@ -68,6 +69,23 @@
       messages.scrollTop = messages.scrollHeight;
     }
   }
+
+  // The picker is the page's own input while it has focus; only an outside change rewrites it
+  function renderModel() {
+    const input = byId("model");
+    input.hidden = !state.model;
+    if (!state.model) {
+      return;
+    }
+    byId("model-options").replaceChildren(
+      ...state.model.suggestions.map((name) => Object.assign(document.createElement("option"), { value: name }))
+    );
+    if (document.activeElement !== input) {
+      input.value = state.model.current;
+    }
+  }
+
+  byId("model").addEventListener("change", (event) => send("setModel", { model: event.target.value }));
 
   // Turns never change once added, so each is built once and reused
   function renderTurns() {

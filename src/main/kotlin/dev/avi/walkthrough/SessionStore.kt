@@ -3,6 +3,7 @@ package dev.avi.walkthrough
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.Project
 import com.intellij.util.messages.Topic
+import dev.avi.walkthrough.agent.AgentKind
 import dev.avi.walkthrough.model.ChatTurn
 import dev.avi.walkthrough.model.Role
 import dev.avi.walkthrough.model.StepCursor
@@ -21,7 +22,7 @@ internal data class SessionSnapshot(
   val isBusy: Boolean,
   val progress: String?,
   val streamingText: String,
-  val agentName: String?,
+  val agent: AgentKind?,
   val padeLink: PadeLink?
 ) {
   private fun stepsOf(turn: TurnId) =

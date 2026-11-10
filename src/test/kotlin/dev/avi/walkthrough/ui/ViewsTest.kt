@@ -46,7 +46,7 @@ internal class ViewsTest {
       isBusy = false,
       progress = null,
       streamingText = "",
-      agentName = "Claude Code",
+      agent = AgentKind.CLAUDE,
       padeLink = null
     )
 

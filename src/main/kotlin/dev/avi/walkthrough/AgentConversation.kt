@@ -54,9 +54,23 @@ internal class AgentConversation(
       }
     val runGeneration = synchronized(lock) { ++generation }
     store.update { it.copy(isBusy = true, progress = "Asking ${backend.kind.displayName}", streamingText = "") }
-    val request = AgentRequest(projectRoot = root, prompt = prompt, resumeSessionId = resume)
+    val request =
+      AgentRequest(
+        projectRoot = root,
+        prompt = prompt,
+        resumeSessionId = resume,
+        model =
+          backend.kind.let {
+            Settings.get().model(it)
+          }
+      )
     val started = backend.start(request) { event -> onEvent(event, target, runGeneration) }
     synchronized(lock) { run = started }
+  }
+
+  /** Works out which agent the next prompt goes to, so the chat can offer its models. Blocking (looks for CLIs). */
+  fun refreshAgent() {
+    resolveBackend(ConversationTarget.Own)
   }
 
   fun cancel() {
@@ -80,7 +94,7 @@ internal class AgentConversation(
         is ConversationTarget.Pade -> AgentChoice.Fixed(target.agent)
       }
     val backend = AgentRegistry.resolve(choice, preferred = store.current.padeLink?.agent)
-    store.update { it.copy(agentName = backend?.kind?.displayName) }
+    store.update { it.copy(agent = backend?.kind) }
     return backend
   }
 
