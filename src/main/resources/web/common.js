@@ -119,15 +119,28 @@ window.Walkthrough = (() => {
     return diagram;
   }
 
-  async function drawDiagram(diagram) {
+  // Mermaid renders one diagram at a time, in the order they were asked for: concurrent renders share its
+  // scratch elements and finish in any order, so a later diagram could appear before an earlier one
+  let drawQueue = Promise.resolve();
+
+  function drawDiagram(diagram) {
+    diagram.classList.remove("failed");
+    diagram.classList.add("drawing");
+    diagram.replaceChildren(Object.assign(document.createElement("span"), { className: "muted", textContent: "Drawing diagram" }));
+    drawQueue = drawQueue.then(() => renderDiagram(diagram));
+    return drawQueue;
+  }
+
+  async function renderDiagram(diagram) {
     const source = diagram.dataset.source;
     try {
       const mermaid = await loadMermaid();
       diagramCount += 1;
       const { svg } = await mermaid.render(`diagram-${diagramCount}`, source);
-      diagram.classList.remove("failed");
+      diagram.classList.remove("failed", "drawing");
       diagram.innerHTML = svg;
     } catch (error) {
+      diagram.classList.remove("drawing");
       diagram.classList.add("failed");
       diagram.replaceChildren();
       const message = document.createElement("div");

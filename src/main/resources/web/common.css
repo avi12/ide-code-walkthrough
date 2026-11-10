@@ -209,6 +209,14 @@ button.icon {
   text-align: center;
 }
 
+/* Holds the diagram's place while it draws, so what follows does not jump when it arrives */
+.diagram.drawing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+}
+
 .diagram svg {
   max-width: 100%;
   height: auto;
