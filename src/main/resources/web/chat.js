@@ -301,7 +301,26 @@
   function renderBusy() {
     byId("busy").hidden = !state.isBusy;
     byId("progress-text").textContent = state.progress ?? "Working";
-    byId("streaming").textContent = state.streamingText ?? "";
+    renderStreaming(state.streamingText ?? "");
+  }
+
+  const WALKTHROUGH_FENCE = "```walkthrough";
+
+  // The prose streams as formatted text; the walkthrough's JSON never shows raw, only how far it has got
+  function renderStreaming(text) {
+    const container = byId("streaming");
+    const fenceAt = text.indexOf(WALKTHROUGH_FENCE);
+    const prose = fenceAt === -1 ? text : text.slice(0, fenceAt);
+    const proseElement = container.querySelector(".stream-prose") ?? container.appendChild(
+      Object.assign(document.createElement("div"), { className: "stream-prose" })
+    );
+    const noteElement = container.querySelector(".stream-note") ?? container.appendChild(
+      Object.assign(document.createElement("div"), { className: "stream-note muted" })
+    );
+    renderMarkdown(proseElement, prose);
+    const steps = fenceAt === -1 ? 0 : (text.slice(fenceAt).match(/"startLine"/g) ?? []).length;
+    noteElement.hidden = fenceAt === -1;
+    noteElement.textContent = steps === 0 ? "Writing the walkthrough" : `Writing the walkthrough: ${steps} ${steps === 1 ? "step" : "steps"} so far`;
   }
 
   const voiceStates = {
