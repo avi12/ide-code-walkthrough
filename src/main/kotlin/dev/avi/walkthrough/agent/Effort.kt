@@ -18,9 +18,20 @@ internal enum class Effort(
     fun supported(kind: AgentKind): List<Effort> =
       when (kind) {
         AgentKind.CLAUDE -> entries
+
         AgentKind.CODEX, AgentKind.COPILOT -> listOf(LOW, MEDIUM, HIGH, XHIGH)
+
         AgentKind.OPENCODE -> listOf(HIGH, MAX)
-        AgentKind.GEMINI, AgentKind.MICROSOFT_COPILOT -> emptyList()
+
+        AgentKind.ANTHROPIC_API -> listOf(LOW, MEDIUM, HIGH, MAX)
+
+        AgentKind.OPENAI_API -> listOf(LOW, MEDIUM, HIGH)
+
+        AgentKind.GEMINI,
+        AgentKind.MICROSOFT_COPILOT,
+        AgentKind.OLLAMA,
+        AgentKind.LM_STUDIO,
+        AgentKind.OPENAI_COMPATIBLE -> emptyList()
       }
   }
 }

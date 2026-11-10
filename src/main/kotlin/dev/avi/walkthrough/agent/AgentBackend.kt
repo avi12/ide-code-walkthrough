@@ -1,5 +1,6 @@
 package dev.avi.walkthrough.agent
 
+import dev.avi.walkthrough.agent.api.ApiProvider
 import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.SessionId
 import java.nio.file.Path
@@ -23,6 +24,11 @@ internal sealed interface AgentLaunch {
 
   /** Always reachable from here; it cannot read the project, so the plugin runs its read-only tools for it. */
   data object WebService : AgentLaunch
+
+  /** An API the plugin calls itself with a key or a local server's address; it cannot read the project either. */
+  data class Api(
+    val provider: ApiProvider
+  ) : AgentLaunch
 }
 
 /** The agents the plugin can ask; the CLIs come first, in auto-detect preference order. */
@@ -38,7 +44,16 @@ internal enum class AgentKind(
   GEMINI("gemini", "Gemini CLI", AgentLaunch.Cli(CliTool.GEMINI)),
 
   /** The consumer chat at copilot.com, not GitHub Copilot: never picked by Auto, see [AgentRegistry.resolve]. */
-  MICROSOFT_COPILOT("microsoft-copilot", "Microsoft Copilot", AgentLaunch.WebService);
+  MICROSOFT_COPILOT("microsoft-copilot", "Microsoft Copilot", AgentLaunch.WebService),
+
+  /** The API agents: paid by key or run locally, never picked by Auto (they send code out or need setup). */
+  ANTHROPIC_API(ApiProvider.ANTHROPIC),
+  OPENAI_API(ApiProvider.OPENAI),
+  OLLAMA(ApiProvider.OLLAMA),
+  LM_STUDIO(ApiProvider.LM_STUDIO),
+  OPENAI_COMPATIBLE(ApiProvider.OPENAI_COMPATIBLE);
+
+  constructor(provider: ApiProvider) : this(provider.id, provider.displayName, AgentLaunch.Api(provider))
 
   companion object {
     const val AUTO_ID = "auto"

@@ -27,6 +27,7 @@ internal object AgentRegistry {
     when (val launch = kind.launch) {
       is AgentLaunch.Cli -> CliAgentBackend(kind = kind, tool = launch.tool) { locations()[kind] }
       AgentLaunch.WebService -> MicrosoftCopilotBackend(kind)
+      is AgentLaunch.Api -> ApiAgentBackend(kind = kind, provider = launch.provider)
     }
 
   /**
@@ -53,7 +54,7 @@ internal object AgentRegistry {
   private fun isReachable(
     kind: AgentKind,
     installed: List<AgentKind>
-  ) = kind.launch == AgentLaunch.WebService || kind in installed
+  ) = kind.launch !is AgentLaunch.Cli || kind in installed
 
   /** Forgets the cached detection, for after the user installs a CLI. */
   fun refresh() {

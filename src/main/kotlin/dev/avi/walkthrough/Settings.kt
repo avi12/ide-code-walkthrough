@@ -7,6 +7,8 @@ import com.intellij.openapi.components.Storage
 import com.intellij.openapi.components.service
 import dev.avi.walkthrough.agent.AgentKind
 import dev.avi.walkthrough.agent.Effort
+import dev.avi.walkthrough.agent.api.ApiProvider
+import dev.avi.walkthrough.agent.api.BaseUrl
 import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.RatePercent
 import dev.avi.walkthrough.model.VoiceName
@@ -64,6 +66,7 @@ internal class SettingsState {
   var isPadeReplyEnabled: Boolean = true
   var models: MutableMap<String, String> = HashMap()
   var efforts: MutableMap<String, String> = HashMap()
+  var baseUrls: MutableMap<String, String> = HashMap()
   var liveModel: String = LiveModel.DEFAULT.value
   var liveVoice: String = LiveVoice.DEFAULT.value
   var liveLanguage: String = LiveLanguage.ENGLISH.id
@@ -135,6 +138,20 @@ internal class Settings : PersistentStateComponent<SettingsState> {
       current.models.remove(kind.id)
     } else {
       current.models[kind.id] = model.value
+    }
+  }
+
+  /** The address the user set for [provider], or its default; null for one with neither (an unset custom endpoint). */
+  fun baseUrl(provider: ApiProvider) = BaseUrl.ofOrNull(current.baseUrls[provider.id]) ?: provider.defaultBaseUrl
+
+  fun setBaseUrl(
+    provider: ApiProvider,
+    url: BaseUrl?
+  ) {
+    if (url == null) {
+      current.baseUrls.remove(provider.id)
+    } else {
+      current.baseUrls[provider.id] = url.value
     }
   }
 
