@@ -1,6 +1,6 @@
 package dev.avi.walkthrough.model
 
-/** Which part of the system a walkthrough step is in, so a walkthrough reads front to back. */
+/** The common parts of a system, which a step's area is inferred from when the agent names none. */
 internal enum class Area(
   val id: String,
   val label: String
@@ -10,8 +10,7 @@ internal enum class Area(
   SHARED("shared", "Shared"),
   DATA("data", "Data"),
   INFRA("infra", "Infra"),
-  TOOLING("tooling", "Tooling"),
-  OTHER("other", "Other");
+  TOOLING("tooling", "Tooling");
 
   companion object {
     fun byId(id: String?) = entries.firstOrNull { it.id == id?.trim()?.lowercase() }
@@ -24,8 +23,8 @@ internal enum class Area(
     private val TOOLING_SEGMENTS = setOf("scripts", "tools", "build", "gradle", "config")
     private val FRONTEND_EXTENSIONS = setOf("svelte", "vue", "tsx", "jsx", "css", "scss", "html", "astro")
 
-    /** The area the path's folders and extension suggest; [OTHER] when nothing does. Used when the agent names none. */
-    fun infer(file: ProjectPath): Area {
+    /** The area the path's folders and extension suggest; null when nothing does. */
+    fun infer(file: ProjectPath): Area? {
       val segments = file.value.lowercase().split('/')
       val folders = segments.dropLast(1).toSet()
       val extension = segments.last().substringAfterLast('.', "")
@@ -44,9 +43,38 @@ internal enum class Area(
         if (isMarkup) {
           FRONTEND
         } else {
-          OTHER
+          null
         }
       return byFolder ?: fallback
     }
+  }
+}
+
+/**
+ * Where a step sits, in a few words: "Frontend" and "Backend", or a project's own parts such as "Content script" or
+ * "Main world". The agent names it; the common ones colour themselves, the rest get a colour from their text.
+ */
+@JvmInline
+internal value class AreaName(
+  val value: String
+) {
+  init {
+    require(value.isNotBlank()) { "An area name cannot be blank" }
+  }
+
+  /** The common area this names, for its colour; null for a project's own part. */
+  val known get() = Area.entries.firstOrNull { it.label.equals(value, ignoreCase = true) }
+
+  companion object {
+    private const val MAX_LENGTH = 24
+
+    fun ofOrNull(text: String?) =
+      text
+        ?.trim()
+        ?.take(MAX_LENGTH)
+        ?.takeIf { it.isNotEmpty() }
+        ?.let(::AreaName)
+
+    fun inferred(file: ProjectPath) = Area.infer(file)?.let { AreaName(it.label) }
   }
 }

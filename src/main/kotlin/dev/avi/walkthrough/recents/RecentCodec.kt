@@ -3,7 +3,7 @@ package dev.avi.walkthrough.recents
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import dev.avi.walkthrough.model.Area
+import dev.avi.walkthrough.model.AreaName
 import dev.avi.walkthrough.model.ChatTurn
 import dev.avi.walkthrough.model.LineRange
 import dev.avi.walkthrough.model.ProjectPath
@@ -47,7 +47,7 @@ internal object RecentCodec {
       addProperty("explanation", step.explanation)
       step.mermaid?.let { addProperty("mermaid", it) }
       addProperty("narration", step.narration)
-      addProperty("area", step.area.id)
+      step.area?.let { addProperty("area", it.value) }
     }
 
   private fun turn(json: JsonObject) =
@@ -73,6 +73,6 @@ internal object RecentCodec {
       explanation = json.get("explanation").asString,
       mermaid = json.get("mermaid")?.asString,
       narration = json.get("narration").asString,
-      area = Area.byId(json.get("area")?.asString) ?: Area.infer(ProjectPath(json.get("file").asString))
+      area = AreaName.ofOrNull(json.get("area")?.asString)
     )
 }

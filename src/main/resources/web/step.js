@@ -6,6 +6,7 @@
     send,
     on,
     renderMarkdown,
+    paintAreaChip,
     Narration,
     bindComposer,
     renderReplyTarget,
@@ -107,8 +108,10 @@
       byId("title").textContent = step.title;
       byId("location").textContent = step.location;
       const area = byId("area");
-      area.textContent = step.area.label;
-      area.dataset.area = step.area.id;
+      area.hidden = !step.area;
+      if (step.area) {
+        paintAreaChip(area, step.area);
+      }
       renderMarkdown(byId("explanation"), step.explanation);
       const diagram = byId("diagram");
       diagram.replaceChildren();

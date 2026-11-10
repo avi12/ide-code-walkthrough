@@ -6,6 +6,16 @@ window.Walkthrough = (() => {
   const outbox = [];
   let post = null;
 
+  /** Colours an area chip: a common area by its stylesheet colour, a project's own part by a hue from its text. */
+  function paintAreaChip(chip, area) {
+    chip.textContent = area.label;
+    chip.dataset.area = area.id;
+    if (!area.id) {
+      const hue = [...area.label].reduce((total, character) => (total * 31 + character.charCodeAt(0)) % 360, 7);
+      chip.style.setProperty("--area-color", `hsl(${hue} 60% 55%)`);
+    }
+  }
+
   /** Sends a message to the IDE; queued until the IDE connects the bridge. */
   function send(type, data = {}) {
     const message = JSON.stringify({ type, ...data });
@@ -358,6 +368,7 @@ window.Walkthrough = (() => {
     renderStepNav,
     on,
     renderMarkdown,
+    paintAreaChip,
     Narration,
     bindComposer,
     renderReplyTarget,

@@ -25,7 +25,7 @@ internal data class StepView(
   val explanation: String,
   val mermaid: String?,
   val location: String,
-  val area: AreaView,
+  val area: AreaView?,
   val index: Int,
   val count: Int,
   val isNarrationEnabled: Boolean,

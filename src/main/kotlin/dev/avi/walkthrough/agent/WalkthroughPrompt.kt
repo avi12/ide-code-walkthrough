@@ -19,7 +19,7 @@ internal object WalkthroughPrompt {
     |  "steps": [
     |    {
     |      "file": "src/app/Main.kt",
-    |      "area": "backend",
+    |      "area": "Backend",
     |      "startLine": 12,
     |      "endLine": 30,
     |      "title": "Entry point: the command is registered",
@@ -33,8 +33,9 @@ internal object WalkthroughPrompt {
     |
     |Rules for the block:
     |- `file` is relative to the project root, with forward slashes, and must exist.
-    |- `area` is where the step sits: `frontend`, `backend`, `shared`, `data`, `infra`, `tooling` or `other`.
-    |  Walk the flow in the order it runs, so a request reads from the frontend through the backend to the data.
+    |- `area` is a short label (one to three words) for the part of the system the step is in: Frontend,
+    |  Backend, Data and so on, or this project's own parts (for a browser extension: Content script, Main world,
+    |  Background). Walk the flow in the order it runs, so it reads from one part into the next.
     |- `startLine` and `endLine` are 1-based and inclusive. Keep each range small and focused on the code
     |  that matters (usually under 40 lines). Re-read the file to verify the numbers before you answer.
     |- Order the steps the way the code runs, from the entry point forwards; usually 3 to 10 steps.

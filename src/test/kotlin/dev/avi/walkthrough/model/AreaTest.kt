@@ -14,7 +14,7 @@ internal class AreaTest {
     assertEquals(Area.DATA, infer("db/migrations/001.sql"))
     assertEquals(Area.INFRA, infer("deploy/Dockerfile"))
     assertEquals(Area.SHARED, infer("packages/shared/types.ts"))
-    assertEquals(Area.OTHER, infer("README.md"))
+    assertEquals(null, infer("README.md"))
   }
 
   @Test

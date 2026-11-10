@@ -2,7 +2,7 @@
 "use strict";
 
 (() => {
-  const { send, on, renderMarkdown, bindComposer, renderReplyTarget, bindReplyTarget, bindStepNav, renderStepNav } =
+  const { send, on, renderMarkdown, paintAreaChip, bindComposer, renderReplyTarget, bindReplyTarget, bindStepNav, renderStepNav } =
     window.Walkthrough;
   const byId = (id) => document.getElementById(id);
 
@@ -347,14 +347,17 @@
     list.className = "steps";
     let lastArea = null;
     walkthrough.steps.forEach((step, index) => {
-      if (step.area.id !== lastArea) {
-        lastArea = step.area.id;
-        const heading = Object.assign(document.createElement("li"), { role: "presentation" });
-        heading.className = "area-heading";
-        const chip = Object.assign(document.createElement("span"), { className: "area-chip", textContent: step.area.label });
-        chip.dataset.area = step.area.id;
-        heading.append(chip);
-        list.append(heading);
+      const label = step.area?.label ?? null;
+      if (label !== lastArea) {
+        lastArea = label;
+        if (label) {
+          const heading = Object.assign(document.createElement("li"), { role: "presentation" });
+          heading.className = "area-heading";
+          const chip = Object.assign(document.createElement("span"), { className: "area-chip" });
+          paintAreaChip(chip, step.area);
+          heading.append(chip);
+          list.append(heading);
+        }
       }
       const item = document.createElement("li");
       const button = document.createElement("button");

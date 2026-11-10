@@ -6,7 +6,7 @@ import dev.avi.walkthrough.SessionSnapshot
 import dev.avi.walkthrough.agent.AgentKind
 import dev.avi.walkthrough.agent.Effort
 import dev.avi.walkthrough.agent.ModelCatalog
-import dev.avi.walkthrough.model.Area
+import dev.avi.walkthrough.model.AreaName
 import dev.avi.walkthrough.model.ChatTurn
 import dev.avi.walkthrough.model.LineRange
 import dev.avi.walkthrough.model.ModelId
@@ -179,16 +179,16 @@ internal data class WalkthroughView(
 internal data class StepLinkView(
   val title: String,
   val location: String,
-  val area: AreaView
+  val area: AreaView?
 )
 
-/** An area as the page shows it: its id picks the colour, its label is the text. */
+/** An area as the page shows it: the id of a common one picks its colour ("" for a project's own), the label is the text. */
 internal data class AreaView(
   val id: String,
   val label: String
 ) {
   companion object {
-    fun of(area: Area) = AreaView(area.id, area.label)
+    fun of(area: AreaName?) = area?.let { AreaView(it.known?.id.orEmpty(), it.value) }
   }
 }
 
