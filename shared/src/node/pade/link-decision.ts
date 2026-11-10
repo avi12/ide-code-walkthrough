@@ -1,0 +1,57 @@
+import type { BridgeCandidate, DetectionFacts, PadeLink } from "./types.ts";
+
+const HOUR_MS = 3_600_000;
+
+/** PADE keeps a session's model-state file this long; past it nobody resumes the conversation. */
+export const RECORD_RETENTION_MS = 14 * 24 * HOUR_MS;
+
+/** With no sign PADE launched this editor, only a conversation PADE ran this recently counts as "the" session. */
+export const RECENT_ACTIVITY_MS = 8 * HOUR_MS;
+
+const newestBy = <T>(items: readonly T[], at: (item: T) => number): T | undefined =>
+  items.reduce<T | undefined>((best, item) => (best === undefined || at(item) > at(best) ? item : best), undefined);
+
+const liveBridge = (facts: DetectionFacts): PadeLink | undefined => {
+  const live = newestBy(
+    facts.bridges.filter((candidate) => candidate.isWriterAlive),
+    (candidate) => candidate.file.updatedAt
+  );
+  if (live === undefined) {
+    return undefined;
+  }
+  const { file } = live;
+  return { kind: "bridge", endpoint: file.endpoint, token: file.token, padeSessionId: file.session, agent: file.agent };
+};
+
+const environmentConversation = (facts: DetectionFacts): PadeLink | undefined => {
+  const id = facts.conversationFromEnvironment;
+  const record = id === undefined ? undefined : facts.records.find((candidate) => candidate.conversationId === id);
+  return record === undefined ? undefined : { kind: "resume", conversationId: record.conversationId, agent: record.agent };
+};
+
+const staleBridgeConversation = (facts: DetectionFacts): PadeLink | undefined => {
+  const oldest = facts.now - RECORD_RETENTION_MS;
+  const isStaleAndRecent = (candidate: BridgeCandidate): boolean =>
+    !candidate.isWriterAlive && candidate.file.updatedAt > oldest;
+  const stale = newestBy(facts.bridges.filter(isStaleAndRecent), (candidate) => candidate.file.updatedAt);
+  const conversationId = stale?.file.conversationId;
+  const agent = stale?.file.agent;
+  return conversationId === undefined || agent === undefined ? undefined : { kind: "resume", conversationId, agent };
+};
+
+const newestRecord = (facts: DetectionFacts): PadeLink | undefined => {
+  const isLaunchedByPade = facts.launchEvidence.size > 0;
+  if (!isLaunchedByPade && !facts.isPadeRunning) {
+    return undefined;
+  }
+  const oldest = facts.now - (isLaunchedByPade ? RECORD_RETENTION_MS : RECENT_ACTIVITY_MS);
+  const record = newestBy(
+    facts.records.filter((candidate) => candidate.lastActive > oldest),
+    (candidate) => candidate.lastActive
+  );
+  return record === undefined ? undefined : { kind: "resume", conversationId: record.conversationId, agent: record.agent };
+};
+
+/** The one link to use, or undefined when nothing credibly ties this project to PADE. */
+export const decideLink = (facts: DetectionFacts): PadeLink | undefined =>
+  liveBridge(facts) ?? environmentConversation(facts) ?? staleBridgeConversation(facts) ?? newestRecord(facts);

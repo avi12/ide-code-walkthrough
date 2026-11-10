@@ -1,0 +1,148 @@
+// The IDE bridge wire, version 1 (docs/HANDOFF-pade-ide-bridge.md): newline-delimited UTF-8 JSON, one connection per
+// submit. The handshake (hello / welcome / versionMismatch) is frozen across versions; a wrong token gets no answer.
+import { agentIdOf, asObject, integerField, parseObject, stringField } from "./records.ts";
+import { sessionId } from "../../walkthrough/brands.ts";
+import { epochMillis, padeEndpoint, padeSessionId, PadeToken } from "./types.ts";
+import type { PadeBridgeFile, PadeEndpoint, PadeReplyOutcome, PadeSessionId } from "./types.ts";
+
+export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION_FIELD = "protocolVersion";
+
+/** The longest reply text PADE accepts, in UTF-8 bytes. */
+export const MAXIMUM_TEXT_BYTES = 64 * 1024;
+
+/** The longest line either side sends (a full-size text JSON-escaped still fits). */
+export const MAXIMUM_LINE_BYTES = 512 * 1024;
+
+/** The pipe-name prefix PADE's bridge endpoints carry on Windows; nothing else is ever connected to. */
+export const WINDOWS_ENDPOINT_PREFIX = String.raw`\\.\pipe\pade-ide-bridge-`;
+
+const UNIX_ROOT = "/";
+const LINE_FEED = "\n";
+const TAB = "\t";
+const CARRIAGE_RETURN_LINE_FEED = "\r\n";
+const CARRIAGE_RETURN = "\r";
+const isIsoControl = (character: string): boolean => {
+  const code = character.charCodeAt(0);
+  return code <= 0x1f || (code >= 0x7f && code <= 0x9f);
+};
+const PIPE_SUFFIX = /^[\p{L}\p{N}]+$/u;
+
+export type PadeGreeting =
+  | { readonly kind: "welcome" }
+  | { readonly kind: "versionMismatch"; readonly protocolVersion: number }
+  | { readonly kind: "unreadable" };
+
+/** Why PADE refused a submit (the `reason` of a `failed` reply), a closed set frozen with protocol version 1. */
+export const FAILURE_DESCRIPTIONS = {
+  tooLarge: "the reply is too long for PADE",
+  invalidText: "PADE refused the reply's text",
+  notDelivered: "PADE could not type the reply into the session",
+  unknown: "PADE failed"
+} as const;
+export type PadeFailureReason = keyof typeof FAILURE_DESCRIPTIONS;
+
+const failureReasonOf = (name: string | undefined): PadeFailureReason =>
+  (Object.keys(FAILURE_DESCRIPTIONS) as PadeFailureReason[]).find((reason) => reason === name) ?? "unknown";
+
+const line = (body: Readonly<Record<string, string | number>>): string => `${JSON.stringify(body)}${LINE_FEED}`;
+
+export const helloLine = (token: PadeToken): string =>
+  line({ type: "hello", [PROTOCOL_VERSION_FIELD]: PROTOCOL_VERSION, token: token.reveal() });
+
+export const submitLine = (requestId: number, session: PadeSessionId, text: string): string =>
+  line({ type: "submit", requestId, sessionId: session, text });
+
+export const parseGreeting = (text: string): PadeGreeting => {
+  const json = parseObject(text);
+  if (json === undefined) {
+    return { kind: "unreadable" };
+  }
+  const version = integerField(json, PROTOCOL_VERSION_FIELD);
+  switch (stringField(json, "type")) {
+    case "welcome":
+      return version === PROTOCOL_VERSION ? { kind: "welcome" } : { kind: "unreadable" };
+    case "versionMismatch":
+      return version === undefined ? { kind: "unreadable" } : { kind: "versionMismatch", protocolVersion: version };
+    default:
+      return { kind: "unreadable" };
+  }
+};
+
+const failed = (message: string): PadeReplyOutcome => ({ kind: "failed", message });
+
+/** PADE's answer to the submit `requestId`; a line for another request or of another shape is a protocol failure. */
+export const parseSubmitReply = (text: string, requestId: number): PadeReplyOutcome => {
+  const json = parseObject(text);
+  if (json === undefined) {
+    return failed("PADE sent an unreadable reply");
+  }
+  if (integerField(json, "requestId") !== requestId) {
+    return failed("PADE answered another request");
+  }
+  switch (stringField(json, "type")) {
+    case "delivered":
+      return { kind: "delivered" };
+    case "sessionGone":
+      return { kind: "sessionGone" };
+    case "failed":
+      return failed(FAILURE_DESCRIPTIONS[failureReasonOf(stringField(json, "reason"))]);
+    default:
+      return failed("PADE sent an unknown reply");
+  }
+};
+
+/**
+ * The text as PADE accepts it: line endings as `\n`, and no control character but newline and tab, so a reply can
+ * never end PADE's bracketed paste early or type a key sequence into the agent.
+ */
+export const sanitize = (text: string): string =>
+  [...text.replaceAll(CARRIAGE_RETURN_LINE_FEED, LINE_FEED).replaceAll(CARRIAGE_RETURN, LINE_FEED)]
+    .filter((character) => character === LINE_FEED || character === TAB || !isIsoControl(character))
+    .join("")
+    .trim();
+
+export const isWithinSizeLimit = (text: string): boolean => Buffer.byteLength(text, "utf8") <= MAXIMUM_TEXT_BYTES;
+
+/** The file, or undefined when it is unreadable, of another protocol version, or missing a required field. */
+export const parseBridgeFile = (text: string): PadeBridgeFile | undefined => {
+  const json = parseObject(text);
+  if (json === undefined || integerField(json, PROTOCOL_VERSION_FIELD) !== PROTOCOL_VERSION) {
+    return undefined;
+  }
+  const sessionFields = asObject(json["session"]);
+  const projectRoot = stringField(json, "projectRoot");
+  const endpoint = stringField(json, "endpoint");
+  const token = stringField(json, "token");
+  const processId = integerField(json, "processId");
+  const id = sessionFields === undefined ? undefined : stringField(sessionFields, "id");
+  if (
+    sessionFields === undefined ||
+    projectRoot === undefined ||
+    endpoint === undefined ||
+    token === undefined ||
+    processId === undefined ||
+    id === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    projectRoot,
+    endpoint: padeEndpoint(endpoint),
+    token: new PadeToken(token),
+    processId,
+    session: padeSessionId(id),
+    agent: agentIdOf(stringField(sessionFields, "agent")),
+    conversationId: sessionId(stringField(sessionFields, "conversationId")),
+    updatedAt: epochMillis(integerField(json, "updatedAt") ?? 0)
+  };
+};
+
+/** Whether `endpoint` is one PADE's bridge creates: its own pipe-name prefix on Windows, a socket path elsewhere. */
+export const isBridgeEndpoint = (endpoint: PadeEndpoint, isWindows: boolean): boolean => {
+  if (!isWindows) {
+    return endpoint.startsWith(UNIX_ROOT);
+  }
+  const hasPrefix = endpoint.startsWith(WINDOWS_ENDPOINT_PREFIX);
+  return hasPrefix && PIPE_SUFFIX.test(endpoint.slice(WINDOWS_ENDPOINT_PREFIX.length));
+};
