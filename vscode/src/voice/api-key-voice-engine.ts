@@ -1,0 +1,283 @@
+// The API-key engine: mic in, the official Gemini Live API in the middle, speakers out. Gemini's function calls drive
+// the walkthrough (see VoiceCommandRunner); the walkthrough's changes are briefed back to Gemini (BriefingTracker).
+import {
+  LiveClient,
+  appendCaption,
+  audioMessage,
+  closeCaptions,
+  IDLE_VOICE,
+  isVoiceActive,
+  setupMessage,
+  textMessage,
+  VOICE_TOOLS
+} from "@ide-code-walkthrough/shared/voice";
+import type {
+  ClientMessage,
+  LiveClosure,
+  LiveConnection,
+  LiveEvents,
+  ResumeHandle,
+  ServerEvent,
+  SocketOpener,
+  VoiceStatus
+} from "@ide-code-walkthrough/shared/voice";
+import type { LiveSettings } from "../settings/settings-model.ts";
+import type { SessionSnapshot } from "../session/snapshot.ts";
+import type { KeyLookup } from "./gemini-keys.ts";
+import { BriefingTracker, instructions, stepShown } from "./voice-brief.ts";
+import { VoiceCommandRunner } from "./voice-command-runner.ts";
+import type { WalkthroughPort } from "./voice-command-runner.ts";
+import type { VoiceAudio, VoiceEngine } from "./voice-engine.ts";
+
+export const MISSING_KEY =
+  "No Gemini API key. Run \"Code Walkthrough: Set the Gemini API Key\", or set GEMINI_API_KEY";
+const SETUP_REJECTED_HINT = " (check the API key, and the model name in the Code Walkthrough settings)";
+const CONNECT_TIMEOUT_MS = 15_000;
+
+export interface ObservableWalkthrough extends WalkthroughPort {
+  subscribe(listener: (snapshot: SessionSnapshot) => void): () => void;
+}
+
+export interface ApiKeyEngineParts {
+  readonly keys: { lookup(): Promise<KeyLookup> };
+  readonly settings: () => LiveSettings;
+  readonly walkthrough: ObservableWalkthrough;
+  readonly audio: VoiceAudio;
+  readonly openSocket: SocketOpener;
+  readonly onChange: () => void;
+  readonly warn: (message: string) => void;
+}
+
+interface Running {
+  readonly client: LiveClient;
+  readonly tracker: BriefingTracker;
+  readonly commands: VoiceCommandRunner;
+  isBriefed: boolean;
+  isEnding: boolean;
+  isSpeaking: boolean;
+  /** While a tool call runs, the session changes it causes are already described by its answer. */
+  isRunningTool: boolean;
+}
+
+export class ApiKeyVoiceEngine implements VoiceEngine {
+  readonly #parts: ApiKeyEngineParts;
+  readonly #unsubscribe: () => void;
+  #status: VoiceStatus = IDLE_VOICE;
+  #running: Running | undefined;
+  /** Bumped by every start and stop, so a start that finishes opening after a stop closes what it opened. */
+  #generation = 0;
+
+  constructor(parts: ApiKeyEngineParts) {
+    this.#parts = parts;
+    this.#unsubscribe = parts.walkthrough.subscribe((snapshot) => this.#observe(snapshot));
+  }
+
+  get current(): VoiceStatus {
+    return this.#status;
+  }
+
+  start(): void {
+    if (isVoiceActive(this.#status.state)) {
+      return;
+    }
+    this.#status = { state: "CONNECTING", captions: [], error: null };
+    this.#generation += 1;
+    this.#publish();
+    void this.#open(this.#generation);
+  }
+
+  stop(): void {
+    this.#generation += 1;
+    this.#status = { ...this.#status, state: "IDLE", error: null };
+    this.#closeRunning();
+    this.#publish();
+  }
+
+  dispose(): void {
+    this.#unsubscribe();
+    this.#generation += 1;
+    this.#closeRunning();
+  }
+
+  #observe(snapshot: SessionSnapshot): void {
+    const running = this.#running;
+    const briefing = running?.tracker.observe(snapshot);
+    if (running !== undefined && briefing !== undefined && !running.isRunningTool) {
+      running.client.send(textMessage(briefing.text, briefing.kind === "spoken"));
+    }
+  }
+
+  #closeRunning(): void {
+    const running = this.#running;
+    this.#running = undefined;
+    if (running !== undefined) {
+      this.#parts.audio.close();
+      running.client.close();
+    }
+  }
+
+  #publish(): void {
+    this.#parts.onChange();
+  }
+
+  #change(startGeneration: number, change: (status: VoiceStatus) => VoiceStatus): void {
+    if (this.#generation !== startGeneration) {
+      return;
+    }
+    this.#status = change(this.#status);
+    this.#publish();
+  }
+
+  async #open(startGeneration: number): Promise<void> {
+    const lookup = await this.#parts.keys.lookup();
+    if (this.#generation !== startGeneration) {
+      return;
+    }
+    if (lookup.kind === "missing") {
+      this.#fail(startGeneration, MISSING_KEY);
+      return;
+    }
+    const events = this.#eventsFor(startGeneration);
+    const opening = await this.#parts.audio.open({
+      onMicrophone: (pcm) => {
+        if (this.#generation === startGeneration) {
+          this.#running?.client.send(audioMessage(pcm));
+        }
+      },
+      onSpeaking: (isSpeaking) => events.onSpeaking(isSpeaking)
+    });
+    if (this.#generation !== startGeneration) {
+      this.#parts.audio.close();
+      return;
+    }
+    if (opening.kind === "unavailable") {
+      this.#fail(startGeneration, opening.reason);
+      return;
+    }
+    const settings = this.#parts.settings();
+    const system = instructions(settings.language);
+    const setup = (handle: ResumeHandle | undefined): ClientMessage =>
+      setupMessage({
+        model: settings.model,
+        voice: settings.voice,
+        systemInstruction: system,
+        tools: VOICE_TOOLS,
+        resumeHandle: handle
+      });
+    const client = new LiveClient({
+      apiKey: lookup.key,
+      setup,
+      events,
+      open: this.#parts.openSocket,
+      connectTimeoutMs: CONNECT_TIMEOUT_MS
+    });
+    const tracker = new BriefingTracker(this.#parts.walkthrough.current);
+    const running: Running = {
+      client,
+      tracker,
+      commands: new VoiceCommandRunner(this.#parts.walkthrough, {
+        onStepReported: (cursor) => tracker.markBriefed(cursor),
+        onEndRequested: () => {
+          running.isEnding = true;
+        }
+      }),
+      isBriefed: false,
+      isEnding: false,
+      isSpeaking: false,
+      isRunningTool: false
+    };
+    this.#running = running;
+    client.start();
+  }
+
+  #fail(startGeneration: number, reason: string): void {
+    if (this.#generation !== startGeneration) {
+      return;
+    }
+    this.#generation += 1;
+    this.#status = { ...this.#status, state: "ERROR", error: reason };
+    this.#closeRunning();
+    this.#publish();
+    this.#parts.warn(`Voice session: ${reason}`);
+  }
+
+  /** One session's events, ignored once that session was stopped. */
+  #eventsFor(startGeneration: number): LiveEvents & { onSpeaking(isSpeaking: boolean): void } {
+    const active = (): Running | undefined => (this.#generation === startGeneration ? this.#running : undefined);
+    const change = (update: (status: VoiceStatus) => VoiceStatus): void => this.#change(startGeneration, update);
+    const endIfGoodbyeDone = (running: Running): void => {
+      if (running.isEnding && !running.isSpeaking) {
+        this.stop();
+      }
+    };
+    return {
+      onConnection: (connection: LiveConnection) => {
+        const running = active();
+        if (connection !== "ready" || running === undefined) {
+          return;
+        }
+        change((status) => ({ ...status, state: "LISTENING" }));
+        this.#briefOnce(running);
+      },
+      onEvent: (event: ServerEvent) => {
+        const running = active();
+        if (running === undefined) {
+          return;
+        }
+        switch (event.kind) {
+          case "audio":
+            this.#parts.audio.play(event.pcmBase64);
+            return;
+          case "interrupted":
+            this.#parts.audio.flush();
+            return;
+          case "userText":
+            change((status) => ({ ...status, captions: appendCaption(status.captions, "USER", event.text) }));
+            return;
+          case "modelText":
+            change((status) => ({ ...status, captions: appendCaption(status.captions, "GEMINI", event.text) }));
+            return;
+          case "turnComplete":
+            change((status) => ({ ...status, captions: closeCaptions(status.captions) }));
+            endIfGoodbyeDone(running);
+            return;
+          case "toolCall":
+            running.isRunningTool = true;
+            try {
+              running.client.send(running.commands.respond(event.calls));
+            } finally {
+              running.isRunningTool = false;
+            }
+            return;
+          default:
+            return;
+        }
+      },
+      onClosed: (closure: LiveClosure) => {
+        const hint = closure.isSetupRejected ? SETUP_REJECTED_HINT : "";
+        this.#fail(startGeneration, `${closure.reason}${hint}`);
+      },
+      onSpeaking: (isSpeaking: boolean) => {
+        const running = active();
+        if (running === undefined) {
+          return;
+        }
+        running.isSpeaking = isSpeaking;
+        change((status) => ({ ...status, state: isSpeaking ? "SPEAKING" : "LISTENING" }));
+        endIfGoodbyeDone(running);
+      }
+    };
+  }
+
+  /** Tells Gemini, quietly, which step is on screen when it first connects (a resumed one already knows). */
+  #briefOnce(running: Running): void {
+    if (running.isBriefed) {
+      return;
+    }
+    running.isBriefed = true;
+    const brief = stepShown(this.#parts.walkthrough.current);
+    if (brief !== undefined) {
+      running.client.send(textMessage(brief, false));
+    }
+  }
+}
