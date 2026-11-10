@@ -118,6 +118,58 @@ body {
   background: var(--selected-bg);
 }
 
+/* The recents menu opens downward from the header, and holds whole chat titles */
+.recents .model-list {
+  top: calc(100% + 4px);
+  bottom: auto;
+  right: 0;
+  left: auto;
+  width: 20em;
+  max-width: calc(100vw - 20px);
+  white-space: normal;
+}
+
+.recents summary {
+  max-width: none;
+}
+
+.recent {
+  justify-content: space-between;
+}
+
+.recent-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.recent-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-detail {
+  font-size: 0.85em;
+}
+
+.recent-delete {
+  flex: none;
+  min-height: 22px;
+  border-color: transparent;
+}
+
+.recents-clear {
+  display: block;
+  margin: 4px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--border);
+}
+
+.recents-clear button {
+  width: 100%;
+}
+
 #messages {
   flex: 1;
   overflow-y: auto;

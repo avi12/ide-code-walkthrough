@@ -67,3 +67,18 @@ internal value class ModelId(
     fun ofOrNull(text: String?) = text?.trim()?.takeIf { it.isNotEmpty() }?.let(::ModelId)
   }
 }
+
+/** One chat in the history; a chat keeps its id from its first question until it is reset. */
+@JvmInline
+internal value class ChatId(
+  val value: String
+) {
+  companion object {
+    fun create() =
+      ChatId(
+        java.util.UUID
+          .randomUUID()
+          .toString()
+      )
+  }
+}

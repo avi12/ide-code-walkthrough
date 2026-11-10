@@ -58,6 +58,7 @@
     byId("agent").textContent = state.agentName ?? "";
     renderModel();
     renderEffort();
+    renderRecents();
     byId("empty").hidden = state.turns.length > 0 || state.isBusy;
     renderTurns();
     renderBusy();
@@ -184,6 +185,63 @@
     return `${effortIcon(id)}<span>${escapeHtml(label)}</span>`;
   }
 
+  const AGO_UNITS = [
+    ["day", 86_400_000],
+    ["hour", 3_600_000],
+    ["minute", 60_000]
+  ];
+  const ago = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+
+  function agoText(time) {
+    const elapsed = Date.now() - time;
+    const [unit, size] = AGO_UNITS.find(([, length]) => elapsed >= length) ?? ["minute", 60_000];
+    return ago.format(-Math.floor(elapsed / size), unit);
+  }
+
+  // Past chats, newest first; each opens on click, has its own delete, and the menu can clear them all
+  function renderRecents() {
+    const menu = byId("recents");
+    const recents = state.recents ?? [];
+    menu.hidden = recents.length === 0;
+    const items = recents.map((recent) => {
+      const item = document.createElement("li");
+      item.role = "option";
+      item.tabIndex = 0;
+      item.className = "recent";
+      const text = document.createElement("div");
+      text.className = "recent-text";
+      const title = Object.assign(document.createElement("span"), { className: "recent-title", textContent: recent.title });
+      const detail = Object.assign(document.createElement("span"), {
+        className: "recent-detail muted",
+        textContent: [recent.agentName, agoText(recent.updatedAt)].filter(Boolean).join(" \u00b7 ")
+      });
+      text.append(title, detail);
+      const remove = Object.assign(document.createElement("button"), {
+        type: "button",
+        className: "icon recent-delete",
+        title: "Delete this chat",
+        textContent: "\u00d7"
+      });
+      remove.addEventListener("click", (event) => {
+        event.stopPropagation();
+        send("deleteRecent", { id: recent.id });
+      });
+      const open = () => {
+        menu.open = false;
+        send("openRecent", { id: recent.id });
+      };
+      item.addEventListener("click", open);
+      item.addEventListener("keydown", (event) => event.key === "Enter" && open());
+      item.append(text, remove);
+      return item;
+    });
+    const clear = Object.assign(document.createElement("li"), { className: "recents-clear", role: "presentation" });
+    const clearButton = Object.assign(document.createElement("button"), { type: "button", textContent: "Delete all" });
+    clearButton.addEventListener("click", () => send("clearRecents"));
+    clear.append(clearButton);
+    byId("recents-list").replaceChildren(...items, ...(recents.length ? [clear] : []));
+  }
+
   function renderEffort() {
     const menu = byId("effort");
     menu.hidden = !state.effort;
@@ -210,7 +268,7 @@
   }
 
   document.addEventListener("click", (event) => {
-    for (const menu of [byId("model"), byId("effort")]) {
+    for (const menu of [byId("model"), byId("effort"), byId("recents")]) {
       menu.open &&= menu.contains(event.target);
     }
   });

@@ -14,6 +14,7 @@ import dev.avi.walkthrough.model.Role
 import dev.avi.walkthrough.model.StepCursor
 import dev.avi.walkthrough.model.TurnId
 import dev.avi.walkthrough.model.Walkthrough
+import dev.avi.walkthrough.recents.RecentSummary
 import dev.avi.walkthrough.voice.Caption
 import dev.avi.walkthrough.voice.VoiceState
 import dev.avi.walkthrough.voice.VoiceStatus
@@ -30,6 +31,7 @@ internal data class ChatView(
   val agentName: String?,
   val model: ModelView?,
   val effort: EffortView?,
+  val recents: List<RecentView>,
   val canReplyToPade: Boolean,
   val replyTarget: ReplyTarget,
   val isMicEnabled: Boolean,
@@ -83,13 +85,14 @@ internal data class ModelView(
   }
 }
 
-/** The two pickers beside the mic; each is null when the agent has nothing to choose. */
-internal data class AgentPickers(
+/** What the user can choose in the chat: the model and effort (null when the agent has none), and the recents. */
+internal data class ChatChoices(
   val model: ModelView?,
-  val effort: EffortView?
+  val effort: EffortView?,
+  val recents: List<RecentView>
 ) {
   companion object {
-    val NONE = AgentPickers(model = null, effort = null)
+    val NONE = ChatChoices(model = null, effort = null, recents = emptyList())
   }
 }
 
@@ -111,6 +114,24 @@ internal data class EffortView(
         EffortView(current = chosen?.id.orEmpty(), levels = levels.map { EffortLevel(it.id, it.label) })
       }
     }
+  }
+}
+
+/** One chat in the recents menu; [updatedAt] is epoch milliseconds, which the page words as "2 hours ago". */
+internal data class RecentView(
+  val id: String,
+  val title: String,
+  val updatedAt: Long,
+  val agentName: String?
+) {
+  companion object {
+    fun of(recent: RecentSummary) =
+      RecentView(
+        id = recent.id.value,
+        title = recent.title,
+        updatedAt = recent.updatedAt,
+        agentName = recent.agent?.displayName
+      )
   }
 }
 
@@ -212,7 +233,7 @@ internal object ChatViews {
     routing: ReplyRouting,
     isMicEnabled: Boolean,
     voice: VoiceView = VoiceView.OFF,
-    pickers: AgentPickers = AgentPickers.NONE
+    choices: ChatChoices = ChatChoices.NONE
   ) = ChatView(
     turns = snapshot.turns.map(::turnView),
     cursor = snapshot.cursor,
@@ -222,8 +243,9 @@ internal object ChatViews {
     progress = snapshot.progress,
     streamingText = snapshot.streamingText,
     agentName = snapshot.agent?.displayName,
-    model = pickers.model,
-    effort = pickers.effort,
+    model = choices.model,
+    effort = choices.effort,
+    recents = choices.recents,
     canReplyToPade = routing.canReplyToPade,
     replyTarget = routing.effective,
     isMicEnabled = isMicEnabled,

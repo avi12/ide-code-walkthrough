@@ -8,6 +8,7 @@ import dev.avi.walkthrough.AgentChoice
 import dev.avi.walkthrough.ReplyTarget
 import dev.avi.walkthrough.agent.AgentKind
 import dev.avi.walkthrough.agent.Effort
+import dev.avi.walkthrough.model.ChatId
 import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.StepCursor
 import dev.avi.walkthrough.model.TurnId
@@ -47,6 +48,17 @@ internal sealed interface PageMessage {
   data class SetCursor(
     val css: String
   ) : PageMessage
+
+  /** A chat picked in the recents menu. */
+  data class OpenRecent(
+    val id: ChatId
+  ) : PageMessage
+
+  data class DeleteRecent(
+    val id: ChatId
+  ) : PageMessage
+
+  data object ClearRecents : PageMessage
 
   data class OpenLink(
     val url: String
@@ -97,6 +109,9 @@ internal object PageMessages {
       "setModel" to ::parseSetModel,
       "setEffort" to { message -> message.text("effort")?.let { PageMessage.SetEffort(Effort.byId(it)) } },
       "cursor" to { message -> message.text("cursor")?.let { PageMessage.SetCursor(it) } },
+      "openRecent" to { message -> message.text("id")?.let { PageMessage.OpenRecent(ChatId(it)) } },
+      "deleteRecent" to { message -> message.text("id")?.let { PageMessage.DeleteRecent(ChatId(it)) } },
+      "clearRecents" to { _ -> PageMessage.ClearRecents },
       "openLink" to { message -> message.text("url")?.let { PageMessage.OpenLink(it) } },
       "height" to { message -> message.int("px")?.let { PageMessage.Height(it) } },
       "next" to { _ -> PageMessage.Next },

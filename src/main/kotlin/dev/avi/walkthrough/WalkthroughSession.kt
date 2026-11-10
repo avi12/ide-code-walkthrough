@@ -14,6 +14,7 @@ import dev.avi.walkthrough.pade.PadeBridgeClient
 import dev.avi.walkthrough.pade.PadeLink
 import dev.avi.walkthrough.pade.PadeLinkDetector
 import dev.avi.walkthrough.pade.PadeReplyOutcome
+import dev.avi.walkthrough.recents.RecentChats
 
 /** One project's walkthrough chat: the entry point the UI calls. State lives in [SessionStore], runs in [AgentConversation]. */
 @Service(Service.Level.PROJECT)
@@ -22,7 +23,13 @@ internal class WalkthroughSession(
 ) : Disposable {
   private val projectRoot = project.guessProjectDir()?.toNioPath()
   private val store = SessionStore(project)
-  private val conversation = AgentConversation(store, projectRoot)
+  private val conversation =
+    AgentConversation(store, projectRoot) { snapshot, sessionId ->
+      RecentChats.get(project).record(snapshot, sessionId)
+    }
+
+  /** Opens chats kept from earlier. */
+  val history = ChatHistory(project, store, conversation)
 
   init {
     ApplicationManager.getApplication().executeOnPooledThread { refresh() }

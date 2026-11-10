@@ -11,6 +11,7 @@ import dev.avi.walkthrough.AgentChoice
 import dev.avi.walkthrough.ReplyTarget
 import dev.avi.walkthrough.Settings
 import dev.avi.walkthrough.WalkthroughSession
+import dev.avi.walkthrough.recents.RecentChats
 import dev.avi.walkthrough.voice.VoiceSession
 import javax.swing.JComponent
 import javax.swing.SwingConstants
@@ -68,8 +69,8 @@ internal class ChatPanel(
         routing = routing,
         isMicEnabled = isMicEnabled,
         voice = voice,
-        pickers =
-          AgentPickers(
+        choices =
+          ChatChoices(
             model =
               ModelView.of(
                 offered = snapshot.offeredAgents,
@@ -77,7 +78,8 @@ internal class ChatPanel(
                 resolved = snapshot.agent,
                 modelOf = Settings.get()::model
               ),
-            effort = snapshot.agent?.let { EffortView.of(it, Settings.get().effort(it)) }
+            effort = snapshot.agent?.let { EffortView.of(it, Settings.get().effort(it)) },
+            recents = RecentChats.get(project).summaries.map(RecentView::of)
           )
       )
     )
@@ -92,6 +94,9 @@ internal class ChatPanel(
       PageMessage.Mic -> mic()
       is PageMessage.SetModel -> chooseModel(message)
       is PageMessage.SetEffort -> chooseEffort(message)
+      is PageMessage.OpenRecent -> session.history.open(message.id)
+      is PageMessage.DeleteRecent -> RecentChats.get(project).remove(message.id).also { push() }
+      PageMessage.ClearRecents -> RecentChats.get(project).clear().also { push() }
       else -> Unit
     }
   }

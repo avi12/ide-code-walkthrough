@@ -26,7 +26,9 @@ internal sealed interface ConversationTarget {
 /** Runs the agent one prompt at a time and folds its events into the store. Only the newest run may write. */
 internal class AgentConversation(
   private val store: SessionStore,
-  private val projectRoot: Path?
+  private val projectRoot: Path?,
+  /** Called once an answer is in the store, with the agent session to continue it with. */
+  private val onAnswered: (SessionSnapshot, SessionId?) -> Unit
 ) {
   private val lock = Any()
   private var ownSessionId: SessionId? = null
@@ -70,6 +72,15 @@ internal class AgentConversation(
   /** Works out which agent the next prompt goes to, so the chat can offer its models. Blocking (looks for CLIs). */
   fun refreshAgent() {
     resolveBackend(ConversationTarget.Own)
+  }
+
+  /** Continues an earlier chat's agent session (null starts a new one) on the next prompt. */
+  fun resume(sessionId: SessionId?) {
+    cancel()
+    synchronized(lock) {
+      ownSessionId = sessionId
+      generation++
+    }
   }
 
   fun cancel() {
@@ -145,9 +156,14 @@ internal class AgentConversation(
     val answer = WalkthroughParser.parse(agentText)
     val turn = store.addTurn(Role.AGENT, answer.prose, answer.walkthrough)
     val hasSteps = answer.walkthrough?.steps?.isNotEmpty() == true
-    if (hasSteps) {
-      store.update { it.copy(cursor = StepCursor(turn.id, 0)) }
-    }
+    val cursor =
+      if (hasSteps) {
+        StepCursor(turn.id, 0)
+      } else {
+        null
+      }
+    store.update { it.copy(cursor = cursor ?: it.cursor) }
+    onAnswered(store.current, synchronized(lock) { ownSessionId })
   }
 
   private companion object {

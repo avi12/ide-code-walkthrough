@@ -4,6 +4,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.Project
 import com.intellij.util.messages.Topic
 import dev.avi.walkthrough.agent.AgentKind
+import dev.avi.walkthrough.model.ChatId
 import dev.avi.walkthrough.model.ChatTurn
 import dev.avi.walkthrough.model.Role
 import dev.avi.walkthrough.model.StepCursor
@@ -24,7 +25,8 @@ internal data class SessionSnapshot(
   val streamingText: String,
   val agent: AgentKind?,
   val offeredAgents: List<AgentKind>,
-  val padeLink: PadeLink?
+  val padeLink: PadeLink?,
+  val chatId: ChatId? = null
 ) {
   private fun stepsOf(turn: TurnId) =
     turns
@@ -93,12 +95,27 @@ internal class SessionStore(
     walkthrough: Walkthrough? = null
   ): ChatTurn {
     val turn = synchronized(lock) { ChatTurn(TurnId(nextTurnId++), role, text, walkthrough) }
-    update { it.copy(turns = it.turns + turn) }
+    update { it.copy(turns = it.turns + turn, chatId = it.chatId ?: ChatId.create()) }
     return turn
+  }
+
+  /** Shows an earlier chat: its turns, at the first step of its last walkthrough. */
+  fun load(
+    id: ChatId,
+    turns: List<ChatTurn>
+  ) {
+    synchronized(lock) { nextTurnId = (turns.maxOfOrNull { it.id.value } ?: -1) + 1 }
+    val last = turns.lastOrNull { it.walkthrough != null }
+    val cursor = last?.let { StepCursor(it.id, 0) }
+    update {
+      it.copy(turns = turns, cursor = cursor, isBusy = false, progress = null, streamingText = "", chatId = id)
+    }
   }
 
   fun clearTurns() {
     synchronized(lock) { nextTurnId = 0 }
-    update { it.copy(turns = emptyList(), cursor = null, progress = null, streamingText = "") }
+    update {
+      it.copy(turns = emptyList(), cursor = null, progress = null, streamingText = "", chatId = null)
+    }
   }
 }
