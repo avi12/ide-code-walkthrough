@@ -70,21 +70,30 @@
     }
   }
 
-  // One 16px line glyph per kind of model or agent, picked by what its name says; the stroke follows the theme
+  // One 16px line glyph and colour per model or agent, found by what its name says; first match wins
   const MODEL_ICONS = [
-    [/opus|pro\b/, '<path d="M8 2l5 4-5 8-5-8z"/><path d="M3 6h10"/>'],
-    [/sonnet|codex|claude/, '<path d="M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6z"/>'],
-    [/haiku|flash|mini/, '<path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l6-6"/>'],
-    [/gpt|o\d/, '<path d="M8 2l5 3v6l-5 3-5-3V5z"/><circle cx="8" cy="8" r="1.6"/>'],
-    [/gemini/, '<path d="M8 2c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/>'],
-    [/microsoft|copilot/, '<path d="M2 3h5v5H2zM9 3h5v5H9zM2 10h5v3H2zM9 10h5v3H9z"/>'],
-    [/auto/, '<path d="M3 13L11 5M10 2v3M13 4h-3M13 8h-2M6 2v2"/>']
+    { pattern: /opus/, color: "#e0a526", glyph: '<path d="M2 12l1-7 3.5 3L8 3l1.5 5L13 5l1 7z"/>' },
+    { pattern: /sonnet/, color: "#d97757", glyph: '<path d="M13 2C8 3 5 6 4 12l-1 2M4 12c4 0 7-2 9-10M6 9h4"/>' },
+    { pattern: /haiku/, color: "#4caf7d", glyph: '<path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10zM3 13l6-6"/>' },
+    { pattern: /gpt.*codex/, color: "#0ea5a5", glyph: '<path d="M8 2l5 3v6l-5 3-5-3V5zM6.6 6.4L5 8l1.6 1.6M9.4 6.4L11 8 9.4 9.6"/>' },
+    { pattern: /gpt|^o\d/, color: "#10a37f", glyph: '<path d="M8 2l5 3v6l-5 3-5-3V5z"/><circle cx="8" cy="8" r="1.6"/>' },
+    { pattern: /flash/, color: "#f5a60b", glyph: '<path d="M9 2L4 9h4l-1 5 5-7H8z"/>' },
+    { pattern: /gemini/, color: "#6f7cf7", glyph: '<path d="M8 2c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/>' },
+    { pattern: /^claude$/, color: "#d97757", glyph: '<path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/>' },
+    { pattern: /^codex$/, color: "#10a37f", glyph: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M5 7l2 1.5L5 10M8.5 10.5H11"/>' },
+    { pattern: /^opencode$/, color: "#8a94a6", glyph: '<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5M9 3L7 13"/>' },
+    { pattern: /microsoft/, color: "#2f8bff", glyph: '<path d="M2 3h5v5H2zM9 3h5v5H9zM2 10h5v3H2zM9 10h5v3H9z"/>' },
+    { pattern: /^copilot$/, color: "#a371f7", glyph: '<rect x="2" y="5" width="12" height="6" rx="3"/><path d="M5.5 7.5v1M10.5 7.5v1"/>' },
+    { pattern: /auto/, color: "#e05fb0", glyph: '<path d="M3 13L11 5M10 2v3M13 4h-3M13 8h-2M6 2v2"/>' }
   ];
-  const DEFAULT_MODEL_ICON = '<path d="M3 5h10M3 11h10"/><circle cx="6" cy="5" r="1.6"/><circle cx="10" cy="11" r="1.6"/>';
+  const DEFAULT_MODEL_ICON = {
+    color: "#8a94a6",
+    glyph: '<path d="M3 5h10M3 11h10"/><circle cx="6" cy="5" r="1.6"/><circle cx="10" cy="11" r="1.6"/>'
+  };
 
   function modelIcon(name) {
-    const glyph = MODEL_ICONS.find(([pattern]) => pattern.test(name.toLowerCase()))?.[1] ?? DEFAULT_MODEL_ICON;
-    return `<svg class="model-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${glyph}</svg>`;
+    const { color, glyph } = MODEL_ICONS.find(({ pattern }) => pattern.test(name.toLowerCase())) ?? DEFAULT_MODEL_ICON;
+    return `<svg class="model-icon" style="color:${color}" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${glyph}</svg>`;
   }
 
   function escapeHtml(text) {
