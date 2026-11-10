@@ -23,4 +23,11 @@ internal class AreaTest {
     assertEquals(Area.BACKEND, Area.byId(" Backend "))
     assertEquals(null, Area.byId("middle"))
   }
+
+  @Test
+  fun `a step with no telling area is filed under the folder it lives in`() {
+    assertEquals("Entrypoints", AreaName.inferred(ProjectPath("src/entrypoints/badge.content/index.ts"))?.value)
+    assertEquals("Quality badge", AreaName.inferred(ProjectPath("src/quality-badge/x.ts"))?.value)
+    assertEquals(null, AreaName.inferred(ProjectPath("README.md")))
+  }
 }

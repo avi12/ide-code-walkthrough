@@ -33,7 +33,7 @@ internal object WalkthroughPrompt {
     |
     |Rules for the block:
     |- `file` is relative to the project root, with forward slashes, and must exist.
-    |- `area` is a short label (one to three words) for the part of the system the step is in: Frontend,
+    |- Every step has an `area`: a short label (one to three words) for the part of the system the step is in: Frontend,
     |  Backend, Data and so on, or this project's own parts (for a browser extension: Content script, Main world,
     |  Background). Walk the flow in the order it runs, so it reads from one part into the next.
     |- `startLine` and `endLine` are 1-based and inclusive. Keep each range small and focused on the code

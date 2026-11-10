@@ -75,6 +75,19 @@ internal value class AreaName(
         ?.takeIf { it.isNotEmpty() }
         ?.let(::AreaName)
 
-    fun inferred(file: ProjectPath) = Area.infer(file)?.let { AreaName(it.label) }
+    private val ROOT_FOLDERS = setOf("src", "source", "main", "kotlin", "java", "app", "lib", "libs")
+
+    /** A common area by the path, else the folder the file lives under (past `src` and the like), else nothing. */
+    fun inferred(file: ProjectPath): AreaName? {
+      val common = Area.infer(file)?.let { AreaName(it.label) }
+      return common ?: folderOf(file)
+    }
+
+    private fun folderOf(file: ProjectPath): AreaName? {
+      val folders = file.value.split('/').dropLast(1)
+      val folder = folders.firstOrNull { it.lowercase() !in ROOT_FOLDERS } ?: folders.lastOrNull()
+      val words = folder?.substringBefore('.')?.replace('-', ' ')?.replace('_', ' ')
+      return ofOrNull(words?.replaceFirstChar { it.uppercase() })
+    }
   }
 }
