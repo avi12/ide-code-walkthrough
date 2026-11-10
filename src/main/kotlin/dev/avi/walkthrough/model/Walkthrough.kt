@@ -7,7 +7,8 @@ internal data class WalkthroughStep(
   val title: String,
   val explanation: String,
   val mermaid: String?,
-  val narration: String
+  val narration: String,
+  val area: Area = Area.infer(file)
 )
 
 /** The answer to a "how does X work" question, walked from the entry point onwards. */

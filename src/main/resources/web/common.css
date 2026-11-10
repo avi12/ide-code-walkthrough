@@ -296,3 +296,45 @@ button.icon {
 :root[data-theme="light"] {
   color-scheme: light;
 }
+
+/* Which part of the system a step is in; the id picks the colour, the text says it */
+.area-chip {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  color: var(--area-color, var(--muted));
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+[data-area="frontend"] {
+  --area-color: #2f8bff;
+}
+
+[data-area="backend"] {
+  --area-color: #a371f7;
+}
+
+[data-area="shared"] {
+  --area-color: #8a94a6;
+}
+
+[data-area="data"] {
+  --area-color: #4caf7d;
+}
+
+[data-area="infra"] {
+  --area-color: #e8743b;
+}
+
+[data-area="tooling"] {
+  --area-color: #e0a526;
+}
+
+[data-area="other"] {
+  --area-color: #8a94a6;
+}

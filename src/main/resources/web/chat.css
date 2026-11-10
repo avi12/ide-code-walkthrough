@@ -218,6 +218,10 @@ body {
   list-style: none;
 }
 
+.area-heading {
+  margin: 8px 0 2px;
+}
+
 .steps button {
   display: flex;
   flex-direction: column;

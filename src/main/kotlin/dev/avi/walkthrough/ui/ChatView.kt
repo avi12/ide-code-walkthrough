@@ -6,6 +6,7 @@ import dev.avi.walkthrough.SessionSnapshot
 import dev.avi.walkthrough.agent.AgentKind
 import dev.avi.walkthrough.agent.Effort
 import dev.avi.walkthrough.agent.ModelCatalog
+import dev.avi.walkthrough.model.Area
 import dev.avi.walkthrough.model.ChatTurn
 import dev.avi.walkthrough.model.LineRange
 import dev.avi.walkthrough.model.ModelId
@@ -177,8 +178,19 @@ internal data class WalkthroughView(
 
 internal data class StepLinkView(
   val title: String,
-  val location: String
+  val location: String,
+  val area: AreaView
 )
+
+/** An area as the page shows it: its id picks the colour, its label is the text. */
+internal data class AreaView(
+  val id: String,
+  val label: String
+) {
+  companion object {
+    fun of(area: Area) = AreaView(area.id, area.label)
+  }
+}
 
 internal data class FocusPromptView(
   val text: String?
@@ -268,7 +280,8 @@ internal object ChatViews {
         walkthrough.steps.map {
           StepLinkView(
             title = it.title,
-            location = StepLocation.format(it.file, it.lines)
+            location = StepLocation.format(it.file, it.lines),
+            area = AreaView.of(it.area)
           )
         }
     )

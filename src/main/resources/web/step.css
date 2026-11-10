@@ -33,6 +33,13 @@ body {
   font-weight: 600;
 }
 
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .location {
   color: var(--muted);
 }

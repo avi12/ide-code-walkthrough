@@ -1,6 +1,7 @@
 package dev.avi.walkthrough.agent
 
 import com.google.gson.JsonObject
+import dev.avi.walkthrough.model.Area
 import dev.avi.walkthrough.model.LineRange
 import dev.avi.walkthrough.model.ProjectPath
 import dev.avi.walkthrough.model.Walkthrough
@@ -37,7 +38,8 @@ internal object WalkthroughJson {
       title = title,
       explanation = explanation,
       mermaid = json.text("mermaid")?.let(::unfenceMermaid),
-      narration = json.text("narration") ?: title
+      narration = json.text("narration") ?: title,
+      area = Area.byId(json.text("area")) ?: Area.infer(file)
     )
   }
 

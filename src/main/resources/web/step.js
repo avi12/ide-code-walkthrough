@@ -106,6 +106,9 @@
       showStatus(null);
       byId("title").textContent = step.title;
       byId("location").textContent = step.location;
+      const area = byId("area");
+      area.textContent = step.area.label;
+      area.dataset.area = step.area.id;
       renderMarkdown(byId("explanation"), step.explanation);
       const diagram = byId("diagram");
       diagram.replaceChildren();

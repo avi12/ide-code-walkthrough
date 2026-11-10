@@ -345,7 +345,17 @@
     renderMarkdown(summary, walkthrough.summary);
     const list = document.createElement("ol");
     list.className = "steps";
+    let lastArea = null;
     walkthrough.steps.forEach((step, index) => {
+      if (step.area.id !== lastArea) {
+        lastArea = step.area.id;
+        const heading = Object.assign(document.createElement("li"), { role: "presentation" });
+        heading.className = "area-heading";
+        const chip = Object.assign(document.createElement("span"), { className: "area-chip", textContent: step.area.label });
+        chip.dataset.area = step.area.id;
+        heading.append(chip);
+        list.append(heading);
+      }
       const item = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
