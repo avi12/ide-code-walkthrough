@@ -72,7 +72,7 @@
 
   // One 16px line glyph per kind of model, picked by what the name says; the stroke follows the theme
   const MODEL_ICONS = [
-    [/opus|pro/, '<path d="M8 2l5 4-5 8-5-8z"/><path d="M3 6h10"/>'],
+    [/opus|pro\b/, '<path d="M8 2l5 4-5 8-5-8z"/><path d="M3 6h10"/>'],
     [/sonnet|codex/, '<path d="M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6z"/>'],
     [/haiku|flash|mini/, '<path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l6-6"/>'],
     [/gpt|o\d/, '<path d="M8 2l5 3v6l-5 3-5-3V5z"/><circle cx="8" cy="8" r="1.6"/>'],
