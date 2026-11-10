@@ -149,3 +149,107 @@ body {
 .spacer {
   flex: 1;
 }
+
+/* The Gemini Live conversation: its state and live captions of both sides */
+.voice {
+  margin-bottom: 12px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--border);
+}
+
+.voice[data-state="LISTENING"],
+.voice[data-state="SPEAKING"] {
+  border-left-color: var(--accent);
+}
+
+.voice[data-state="ERROR"] {
+  border-left-color: var(--error);
+}
+
+.voice-status {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  color: var(--muted);
+}
+
+.voice-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.voice[data-state="LISTENING"] .voice-dot,
+.voice[data-state="SPEAKING"] .voice-dot {
+  background: var(--accent);
+}
+
+.voice[data-state="CONNECTING"] .voice-dot,
+.voice[data-state="SPEAKING"] .voice-dot {
+  animation: voice-pulse 1s ease-in-out infinite alternate;
+}
+
+.voice[data-state="ERROR"] .voice-dot {
+  background: var(--error);
+}
+
+@keyframes voice-pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+
+.voice-error {
+  margin-top: 4px;
+  color: var(--error);
+}
+
+.captions {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.captions:empty {
+  display: none;
+}
+
+.captions li {
+  margin-top: 2px;
+}
+
+.captions li[data-speaker="USER"] {
+  font-style: italic;
+}
+
+.captions .speaker {
+  margin-right: 4px;
+  color: var(--muted);
+}
+
+.captions li[data-open="true"] .text {
+  border-bottom: 1px dotted var(--muted);
+}
+
+#mic[data-state="LISTENING"],
+#mic[data-state="SPEAKING"] {
+  color: var(--accent-fg);
+  background: var(--accent);
+}
+
+#mic[data-state="CONNECTING"] {
+  animation: voice-pulse 1s ease-in-out infinite alternate;
+}
+
+#mic[data-state="ERROR"] {
+  color: var(--error);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-dot,
+  #mic {
+    animation: none !important;
+  }
+}

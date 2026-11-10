@@ -8,6 +8,9 @@ import com.intellij.openapi.components.service
 import dev.avi.walkthrough.agent.AgentKind
 import dev.avi.walkthrough.model.RatePercent
 import dev.avi.walkthrough.model.VoiceName
+import dev.avi.walkthrough.voice.LiveLanguage
+import dev.avi.walkthrough.voice.LiveModel
+import dev.avi.walkthrough.voice.LiveVoice
 
 /** How the mic button turns speech into the prompt's text. */
 internal enum class MicMode(
@@ -16,6 +19,9 @@ internal enum class MicMode(
 ) {
   /** Focuses the prompt and opens Windows voice typing (Win+H), which types into it. */
   WINDOWS_VOICE_TYPING("windowsVoiceTyping", "Windows voice typing (Win+H)"),
+
+  /** Toggles a hands-free Gemini Live conversation that drives the walkthrough (see `voice/`). */
+  GEMINI_LIVE("geminiLive", "Gemini Live voice conversation"),
   OFF("off", "Off");
 
   companion object {
@@ -53,6 +59,9 @@ internal class SettingsState {
   var isMsalFallbackEnabled: Boolean = false
   var micMode: String = MicMode.WINDOWS_VOICE_TYPING.id
   var isPadeReplyEnabled: Boolean = true
+  var liveModel: String = LiveModel.DEFAULT.value
+  var liveVoice: String = LiveVoice.DEFAULT.value
+  var liveLanguage: String = LiveLanguage.ENGLISH.id
 }
 
 @Service(Service.Level.APP)
@@ -107,6 +116,24 @@ internal class Settings : PersistentStateComponent<SettingsState> {
     get() = current.isPadeReplyEnabled
     set(value) {
       current.isPadeReplyEnabled = value
+    }
+
+  var liveModel: LiveModel
+    get() = LiveModel(current.liveModel.trim().ifEmpty { LiveModel.DEFAULT.value })
+    set(value) {
+      current.liveModel = value.value
+    }
+
+  var liveVoice: LiveVoice
+    get() = LiveVoice(current.liveVoice.trim().ifEmpty { LiveVoice.DEFAULT.value })
+    set(value) {
+      current.liveVoice = value.value
+    }
+
+  var liveLanguage: LiveLanguage
+    get() = LiveLanguage.byId(current.liveLanguage)
+    set(value) {
+      current.liveLanguage = value.id
     }
 
   override fun getState() = current

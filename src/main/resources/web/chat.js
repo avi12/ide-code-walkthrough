@@ -31,7 +31,10 @@
   byId("new-chat").addEventListener("click", () => send("reset"));
   bindStepNav(byId("previous"), byId("next"));
   byId("mic").addEventListener("click", () => {
-    prompt.focus();
+    // Voice typing types into the prompt; a Gemini Live conversation needs no focus
+    if (!state?.voice?.isLive) {
+      prompt.focus();
+    }
     send("mic");
   });
 
@@ -59,6 +62,7 @@
     renderNavBar();
     renderReplyTarget(replyTarget, byId("send"), state, "Send");
     byId("mic").hidden = !state.isMicEnabled;
+    renderVoice();
 
     if (isNearBottom) {
       messages.scrollTop = messages.scrollHeight;
@@ -152,6 +156,52 @@
     byId("busy").hidden = !state.isBusy;
     byId("progress-text").textContent = state.progress ?? "Working";
     byId("streaming").textContent = state.streamingText ?? "";
+  }
+
+  const voiceStates = {
+    IDLE: { label: "Voice session ended", micTitle: "Start a voice conversation (Gemini Live)" },
+    CONNECTING: { label: "Connecting to Gemini Live", micTitle: "Stop the voice conversation" },
+    LISTENING: { label: "Listening", micTitle: "Stop the voice conversation" },
+    SPEAKING: { label: "Gemini is speaking", micTitle: "Stop the voice conversation" },
+    ERROR: { label: "Voice session stopped", micTitle: "Start a voice conversation (Gemini Live)" }
+  };
+
+  // The Gemini Live conversation: the mic button's state, and live captions of what both sides said
+  function renderVoice() {
+    const { voice } = state;
+    const mic = byId("mic");
+    const section = byId("voice");
+    const isShown = voice.state !== "IDLE" || voice.captions.length > 0;
+    section.hidden = !isShown;
+    section.dataset.state = voice.state;
+    if (voice.isLive) {
+      mic.dataset.state = voice.state;
+      mic.title = voiceStates[voice.state].micTitle;
+      mic.setAttribute("aria-pressed", String(voice.state !== "IDLE" && voice.state !== "ERROR"));
+    } else {
+      delete mic.dataset.state;
+      mic.title = "Dictate with Windows voice typing";
+      mic.removeAttribute("aria-pressed");
+    }
+    byId("voice-state").textContent = voiceStates[voice.state].label;
+    const error = byId("voice-error");
+    error.hidden = !voice.error;
+    error.textContent = voice.error ?? "";
+    byId("captions").replaceChildren(...voice.captions.map(buildCaption));
+  }
+
+  function buildCaption(caption) {
+    const item = document.createElement("li");
+    item.dataset.speaker = caption.speaker;
+    item.dataset.open = String(caption.isOpen);
+    const speaker = document.createElement("span");
+    speaker.className = "speaker";
+    speaker.textContent = caption.speaker === "USER" ? "You:" : "Gemini:";
+    const text = document.createElement("span");
+    text.className = "text";
+    text.textContent = caption.text;
+    item.append(speaker, text);
+    return item;
   }
 
   function renderNavBar() {

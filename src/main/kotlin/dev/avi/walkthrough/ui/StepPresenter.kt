@@ -21,6 +21,7 @@ import dev.avi.walkthrough.Settings
 import dev.avi.walkthrough.WalkthroughSession
 import dev.avi.walkthrough.model.ProjectPath
 import dev.avi.walkthrough.tts.NarrationService
+import dev.avi.walkthrough.voice.VoiceSession
 
 /**
  * Shows the walkthrough's current step in the editor: opens the file at the step, highlights its lines and embeds
@@ -92,7 +93,17 @@ internal class StepPresenter(
     snapshot: SessionSnapshot
   ): StepView {
     val settings = Settings.get()
-    val narration = NarrationOptions(isEnabled = settings.isNarrationEnabled, isAutoPlay = settings.isNarrationAutoPlay)
+    // One voice at a time: while a Gemini Live conversation runs, Gemini explains the steps and the narration waits
+    // for the play button
+    val isVoiceActive =
+      VoiceSession
+        .get(project)
+        .current.state.isActive
+    val narration =
+      NarrationOptions(
+        isEnabled = settings.isNarrationEnabled,
+        isAutoPlay = settings.isNarrationAutoPlay && !isVoiceActive
+      )
     return StepViews.from(
       key = key,
       count = snapshot.stepCount,

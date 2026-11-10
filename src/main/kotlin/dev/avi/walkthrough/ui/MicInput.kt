@@ -17,6 +17,10 @@ internal object MicInput {
   val isAvailable
     get() = Settings.get().micMode == MicMode.WINDOWS_VOICE_TYPING && SystemInfo.isWindows
 
+  /** The mic button toggles a Gemini Live voice conversation instead of dictating. */
+  val isGeminiLive
+    get() = Settings.get().micMode == MicMode.GEMINI_LIVE
+
   /** Focuses [page] (whose script has already focused its prompt), then presses Win+H off the UI thread. */
   fun dictate(
     project: Project,

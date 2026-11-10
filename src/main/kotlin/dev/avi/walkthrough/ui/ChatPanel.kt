@@ -9,6 +9,7 @@ import com.intellij.ui.jcef.JBCefApp
 import com.intellij.util.ui.JBUI
 import dev.avi.walkthrough.ReplyTarget
 import dev.avi.walkthrough.WalkthroughSession
+import dev.avi.walkthrough.voice.VoiceSession
 import javax.swing.JComponent
 import javax.swing.SwingConstants
 
@@ -55,9 +56,12 @@ internal class ChatPanel(
     val page = page ?: return
     val snapshot = session.current
     val routing = ReplyTargetState.get(project).routing(snapshot)
+    val isLive = MicInput.isGeminiLive
+    val voice = VoiceView.of(status = VoiceSession.get(project).current, isLive = isLive)
+    val isMicEnabled = MicInput.isAvailable || isLive
     page.send(
       OutgoingType.STATE,
-      ChatViews.from(snapshot = snapshot, routing = routing, isMicEnabled = MicInput.isAvailable)
+      ChatViews.from(snapshot = snapshot, routing = routing, isMicEnabled = isMicEnabled, voice = voice)
     )
   }
 
@@ -67,9 +71,18 @@ internal class ChatPanel(
     }
     when (message) {
       is PageMessage.Ask -> ask(message.text)
-      PageMessage.Mic -> page?.let { MicInput.dictate(project = project, page = it) }
+      PageMessage.Mic -> mic()
       else -> Unit
     }
+  }
+
+  /** The mic button: a Gemini Live conversation when that is the mic mode, otherwise Windows voice typing. */
+  private fun mic() {
+    if (MicInput.isGeminiLive) {
+      VoiceSession.get(project).toggle()
+      return
+    }
+    page?.let { MicInput.dictate(project = project, page = it) }
   }
 
   private fun ask(text: String) {

@@ -9,6 +9,9 @@ import dev.avi.walkthrough.model.Role
 import dev.avi.walkthrough.model.StepCursor
 import dev.avi.walkthrough.model.TurnId
 import dev.avi.walkthrough.model.Walkthrough
+import dev.avi.walkthrough.voice.Caption
+import dev.avi.walkthrough.voice.VoiceState
+import dev.avi.walkthrough.voice.VoiceStatus
 
 /** What the chat page renders; serialized as is to JSON. */
 internal data class ChatView(
@@ -22,8 +25,31 @@ internal data class ChatView(
   val agentName: String?,
   val canReplyToPade: Boolean,
   val replyTarget: ReplyTarget,
-  val isMicEnabled: Boolean
+  val isMicEnabled: Boolean,
+  val voice: VoiceView
 )
+
+/** The voice conversation in the chat: whether the mic button toggles it, its state and its live captions. */
+internal data class VoiceView(
+  val isLive: Boolean,
+  val state: VoiceState,
+  val captions: List<Caption>,
+  val error: String?
+) {
+  companion object {
+    val OFF = VoiceView(isLive = false, state = VoiceState.IDLE, captions = emptyList(), error = null)
+
+    fun of(
+      status: VoiceStatus,
+      isLive: Boolean
+    ) = VoiceView(
+      isLive = isLive,
+      state = status.state,
+      captions = status.captions,
+      error = status.error
+    )
+  }
+}
 
 internal data class TurnView(
   val id: TurnId,
@@ -94,7 +120,8 @@ internal object ChatViews {
   fun from(
     snapshot: SessionSnapshot,
     routing: ReplyRouting,
-    isMicEnabled: Boolean
+    isMicEnabled: Boolean,
+    voice: VoiceView = VoiceView.OFF
   ) = ChatView(
     turns = snapshot.turns.map(::turnView),
     cursor = snapshot.cursor,
@@ -106,7 +133,8 @@ internal object ChatViews {
     agentName = snapshot.agentName,
     canReplyToPade = routing.canReplyToPade,
     replyTarget = routing.effective,
-    isMicEnabled = isMicEnabled
+    isMicEnabled = isMicEnabled,
+    voice = voice
   )
 
   private fun turnView(turn: ChatTurn) =

@@ -24,6 +24,7 @@ import dev.avi.walkthrough.model.RatePercent
 import dev.avi.walkthrough.model.VoiceName
 import dev.avi.walkthrough.tts.NarrationService
 import dev.avi.walkthrough.ui.SettingsChangeListener
+import dev.avi.walkthrough.voice.GeminiLiveSettings
 import java.util.concurrent.CompletableFuture
 import javax.swing.JCheckBox
 import javax.swing.JLabel
@@ -44,7 +45,10 @@ class SettingsConfigurable : BoundSearchableConfigurable("Code Walkthrough", "de
         row("Mic button:") {
           comboBox(MicMode.entries, textListCellRenderer { it?.displayName })
             .bindItem({ settings.micMode }, { settings.micMode = it ?: MicMode.WINDOWS_VOICE_TYPING })
-            .comment("Voice typing types into the focused prompt; Windows only")
+            .comment(
+              "Voice typing types into the focused prompt (Windows only); Gemini Live talks hands-free and drives " +
+                "the walkthrough"
+            )
         }
         row {
           checkBox("Offer replying to the PADE session")
@@ -52,6 +56,7 @@ class SettingsConfigurable : BoundSearchableConfigurable("Code Walkthrough", "de
             .bindSelected({ settings.isPadeReplyEnabled }, { settings.isPadeReplyEnabled = it })
         }
       }
+      GeminiLiveSettings.group(this)
     }
 
   override fun apply() {

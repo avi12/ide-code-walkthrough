@@ -21,6 +21,10 @@ code, with Edge Read Aloud narration and replies into a PADE session
 - `tts/` the Edge Read Aloud client (a Kotlin port of
   `avi/reverse-engineer-edge-tts/src/lib/edge-tts`)
 - `pade/` finding the PADE session the IDE was opened from and replying to it
+- `voice/` hands-free voice through Gemini Live (a Kotlin port of
+  `avi/interview-prep/apps/gemini-live/src/lib/live-api`, API-key engine only): mic and speakers via javax.sound,
+  function calls that drive `WalkthroughSession`, briefings of the step on screen back to Gemini
+- `net/` the java.net.http WebSocket plumbing `tts/` and `voice/` share
 - `ui/` the tool window, the in-editor step view, actions
 - `WalkthroughSession.kt` the one project service everything meets through:
   UI calls it, it publishes an immutable `SessionSnapshot` on `SessionListener.TOPIC`

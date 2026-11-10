@@ -10,6 +10,7 @@ import dev.avi.walkthrough.ReplyTarget
 import dev.avi.walkthrough.SessionListener
 import dev.avi.walkthrough.SessionSnapshot
 import dev.avi.walkthrough.Settings
+import dev.avi.walkthrough.voice.VoiceListener
 
 internal fun interface ReplyTargetListener {
   fun changed(target: ReplyTarget)
@@ -37,7 +38,7 @@ internal fun interface SettingsChangeListener {
   }
 }
 
-/** Everything a page's view is computed from: the session, the reply target and the settings. */
+/** Everything a page's view is computed from: the session, the reply target, the voice conversation and the settings. */
 internal object ViewChanges {
   fun subscribe(
     project: Project,
@@ -47,6 +48,7 @@ internal object ViewChanges {
     val connection = project.messageBus.connect(parent)
     connection.subscribe(SessionListener.TOPIC, SessionListener { onChange() })
     connection.subscribe(ReplyTargetListener.TOPIC, ReplyTargetListener { onChange() })
+    connection.subscribe(VoiceListener.TOPIC, VoiceListener { onChange() })
     ApplicationManager
       .getApplication()
       .messageBus
