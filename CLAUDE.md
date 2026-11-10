@@ -15,3 +15,7 @@ code, with narration. One repo, one folder per host:
 - JSON schemas for every request and response; the schema files are the single source of truth
 - SSOT/DRY: before writing a type, constant or helper, look in `shared/` (and the Kotlin `model/`) first
 - `main` branch, digestible commits, one logical change each
+
+# Checks
+- `shared/` and `vscode/`: `pnpm check:shared`, `pnpm check:vscode` (tsc, oxlint, vitest, svelte-check), `pnpm build:vscode`
+- `intellij/`: see its CLAUDE.md
