@@ -1,0 +1,112 @@
+package dev.avi.walkthrough.ui
+
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
+import com.google.gson.JsonParser
+import dev.avi.walkthrough.ReplyTarget
+import dev.avi.walkthrough.model.StepCursor
+import dev.avi.walkthrough.model.TurnId
+
+/** What a page (the chat or a step's explanation) asks the IDE to do. */
+internal sealed interface PageMessage {
+  /** The chat composer's text: a question, or a reply to PADE when that is the chosen target. */
+  data class Ask(
+    val text: String
+  ) : PageMessage
+
+  /** A reply typed under a step's explanation, about that step. */
+  data class StepReply(
+    val text: String
+  ) : PageMessage
+
+  data class GoTo(
+    val cursor: StepCursor
+  ) : PageMessage
+
+  data class SetTarget(
+    val target: ReplyTarget
+  ) : PageMessage
+
+  data class OpenLink(
+    val url: String
+  ) : PageMessage
+
+  /** The step page's content height in CSS pixels, so the editor block can match it. */
+  data class Height(
+    val pixels: Int
+  ) : PageMessage
+
+  data object Next : PageMessage
+
+  data object Previous : PageMessage
+
+  data object Cancel : PageMessage
+
+  data object Reset : PageMessage
+
+  data object Mic : PageMessage
+
+  data object Narrate : PageMessage
+}
+
+internal object PageMessages {
+  /** Reads one message a page sent; null for anything malformed or unknown. */
+  fun parse(json: String): PageMessage? {
+    val message =
+      try {
+        JsonParser.parseString(json)
+      } catch (_: JsonParseException) {
+        return null
+      }
+    if (message !is JsonObject) {
+      return null
+    }
+    val type = message.text("type") ?: return null
+    return parsers[type]?.invoke(message)
+  }
+
+  private val parsers: Map<String, (JsonObject) -> PageMessage?> =
+    mapOf(
+      "ask" to { message -> message.text("text")?.let { PageMessage.Ask(it) } },
+      "stepReply" to { message -> message.text("text")?.let { PageMessage.StepReply(it) } },
+      "goTo" to ::parseGoTo,
+      "setTarget" to { message ->
+        ReplyTarget.entries.firstOrNull { it.name == message.text("target") }?.let { PageMessage.SetTarget(it) }
+      },
+      "openLink" to { message -> message.text("url")?.let { PageMessage.OpenLink(it) } },
+      "height" to { message -> message.int("px")?.let { PageMessage.Height(it) } },
+      "next" to { _ -> PageMessage.Next },
+      "previous" to { _ -> PageMessage.Previous },
+      "cancel" to { _ -> PageMessage.Cancel },
+      "reset" to { _ -> PageMessage.Reset },
+      "mic" to { _ -> PageMessage.Mic },
+      "narrate" to { _ -> PageMessage.Narrate }
+    )
+
+  private fun parseGoTo(message: JsonObject): PageMessage? {
+    val turn = message.int("turn") ?: return null
+    val step = message.int("stepIndex") ?: return null
+    val isValid = step >= 0
+    return if (isValid) {
+      PageMessage.GoTo(StepCursor(TurnId(turn), step))
+    } else {
+      null
+    }
+  }
+
+  private fun JsonObject.text(name: String): String? = primitive(get(name))?.takeIf { it.isString }?.asString
+
+  private fun JsonObject.int(name: String): Int? {
+    val value = primitive(get(name))?.takeIf { it.isNumber } ?: return null
+    val number = value.asDouble
+    val isWhole = number == Math.floor(number) && number in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble()
+    return if (isWhole) {
+      number.toInt()
+    } else {
+      null
+    }
+  }
+
+  private fun primitive(element: JsonElement?) = element?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive
+}

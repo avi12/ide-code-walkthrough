@@ -1,0 +1,59 @@
+<idea-plugin>
+  <id>dev.avi.walkthrough</id>
+  <name>Code Walkthrough</name>
+  <vendor url="https://github.com/avi12">Avi</vendor>
+  <description><![CDATA[
+    Ask your coding agent how something in the project works and get a guided walkthrough of the code.
+    <ul>
+      <li><b>Any agent</b>: drives the agent CLI you have installed (Claude Code, Codex, opencode, GitHub Copilot CLI,
+        Gemini CLI), detected automatically or picked in Settings</li>
+      <li><b>Walkthrough</b>: the answer starts at the entry point and walks the code step by step; each step opens
+        its snippet with the explanation and a diagram right below it</li>
+      <li><b>Back and forward</b>: step through the walkthrough from the chat or from the explanation itself</li>
+      <li><b>Voice</b>: ask with the mic, and hear each explanation read aloud by a Microsoft Edge voice</li>
+      <li><b>PADE</b>: when the IDE was opened from PADE, a reply continues the conversation in the PADE session</li>
+    </ul>
+  ]]></description>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.modules.jcef</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <toolWindow
+        id="Code Walkthrough"
+        anchor="right"
+        icon="/icons/walkthrough.svg"
+        factoryClass="dev.avi.walkthrough.ui.ChatToolWindowFactory"/>
+    <applicationConfigurable
+        parentId="tools"
+        instance="dev.avi.walkthrough.SettingsConfigurable"
+        id="dev.avi.walkthrough.settings"
+        displayName="Code Walkthrough"/>
+    <postStartupActivity implementation="dev.avi.walkthrough.ui.StepPresenterStartup"/>
+    <notificationGroup id="Code Walkthrough" displayType="BALLOON"/>
+  </extensions>
+  <actions>
+    <group id="CodeWalkthrough.Group" text="Code Walkthrough" popup="true">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <action
+          id="CodeWalkthrough.Ask"
+          class="dev.avi.walkthrough.ui.AskAction"
+          text="Ask About the Code..."
+          description="Ask the agent how something in this project works">
+        <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift W"/>
+      </action>
+      <action
+          id="CodeWalkthrough.NextStep"
+          class="dev.avi.walkthrough.ui.NextStepAction"
+          text="Next Walkthrough Step"
+          description="Show the next step of the walkthrough">
+        <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift CLOSE_BRACKET"/>
+      </action>
+      <action
+          id="CodeWalkthrough.PreviousStep"
+          class="dev.avi.walkthrough.ui.PreviousStepAction"
+          text="Previous Walkthrough Step"
+          description="Show the previous step of the walkthrough">
+        <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift OPEN_BRACKET"/>
+      </action>
+    </group>
+  </actions>
+</idea-plugin>

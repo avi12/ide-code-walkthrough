@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Code Walkthrough</title>
+    <link rel="stylesheet" href="common.css" />
+    <link rel="stylesheet" href="chat.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <span id="agent" class="muted"></span>
+      <button id="new-chat" type="button" title="Start a new chat">New chat</button>
+    </header>
+
+    <main id="messages" aria-live="polite">
+      <div id="empty" class="empty muted">
+        Ask how something in this project works. The answer comes back as a walkthrough you can step through beside the
+        code.
+      </div>
+      <div id="turns"></div>
+      <section id="busy" class="turn agent busy" hidden>
+        <div class="progress">
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="progress-text"></span>
+          <button id="cancel" type="button" class="cancel">Cancel</button>
+        </div>
+        <div id="streaming" class="streaming"></div>
+      </section>
+    </main>
+
+    <nav id="step-nav" class="step-nav" hidden aria-label="Walkthrough steps">
+      <button id="previous" type="button" class="icon" title="Previous step">&#x2039;</button>
+      <span id="step-position" class="step-position"></span>
+      <button id="next" type="button" class="icon" title="Next step">&#x203A;</button>
+    </nav>
+
+    <footer class="composer">
+      <textarea id="prompt" rows="1" placeholder="How does ... work?" aria-label="Question"></textarea>
+      <div class="composer-actions">
+        <button id="mic" type="button" class="icon" title="Dictate with Windows voice typing" hidden>
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="5.5" y="1.5" width="5" height="8" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+            <path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+          </svg>
+        </button>
+        <div id="reply-target" class="segmented" role="group" aria-label="Send to" hidden></div>
+        <span class="spacer"></span>
+        <button id="send" type="button" class="primary">Send</button>
+      </div>
+    </footer>
+
+    <script src="vendor/marked.min.js"></script>
+    <script src="vendor/purify.min.js"></script>
+    <script src="common.js"></script>
+    <script src="chat.js"></script>
+  </body>
+</html>

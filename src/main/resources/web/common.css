@@ -1,0 +1,254 @@
+/* Shared by the chat page and the in-editor step page. The host sets the --ide-* values from the IDE theme. */
+:root {
+  --bg: var(--ide-bg, #ffffff);
+  --fg: var(--ide-fg, #1e1f22);
+  --muted: var(--ide-muted, #6c707e);
+  --border: var(--ide-border, #dfe1e5);
+  --accent: var(--ide-accent, #3574f0);
+  --accent-fg: var(--ide-accent-fg, #ffffff);
+  --link: var(--ide-link, #3574f0);
+  --input-bg: var(--ide-input-bg, #ffffff);
+  --hover-bg: var(--ide-hover-bg, #dfe1e5);
+  --selected-bg: var(--ide-selected-bg, #d5e1ff);
+  --code-bg: var(--ide-code-bg, #f7f8fa);
+  --code-fg: var(--ide-code-fg, #080808);
+  --error: var(--ide-error, #e55765);
+  --font-ui: var(--ide-font-ui, system-ui, sans-serif);
+  --font-size-ui: var(--ide-font-size-ui, 13px);
+  --font-code: var(--ide-font-code, "JetBrains Mono", Consolas, monospace);
+  --font-size-code: var(--ide-font-size-code, 13px);
+  --radius: 4px;
+  --gap: 8px;
+  --motion: 120ms ease-out;
+  color-scheme: light dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-ui);
+  line-height: 1.5;
+}
+
+button,
+textarea,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--motion), border-color var(--motion);
+}
+
+button:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+
+button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+button:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+button.icon {
+  min-width: 26px;
+  padding: 2px 6px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.mono {
+  font-family: var(--font-code);
+  font-size: calc(var(--font-size-code) * 0.92);
+}
+
+/* Segmented toggle: where a reply goes */
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.segmented button {
+  min-height: 22px;
+  border: 0;
+  border-radius: 0;
+  padding: 0 8px;
+  font-size: 0.92em;
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--selected-bg);
+}
+
+/* Rendered agent markdown */
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol,
+.markdown pre,
+.markdown blockquote,
+.markdown table {
+  margin: 0 0 0.6em;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 1.4em;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  margin: 0.8em 0 0.4em;
+  font-size: 1.05em;
+  font-weight: 600;
+}
+
+.markdown a {
+  color: var(--link);
+}
+
+.markdown code {
+  padding: 0.05em 0.3em;
+  border-radius: 3px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font-family: var(--font-code);
+  font-size: calc(var(--font-size-code) * 0.92);
+}
+
+.markdown pre {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  overflow-x: auto;
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+.markdown blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+
+.markdown table {
+  border-collapse: collapse;
+}
+
+.markdown th,
+.markdown td {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+}
+
+/* Mermaid diagrams */
+.diagram {
+  margin: 0 0 0.6em;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  text-align: center;
+}
+
+.diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.diagram.failed {
+  text-align: left;
+}
+
+.diagram .diagram-error {
+  margin-bottom: 4px;
+  color: var(--error);
+}
+
+/* Narration subtitles: the spoken word is highlighted as the audio plays */
+.subtitles {
+  line-height: 1.6;
+}
+
+.subtitles .word {
+  border-radius: 2px;
+  transition: background-color var(--motion);
+}
+
+.subtitles .word.spoken {
+  color: var(--muted);
+}
+
+.subtitles .word.current {
+  background: var(--selected-bg);
+  color: var(--fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+  }
+
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

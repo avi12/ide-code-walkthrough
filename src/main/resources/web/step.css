@@ -1,0 +1,83 @@
+/* The page is exactly as tall as its card: the IDE sizes the editor block from the reported height */
+html,
+body {
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.card {
+  margin: 6px 12px 8px 0;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+}
+
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap);
+  margin-bottom: 6px;
+}
+
+.heading {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.05em;
+  font-weight: 600;
+}
+
+.location {
+  color: var(--muted);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.position {
+  min-width: 4em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.narration-status {
+  margin-bottom: 6px;
+}
+
+.subtitles {
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.explanation {
+  margin-bottom: 6px;
+}
+
+.reply {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--gap);
+  margin: 8px 0 0;
+}
+
+.reply textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 160px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--input-bg);
+  resize: none;
+}

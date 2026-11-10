@@ -1,0 +1,142 @@
+// The explanation shown under a walkthrough step's code, inside the editor.
+"use strict";
+
+(() => {
+  const {
+    send,
+    on,
+    renderMarkdown,
+    Narration,
+    bindComposer,
+    renderReplyTarget,
+    bindReplyTarget,
+    bindStepNav,
+    renderStepNav
+  } = window.Walkthrough;
+  const byId = (id) => document.getElementById(id);
+
+  const card = byId("card");
+  const replyText = byId("reply-text");
+  const replyTarget = byId("reply-target");
+  const status = byId("narration-status");
+  const subtitles = byId("subtitles");
+  const playButton = byId("play");
+  let stepKey = null;
+  let isNarrationRequested = false;
+
+  const narration = new Narration(subtitles, renderPlayButton);
+  const fitReply = bindComposer(replyText, submitReply);
+  bindReplyTarget(replyTarget);
+
+  // The IDE sizes the editor block to the card, so report every height change
+  const reportHeight = () => {
+    const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+    send("height", { px: height });
+  };
+  new ResizeObserver(reportHeight).observe(document.documentElement);
+
+  bindStepNav(byId("previous"), byId("next"));
+  byId("reply").addEventListener("submit", (event) => {
+    event.preventDefault();
+    submitReply();
+  });
+  playButton.addEventListener("click", () => {
+    if (narration.isPlaying) {
+      narration.pause();
+      return;
+    }
+    if (narration.isLoaded) {
+      narration.play();
+      return;
+    }
+    requestNarration();
+  });
+
+  function submitReply() {
+    const text = replyText.value.trim();
+    if (!text) {
+      return;
+    }
+    send("stepReply", { text });
+    replyText.value = "";
+    fitReply();
+  }
+
+  function requestNarration() {
+    if (isNarrationRequested) {
+      return;
+    }
+    isNarrationRequested = true;
+    showStatus("Preparing the voice...");
+    send("narrate");
+  }
+
+  function showStatus(text) {
+    status.hidden = !text;
+    status.textContent = text ?? "";
+  }
+
+  function renderPlayButton() {
+    const isPlaying = narration.isPlaying;
+    byId("play-icon").hidden = isPlaying;
+    byId("pause-icon").hidden = !isPlaying;
+    playButton.title = isPlaying ? "Pause" : "Read this step aloud";
+  }
+
+  on("step", (step) => {
+    const isNewStep = step.key !== stepKey;
+    if (isNewStep) {
+      stepKey = step.key;
+      narration.stop();
+      isNarrationRequested = false;
+      subtitles.hidden = true;
+      showStatus(null);
+      byId("title").textContent = step.title;
+      byId("location").textContent = step.location;
+      renderMarkdown(byId("explanation"), step.explanation);
+      const diagram = byId("diagram");
+      diagram.replaceChildren();
+      if (step.mermaid) {
+        renderMarkdown(diagram, "```mermaid\n" + step.mermaid + "\n```");
+      }
+    }
+    byId("position").textContent = `${step.index + 1} of ${step.count}`;
+    renderStepNav(byId("previous"), byId("next"), step.index, step.count);
+    playButton.hidden = !step.isNarrationEnabled;
+    renderReplyTarget(replyTarget, byId("send"), step, "Reply");
+    if (isNewStep && step.isAutoPlay && step.isNarrationEnabled) {
+      requestNarration();
+    }
+    reportHeight();
+  });
+
+  on("narration", async (clip) => {
+    if (clip.key !== stepKey) {
+      return;
+    }
+    showStatus(null);
+    narration.load(clip);
+    subtitles.hidden = false;
+    const isPlaying = await narration.play();
+    if (!isPlaying) {
+      showStatus("Press play to listen");
+    }
+  });
+
+  on("narrationFailed", ({ key, message }) => {
+    if (key !== stepKey) {
+      return;
+    }
+    isNarrationRequested = false;
+    showStatus(message);
+  });
+
+  on("focusReply", () => replyText.focus());
+
+  card.addEventListener("keydown", (event) => {
+    const isEscape = event.key === "Escape" && event.target === replyText;
+    if (isEscape) {
+      replyText.blur();
+    }
+  });
+})();

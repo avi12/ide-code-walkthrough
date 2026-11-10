@@ -1,0 +1,135 @@
+package dev.avi.walkthrough.ui
+
+import com.intellij.openapi.Disposable
+import com.intellij.openapi.editor.Inlay
+import com.intellij.openapi.editor.LogicalPosition
+import com.intellij.openapi.editor.ex.EditorEx
+import com.intellij.openapi.editor.impl.EditorEmbeddedComponentManager
+import com.intellij.openapi.editor.markup.HighlighterLayer
+import com.intellij.openapi.editor.markup.HighlighterTargetArea
+import com.intellij.openapi.editor.markup.LineMarkerRenderer
+import com.intellij.openapi.editor.markup.RangeHighlighter
+import com.intellij.openapi.editor.markup.TextAttributes
+import com.intellij.openapi.util.Disposer
+import com.intellij.ui.ColorUtil
+import com.intellij.ui.jcef.JBCefApp
+import com.intellij.util.ui.JBUI
+import java.awt.BorderLayout
+import java.awt.Color
+import java.awt.Dimension
+import java.awt.Font
+import javax.swing.JComponent
+import javax.swing.JPanel
+
+/**
+ * One step on screen in an editor: its lines highlighted with a gutter bar, and the explanation page embedded as a
+ * full-width block below the last line. The block is as tall as the page reports its content to be.
+ */
+internal class StepEmbed(
+  parent: Disposable,
+  val editor: EditorEx,
+  private val lines: IntRange,
+  onMessage: (PageMessage) -> Unit
+) : Disposable {
+  private val page: WebPage
+  private val holder: ContentHolder
+  private val inlay: Inlay<*>?
+
+  init {
+    Disposer.register(parent, this)
+    highlight(lines)
+    page = WebPage(this, WebPageKind.STEP, onMessage)
+    holder = ContentHolder(page.component)
+    val relatesToPrecedingText = true
+    val showAbove = false
+    val showWhenFolded = true
+    val isFullWidth = true
+    val properties =
+      EditorEmbeddedComponentManager.Properties(
+        EditorEmbeddedComponentManager.ResizePolicy.none(),
+        null,
+        relatesToPrecedingText,
+        showAbove,
+        showWhenFolded,
+        isFullWidth,
+        INLAY_PRIORITY,
+        editor.document.getLineEndOffset(lines.last)
+      )
+    inlay = EditorEmbeddedComponentManager.getInstance().addComponent(editor, holder, properties)
+    inlay?.let { Disposer.register(this, it) }
+  }
+
+  /** Puts the step's first lines near the top, leaving room below for the explanation. */
+  fun scrollIntoView() {
+    val topLine = (lines.first - CONTEXT_LINES_ABOVE).coerceAtLeast(0)
+    val y = editor.logicalPositionToXY(LogicalPosition(topLine, 0)).y
+    editor.scrollingModel.scrollVertically(y)
+  }
+
+  fun send(
+    type: OutgoingType,
+    data: Any
+  ) = page.send(type = type, data = data)
+
+  /** Sizes the block to the page's content height, given in CSS pixels. */
+  fun resize(cssPixels: Int) {
+    val height = JBCefApp.normalizeScaledSize(cssPixels).coerceAtLeast(MINIMUM_HEIGHT)
+    if (height == holder.contentHeight) {
+      return
+    }
+    holder.contentHeight = height
+    holder.revalidate()
+    inlay?.update()
+  }
+
+  private fun highlight(lines: IntRange) {
+    val document = editor.document
+    val scheme = editor.colorsScheme
+    val accent = JBUI.CurrentTheme.Focus.focusColor()
+    val background = ColorUtil.mix(scheme.defaultBackground, accent, HIGHLIGHT_STRENGTH)
+    val attributes = TextAttributes(null, background, null, null, Font.PLAIN)
+    val highlighter: RangeHighlighter =
+      editor.markupModel.addRangeHighlighter(
+        document.getLineStartOffset(lines.first),
+        document.getLineEndOffset(lines.last),
+        HighlighterLayer.SELECTION - 1,
+        attributes,
+        HighlighterTargetArea.LINES_IN_RANGE
+      )
+    highlighter.lineMarkerRenderer = gutterBar(accent)
+    highlighter.setErrorStripeMarkColor(accent)
+    highlighter.isThinErrorStripeMark = true
+    Disposer.register(this) { highlighter.dispose() }
+  }
+
+  private fun gutterBar(color: Color) =
+    LineMarkerRenderer { _, graphics, bounds ->
+      graphics.color = color
+      graphics.fillRect(bounds.x, bounds.y, JBUI.scale(GUTTER_BAR_WIDTH), bounds.height)
+    }
+
+  override fun dispose() = Unit
+
+  /** Wraps the page so the block's height comes from the page's content, not from Swing. */
+  private class ContentHolder(
+    content: JComponent
+  ) : JPanel(BorderLayout()) {
+    var contentHeight = INITIAL_HEIGHT
+
+    init {
+      isOpaque = false
+      add(content, BorderLayout.CENTER)
+    }
+
+    override fun getPreferredSize() = Dimension(super.getPreferredSize().width, contentHeight)
+  }
+
+  private companion object {
+    const val HIGHLIGHT_STRENGTH = 0.14
+    const val GUTTER_BAR_WIDTH = 3
+    const val MINIMUM_HEIGHT = 40
+    const val INLAY_PRIORITY = 0
+    const val CONTEXT_LINES_ABOVE = 2
+    val INITIAL_HEIGHT = JBUI.scale(160)
+  }
+}
