@@ -61,4 +61,20 @@ internal class RecentsTest {
     assertEquals(ChatId("new"), extra.first())
     assertEquals(false, ChatId("c1") in extra)
   }
+
+  @Test
+  fun `a chat saved before areas existed gets its areas from the path when opened`() {
+    val old =
+      """[{"id":1,"role":"AGENT","text":"t","walkthrough":{"title":"T","summary":"s","steps":[""" +
+        """{"file":"backend/api/Router.kt","start":1,"end":5,"title":"S","explanation":"E","narration":"N"}]}}]"""
+    val step =
+      RecentCodec
+        .decode(old)
+        ?.single()
+        ?.walkthrough
+        ?.steps
+        ?.single()
+    assertEquals("Backend", step?.area?.value)
+    assertEquals(emptyList<LineRange>(), step?.focus)
+  }
 }

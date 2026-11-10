@@ -72,15 +72,16 @@ internal object RecentCodec {
       steps = json.get("steps").asJsonArray.map { step(it.asJsonObject) }
     )
 
-  private fun step(json: JsonObject) =
-    WalkthroughStep(
-      file = ProjectPath(json.get("file").asString),
+  private fun step(json: JsonObject): WalkthroughStep {
+    val file = ProjectPath(json.get("file").asString)
+    return WalkthroughStep(
+      file = file,
       lines = LineRange(json.get("start").asInt, json.get("end").asInt),
       title = json.get("title").asString,
       explanation = json.get("explanation").asString,
       mermaid = json.get("mermaid")?.asString,
       narration = json.get("narration").asString,
-      area = AreaName.ofOrNull(json.get("area")?.asString),
+      area = AreaName.ofOrNull(json.get("area")?.asString) ?: AreaName.inferred(file),
       focus =
         json
           .get(
@@ -89,4 +90,5 @@ internal object RecentCodec {
           ?.map { LineRange(it.asJsonObject.get("start").asInt, it.asJsonObject.get("end").asInt) }
           .orEmpty()
     )
+  }
 }
