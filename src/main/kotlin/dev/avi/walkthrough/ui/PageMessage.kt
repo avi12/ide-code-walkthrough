@@ -43,6 +43,11 @@ internal sealed interface PageMessage {
     val effort: Effort?
   ) : PageMessage
 
+  /** The cursor the page wants over what the pointer is on, as CSS names it (`pointer`, `text`, `default`). */
+  data class SetCursor(
+    val css: String
+  ) : PageMessage
+
   data class OpenLink(
     val url: String
   ) : PageMessage
@@ -91,6 +96,7 @@ internal object PageMessages {
       },
       "setModel" to ::parseSetModel,
       "setEffort" to { message -> message.text("effort")?.let { PageMessage.SetEffort(Effort.byId(it)) } },
+      "cursor" to { message -> message.text("cursor")?.let { PageMessage.SetCursor(it) } },
       "openLink" to { message -> message.text("url")?.let { PageMessage.OpenLink(it) } },
       "height" to { message -> message.int("px")?.let { PageMessage.Height(it) } },
       "next" to { _ -> PageMessage.Next },

@@ -35,6 +35,19 @@
   };
   new ResizeObserver(reportHeight).observe(document.documentElement);
 
+  // The IDE's editor would show its text cursor over the whole card, so the page says what cursor it wants
+  let lastCursor = null;
+  document.addEventListener("pointermove", (event) => {
+    const cursor = getComputedStyle(event.target).cursor;
+    if (cursor !== lastCursor) {
+      lastCursor = cursor;
+      send("cursor", { cursor });
+    }
+  });
+  document.documentElement.addEventListener("mouseleave", () => {
+    lastCursor = null;
+  });
+
   bindStepNav(byId("previous"), byId("next"));
   byId("reply").addEventListener("submit", (event) => {
     event.preventDefault();

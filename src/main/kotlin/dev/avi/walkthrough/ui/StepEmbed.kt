@@ -40,7 +40,7 @@ internal class StepEmbed(
   init {
     Disposer.register(parent, this)
     highlight(lines)
-    page = WebPage(this, WebPageKind.STEP, onMessage)
+    page = WebPage(this, WebPageKind.STEP) { message -> onPageMessage(message, onMessage) }
     holder = ContentHolder(page.component)
     forwardPageCursor()
     val relatesToPrecedingText = true
@@ -64,17 +64,10 @@ internal class StepEmbed(
 
   /**
    * The editor sets its own text cursor over everything inside it, hiding the one the page asks for (a hand over a
-   * button), so the page's cursor is handed to the editor as a custom one while the pointer is over the page.
+   * button), so the cursor the page reports is handed to the editor as a custom one while the pointer is over the page.
    */
   private fun forwardPageCursor() {
     val component = page.component
-    component.addMouseMotionListener(
-      object : MouseAdapter() {
-        override fun mouseMoved(event: MouseEvent) {
-          editor.setCustomCursor(this@StepEmbed, component.cursor)
-        }
-      }
-    )
     component.addMouseListener(
       object : MouseAdapter() {
         override fun mouseExited(event: MouseEvent) {
@@ -82,6 +75,17 @@ internal class StepEmbed(
         }
       }
     )
+  }
+
+  private fun onPageMessage(
+    message: PageMessage,
+    onMessage: (PageMessage) -> Unit
+  ) {
+    if (message is PageMessage.SetCursor) {
+      editor.setCustomCursor(this, PageCursors.of(message.css))
+    } else {
+      onMessage(message)
+    }
   }
 
   /** Puts the step's first lines near the top, leaving room below for the explanation. */
