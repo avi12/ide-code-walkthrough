@@ -123,6 +123,26 @@ class AnthropicTransportTest {
   }
 
   @Test
+  fun `an invalid request fails fast without being sent`() {
+    seenPath = "untouched"
+    val message = (transport().ask("") as ChatReply.Failed).message
+    assertTrue(message.contains("invalid"))
+    assertEquals("untouched", seenPath)
+  }
+
+  @Test
+  fun `built bodies satisfy the request schema and bad ones are named`() {
+    Effort.entries.forEach { assertNull(AnthropicWire.requestProblem(AnthropicWire.requestBody(null, it, "q"))) }
+    assertNull(AnthropicWire.requestProblem(AnthropicWire.requestBody(null, null, "q")))
+    val small =
+      """{"model":"m","max_tokens":1024,"thinking":{"type":"enabled","budget_tokens":1024},""" +
+        """"messages":[{"role":"user","content":"q"}]}"""
+    assertTrue(AnthropicWire.requestProblem(small).orEmpty().contains("below"))
+    val tiny = small.replace("\"budget_tokens\":1024", "\"budget_tokens\":10")
+    assertTrue(AnthropicWire.requestProblem(tiny).orEmpty().contains("budget_tokens"))
+  }
+
+  @Test
   fun `a reply of the wrong shape fails`() {
     assertTrue(failure(HttpStatus.OK, """{"nope":1}""").contains("unexpected"))
   }
