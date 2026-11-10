@@ -56,6 +56,18 @@ internal object AnthropicWire {
     return body.toString()
   }
 
+  /** Null when [body] is a valid request; otherwise why not. Covers the budget-below-max_tokens rule too. */
+  fun requestProblem(body: String): String? {
+    val invalid = JsonSchemas.validate(SchemaName.ANTHROPIC_MESSAGE_REQUEST, body) as? SchemaResult.Invalid
+    if (invalid != null) {
+      return invalid.summary()
+    }
+    val json = JsonParser.parseString(body).asJsonObject
+    val budget = json.getAsJsonObject("thinking")?.get("budget_tokens")?.asInt ?: return null
+    val isBelowMaxTokens = budget < json.get("max_tokens").asInt
+    return "thinking budget must be below max_tokens".takeUnless { isBelowMaxTokens }
+  }
+
   /** Turns a finished HTTP exchange into a reply; [key] is scrubbed from any message that quotes the server. */
   fun reply(
     status: Int,

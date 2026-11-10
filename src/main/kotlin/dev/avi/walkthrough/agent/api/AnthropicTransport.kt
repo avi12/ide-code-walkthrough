@@ -20,6 +20,10 @@ internal class AnthropicTransport(
   override fun ask(prompt: String): ChatReply {
     val key = config.key ?: return ChatReply.Failed("The Anthropic API needs an API key")
     val body = AnthropicWire.requestBody(model = config.model, effort = config.effort, prompt = prompt)
+    val problem = AnthropicWire.requestProblem(body)
+    if (problem != null) {
+      return ChatReply.Failed("The request to the Anthropic API is invalid: $problem")
+    }
     val request =
       HttpRequest
         .newBuilder(config.baseUrl.resolve(AnthropicWire.MESSAGES_PATH))

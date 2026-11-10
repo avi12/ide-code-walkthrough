@@ -26,6 +26,7 @@ internal enum class SchemaName(
   BRIDGE_VIEW_RESPONSE("bridge-view-response"),
   RECENT_CHAT("recent-chat"),
   LIVE_SERVER_MESSAGE("live-server-message"),
+  ANTHROPIC_MESSAGE_REQUEST("anthropic-message-request"),
   ANTHROPIC_MESSAGE_RESPONSE("anthropic-message-response");
 
   val resource get() = "/schemas/$file.schema.json"
