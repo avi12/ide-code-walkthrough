@@ -241,7 +241,7 @@
     const empty = Object.assign(document.createElement("li"), {
       className: "recents-empty muted",
       role: "presentation",
-      textContent: "No recent chats yet. A chat is kept once it has been answered."
+      textContent: "No recent chats"
     });
     byId("recents-list").replaceChildren(...(recents.length ? [...items, clear] : [empty]));
   }
