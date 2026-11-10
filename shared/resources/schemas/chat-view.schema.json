@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chat host message",
+  "description": "One message the extension host posts to the chat webview.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["type", "data"],
+      "additionalProperties": false,
+      "properties": { "type": { "const": "state" }, "data": { "$ref": "#/$defs/chatView" } }
+    },
+    {
+      "type": "object",
+      "required": ["type", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "focusPrompt" },
+        "data": {
+          "type": "object",
+          "required": ["text"],
+          "additionalProperties": false,
+          "properties": { "text": { "type": ["string", "null"] } }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "area": {
+      "type": ["object", "null"],
+      "required": ["id", "label"],
+      "additionalProperties": false,
+      "properties": { "id": { "type": "string" }, "label": { "type": "string", "minLength": 1 } }
+    },
+    "modelOption": {
+      "type": "object",
+      "required": ["agent", "agentName", "model"],
+      "additionalProperties": false,
+      "properties": {
+        "agent": { "type": "string", "minLength": 1 },
+        "agentName": { "type": "string" },
+        "model": { "type": "string" }
+      }
+    },
+    "stepLink": {
+      "type": "object",
+      "required": ["title", "location", "area"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "location": { "type": "string" },
+        "area": { "$ref": "#/$defs/area" }
+      }
+    },
+    "turn": {
+      "type": "object",
+      "required": ["id", "role", "text", "walkthrough"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "integer" },
+        "role": { "enum": ["user", "agent"] },
+        "text": { "type": "string" },
+        "walkthrough": {
+          "type": ["object", "null"],
+          "required": ["title", "summary", "steps"],
+          "additionalProperties": false,
+          "properties": {
+            "title": { "type": "string" },
+            "summary": { "type": "string" },
+            "steps": { "type": "array", "items": { "$ref": "#/$defs/stepLink" } }
+          }
+        }
+      }
+    },
+    "chatView": {
+      "type": "object",
+      "required": [
+        "turns", "cursor", "stepCount", "currentStepTitle", "isBusy", "progress", "streamingText", "agentName",
+        "model", "effort", "recents", "canReplyToPade", "replyTarget", "isMicEnabled", "voice"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "turns": { "type": "array", "items": { "$ref": "#/$defs/turn" } },
+        "cursor": {
+          "type": ["object", "null"],
+          "required": ["turn", "stepIndex"],
+          "additionalProperties": false,
+          "properties": { "turn": { "type": "integer" }, "stepIndex": { "type": "integer", "minimum": 0 } }
+        },
+        "stepCount": { "type": "integer", "minimum": 0 },
+        "currentStepTitle": { "type": ["string", "null"] },
+        "isBusy": { "type": "boolean" },
+        "progress": { "type": ["string", "null"] },
+        "streamingText": { "type": "string" },
+        "agentName": { "type": ["string", "null"] },
+        "model": {
+          "type": ["object", "null"],
+          "required": ["current", "options"],
+          "additionalProperties": false,
+          "properties": {
+            "current": { "$ref": "#/$defs/modelOption" },
+            "options": { "type": "array", "items": { "$ref": "#/$defs/modelOption" } }
+          }
+        },
+        "effort": {
+          "type": ["object", "null"],
+          "required": ["current", "levels"],
+          "additionalProperties": false,
+          "properties": {
+            "current": { "type": "string" },
+            "levels": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "label"],
+                "additionalProperties": false,
+                "properties": { "id": { "type": "string", "minLength": 1 }, "label": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "recents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "updatedAt", "agentName"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "title": { "type": "string" },
+              "updatedAt": { "type": "integer", "minimum": 0 },
+              "agentName": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "canReplyToPade": { "type": "boolean" },
+        "replyTarget": { "enum": ["CHAT", "PADE"] },
+        "isMicEnabled": { "type": "boolean" },
+        "voice": {
+          "type": "object",
+          "required": ["isLive", "state", "captions", "error"],
+          "additionalProperties": false,
+          "properties": {
+            "isLive": { "type": "boolean" },
+            "state": { "enum": ["IDLE", "CONNECTING", "LISTENING", "SPEAKING", "ERROR"] },
+            "captions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["speaker", "text", "isOpen"],
+                "additionalProperties": false,
+                "properties": {
+                  "speaker": { "enum": ["USER", "GEMINI"] },
+                  "text": { "type": "string" },
+                  "isOpen": { "type": "boolean" }
+                }
+              }
+            },
+            "error": { "type": ["string", "null"] }
+          }
+        }
+      }
+    }
+  }
+}
