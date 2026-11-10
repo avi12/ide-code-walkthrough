@@ -70,24 +70,60 @@
     }
   }
 
-  // A drop-down of the agent's suggested models; a model chosen earlier that is not suggested stays listed
+  // One 16px line glyph per kind of model, picked by what the name says; the stroke follows the theme
+  const MODEL_ICONS = [
+    [/opus|pro/, '<path d="M8 2l5 4-5 8-5-8z"/><path d="M3 6h10"/>'],
+    [/sonnet|codex/, '<path d="M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6z"/>'],
+    [/haiku|flash|mini/, '<path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l6-6"/>'],
+    [/gpt|o\d/, '<path d="M8 2l5 3v6l-5 3-5-3V5z"/><circle cx="8" cy="8" r="1.6"/>'],
+    [/gemini/, '<path d="M8 2c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/>']
+  ];
+  const DEFAULT_MODEL_ICON = '<path d="M3 5h10M3 11h10"/><circle cx="6" cy="5" r="1.6"/><circle cx="10" cy="11" r="1.6"/>';
+
+  function modelIcon(name) {
+    const glyph = MODEL_ICONS.find(([pattern]) => pattern.test(name.toLowerCase()))?.[1] ?? DEFAULT_MODEL_ICON;
+    return `<svg class="model-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${glyph}</svg>`;
+  }
+
+  function modelLabel(name) {
+    return `${modelIcon(name)}<span>${name ? escapeHtml(name) : "Default model"}</span>`;
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
+  }
+
+  // The agent's suggested models; one chosen earlier that is not suggested stays listed
   function renderModel() {
-    const select = byId("model");
-    select.hidden = !state.model;
+    const menu = byId("model");
+    menu.hidden = !state.model;
     if (!state.model) {
       return;
     }
     const { current, suggestions } = state.model;
     const names = ["", ...suggestions, ...(current && !suggestions.includes(current) ? [current] : [])];
-    select.replaceChildren(
-      ...names.map((name) =>
-        Object.assign(document.createElement("option"), { value: name, textContent: name || "Default model" })
-      )
+    menu.querySelector("summary").innerHTML = modelLabel(current);
+    byId("model-list").replaceChildren(
+      ...names.map((name) => {
+        const item = document.createElement("li");
+        item.role = "option";
+        item.tabIndex = 0;
+        item.ariaSelected = String(name === current);
+        item.innerHTML = modelLabel(name);
+        item.addEventListener("click", () => {
+          menu.open = false;
+          send("setModel", { model: name });
+        });
+        item.addEventListener("keydown", (event) => event.key === "Enter" && item.click());
+        return item;
+      })
     );
-    select.value = current;
   }
 
-  byId("model").addEventListener("change", (event) => send("setModel", { model: event.target.value }));
+  document.addEventListener("click", (event) => {
+    const menu = byId("model");
+    menu.open &&= menu.contains(event.target);
+  });
 
   // Turns never change once added, so each is built once and reused
   function renderTurns() {

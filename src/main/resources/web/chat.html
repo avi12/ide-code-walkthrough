@@ -52,7 +52,10 @@
             <path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2.5" fill="none" stroke="currentColor" stroke-width="1.3" />
           </svg>
         </button>
-        <select id="model" class="model" title="Model for this agent" aria-label="Model" hidden></select>
+        <details id="model" class="model" hidden>
+          <summary title="Model for this agent" aria-label="Model"></summary>
+          <ul id="model-list" class="model-list" role="listbox"></ul>
+        </details>
         <div id="reply-target" class="segmented" role="group" aria-label="Send to" hidden></div>
         <span class="spacer"></span>
         <button id="send" type="button" class="primary">Send</button>

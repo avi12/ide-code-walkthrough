@@ -19,18 +19,77 @@ body {
 }
 
 .model {
+  position: relative;
   min-width: 0;
-  max-width: 11em;
-  min-height: 26px;
-  padding: 2px 4px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--input-bg);
 }
 
-.model:focus-visible {
+.model summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  max-width: 12em;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.model summary::-webkit-details-marker {
+  display: none;
+}
+
+.model summary span,
+.model-list span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.model summary:hover,
+.model-list li:hover,
+.model-list li:focus-visible {
+  background: var(--hover-bg);
+}
+
+.model summary:focus-visible,
+.model-list li:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+.model-icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.model-list {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  z-index: 10;
+  min-width: 100%;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  list-style: none;
+  white-space: nowrap;
+}
+
+.model-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.model-list li[aria-selected="true"] {
+  background: var(--selected-bg);
 }
 
 #messages {
