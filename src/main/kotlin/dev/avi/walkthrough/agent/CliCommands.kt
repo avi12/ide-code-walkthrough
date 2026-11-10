@@ -63,36 +63,38 @@ internal object CliCommands {
   fun invocation(
     tool: CliTool,
     resume: SessionId?,
-    model: ModelId? = null
+    model: ModelId? = null,
+    effort: Effort? = null
   ): CliInvocation {
     val id = resume?.value
     val modelArguments = model?.let { listOf(modelFlag(tool), it.value) }.orEmpty()
+    val tuning = modelArguments + effortArguments(tool, effort)
     val arguments =
       when (tool) {
         CliTool.CLAUDE -> {
-          CLAUDE + modelArguments + id?.let { listOf("--resume", it) }.orEmpty()
+          CLAUDE + tuning + id?.let { listOf("--resume", it) }.orEmpty()
         }
 
         CliTool.CODEX -> {
           if (id ==
             null
           ) {
-            listOf("exec") + CODEX_OPTIONS + modelArguments + "-"
+            listOf("exec") + CODEX_OPTIONS + tuning + "-"
           } else {
-            listOf("exec", "resume") + CODEX_OPTIONS + modelArguments + id + "-"
+            listOf("exec", "resume") + CODEX_OPTIONS + tuning + id + "-"
           }
         }
 
         CliTool.OPENCODE -> {
-          listOf("run", "--format", "json") + modelArguments + id?.let { listOf("--session", it) }.orEmpty()
+          listOf("run", "--format", "json") + tuning + id?.let { listOf("--session", it) }.orEmpty()
         }
 
         CliTool.COPILOT -> {
-          COPILOT + modelArguments + id?.let { listOf("--resume=$it") }.orEmpty()
+          COPILOT + tuning + id?.let { listOf("--resume=$it") }.orEmpty()
         }
 
         CliTool.GEMINI -> {
-          GEMINI + modelArguments + id?.let { listOf("--resume", it) }.orEmpty()
+          GEMINI + tuning + id?.let { listOf("--resume", it) }.orEmpty()
         }
       }
     val environment =
@@ -101,6 +103,19 @@ internal object CliCommands {
         else -> COMMON_ENVIRONMENT
       }
     return CliInvocation(arguments, environment, isWindowsAppsHidden = tool == CliTool.CODEX)
+  }
+
+  private fun effortArguments(
+    tool: CliTool,
+    effort: Effort?
+  ): List<String> {
+    val level = effort?.id ?: return emptyList()
+    return when (tool) {
+      CliTool.CLAUDE, CliTool.COPILOT -> listOf("--effort", level)
+      CliTool.CODEX -> listOf("-c", "model_reasoning_effort=$level")
+      CliTool.OPENCODE -> listOf("--variant", level)
+      CliTool.GEMINI -> emptyList()
+    }
   }
 
   private fun modelFlag(tool: CliTool) =

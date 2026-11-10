@@ -53,7 +53,9 @@ internal data class AgentRequest(
   val prompt: String,
   val resumeSessionId: SessionId?,
   /** The model to ask for; null leaves it to the agent's own default. */
-  val model: ModelId? = null
+  val model: ModelId? = null,
+  /** How hard to think; null leaves it to the agent's own default. */
+  val effort: Effort? = null
 )
 
 internal sealed interface AgentEvent {

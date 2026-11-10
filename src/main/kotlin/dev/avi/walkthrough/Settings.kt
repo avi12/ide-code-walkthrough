@@ -6,6 +6,7 @@ import com.intellij.openapi.components.State
 import com.intellij.openapi.components.Storage
 import com.intellij.openapi.components.service
 import dev.avi.walkthrough.agent.AgentKind
+import dev.avi.walkthrough.agent.Effort
 import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.RatePercent
 import dev.avi.walkthrough.model.VoiceName
@@ -62,6 +63,7 @@ internal class SettingsState {
   var micMode: String = MicMode.WINDOWS_VOICE_TYPING.id
   var isPadeReplyEnabled: Boolean = true
   var models: MutableMap<String, String> = HashMap()
+  var efforts: MutableMap<String, String> = HashMap()
   var liveModel: String = LiveModel.DEFAULT.value
   var liveVoice: String = LiveVoice.DEFAULT.value
   var liveLanguage: String = LiveLanguage.ENGLISH.id
@@ -133,6 +135,19 @@ internal class Settings : PersistentStateComponent<SettingsState> {
       current.models.remove(kind.id)
     } else {
       current.models[kind.id] = model.value
+    }
+  }
+
+  fun effort(kind: AgentKind) = Effort.byId(current.efforts[kind.id])?.takeIf { it in Effort.supported(kind) }
+
+  fun setEffort(
+    kind: AgentKind,
+    effort: Effort?
+  ) {
+    if (effort == null) {
+      current.efforts.remove(kind.id)
+    } else {
+      current.efforts[kind.id] = effort.id
     }
   }
 

@@ -60,10 +60,8 @@ internal class AgentConversation(
         projectRoot = root,
         prompt = prompt,
         resumeSessionId = resume,
-        model =
-          backend.kind.let {
-            Settings.get().model(it)
-          }
+        model = Settings.get().model(backend.kind),
+        effort = Settings.get().effort(backend.kind)
       )
     val started = backend.start(request) { event -> onEvent(event, target, runGeneration) }
     synchronized(lock) { run = started }

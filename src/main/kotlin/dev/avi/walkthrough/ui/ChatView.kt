@@ -4,6 +4,7 @@ import dev.avi.walkthrough.AgentChoice
 import dev.avi.walkthrough.ReplyTarget
 import dev.avi.walkthrough.SessionSnapshot
 import dev.avi.walkthrough.agent.AgentKind
+import dev.avi.walkthrough.agent.Effort
 import dev.avi.walkthrough.agent.ModelCatalog
 import dev.avi.walkthrough.model.ChatTurn
 import dev.avi.walkthrough.model.LineRange
@@ -28,6 +29,7 @@ internal data class ChatView(
   val streamingText: String,
   val agentName: String?,
   val model: ModelView?,
+  val effort: EffortView?,
   val canReplyToPade: Boolean,
   val replyTarget: ReplyTarget,
   val isMicEnabled: Boolean,
@@ -80,6 +82,42 @@ internal data class ModelView(
     }
   }
 }
+
+/** The two pickers beside the mic; each is null when the agent has nothing to choose. */
+internal data class AgentPickers(
+  val model: ModelView?,
+  val effort: EffortView?
+) {
+  companion object {
+    val NONE = AgentPickers(model = null, effort = null)
+  }
+}
+
+/** The effort picker: the level in use ("" is the agent's default) and the levels the agent takes. */
+internal data class EffortView(
+  val current: String,
+  val levels: List<EffortLevel>
+) {
+  companion object {
+    /** Null for an agent with no effort setting, and before an agent is known. */
+    fun of(
+      kind: AgentKind?,
+      chosen: Effort?
+    ): EffortView? {
+      val levels = kind?.let(Effort::supported).orEmpty()
+      return if (levels.isEmpty()) {
+        null
+      } else {
+        EffortView(current = chosen?.id.orEmpty(), levels = levels.map { EffortLevel(it.id, it.label) })
+      }
+    }
+  }
+}
+
+internal data class EffortLevel(
+  val id: String,
+  val label: String
+)
 
 /** The voice conversation in the chat: whether the mic button toggles it, its state and its live captions. */
 internal data class VoiceView(
@@ -174,7 +212,7 @@ internal object ChatViews {
     routing: ReplyRouting,
     isMicEnabled: Boolean,
     voice: VoiceView = VoiceView.OFF,
-    model: ModelView? = null
+    pickers: AgentPickers = AgentPickers.NONE
   ) = ChatView(
     turns = snapshot.turns.map(::turnView),
     cursor = snapshot.cursor,
@@ -184,7 +222,8 @@ internal object ChatViews {
     progress = snapshot.progress,
     streamingText = snapshot.streamingText,
     agentName = snapshot.agent?.displayName,
-    model = model,
+    model = pickers.model,
+    effort = pickers.effort,
     canReplyToPade = routing.canReplyToPade,
     replyTarget = routing.effective,
     isMicEnabled = isMicEnabled,

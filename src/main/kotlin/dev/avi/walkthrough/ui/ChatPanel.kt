@@ -68,12 +68,16 @@ internal class ChatPanel(
         routing = routing,
         isMicEnabled = isMicEnabled,
         voice = voice,
-        model =
-          ModelView.of(
-            offered = snapshot.offeredAgents,
-            choice = Settings.get().agent,
-            resolved = snapshot.agent,
-            modelOf = Settings.get()::model
+        pickers =
+          AgentPickers(
+            model =
+              ModelView.of(
+                offered = snapshot.offeredAgents,
+                choice = Settings.get().agent,
+                resolved = snapshot.agent,
+                modelOf = Settings.get()::model
+              ),
+            effort = snapshot.agent?.let { EffortView.of(it, Settings.get().effort(it)) }
           )
       )
     )
@@ -87,6 +91,7 @@ internal class ChatPanel(
       is PageMessage.Ask -> ask(message.text)
       PageMessage.Mic -> mic()
       is PageMessage.SetModel -> chooseModel(message)
+      is PageMessage.SetEffort -> chooseEffort(message)
       else -> Unit
     }
   }
@@ -100,6 +105,12 @@ internal class ChatPanel(
       settings.setModel(kind, message.model)
     }
     ApplicationManager.getApplication().executeOnPooledThread { session.refresh() }
+  }
+
+  private fun chooseEffort(message: PageMessage.SetEffort) {
+    val kind = session.current.agent ?: return
+    Settings.get().setEffort(kind, message.effort)
+    push()
   }
 
   /** The mic button: a Gemini Live conversation when that is the mic mode, otherwise Windows voice typing. */

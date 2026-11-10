@@ -7,6 +7,7 @@ import com.google.gson.JsonParser
 import dev.avi.walkthrough.AgentChoice
 import dev.avi.walkthrough.ReplyTarget
 import dev.avi.walkthrough.agent.AgentKind
+import dev.avi.walkthrough.agent.Effort
 import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.StepCursor
 import dev.avi.walkthrough.model.TurnId
@@ -35,6 +36,11 @@ internal sealed interface PageMessage {
   data class SetModel(
     val agent: AgentChoice,
     val model: ModelId?
+  ) : PageMessage
+
+  /** The effort picked in the chat; null goes back to the agent's default. */
+  data class SetEffort(
+    val effort: Effort?
   ) : PageMessage
 
   data class OpenLink(
@@ -84,6 +90,7 @@ internal object PageMessages {
         ReplyTarget.entries.firstOrNull { it.name == message.text("target") }?.let { PageMessage.SetTarget(it) }
       },
       "setModel" to ::parseSetModel,
+      "setEffort" to { message -> message.text("effort")?.let { PageMessage.SetEffort(Effort.byId(it)) } },
       "openLink" to { message -> message.text("url")?.let { PageMessage.OpenLink(it) } },
       "height" to { message -> message.int("px")?.let { PageMessage.Height(it) } },
       "next" to { _ -> PageMessage.Next },

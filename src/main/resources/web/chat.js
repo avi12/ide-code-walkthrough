@@ -57,6 +57,7 @@
 
     byId("agent").textContent = state.agentName ?? "";
     renderModel();
+    renderEffort();
     byId("empty").hidden = state.turns.length > 0 || state.isBusy;
     renderTurns();
     renderBusy();
@@ -164,9 +165,53 @@
     byId("model-list").replaceChildren(...items);
   }
 
+  // Effort levels read as rising signal bars, cooler to hotter
+  const EFFORT_COLORS = { "": "#8a94a6", low: "#4caf7d", medium: "#3b9ae8", high: "#e0a526", xhigh: "#e8743b", max: "#e5484d" };
+  const EFFORT_BARS = { "": 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5 };
+  const BAR_HEIGHTS = [4, 6, 8, 10, 12];
+
+  function effortIcon(id) {
+    const lit = EFFORT_BARS[id] ?? 0;
+    const bars = BAR_HEIGHTS.map((height, index) => {
+      const opacity = index < lit ? "1" : "0.25";
+      return `<rect x="${1.5 + index * 3}" y="${14 - height}" width="2" height="${height}" rx="0.8" fill="currentColor" opacity="${opacity}"/>`;
+    });
+    const color = EFFORT_COLORS[id] ?? EFFORT_COLORS[""];
+    return `<svg class="model-icon" style="color:${color}" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${bars.join("")}</svg>`;
+  }
+
+  function effortLabel({ id, label }) {
+    return `${effortIcon(id)}<span>${escapeHtml(label)}</span>`;
+  }
+
+  function renderEffort() {
+    const menu = byId("effort");
+    menu.hidden = !state.effort;
+    if (!state.effort) {
+      return;
+    }
+    const levels = [{ id: "", label: "Default effort" }, ...state.effort.levels];
+    const current = levels.find(({ id }) => id === state.effort.current) ?? levels[0];
+    const shown = current.id ? { id: current.id, label: `${current.label} effort` } : current;
+    menu.querySelector("summary").innerHTML = effortLabel(shown);
+    byId("effort-list").replaceChildren(
+      ...levels.map((level) =>
+        menuItem({
+          isSelected: level.id === current.id,
+          label: effortLabel(level),
+          onChoose: () => {
+            menu.open = false;
+            send("setEffort", { effort: level.id });
+          }
+        })
+      )
+    );
+  }
+
   document.addEventListener("click", (event) => {
-    const menu = byId("model");
-    menu.open &&= menu.contains(event.target);
+    for (const menu of [byId("model"), byId("effort")]) {
+      menu.open &&= menu.contains(event.target);
+    }
   });
 
   // Turns never change once added, so each is built once and reused

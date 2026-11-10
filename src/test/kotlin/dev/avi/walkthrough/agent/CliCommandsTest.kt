@@ -94,4 +94,15 @@ internal class CliCommandsTest {
     val arguments = CliCommands.invocation(CliTool.CODEX, id, ModelId("m1")).arguments
     assertEquals(listOf("-m", "m1", "abc", "-"), arguments.takeLast(4))
   }
+
+  @Test
+  fun `effort reaches each CLI in its own form and never reaches Gemini`() {
+    fun arguments(tool: CliTool) = CliCommands.invocation(tool, resume = null, effort = Effort.HIGH).arguments
+    val claude = arguments(CliTool.CLAUDE)
+    assertEquals("high", claude[claude.indexOf("--effort") + 1])
+    assertTrue(arguments(CliTool.CODEX).containsAll(listOf("-c", "model_reasoning_effort=high")))
+    assertTrue("--variant" in arguments(CliTool.OPENCODE))
+    assertTrue("--effort" in arguments(CliTool.COPILOT))
+    assertFalse("high" in arguments(CliTool.GEMINI))
+  }
 }

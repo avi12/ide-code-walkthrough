@@ -90,11 +90,11 @@ body {
   cursor: pointer;
 }
 
-.model-list li[role="option"]:not(:first-child) {
+#model-list li[role="option"]:not(:first-child) {
   margin-left: 14px;
 }
 
-.model-list li[role="option"]:first-child {
+#model-list li[role="option"]:first-child {
   margin-bottom: 4px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--border);

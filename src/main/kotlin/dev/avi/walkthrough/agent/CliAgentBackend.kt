@@ -77,7 +77,7 @@ private class CliRun(
   }
 
   private fun commandLine(): GeneralCommandLine {
-    val invocation = CliCommands.invocation(tool, request.resumeSessionId, request.model)
+    val invocation = CliCommands.invocation(tool, request.resumeSessionId, request.model, request.effort)
     val program = executable ?: Path.of(tool.executable)
     val commandLine =
       GeneralCommandLine(ExecutableLocator.launchCommand(program, invocation.arguments))

@@ -2,6 +2,7 @@ package dev.avi.walkthrough.agent
 
 import dev.avi.walkthrough.AgentChoice
 import dev.avi.walkthrough.model.ModelId
+import dev.avi.walkthrough.ui.EffortView
 import dev.avi.walkthrough.ui.ModelOption
 import dev.avi.walkthrough.ui.ModelView
 import dev.avi.walkthrough.ui.PageMessage
@@ -64,5 +65,16 @@ internal class ModelCatalogTest {
       PageMessages.parse("""{"type":"setModel","agent":"auto","model":""}""")
     )
     assertNull(PageMessages.parse("""{"type":"setModel","agent":"nope","model":""}"""))
+  }
+
+  @Test
+  fun `effort levels differ by agent and are absent where the agent has none`() {
+    assertEquals(Effort.entries, Effort.supported(AgentKind.CLAUDE))
+    assertTrue(Effort.supported(AgentKind.GEMINI).isEmpty())
+    assertNull(EffortView.of(AgentKind.MICROSOFT_COPILOT, chosen = null))
+    assertEquals("high", EffortView.of(AgentKind.CODEX, Effort.HIGH)?.current)
+    val high = PageMessages.parse("""{"type":"setEffort","effort":"high"}""")
+    assertEquals(PageMessage.SetEffort(Effort.HIGH), high)
+    assertEquals(PageMessage.SetEffort(null), PageMessages.parse("""{"type":"setEffort","effort":""}"""))
   }
 }
