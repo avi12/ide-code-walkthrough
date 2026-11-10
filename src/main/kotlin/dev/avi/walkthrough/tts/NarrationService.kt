@@ -6,7 +6,6 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.util.concurrency.AppExecutorUtil
 import dev.avi.walkthrough.Settings
-import dev.avi.walkthrough.model.VoiceName
 import java.util.concurrent.CompletableFuture
 
 /** What the UI gets back from [NarrationService.narrate]; failures are values, never exceptions. */
@@ -60,13 +59,13 @@ internal class NarrationService {
   }
 
   /** The service's voices (the engine keeps the list once fetched); empty when the list cannot be had. */
-  fun voices(): CompletableFuture<List<VoiceName>> =
+  fun voices(): CompletableFuture<List<Voice>> =
     onPooledThread {
       when (val result = engine.voiceList()) {
-        is VoiceListResult.Voices -> result.voices.map { it.shortName }
-        is VoiceListResult.Failed -> emptyList<VoiceName>().also { LOG.warn("Read Aloud voice list: ${result.reason}") }
+        is VoiceListResult.Voices -> result.voices
+        is VoiceListResult.Failed -> emptyList<Voice>().also { LOG.warn("Read Aloud voice list: ${result.reason}") }
       }
-    }.exceptionally { error -> emptyList<VoiceName>().also { LOG.warn("Read Aloud voice list: ${describe(error)}") } }
+    }.exceptionally { error -> emptyList<Voice>().also { LOG.warn("Read Aloud voice list: ${describe(error)}") } }
 
   private fun synthesize(request: NarrationRequest): NarrationOutcome =
     when (val outcome = engine.speak(request)) {
