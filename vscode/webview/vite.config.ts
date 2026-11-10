@@ -1,0 +1,37 @@
+// One IIFE bundle per page: `vite build -c webview/vite.config.ts --mode chat` and `--mode step`.
+import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vite";
+
+const WEBVIEW_NAMES = ["chat", "step"] as const;
+type WebviewName = (typeof WEBVIEW_NAMES)[number];
+
+const isWebviewName = (value: string): value is WebviewName => WEBVIEW_NAMES.some(name => name === value);
+const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
+
+export default defineConfig(({ mode }) => {
+  const name: WebviewName = isWebviewName(mode) ? mode : "chat";
+  return {
+    root: here("."),
+    plugins: [svelte()],
+    resolve: {
+      alias: { "@ide-code-walkthrough/shared/narration": here("../../shared/src/narration/index.ts") }
+    },
+    define: { "process.env.NODE_ENV": JSON.stringify("production") },
+    build: {
+      outDir: here("../out/webview"),
+      emptyOutDir: false,
+      target: "es2023",
+      sourcemap: false,
+      cssCodeSplit: false,
+      lib: {
+        entry: here(`./${name}/main.ts`),
+        formats: ["iife"],
+        name: `walkthrough_${name}`,
+        fileName: () => `${name}.js`,
+        cssFileName: name
+      },
+      rollupOptions: { output: { inlineDynamicImports: true } }
+    }
+  };
+});

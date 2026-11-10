@@ -1,0 +1,49 @@
+<script lang="ts">
+  import type { ModelView } from "@ide-code-walkthrough/shared/protocol";
+  import Menu from "../lib/Menu.svelte";
+  import ModelIcon from "../lib/ModelIcon.svelte";
+  import { send } from "../lib/host.ts";
+  import { isAuto, isSameOption, modelButtonLabel, modelRows } from "./pickers.ts";
+
+  const { model }: { model: ModelView } = $props();
+  const rows = $derived(modelRows(model.options));
+  const currentIcon = $derived(model.current.model || model.current.agent);
+</script>
+
+<Menu label="Model" title="Model for this agent" direction="up">
+  {#snippet trigger()}
+    <ModelIcon name={currentIcon} />
+    <span class="label">{modelButtonLabel(model.current)}</span>
+  {/snippet}
+  {#snippet children(close)}
+    {#each rows as row (`${row.option.agent}/${row.option.model}`)}
+      {#if row.heading}
+        <div class="group" role="presentation">
+          <ModelIcon name={row.option.agent} />
+          <span>{row.heading}</span>
+        </div>
+      {/if}
+      <button
+        class="item"
+        class:indent={!isAuto(row.option)}
+        type="button"
+        role="option"
+        aria-selected={isSameOption(row.option, model.current)}
+        onclick={() => {
+          close();
+          send({ type: "setModel", agent: row.option.agent, model: row.option.model });
+        }}
+      >
+        <ModelIcon name={row.option.model || row.option.agent} />
+        <span>{isAuto(row.option) ? modelButtonLabel(row.option) : row.option.model || "Default"}</span>
+      </button>
+    {/each}
+  {/snippet}
+</Menu>
+
+<style>
+  .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>

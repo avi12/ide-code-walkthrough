@@ -1,0 +1,19 @@
+import { postMessage, type MessagePoster, type WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
+
+interface VsCodeApi {
+  postMessage(message: unknown): void;
+}
+
+declare function acquireVsCodeApi(): VsCodeApi;
+
+export const SENT_EVENT = "walkthrough:sent";
+
+/** Outside VS Code (the stub harness, a plain browser) a message becomes an event on the window instead. */
+const eventPoster: VsCodeApi = {
+  postMessage: message => window.dispatchEvent(new CustomEvent(SENT_EVENT, { detail: message }))
+};
+
+const hasVsCode = typeof acquireVsCodeApi === "function";
+const poster: MessagePoster<WebviewMessage> = hasVsCode ? acquireVsCodeApi() : eventPoster;
+
+export const send = (message: WebviewMessage): void => postMessage(poster, message);
