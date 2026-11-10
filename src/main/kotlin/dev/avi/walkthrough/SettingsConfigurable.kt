@@ -18,6 +18,7 @@ import com.intellij.ui.dsl.builder.selected
 import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
 import com.intellij.util.concurrency.AppExecutorUtil
 import dev.avi.walkthrough.agent.AgentKind
+import dev.avi.walkthrough.agent.AgentLaunch
 import dev.avi.walkthrough.agent.AgentRegistry
 import dev.avi.walkthrough.model.RatePercent
 import dev.avi.walkthrough.model.VoiceName
@@ -61,11 +62,11 @@ class SettingsConfigurable : BoundSearchableConfigurable("Code Walkthrough", "de
   private fun Panel.agentGroup() {
     val choices = listOf<AgentChoice>(AgentChoice.Auto) + AgentKind.entries.map { AgentChoice.Fixed(it) }
     group("Agent") {
-      row("Agent CLI:") {
+      row("Agent:") {
         val combo =
           comboBox(choices, textListCellRenderer { it?.let(::agentLabel) })
             .bindItem({ settings.agent }, { settings.agent = it ?: AgentChoice.Auto })
-            .comment("Auto picks the agent PADE used, else the first installed one")
+            .comment(AGENT_COMMENT)
             .component
         CompletableFuture
           .supplyAsync({ AgentRegistry.installed().toSet() }, AppExecutorUtil.getAppExecutorService())
@@ -87,6 +88,7 @@ class SettingsConfigurable : BoundSearchableConfigurable("Code Walkthrough", "de
       is AgentChoice.Fixed -> {
         val name = choice.kind.displayName
         when {
+          choice.kind.launch == AgentLaunch.WebService -> "$name (web, Windows account)"
           installed == null -> name
           choice.kind in installed -> "$name (installed)"
           else -> "$name (not found)"
@@ -163,5 +165,10 @@ class SettingsConfigurable : BoundSearchableConfigurable("Code Walkthrough", "de
   private companion object {
     const val RATE_MINOR_TICK = 10
     const val RATE_MAJOR_TICK = 50
+    const val AGENT_COMMENT =
+      "Auto picks the agent PADE used, else the first installed CLI; it never picks Microsoft Copilot. " +
+        "Microsoft Copilot (copilot.com, not GitHub Copilot) sends the files it asks for to Microsoft's consumer " +
+        "service as the Microsoft account Windows is signed in to, and each message spends one of the account's " +
+        "50 free messages a day"
   }
 }

@@ -3,17 +3,41 @@ package dev.avi.walkthrough.agent
 import dev.avi.walkthrough.model.SessionId
 import java.nio.file.Path
 
-/** The coding-agent CLIs the plugin can drive headlessly, in auto-detect preference order. */
+/** The agent CLIs the plugin drives headlessly, each by the program it runs. */
+internal enum class CliTool(
+  val executable: String
+) {
+  CLAUDE("claude"),
+  CODEX("codex"),
+  OPENCODE("opencode"),
+  COPILOT("copilot"),
+  GEMINI("gemini")
+}
+
+/** How an agent is reached: a CLI found on this machine, or a web service the plugin talks to itself. */
+internal sealed interface AgentLaunch {
+  data class Cli(
+    val tool: CliTool
+  ) : AgentLaunch
+
+  /** Always reachable from here; it cannot read the project, so the plugin runs its read-only tools for it. */
+  data object WebService : AgentLaunch
+}
+
+/** The agents the plugin can ask; the CLIs come first, in auto-detect preference order. */
 internal enum class AgentKind(
   val id: String,
   val displayName: String,
-  val executable: String
+  val launch: AgentLaunch
 ) {
-  CLAUDE("claude", "Claude Code", "claude"),
-  CODEX("codex", "Codex", "codex"),
-  OPENCODE("opencode", "opencode", "opencode"),
-  COPILOT("copilot", "GitHub Copilot CLI", "copilot"),
-  GEMINI("gemini", "Gemini CLI", "gemini");
+  CLAUDE("claude", "Claude Code", AgentLaunch.Cli(CliTool.CLAUDE)),
+  CODEX("codex", "Codex", AgentLaunch.Cli(CliTool.CODEX)),
+  OPENCODE("opencode", "opencode", AgentLaunch.Cli(CliTool.OPENCODE)),
+  COPILOT("copilot", "GitHub Copilot CLI", AgentLaunch.Cli(CliTool.COPILOT)),
+  GEMINI("gemini", "Gemini CLI", AgentLaunch.Cli(CliTool.GEMINI)),
+
+  /** The consumer chat at copilot.com, not GitHub Copilot: never picked by Auto, see [AgentRegistry.resolve]. */
+  MICROSOFT_COPILOT("microsoft-copilot", "Microsoft Copilot", AgentLaunch.WebService);
 
   companion object {
     const val AUTO_ID = "auto"
@@ -63,7 +87,7 @@ internal interface AgentRun {
   fun cancel()
 }
 
-/** Runs one agent CLI headlessly. Events arrive on a background thread; exactly one Finished or Failed ends a run. */
+/** Runs one agent headlessly. Events arrive on a background thread; exactly one Finished or Failed ends a run. */
 internal interface AgentBackend {
   val kind: AgentKind
 

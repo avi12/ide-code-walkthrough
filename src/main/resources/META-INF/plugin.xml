@@ -6,7 +6,8 @@
     Ask your coding agent how something in the project works and get a guided walkthrough of the code.
     <ul>
       <li><b>Any agent</b>: drives the agent CLI you have installed (Claude Code, Codex, opencode, GitHub Copilot CLI,
-        Gemini CLI), detected automatically or picked in Settings</li>
+        Gemini CLI), detected automatically or picked in Settings; or Microsoft Copilot (copilot.com), picked in
+        Settings, which reads the project through the plugin's read-only tools</li>
       <li><b>Walkthrough</b>: the answer starts at the entry point and walks the code step by step; each step opens
         its snippet with the explanation and a diagram right below it</li>
       <li><b>Back and forward</b>: step through the walkthrough from the chat or from the explanation itself</li>

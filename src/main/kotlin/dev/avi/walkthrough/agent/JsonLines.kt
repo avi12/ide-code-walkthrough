@@ -6,6 +6,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import dev.avi.walkthrough.model.SessionId
+import kotlin.math.floor
 
 /** Gson access that never throws: a missing or differently typed member reads as null. */
 internal object JsonLines {
@@ -50,3 +51,15 @@ internal fun JsonObject.child(name: String): JsonObject? = get(name) as? JsonObj
 
 internal fun JsonObject.list(name: String): List<JsonObject> =
   (get(name) as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+
+/** A whole number given as a JSON number (`12`, `12.0`) or a numeric string (`"12"`). */
+internal fun JsonObject.wholeNumber(name: String): Int? {
+  val element: JsonElement = get(name)?.takeIf { it.isJsonPrimitive } ?: return null
+  val value = element.asString.trim().toDoubleOrNull() ?: return null
+  val isWhole = value == floor(value) && value in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble()
+  return if (isWhole) {
+    value.toInt()
+  } else {
+    null
+  }
+}

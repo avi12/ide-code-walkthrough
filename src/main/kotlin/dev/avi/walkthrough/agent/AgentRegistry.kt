@@ -12,7 +12,7 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
 
-/** Which agent CLIs are installed, and the backend that runs each. Detection is cached briefly. */
+/** Which agent CLIs are installed, and the backend that runs each agent. Detection is cached briefly. */
 internal object AgentRegistry {
   private val CACHE_LIFETIME_NANOS = TimeUnit.SECONDS.toNanos(30)
 
@@ -23,21 +23,37 @@ internal object AgentRegistry {
   /** The installed CLIs in [AgentKind] order. */
   fun installed(): List<AgentKind> = locations().keys.toList()
 
-  fun backend(kind: AgentKind): AgentBackend = CliAgentBackend(kind) { locations()[kind] }
+  fun backend(kind: AgentKind): AgentBackend =
+    when (val launch = kind.launch) {
+      is AgentLaunch.Cli -> CliAgentBackend(kind = kind, tool = launch.tool) { locations()[kind] }
+      AgentLaunch.WebService -> MicrosoftCopilotBackend(kind)
+    }
 
-  /** Fixed: that agent if installed. Auto: [preferred] if installed, else the first installed one. */
+  /**
+   * Fixed: that agent if installed (a web service always is). Auto: [preferred] if installed, else the first
+   * installed CLI. Auto never picks a web service: Microsoft Copilot sends the project's code to a consumer
+   * service and spends a small daily allowance, so it runs only when the user names it.
+   */
   fun resolve(
     choice: AgentChoice,
     preferred: AgentKind?
-  ): AgentBackend? {
-    val available = installed()
-    val kind =
-      when (choice) {
-        is AgentChoice.Fixed -> choice.kind.takeIf { it in available }
-        AgentChoice.Auto -> preferred?.takeIf { it in available } ?: available.firstOrNull()
-      }
-    return kind?.let { backend(it) }
-  }
+  ): AgentBackend? = choose(choice = choice, preferred = preferred, installed = installed())?.let { backend(it) }
+
+  /** [resolve]'s choice among the [installed] CLIs, without detecting them. */
+  fun choose(
+    choice: AgentChoice,
+    preferred: AgentKind?,
+    installed: List<AgentKind>
+  ): AgentKind? =
+    when (choice) {
+      is AgentChoice.Fixed -> choice.kind.takeIf { isReachable(it, installed) }
+      AgentChoice.Auto -> preferred?.takeIf { it in installed } ?: installed.firstOrNull()
+    }
+
+  private fun isReachable(
+    kind: AgentKind,
+    installed: List<AgentKind>
+  ) = kind.launch == AgentLaunch.WebService || kind in installed
 
   /** Forgets the cached detection, for after the user installs a CLI. */
   fun refresh() {
@@ -64,8 +80,10 @@ internal object AgentRegistry {
   private fun detect(): Map<AgentKind, Path> {
     val locator = ExecutableLocator(searchEnvironment(), isFile = { it.isRegularFile() }, children = ::subdirectories)
     return AgentKind.entries
-      .mapNotNull { kind -> locator.find(kind.executable)?.let { kind to it } }
-      .toMap()
+      .mapNotNull { kind ->
+        val tool = (kind.launch as? AgentLaunch.Cli)?.tool ?: return@mapNotNull null
+        locator.find(tool.executable)?.let { kind to it }
+      }.toMap()
   }
 
   private fun searchEnvironment(): SearchEnvironment {

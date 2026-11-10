@@ -60,17 +60,17 @@ internal object CliCommands {
   private val COMMON_ENVIRONMENT = mapOf("NO_COLOR" to "1")
 
   fun invocation(
-    kind: AgentKind,
+    tool: CliTool,
     resume: SessionId?
   ): CliInvocation {
     val id = resume?.value
     val arguments =
-      when (kind) {
-        AgentKind.CLAUDE -> {
+      when (tool) {
+        CliTool.CLAUDE -> {
           CLAUDE + id?.let { listOf("--resume", it) }.orEmpty()
         }
 
-        AgentKind.CODEX -> {
+        CliTool.CODEX -> {
           if (id ==
             null
           ) {
@@ -80,37 +80,37 @@ internal object CliCommands {
           }
         }
 
-        AgentKind.OPENCODE -> {
+        CliTool.OPENCODE -> {
           listOf("run", "--format", "json") + id?.let { listOf("--session", it) }.orEmpty()
         }
 
-        AgentKind.COPILOT -> {
+        CliTool.COPILOT -> {
           COPILOT + id?.let { listOf("--resume=$it") }.orEmpty()
         }
 
-        AgentKind.GEMINI -> {
+        CliTool.GEMINI -> {
           GEMINI + id?.let { listOf("--resume", it) }.orEmpty()
         }
       }
     val environment =
-      when (kind) {
-        AgentKind.OPENCODE -> COMMON_ENVIRONMENT + ("OPENCODE_CONFIG_CONTENT" to OPENCODE_PERMISSIONS)
+      when (tool) {
+        CliTool.OPENCODE -> COMMON_ENVIRONMENT + ("OPENCODE_CONFIG_CONTENT" to OPENCODE_PERMISSIONS)
         else -> COMMON_ENVIRONMENT
       }
-    return CliInvocation(arguments, environment, isWindowsAppsHidden = kind == AgentKind.CODEX)
+    return CliInvocation(arguments, environment, isWindowsAppsHidden = tool == CliTool.CODEX)
   }
 
   fun parser(
-    kind: AgentKind,
+    tool: CliTool,
     projectRoot: String
   ): StreamParser {
     val activity = ToolActivity(projectRoot)
-    return when (kind) {
-      AgentKind.CLAUDE -> ClaudeStreamParser(activity)
-      AgentKind.CODEX -> CodexStreamParser(activity)
-      AgentKind.OPENCODE -> OpencodeStreamParser(activity)
-      AgentKind.COPILOT -> CopilotStreamParser(activity)
-      AgentKind.GEMINI -> GeminiStreamParser(activity)
+    return when (tool) {
+      CliTool.CLAUDE -> ClaudeStreamParser(activity)
+      CliTool.CODEX -> CodexStreamParser(activity)
+      CliTool.OPENCODE -> OpencodeStreamParser(activity)
+      CliTool.COPILOT -> CopilotStreamParser(activity)
+      CliTool.GEMINI -> GeminiStreamParser(activity)
     }
   }
 

@@ -1,12 +1,10 @@
 package dev.avi.walkthrough.agent
 
-import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import dev.avi.walkthrough.model.LineRange
 import dev.avi.walkthrough.model.ProjectPath
 import dev.avi.walkthrough.model.Walkthrough
 import dev.avi.walkthrough.model.WalkthroughStep
-import kotlin.math.floor
 
 /** Validates the walkthrough JSON into the strong model types; a step that does not validate is dropped. */
 internal object WalkthroughJson {
@@ -73,16 +71,4 @@ internal object WalkthroughJson {
   }
 
   private fun JsonObject.text(name: String): String? = string(name)?.trim()?.ifEmpty { null }
-
-  /** A whole number given as a JSON number (`12`, `12.0`) or a numeric string (`"12"`). */
-  private fun JsonObject.wholeNumber(name: String): Int? {
-    val element: JsonElement = get(name)?.takeIf { it.isJsonPrimitive } ?: return null
-    val value = element.asString.trim().toDoubleOrNull() ?: return null
-    val isWhole = value == floor(value) && value in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble()
-    return if (isWhole) {
-      value.toInt()
-    } else {
-      null
-    }
-  }
 }

@@ -18,13 +18,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** Runs one agent CLI as a child process: prompt on stdin, JSON lines on stdout. */
 internal class CliAgentBackend(
   override val kind: AgentKind,
+  private val tool: CliTool,
   private val executable: () -> Path?
 ) : AgentBackend {
   override fun start(
     request: AgentRequest,
     listener: AgentListener
   ): AgentRun {
-    val run = CliRun(kind, executable(), request, listener)
+    val run = CliRun(kind = kind, tool = tool, executable = executable(), request = request, listener = listener)
     ApplicationManager.getApplication().executeOnPooledThread { run.execute() }
     return run
   }
@@ -32,6 +33,7 @@ internal class CliAgentBackend(
 
 private class CliRun(
   private val kind: AgentKind,
+  private val tool: CliTool,
   private val executable: Path?,
   private val request: AgentRequest,
   private val listener: AgentListener
@@ -75,8 +77,8 @@ private class CliRun(
   }
 
   private fun commandLine(): GeneralCommandLine {
-    val invocation = CliCommands.invocation(kind, request.resumeSessionId)
-    val program = executable ?: Path.of(kind.executable)
+    val invocation = CliCommands.invocation(tool, request.resumeSessionId)
+    val program = executable ?: Path.of(tool.executable)
     val commandLine =
       GeneralCommandLine(ExecutableLocator.launchCommand(program, invocation.arguments))
         .withWorkingDirectory(request.projectRoot)
@@ -100,7 +102,7 @@ private class CliRun(
   }
 
   private fun readLines(started: Process) {
-    val parser = CliCommands.parser(kind, request.projectRoot.toString())
+    val parser = CliCommands.parser(tool, request.projectRoot.toString())
     try {
       started.inputStream.bufferedReader(StandardCharsets.UTF_8).useLines { lines ->
         lines.forEach { line -> emit(parser.parse(line).flatMap { transcript.accept(it) }) }

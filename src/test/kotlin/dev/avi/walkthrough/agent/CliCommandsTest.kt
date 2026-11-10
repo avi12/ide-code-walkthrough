@@ -12,29 +12,29 @@ internal class CliCommandsTest {
 
   @Test
   fun `claude runs print mode with read-only tools and resumes by id`() {
-    val fresh = CliCommands.invocation(AgentKind.CLAUDE, resume = null).arguments
+    val fresh = CliCommands.invocation(CliTool.CLAUDE, resume = null).arguments
     assertEquals(listOf("-p", "--output-format", "stream-json", "--verbose"), fresh.take(4))
     assertTrue(fresh.containsAll(listOf("--tools", "Read,Grep,Glob", "--permission-mode", "dontAsk")))
     assertFalse("--resume" in fresh)
-    val resumed = CliCommands.invocation(AgentKind.CLAUDE, id).arguments
+    val resumed = CliCommands.invocation(CliTool.CLAUDE, id).arguments
     assertEquals(listOf("--resume", "abc"), resumed.takeLast(2))
   }
 
   @Test
   fun `codex execs read-only from stdin, resume is a subcommand`() {
-    val fresh = CliCommands.invocation(AgentKind.CODEX, resume = null)
+    val fresh = CliCommands.invocation(CliTool.CODEX, resume = null)
     assertEquals(listOf("exec", "--json"), fresh.arguments.take(2))
     assertTrue("sandbox_mode=read-only" in fresh.arguments)
     assertEquals("-", fresh.arguments.last())
     assertTrue(fresh.isWindowsAppsHidden)
-    val resumed = CliCommands.invocation(AgentKind.CODEX, id).arguments
+    val resumed = CliCommands.invocation(CliTool.CODEX, id).arguments
     assertEquals(listOf("exec", "resume"), resumed.take(2))
     assertEquals(listOf("abc", "-"), resumed.takeLast(2))
   }
 
   @Test
   fun `opencode denies everything but reading through its config`() {
-    val invocation = CliCommands.invocation(AgentKind.OPENCODE, id)
+    val invocation = CliCommands.invocation(CliTool.OPENCODE, id)
     assertEquals(listOf("run", "--format", "json", "--session", "abc"), invocation.arguments)
     val config = invocation.environment.getValue("OPENCODE_CONFIG_CONTENT")
     val permission = JsonParser.parseString(config).asJsonObject.getAsJsonObject("permission")
@@ -46,7 +46,7 @@ internal class CliCommandsTest {
 
   @Test
   fun `copilot only sees view, grep and glob`() {
-    val arguments = CliCommands.invocation(AgentKind.COPILOT, id).arguments
+    val arguments = CliCommands.invocation(CliTool.COPILOT, id).arguments
     assertTrue("--available-tools=view,grep,glob" in arguments)
     assertTrue("--deny-tool=write" in arguments)
     assertEquals("--resume=abc", arguments.last())
@@ -54,14 +54,14 @@ internal class CliCommandsTest {
 
   @Test
   fun `gemini streams json and resumes by id`() {
-    val arguments = CliCommands.invocation(AgentKind.GEMINI, id).arguments
+    val arguments = CliCommands.invocation(CliTool.GEMINI, id).arguments
     assertEquals(listOf("--output-format", "stream-json"), arguments.take(2))
     assertEquals(listOf("--resume", "abc"), arguments.takeLast(2))
   }
 
   @Test
-  fun `every kind has a parser`() {
-    AgentKind.entries.forEach { CliCommands.parser(it, projectRoot = "/p") }
+  fun `every cli has a parser`() {
+    CliTool.entries.forEach { CliCommands.parser(it, projectRoot = "/p") }
   }
 
   @Test
