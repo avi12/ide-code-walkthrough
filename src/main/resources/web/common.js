@@ -213,6 +213,18 @@ window.Walkthrough = (() => {
       this.wordElements = new Map();
       this.current = -1;
       this.frame = 0;
+      this.sentenceStarts = [];
+    }
+
+    /** Jumps to the next sentence, or the one before (the current one restarts when it is well under way). */
+    skip(direction) {
+      if (!this.audio || this.sentenceStarts.length === 0) {
+        return;
+      }
+      const now = this.audio.currentTime * 1000;
+      const target = skipTarget(this.sentenceStarts, now, direction);
+      this.audio.currentTime = target / 1000;
+      this.highlight(wordIndexAt(this.starts, target));
     }
 
     load(clip) {
@@ -222,6 +234,7 @@ window.Walkthrough = (() => {
       this.audio = new Audio(this.url);
       this.starts = clip.starts ?? [];
       this.renderSubtitles(clip.spans ?? []);
+      this.sentenceStarts = sentenceStartTimes(clip.spans ?? [], this.starts);
       this.audio.addEventListener("play", () => this.tick());
       this.audio.addEventListener("pause", () => this.changed());
       this.audio.addEventListener("ended", () => {
@@ -312,6 +325,38 @@ window.Walkthrough = (() => {
     changed() {
       this.onStateChange?.(this);
     }
+  }
+
+  const SENTENCE_END = /[.!?…]["')\]]*$/;
+  const SENTENCE_BREAK = /[.!?…]|\n\s*\n/;
+  const SENTENCE_RESTART_MS = 1500;
+
+  /** When each sentence of the spoken text starts: the start of its first word. */
+  function sentenceStartTimes(spans, starts) {
+    const times = [];
+    let isSentenceStart = true;
+    for (const span of spans) {
+      const isWord = Number.isInteger(span.word) && span.word >= 0;
+      if (isWord) {
+        if (isSentenceStart && starts[span.word] !== undefined) {
+          times.push(starts[span.word]);
+        }
+        isSentenceStart = SENTENCE_END.test(span.text.trim());
+      } else if (SENTENCE_BREAK.test(span.text)) {
+        isSentenceStart = true;
+      }
+    }
+    return times;
+  }
+
+  /** The time to jump to: forwards the next sentence start; backwards this sentence's start, or the previous one. */
+  function skipTarget(sentenceStarts, now, direction) {
+    if (direction > 0) {
+      return sentenceStarts.find((start) => start > now + 1) ?? sentenceStarts.at(-1);
+    }
+    const index = sentenceStarts.findLastIndex((start) => start <= now);
+    const isEarly = index >= 0 && now - sentenceStarts[index] < SENTENCE_RESTART_MS;
+    return sentenceStarts[Math.max(0, isEarly ? index - 1 : index)] ?? 0;
   }
 
   /** The last word whose start is at or before the time, or -1 before the first word. */

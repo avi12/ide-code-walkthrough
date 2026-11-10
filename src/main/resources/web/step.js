@@ -54,6 +54,8 @@
     event.preventDefault();
     submitReply();
   });
+  byId("sentence-back").addEventListener("click", () => narration.skip(-1));
+  byId("sentence-forward").addEventListener("click", () => narration.skip(1));
   playButton.addEventListener("click", () => {
     if (narration.isPlaying) {
       narration.pause();
@@ -92,9 +94,13 @@
 
   function renderPlayButton() {
     const isPlaying = narration.isPlaying;
-    byId("play-icon").hidden = isPlaying;
-    byId("pause-icon").hidden = !isPlaying;
+    // An SVG element has no `hidden` property, so the attribute is what hides the other icon
+    byId("play-icon").toggleAttribute("hidden", isPlaying);
+    byId("pause-icon").toggleAttribute("hidden", !isPlaying);
     playButton.title = isPlaying ? "Pause" : "Read this step aloud";
+    for (const id of ["sentence-back", "sentence-forward"]) {
+      byId(id).hidden = !narration.isLoaded;
+    }
   }
 
   on("step", (step) => {
