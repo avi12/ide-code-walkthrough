@@ -91,15 +91,38 @@
     return text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
   }
 
-  // An entry reads as its model, or as "<agent> default" when it only names the agent
-  function optionLabel({ agent, agentName, model }) {
-    const text = model || (agent === "auto" ? agentName : `${agentName} default`);
+  // The button reads "<agent> · <model>"; inside the menu the agent is the heading, so an entry is just its model
+  function summaryLabel({ agent, agentName, model }) {
+    const text = agent === "auto" ? agentName : `${agentName} · ${model || "default"}`;
     return `${modelIcon(model || agent)}<span>${escapeHtml(text)}</span>`;
+  }
+
+  function entryLabel({ agent, model }) {
+    return `${modelIcon(model || agent)}<span>${model ? escapeHtml(model) : "Default"}</span>`;
   }
 
   const sameOption = (first, second) => first.agent === second.agent && first.model === second.model;
 
-  // Every agent installed here (and Microsoft Copilot on Windows) with its models, the one in use marked
+  function menuItem({ option, isSelected, label, onChoose }) {
+    const item = document.createElement("li");
+    item.role = "option";
+    item.tabIndex = 0;
+    item.ariaSelected = String(isSelected);
+    item.innerHTML = label;
+    item.addEventListener("click", onChoose);
+    item.addEventListener("keydown", (event) => event.key === "Enter" && onChoose());
+    return item;
+  }
+
+  function groupHeading({ agent, agentName }) {
+    const heading = document.createElement("li");
+    heading.role = "presentation";
+    heading.className = "model-group";
+    heading.innerHTML = `${modelIcon(agent)}<span>${escapeHtml(agentName)}</span>`;
+    return heading;
+  }
+
+  // Auto first, then one group per agent installed here (and Microsoft Copilot on Windows), the one in use marked
   function renderModel() {
     const menu = byId("model");
     menu.hidden = !state.model;
@@ -107,22 +130,29 @@
       return;
     }
     const { current, options } = state.model;
-    menu.querySelector("summary").innerHTML = optionLabel(current);
-    byId("model-list").replaceChildren(
-      ...options.map((option) => {
-        const item = document.createElement("li");
-        item.role = "option";
-        item.tabIndex = 0;
-        item.ariaSelected = String(sameOption(option, current));
-        item.innerHTML = optionLabel(option);
-        item.addEventListener("click", () => {
-          menu.open = false;
-          send("setModel", { agent: option.agent, model: option.model });
-        });
-        item.addEventListener("keydown", (event) => event.key === "Enter" && item.click());
-        return item;
-      })
-    );
+    menu.querySelector("summary").innerHTML = summaryLabel(current);
+    const choose = (option) => () => {
+      menu.open = false;
+      send("setModel", { agent: option.agent, model: option.model });
+    };
+    const items = [];
+    let lastAgent = null;
+    for (const option of options) {
+      const isAuto = option.agent === "auto";
+      if (option.agent !== lastAgent && !isAuto) {
+        items.push(groupHeading(option));
+      }
+      lastAgent = option.agent;
+      items.push(
+        menuItem({
+          option,
+          isSelected: sameOption(option, current),
+          label: isAuto ? summaryLabel(option) : entryLabel(option),
+          onChoose: choose(option)
+        })
+      );
+    }
+    byId("model-list").replaceChildren(...items);
   }
 
   document.addEventListener("click", (event) => {
