@@ -2,6 +2,7 @@ package dev.avi.walkthrough.ui
 
 import com.intellij.ide.IdeTooltip
 import com.intellij.ide.IdeTooltipManager
+import com.intellij.openapi.ui.popup.Balloon
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBUI
 import java.awt.Point
@@ -30,7 +31,7 @@ internal object PageTooltips {
     val label =
       JBLabel(text).apply { border = JBUI.Borders.empty(VERTICAL_PADDING, SIDE_PADDING) }
     val below = Point(anchor.x + anchor.width / 2, anchor.y + anchor.height)
-    val tooltip = IdeTooltip(owner, below, label).setToCenter(true)
+    val tooltip = IdeTooltip(owner, below, label).setPreferredPosition(Balloon.Position.below)
     manager.show(tooltip, true)
   }
 }
