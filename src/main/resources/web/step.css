@@ -16,15 +16,21 @@ body {
 
 .card-header {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--gap);
   margin-bottom: 6px;
 }
 
+/* The controls keep their place at the right; a long path wraps inside the heading instead of pushing them down */
 .heading {
+  flex: 1 1 0;
   min-width: 0;
+}
+
+.controls {
+  flex: none;
 }
 
 .title {
@@ -41,7 +47,9 @@ body {
 }
 
 .location {
+  min-width: 0;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .controls {
