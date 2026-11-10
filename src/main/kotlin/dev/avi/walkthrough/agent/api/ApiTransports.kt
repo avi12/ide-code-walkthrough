@@ -1,6 +1,5 @@
 package dev.avi.walkthrough.agent.api
 
-import dev.avi.walkthrough.agent.ChatReply
 import dev.avi.walkthrough.agent.ChatTransport
 
 /** The [ChatTransport] that speaks [ApiConfig]'s provider's wire format. */

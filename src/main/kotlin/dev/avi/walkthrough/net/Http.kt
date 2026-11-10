@@ -1,4 +1,5 @@
 package dev.avi.walkthrough.net
+
 import java.time.Duration
 
 /** The HTTP status codes the plugin sends or reacts to. */
@@ -29,11 +30,6 @@ internal object HttpHeader {
 }
 
 /** The media types the plugin sends or expects. */
-internal object MediaType {
-  const val JSON = "application/json"
-}
-
-/** The media types the plugin sends. */
 internal object MediaType {
   const val JSON = "application/json"
 }
