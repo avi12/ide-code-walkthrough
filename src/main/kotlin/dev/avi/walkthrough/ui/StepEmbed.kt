@@ -18,6 +18,8 @@ import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Dimension
 import java.awt.Font
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
 import javax.swing.JComponent
 import javax.swing.JPanel
 
@@ -40,6 +42,7 @@ internal class StepEmbed(
     highlight(lines)
     page = WebPage(this, WebPageKind.STEP, onMessage)
     holder = ContentHolder(page.component)
+    forwardPageCursor()
     val relatesToPrecedingText = true
     val showAbove = false
     val showWhenFolded = true
@@ -57,6 +60,28 @@ internal class StepEmbed(
       )
     inlay = EditorEmbeddedComponentManager.getInstance().addComponent(editor, holder, properties)
     inlay?.let { Disposer.register(this, it) }
+  }
+
+  /**
+   * The editor sets its own text cursor over everything inside it, hiding the one the page asks for (a hand over a
+   * button), so the page's cursor is handed to the editor as a custom one while the pointer is over the page.
+   */
+  private fun forwardPageCursor() {
+    val component = page.component
+    component.addMouseMotionListener(
+      object : MouseAdapter() {
+        override fun mouseMoved(event: MouseEvent) {
+          editor.setCustomCursor(this@StepEmbed, component.cursor)
+        }
+      }
+    )
+    component.addMouseListener(
+      object : MouseAdapter() {
+        override fun mouseExited(event: MouseEvent) {
+          editor.setCustomCursor(this@StepEmbed, null)
+        }
+      }
+    )
   }
 
   /** Puts the step's first lines near the top, leaving room below for the explanation. */
@@ -108,7 +133,11 @@ internal class StepEmbed(
       graphics.fillRect(bounds.x, bounds.y, JBUI.scale(GUTTER_BAR_WIDTH), bounds.height)
     }
 
-  override fun dispose() = Unit
+  override fun dispose() {
+    if (!editor.isDisposed) {
+      editor.setCustomCursor(this, null)
+    }
+  }
 
   /** Wraps the page so the block's height comes from the page's content, not from Swing. */
   private class ContentHolder(
