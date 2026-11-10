@@ -139,6 +139,9 @@ window.Walkthrough = (() => {
       const { svg } = await mermaid.render(`diagram-${diagramCount}`, source);
       diagram.classList.remove("failed", "drawing");
       diagram.innerHTML = svg;
+      diagram.querySelectorAll(".node, .actor, .statediagram-state, .classGroup, .entityBox").forEach((shape, index) => {
+        shape.style.setProperty("--i", String(index));
+      });
     } catch (error) {
       diagram.classList.remove("drawing");
       diagram.classList.add("failed");

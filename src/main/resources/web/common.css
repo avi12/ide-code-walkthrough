@@ -222,6 +222,32 @@ button.icon {
   height: auto;
 }
 
+/* Diagrams move where something moves: nodes pop in one after another, and the lines carry a flow along them */
+.diagram svg :is(.node, .actor, .statediagram-state, .classGroup, .entityBox) {
+  animation: diagram-pop 0.4s var(--ease-pop, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.diagram svg :is(.flowchart-link, .messageLine0, .transition, .relation, .edge-pattern-solid) {
+  stroke-dasharray: 6 5 !important;
+  animation: diagram-flow 0.9s linear infinite;
+}
+
+@keyframes diagram-pop {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+
+@keyframes diagram-flow {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
 .diagram.failed {
   text-align: left;
 }
