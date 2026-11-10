@@ -23,9 +23,12 @@ internal class ModelCatalogTest {
   @Test
   fun `the picker lists what is installed, Microsoft Copilot only on Windows 10 or newer`() {
     val installed = listOf(AgentKind.CLAUDE, AgentKind.GEMINI)
-    assertEquals(installed + AgentKind.MICROSOFT_COPILOT, OfferedAgents.of(installed, isWindows10OrNewer = true))
-    assertEquals(installed, OfferedAgents.of(installed, isWindows10OrNewer = false))
-    val view = ModelView.of(OfferedAgents.of(installed, true), AgentChoice.Auto, AgentKind.CLAUDE) { null }
+    assertEquals(
+      installed + AgentKind.MICROSOFT_COPILOT,
+      OfferedAgents.of(installed, isWindows10OrNewer = true) { false }
+    )
+    assertEquals(installed, OfferedAgents.of(installed, isWindows10OrNewer = false) { false })
+    val view = ModelView.of(OfferedAgents.of(installed, true) { false }, AgentChoice.Auto, AgentKind.CLAUDE) { null }
     val agents =
       view
         ?.options
