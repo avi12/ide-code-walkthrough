@@ -70,19 +70,21 @@
     }
   }
 
-  // The picker is the page's own input while it has focus; only an outside change rewrites it
+  // A drop-down of the agent's suggested models; a model chosen earlier that is not suggested stays listed
   function renderModel() {
-    const input = byId("model");
-    input.hidden = !state.model;
+    const select = byId("model");
+    select.hidden = !state.model;
     if (!state.model) {
       return;
     }
-    byId("model-options").replaceChildren(
-      ...state.model.suggestions.map((name) => Object.assign(document.createElement("option"), { value: name }))
+    const { current, suggestions } = state.model;
+    const names = ["", ...suggestions, ...(current && !suggestions.includes(current) ? [current] : [])];
+    select.replaceChildren(
+      ...names.map((name) =>
+        Object.assign(document.createElement("option"), { value: name, textContent: name || "Default model" })
+      )
     );
-    if (document.activeElement !== input) {
-      input.value = state.model.current;
-    }
+    select.value = current;
   }
 
   byId("model").addEventListener("change", (event) => send("setModel", { model: event.target.value }));
