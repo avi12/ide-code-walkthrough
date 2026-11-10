@@ -218,11 +218,13 @@
   // Turns never change once added, so each is built once and reused
   function renderTurns() {
     const keys = new Set();
+    let hasNewTurn = false;
     const elements = state.turns.map((turn) => {
       const key = `${turn.id}:${turn.role}:${turn.text}`;
       keys.add(key);
       if (!rendered.has(key)) {
         rendered.set(key, buildTurn(turn));
+        hasNewTurn = true;
       }
       return rendered.get(key);
     });
@@ -235,6 +237,20 @@
     for (const [index, entry] of elements.entries()) {
       markCurrentStep(state.turns[index], entry.stepButtons);
     }
+    if (hasNewTurn) {
+      repaintSoon();
+    }
+  }
+
+  // The IDE's embedded browser can leave freshly added elements unpainted until the pointer crosses them;
+  // a one-frame opacity change (no layout, so the scroll position stays) makes it paint them
+  function repaintSoon() {
+    requestAnimationFrame(() => {
+      turnsElement.style.opacity = "0.999";
+      requestAnimationFrame(() => {
+        turnsElement.style.opacity = "";
+      });
+    });
   }
 
   function buildTurn(turn) {
