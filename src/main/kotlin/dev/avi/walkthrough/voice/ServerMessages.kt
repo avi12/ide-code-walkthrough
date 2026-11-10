@@ -1,10 +1,11 @@
 package dev.avi.walkthrough.voice
 
-import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
-import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
+import dev.avi.walkthrough.schema.JsonSchemas
+import dev.avi.walkthrough.schema.SchemaName
+import dev.avi.walkthrough.schema.SchemaResult
 import java.util.Base64
 
 /** One function call out of a server `toolCall`; [args] is the JSON object Gemini filled in. */
@@ -54,18 +55,16 @@ internal sealed interface ServerEvent {
 internal object ServerMessages {
   /** The events in one server message; empty for anything that is not JSON or does not match the schema. */
   fun parse(text: String): List<ServerEvent> {
-    val message =
-      try {
-        JsonParser.parseString(text)
-      } catch (_: JsonParseException) {
-        return emptyList()
-      }
-    if (message !is JsonObject) {
+    val invalid = JsonSchemas.validate(SchemaName.LIVE_SERVER_MESSAGE, text) as? SchemaResult.Invalid
+    if (invalid != null) {
+      JsonSchemas.log("Gemini Live message", invalid)
       return emptyList()
     }
+    val message = JsonParser.parseString(text).asJsonObject
     return try {
       events(message)
-    } catch (_: IllegalArgumentException) {
+    } catch (error: IllegalArgumentException) {
+      JsonSchemas.log("Gemini Live message", "unreadable value: ${error.message}")
       emptyList()
     }
   }
@@ -98,7 +97,7 @@ internal object ServerMessages {
     val parts = content.optObject("modelTurn")?.optList("parts").orEmpty()
     parts.map(::objectOf).forEach { part ->
       val inline = part.optObject("inlineData") ?: return@forEach
-      val data = requireNotNull(inline.optString("data")) { "inlineData has no data" }
+      val data = inline.get("data").asString
       events += ServerEvent.Audio(Base64.getDecoder().decode(data))
     }
     content.optObject("inputTranscription")?.optString("text")?.takeIf { it.isNotEmpty() }?.let {
@@ -117,41 +116,23 @@ internal object ServerMessages {
     toolCall.optList("functionCalls").map(::objectOf).map { call ->
       FunctionCall(
         id = ToolCallId(call.optString("id").orEmpty()),
-        name = requireNotNull(call.optString("name")) { "A function call has no name" },
+        name = call.get("name").asString,
         args = call.optObject("args") ?: JsonObject()
       )
     }
 }
 
-/** A field that is absent or JSON null; any other type than expected makes the whole message malformed. */
+/** A field that is absent or JSON null; the schema has already checked that any other value has the expected type. */
 private fun JsonObject.field(name: String): JsonElement? = get(name)?.takeUnless { it.isJsonNull }
 
-private fun JsonObject.optObject(name: String): JsonObject? = field(name)?.let(::objectOf)
+private fun JsonObject.optObject(name: String): JsonObject? = field(name)?.asJsonObject
 
-private fun JsonObject.optArray(name: String): JsonArray? =
-  field(name)?.let {
-    require(it.isJsonArray) { "$name is not an array" }
-    it.asJsonArray
-  }
+private fun JsonObject.optList(name: String): List<JsonElement> = field(name)?.asJsonArray?.toList().orEmpty()
 
-private fun JsonObject.optList(name: String): List<JsonElement> = optArray(name)?.toList().orEmpty()
+private fun JsonObject.optString(name: String): String? = field(name)?.asString
 
-private fun JsonObject.optString(name: String): String? = field(name)?.let(::string)
+private fun JsonObject.optBoolean(name: String): Boolean? = field(name)?.asBoolean
 
-private fun JsonObject.optBoolean(name: String): Boolean? =
-  field(name)?.let {
-    val isBoolean = it.isJsonPrimitive && it.asJsonPrimitive.isBoolean
-    require(isBoolean) { "$name is not a boolean" }
-    it.asBoolean
-  }
+private fun objectOf(element: JsonElement) = element.asJsonObject
 
-private fun objectOf(element: JsonElement): JsonObject {
-  require(element.isJsonObject) { "Expected an object" }
-  return element.asJsonObject
-}
-
-private fun string(element: JsonElement): String {
-  val isString = element.isJsonPrimitive && element.asJsonPrimitive.isString
-  require(isString) { "Expected a string" }
-  return element.asString
-}
+private fun string(element: JsonElement) = element.asString

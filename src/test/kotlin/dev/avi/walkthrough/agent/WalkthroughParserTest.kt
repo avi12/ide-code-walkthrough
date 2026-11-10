@@ -2,9 +2,13 @@ package dev.avi.walkthrough.agent
 
 import dev.avi.walkthrough.model.LineRange
 import dev.avi.walkthrough.model.ProjectPath
+import dev.avi.walkthrough.schema.JsonSchemas
+import dev.avi.walkthrough.schema.SchemaName
+import dev.avi.walkthrough.schema.SchemaResult
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
 
@@ -147,7 +151,7 @@ internal class WalkthroughParserTest {
   @Test
   fun `lenient values are normalized`() {
     val json =
-      """{"steps":[{"file":".\\src\\win\\File.kt","startLine":"4","endLine":7.0,"title":" T ",""" +
+      """{"steps":[{"file":".\\src\\win\\File.kt","startLine":4,"endLine":7.0,"title":" T ",""" +
         """"explanation":"E","mermaid":"```mermaid\nflowchart LR\n  A-->B\n```","narration":"  "}]}"""
     val parsed = (WalkthroughParser.parse(answer(json)).walkthrough ?: fail("No walkthrough")).steps.single()
     assertEquals(ProjectPath("src/win/File.kt"), parsed.file)
@@ -155,6 +159,26 @@ internal class WalkthroughParserTest {
     assertEquals("T", parsed.title)
     assertEquals("flowchart LR\n  A-->B", parsed.mermaid)
     assertEquals("T", parsed.narration)
+  }
+
+  @Test
+  fun `a block that breaks the schema as a whole is prose`() {
+    val notAnArray = """{"title":"T","steps":{"file":"a.kt"}}"""
+    val badTitle = """{"title":7,"steps":[$step]}"""
+    listOf(notAnArray, badTitle).forEach { block ->
+      val parsed = WalkthroughParser.parse(answer(block))
+      assertNull(parsed.walkthrough, block)
+      assertTrue(block in parsed.prose, block)
+    }
+  }
+
+  @Test
+  fun `the example in the prompt matches the schema`() {
+    val prompt = WalkthroughPrompt.question("How does it start?")
+    val lines = FencedBlocks.lines(prompt)
+    val example = FencedBlocks.find(lines).single { it.tag == WalkthroughPrompt.BLOCK_TAG }
+    assertEquals(SchemaResult.Valid, JsonSchemas.validate(SchemaName.WALKTHROUGH, example.content))
+    assertNotNull(WalkthroughParser.parse(prompt).walkthrough)
   }
 
   @Test

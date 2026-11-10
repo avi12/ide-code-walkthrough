@@ -5,6 +5,9 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import dev.avi.walkthrough.model.LineRange
 import dev.avi.walkthrough.model.ProjectPath
+import dev.avi.walkthrough.schema.JsonSchemas
+import dev.avi.walkthrough.schema.SchemaName
+import dev.avi.walkthrough.schema.SchemaResult
 
 /** A read-only request a chat model makes of the project through the text tool protocol. */
 internal sealed interface ToolCall {
@@ -82,7 +85,11 @@ internal object ToolProtocol {
       return ToolRequest.Answer(reply)
     }
     val entries = toolBlocks.flatMap { entries(it.content) }
-    val parsed = entries.map { entry -> entry to (entry as? JsonObject)?.let(::toCall) }
+    val schemaRejected = rejectedIndexes(entries)
+    val parsed =
+      entries.mapIndexed { index, entry ->
+        entry to entry.takeIf { index !in schemaRejected }?.let { toCall(it.asJsonObject) }
+      }
     val calls = parsed.mapNotNull { it.second }
     val rejected = parsed.filter { it.second == null }.map { it.first.toString() }
     val prose =
@@ -100,12 +107,22 @@ internal object ToolProtocol {
       else -> emptyList()
     }
 
+  /** The positions of the entries that break the schema; each reason is logged. */
+  private fun rejectedIndexes(entries: List<JsonElement>): Set<Int> {
+    val invalid = JsonSchemas.validate(SchemaName.TOOL_CALLS, JsonArray().apply { entries.forEach(::add) })
+    if (invalid !is SchemaResult.Invalid) {
+      return emptySet()
+    }
+    JsonSchemas.log("Tool call rejected", invalid)
+    return invalid.errors.mapNotNull { it.indexUnder("") }.toSet()
+  }
+
   private fun toCall(json: JsonObject): ToolCall? {
     val path = json.string("path")
-    return when (json.string("tool")?.trim()?.lowercase()) {
+    return when (json.string("tool")) {
       "list" -> listing(path)
       "read" -> path?.let(WalkthroughJson::projectPath)?.let { ToolCall.ReadFile(it, lineRange(json)) }
-      "grep" -> json.string("pattern")?.takeIf { it.isNotEmpty() }?.let { ToolCall.Search(it, glob(json)) }
+      "grep" -> json.string("pattern")?.let { ToolCall.Search(it, glob(json)) }
       else -> null
     }
   }
@@ -123,8 +140,8 @@ internal object ToolProtocol {
 
   /** Null when neither end is given; an open end runs to the end of the file (the reader caps the length). */
   private fun lineRange(json: JsonObject): LineRange? {
-    val start = json.wholeNumber("startLine")
-    val end = json.wholeNumber("endLine")
+    val start = json.get("startLine")?.asInt
+    val end = json.get("endLine")?.asInt
     val isWholeFile = start == null && end == null
     if (isWholeFile) {
       return null

@@ -11,6 +11,9 @@ import dev.avi.walkthrough.model.Role
 import dev.avi.walkthrough.model.TurnId
 import dev.avi.walkthrough.model.Walkthrough
 import dev.avi.walkthrough.model.WalkthroughStep
+import dev.avi.walkthrough.schema.JsonSchemas
+import dev.avi.walkthrough.schema.SchemaName
+import dev.avi.walkthrough.schema.SchemaResult
 
 /** A chat's turns as JSON text, so the history can be stored in one string field. */
 internal object RecentCodec {
@@ -19,9 +22,20 @@ internal object RecentCodec {
       .apply { turns.forEach { add(turnJson(it)) } }
       .toString()
 
-  /** Null when the text is not something [encode] wrote. */
-  fun decode(json: String): List<ChatTurn>? =
-    runCatching { JsonParser.parseString(json).asJsonArray.map { turn(it.asJsonObject) } }.getOrNull()
+  /** Null (and a log line) when the text does not match the saved-chat schema or holds a value the model refuses. */
+  fun decode(json: String): List<ChatTurn>? {
+    val invalid = JsonSchemas.validate(SchemaName.RECENT_CHAT, json) as? SchemaResult.Invalid
+    if (invalid != null) {
+      JsonSchemas.log("Saved chat", invalid)
+      return null
+    }
+    return try {
+      JsonParser.parseString(json).asJsonArray.map { turn(it.asJsonObject) }
+    } catch (error: IllegalArgumentException) {
+      JsonSchemas.log("Saved chat", "unreadable value: ${error.message}")
+      null
+    }
+  }
 
   private fun turnJson(turn: ChatTurn) =
     JsonObject().apply {
@@ -57,6 +71,7 @@ internal object RecentCodec {
       addProperty("end", range.end)
     }
 
+  /** [IllegalArgumentException] for a role the enum lacks or a line range the model refuses. */
   private fun turn(json: JsonObject) =
     ChatTurn(
       id = TurnId(json.get("id").asInt),
@@ -76,7 +91,7 @@ internal object RecentCodec {
     val file = ProjectPath(json.get("file").asString)
     return WalkthroughStep(
       file = file,
-      lines = LineRange(json.get("start").asInt, json.get("end").asInt),
+      lines = range(json),
       title = json.get("title").asString,
       explanation = json.get("explanation").asString,
       mermaid = json.get("mermaid")?.asString,
@@ -84,11 +99,12 @@ internal object RecentCodec {
       area = AreaName.ofOrNull(json.get("area")?.asString) ?: AreaName.inferred(file),
       focus =
         json
-          .get(
-            "focus"
-          )?.asJsonArray
-          ?.map { LineRange(it.asJsonObject.get("start").asInt, it.asJsonObject.get("end").asInt) }
+          .get("focus")
+          ?.asJsonArray
+          ?.map { range(it.asJsonObject) }
           .orEmpty()
     )
   }
+
+  private fun range(json: JsonObject) = LineRange(json.get("start").asInt, json.get("end").asInt)
 }

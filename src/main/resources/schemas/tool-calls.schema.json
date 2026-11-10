@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tool calls",
+  "description": "The array a chat model puts in its fenced `tools` block (a lone object is read as a one-element array). A call that violates $defs/call is rejected on its own.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/call" },
+  "$defs": {
+    "lineNumber": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+    "call": {
+      "type": "object",
+      "required": ["tool"],
+      "properties": {
+        "tool": { "enum": ["list", "read", "grep"] },
+        "path": { "type": "string" },
+        "startLine": { "$ref": "#/$defs/lineNumber" },
+        "endLine": { "$ref": "#/$defs/lineNumber" },
+        "pattern": { "type": "string", "minLength": 1 },
+        "glob": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "tool": { "const": "read" } } },
+          "then": { "required": ["path"] }
+        },
+        {
+          "if": { "properties": { "tool": { "const": "grep" } } },
+          "then": { "required": ["pattern"] }
+        }
+      ]
+    }
+  }
+}

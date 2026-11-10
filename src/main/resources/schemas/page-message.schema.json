@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Page message",
+  "description": "One message a page (the chat or a step explanation) posts to the IDE. Which fields a message needs depends on its `type`.",
+  "type": "object",
+  "required": ["type"],
+  "properties": {
+    "type": {
+      "enum": [
+        "ask", "stepReply", "goTo", "setTarget", "setModel", "setEffort", "cursor", "openRecent", "deleteRecent",
+        "clearRecents", "tooltip", "narrationFocus", "openLink", "height", "next", "previous", "cancel", "reset",
+        "mic", "narrate"
+      ]
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "ask" } } }, "then": { "$ref": "#/$defs/withText" } },
+    { "if": { "properties": { "type": { "const": "stepReply" } } }, "then": { "$ref": "#/$defs/withText" } },
+    {
+      "if": { "properties": { "type": { "const": "goTo" } } },
+      "then": {
+        "required": ["turn", "stepIndex"],
+        "properties": {
+          "turn": { "type": "integer" },
+          "stepIndex": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "setTarget" } } },
+      "then": { "required": ["target"], "properties": { "target": { "type": "string" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "setModel" } } },
+      "then": {
+        "required": ["agent", "model"],
+        "properties": { "agent": { "type": "string" }, "model": { "type": "string" } }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "setEffort" } } },
+      "then": { "required": ["effort"], "properties": { "effort": { "type": "string" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "cursor" } } },
+      "then": { "required": ["cursor"], "properties": { "cursor": { "type": "string" } } }
+    },
+    { "if": { "properties": { "type": { "const": "openRecent" } } }, "then": { "$ref": "#/$defs/withId" } },
+    { "if": { "properties": { "type": { "const": "deleteRecent" } } }, "then": { "$ref": "#/$defs/withId" } },
+    {
+      "if": { "properties": { "type": { "const": "tooltip" } } },
+      "then": {
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string" },
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "w": { "type": "number" },
+          "h": { "type": "number" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "narrationFocus" } } },
+      "then": { "required": ["sentence"], "properties": { "sentence": { "type": "integer" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "openLink" } } },
+      "then": { "required": ["url"], "properties": { "url": { "type": "string" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "height" } } },
+      "then": { "required": ["px"], "properties": { "px": { "type": "integer" } } }
+    }
+  ],
+  "$defs": {
+    "withText": { "required": ["text"], "properties": { "text": { "type": "string" } } },
+    "withId": { "required": ["id"], "properties": { "id": { "type": "string" } } }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bridge pair request",
+  "description": "POST /code-walkthrough/api/pair: the extension trades the pairing page's one-time code for the session.",
+  "type": "object",
+  "required": ["code"],
+  "properties": {
+    "code": { "type": "string" }
+  }
+}

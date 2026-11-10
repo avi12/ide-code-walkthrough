@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Walkthrough block",
+  "description": "The JSON an agent puts in its fenced `walkthrough` block. A step that violates $defs/step is dropped; any other violation makes the whole block prose.",
+  "type": "object",
+  "required": ["steps"],
+  "properties": {
+    "title": { "type": "string" },
+    "summary": { "type": "string" },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/step" }
+    }
+  },
+  "$defs": {
+    "lineNumber": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+    "focusRange": {
+      "type": "object",
+      "required": ["startLine"],
+      "properties": {
+        "startLine": { "$ref": "#/$defs/lineNumber" },
+        "endLine": { "$ref": "#/$defs/lineNumber" }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["file", "startLine", "title", "explanation"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "startLine": { "$ref": "#/$defs/lineNumber" },
+        "endLine": { "$ref": "#/$defs/lineNumber" },
+        "title": { "type": "string" },
+        "explanation": { "type": "string" },
+        "mermaid": { "type": "string" },
+        "narration": { "type": "string" },
+        "area": { "type": "string" },
+        "focus": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/focusRange" }
+        }
+      }
+    }
+  }
+}

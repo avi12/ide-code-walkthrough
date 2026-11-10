@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bridge session response",
+  "description": "GET /code-walkthrough/api/session: the plugin's side of the session (the extension's `sessionStateSchema`).",
+  "type": "object",
+  "required": ["isWanted", "viewId", "title", "announcement"],
+  "properties": {
+    "isWanted": { "type": "boolean" },
+    "viewId": { "type": "string" },
+    "title": { "type": "string" },
+    "announcement": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["id", "event"],
+          "properties": {
+            "id": { "type": "integer" },
+            "event": { "enum": ["walkthrough", "answer"] }
+          }
+        }
+      ]
+    }
+  }
+}

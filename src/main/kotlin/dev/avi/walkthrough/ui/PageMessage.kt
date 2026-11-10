@@ -1,8 +1,6 @@
 package dev.avi.walkthrough.ui
 
-import com.google.gson.JsonElement
 import com.google.gson.JsonObject
-import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import dev.avi.walkthrough.AgentChoice
 import dev.avi.walkthrough.ReplyTarget
@@ -12,6 +10,9 @@ import dev.avi.walkthrough.model.ChatId
 import dev.avi.walkthrough.model.ModelId
 import dev.avi.walkthrough.model.StepCursor
 import dev.avi.walkthrough.model.TurnId
+import dev.avi.walkthrough.schema.JsonSchemas
+import dev.avi.walkthrough.schema.SchemaName
+import dev.avi.walkthrough.schema.SchemaResult
 import java.awt.Rectangle
 
 /** What a page (the chat or a step's explanation) asks the IDE to do. */
@@ -95,39 +96,38 @@ internal sealed interface PageMessage {
 }
 
 internal object PageMessages {
-  /** Reads one message a page sent; null for anything malformed or unknown. */
+  /** Reads one message a page sent; null (and a log line) for anything that breaks the schema or is unknown. */
   fun parse(json: String): PageMessage? {
-    val message =
-      try {
-        JsonParser.parseString(json)
-      } catch (_: JsonParseException) {
-        return null
-      }
-    if (message !is JsonObject) {
+    val invalid = JsonSchemas.validate(SchemaName.PAGE_MESSAGE, json) as? SchemaResult.Invalid
+    if (invalid != null) {
+      JsonSchemas.log("Page message", invalid)
       return null
     }
-    val type = message.text("type") ?: return null
-    return parsers[type]?.invoke(message)
+    val message = JsonParser.parseString(json).asJsonObject
+    return parsers[message.get("type").asString]?.invoke(message)
   }
+
+  /** The `type`s [parse] reads; the page-message schema's `type` enum lists the same set. */
+  internal val knownTypes get() = parsers.keys
 
   private val parsers: Map<String, (JsonObject) -> PageMessage?> =
     mapOf(
-      "ask" to { message -> message.text("text")?.let { PageMessage.Ask(it) } },
-      "stepReply" to { message -> message.text("text")?.let { PageMessage.StepReply(it) } },
+      "ask" to { message -> PageMessage.Ask(message.text("text")) },
+      "stepReply" to { message -> PageMessage.StepReply(message.text("text")) },
       "goTo" to ::parseGoTo,
       "setTarget" to { message ->
         ReplyTarget.entries.firstOrNull { it.name == message.text("target") }?.let { PageMessage.SetTarget(it) }
       },
       "setModel" to ::parseSetModel,
-      "setEffort" to { message -> message.text("effort")?.let { PageMessage.SetEffort(Effort.byId(it)) } },
-      "cursor" to { message -> message.text("cursor")?.let { PageMessage.SetCursor(it) } },
-      "openRecent" to { message -> message.text("id")?.let { PageMessage.OpenRecent(ChatId(it)) } },
-      "deleteRecent" to { message -> message.text("id")?.let { PageMessage.DeleteRecent(ChatId(it)) } },
+      "setEffort" to { message -> PageMessage.SetEffort(Effort.byId(message.text("effort"))) },
+      "cursor" to { message -> PageMessage.SetCursor(message.text("cursor")) },
+      "openRecent" to { message -> PageMessage.OpenRecent(ChatId(message.text("id"))) },
+      "deleteRecent" to { message -> PageMessage.DeleteRecent(ChatId(message.text("id"))) },
       "clearRecents" to { _ -> PageMessage.ClearRecents },
       "tooltip" to ::parseTooltip,
-      "narrationFocus" to { message -> message.int("sentence")?.let { PageMessage.NarrationFocus(it) } },
-      "openLink" to { message -> message.text("url")?.let { PageMessage.OpenLink(it) } },
-      "height" to { message -> message.int("px")?.let { PageMessage.Height(it) } },
+      "narrationFocus" to { message -> PageMessage.NarrationFocus(message.get("sentence").asInt) },
+      "openLink" to { message -> PageMessage.OpenLink(message.text("url")) },
+      "height" to { message -> PageMessage.Height(message.get("px").asInt) },
       "next" to { _ -> PageMessage.Next },
       "previous" to { _ -> PageMessage.Previous },
       "cancel" to { _ -> PageMessage.Cancel },
@@ -137,8 +137,8 @@ internal object PageMessages {
     )
 
   private fun parseSetModel(message: JsonObject): PageMessage? {
-    val agent = message.text("agent") ?: return null
-    val model = message.text("model") ?: return null
+    val agent = message.text("agent")
+    val model = message.text("model")
     val isKnown = agent == AgentKind.AUTO_ID || AgentKind.byId(agent) != null
     return if (isKnown) {
       PageMessage.SetModel(AgentChoice.byId(agent), ModelId.ofOrNull(model))
@@ -147,28 +147,26 @@ internal object PageMessages {
     }
   }
 
-  private fun parseTooltip(message: JsonObject): PageMessage? {
-    val text = message.text("text") ?: return null
-    val anchor = Rectangle(message.int("x") ?: 0, message.int("y") ?: 0, message.int("w") ?: 0, message.int("h") ?: 0)
-    return PageMessage.Tooltip(text, anchor)
+  private fun parseTooltip(message: JsonObject): PageMessage {
+    val anchor =
+      Rectangle(
+        message.whole("x") ?: 0,
+        message.whole("y") ?: 0,
+        message.whole("w") ?: 0,
+        message.whole("h") ?: 0
+      )
+    return PageMessage.Tooltip(message.text("text"), anchor)
   }
 
-  private fun parseGoTo(message: JsonObject): PageMessage? {
-    val turn = message.int("turn") ?: return null
-    val step = message.int("stepIndex") ?: return null
-    val isValid = step >= 0
-    return if (isValid) {
-      PageMessage.GoTo(StepCursor(TurnId(turn), step))
-    } else {
-      null
-    }
-  }
+  private fun parseGoTo(message: JsonObject) =
+    PageMessage.GoTo(StepCursor(TurnId(message.get("turn").asInt), message.get("stepIndex").asInt))
 
-  private fun JsonObject.text(name: String): String? = primitive(get(name))?.takeIf { it.isString }?.asString
+  /** A string field the schema requires, so it is there. */
+  private fun JsonObject.text(name: String): String = get(name).asString
 
-  private fun JsonObject.int(name: String): Int? {
-    val value = primitive(get(name))?.takeIf { it.isNumber } ?: return null
-    val number = value.asDouble
+  /** A whole number the schema allows to be absent or fractional (a page sends pixel boxes); null for either. */
+  private fun JsonObject.whole(name: String): Int? {
+    val number = get(name)?.asDouble ?: return null
     val isWhole = number == Math.floor(number) && number in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble()
     return if (isWhole) {
       number.toInt()
@@ -176,6 +174,4 @@ internal object PageMessages {
       null
     }
   }
-
-  private fun primitive(element: JsonElement?) = element?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive
 }

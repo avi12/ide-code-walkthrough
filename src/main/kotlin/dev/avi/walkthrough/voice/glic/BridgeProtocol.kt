@@ -3,9 +3,11 @@ package dev.avi.walkthrough.voice.glic
 import com.google.gson.JsonArray
 import com.google.gson.JsonNull
 import com.google.gson.JsonObject
-import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import dev.avi.walkthrough.net.HttpStatus
+import dev.avi.walkthrough.schema.JsonSchemas
+import dev.avi.walkthrough.schema.SchemaName
+import dev.avi.walkthrough.schema.SchemaResult
 import dev.avi.walkthrough.voice.Speaker
 import java.net.URLDecoder
 
@@ -147,49 +149,58 @@ internal object BridgePaths {
 /** Reads the extension's reports. Pure. */
 internal object BridgeReports {
   private const val MAX_TEXT_CHARS = 4000
-  private const val MAX_LINE_CHARS = 64
   private val SPEAKERS = mapOf("user" to Speaker.USER, "gemini" to Speaker.GEMINI)
 
-  /** The run a report belongs to and the report, or null for anything malformed. */
+  /** The run a report belongs to and the report, or null (and a log line) for anything that breaks the schema. */
   fun parse(body: String): Pair<RunId, BridgeReport>? {
-    val json = parseObject(body) ?: return null
-    val run = json.text("run")?.takeIf { it.isNotEmpty() }?.let(::RunId) ?: return null
+    val json = validObject(name = SchemaName.BRIDGE_REPORT_REQUEST, what = "Bridge report", body = body) ?: return null
+    val run = RunId(json.get("run").asString)
     val report =
-      when (json.text("kind")) {
+      when (json.get("kind").asString) {
         "state" -> state(json)
         "caption" -> caption(json)
-        "closed" -> BridgeReport.Closed
-        else -> null
-      } ?: return null
+        else -> BridgeReport.Closed
+      }
     return run to report
   }
 
-  private fun state(json: JsonObject): BridgeReport? {
-    val state = LiveState.byId(json.text("state")) ?: return null
-    return BridgeReport.State(state = state, detail = json.text("detail").orEmpty().take(MAX_TEXT_CHARS))
-  }
+  private fun state(json: JsonObject) =
+    BridgeReport.State(
+      state =
+        checkNotNull(
+          LiveState.byId(json.get("state").asString)
+        ) { "The report schema lists a state the plugin lacks" },
+      detail = json.text("detail").orEmpty().take(MAX_TEXT_CHARS)
+    )
 
-  private fun caption(json: JsonObject): BridgeReport? {
-    val line = json.text("line")?.takeIf { it.isNotEmpty() && it.length <= MAX_LINE_CHARS } ?: return null
-    val speaker = SPEAKERS[json.text("speaker")] ?: return null
-    val text = json.text("text")?.take(MAX_TEXT_CHARS) ?: return null
-    val isFinal = json.flag("isFinal") ?: return null
-    return BridgeReport.Caption(line = CaptionLineId(line), speaker = speaker, text = text, isFinal = isFinal)
-  }
+  private fun caption(json: JsonObject) =
+    BridgeReport.Caption(
+      line = CaptionLineId(json.get("line").asString),
+      speaker =
+        checkNotNull(
+          SPEAKERS[json.get("speaker").asString]
+        ) { "The report schema lists a speaker the plugin lacks" },
+      text = json.get("text").asString.take(MAX_TEXT_CHARS),
+      isFinal = json.get("isFinal").asBoolean
+    )
 }
 
-internal fun parseObject(body: String): JsonObject? =
-  try {
-    JsonParser.parseString(body) as? JsonObject
-  } catch (_: JsonParseException) {
-    null
+/** The body as an object once it matches the schema [name]; otherwise null, and the violations are logged. */
+internal fun validObject(
+  name: SchemaName,
+  what: String,
+  body: String
+): JsonObject? {
+  val invalid = JsonSchemas.validate(name, body) as? SchemaResult.Invalid
+  if (invalid != null) {
+    JsonSchemas.log(what, invalid)
+    return null
   }
+  return JsonParser.parseString(body).asJsonObject
+}
 
-private fun JsonObject.primitive(name: String) = get(name)?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive
-
-internal fun JsonObject.text(name: String): String? = primitive(name)?.takeIf { it.isString }?.asString
-
-private fun JsonObject.flag(name: String): Boolean? = primitive(name)?.takeIf { it.isBoolean }?.asBoolean
+internal fun JsonObject.text(name: String): String? =
+  get(name)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
 
 /** The JSON the extension reads. Pure. */
 internal object BridgeJson {
@@ -283,7 +294,8 @@ internal class BridgeRouter(
   }
 
   private fun pair(body: String): BridgeResponse {
-    val code = parseObject(body)?.text("code") ?: return status(HttpStatus.BAD_REQUEST)
+    val request = validObject(name = SchemaName.BRIDGE_PAIR_REQUEST, what = "Bridge pair request", body = body)
+    val code = request?.get("code")?.asString ?: return status(HttpStatus.BAD_REQUEST)
     val pairing = handler.pair(code) ?: return status(HttpStatus.FORBIDDEN)
     return json(BridgeJson.pairing(pairing))
   }

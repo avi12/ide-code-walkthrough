@@ -30,6 +30,8 @@ dependencies {
     bundledPlugin("com.intellij.modules.jcef")
     testFramework(TestFrameworkType.Platform)
   }
+  // Packaged with its own Jackson 2 and slf4j: the IDE's copies are platform modules a plugin cannot compile against.
+  implementation("com.networknt:json-schema-validator:2.0.1")
   testImplementation(platform("org.junit:junit-bom:5.13.4"))
   testImplementation("org.junit.jupiter:junit-jupiter")
   testImplementation("junit:junit:4.13.2")

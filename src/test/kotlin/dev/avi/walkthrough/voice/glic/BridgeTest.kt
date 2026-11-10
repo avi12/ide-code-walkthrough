@@ -1,7 +1,12 @@
 package dev.avi.walkthrough.voice.glic
 
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import dev.avi.walkthrough.SessionSnapshot
 import dev.avi.walkthrough.net.HttpStatus
+import dev.avi.walkthrough.schema.JsonSchemas
+import dev.avi.walkthrough.schema.SchemaName
+import dev.avi.walkthrough.schema.SchemaResult
 import dev.avi.walkthrough.voice.Speaker
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -139,7 +144,7 @@ internal class BridgeRouterTest {
     val body = """{"code":"${handler.code}"}"""
     val paired = post(BridgePaths.PAIR, body = body, authorization = null)
     assertEquals(HttpStatus.OK, paired.status)
-    val json = checkNotNull(parseObject(paired.text()))
+    val json = checkNotNull(parseBody(paired.text()))
     assertEquals("the-token", json.text("token"))
     assertEquals("run-1", json.text("run"))
     assertEquals("Reply Ready.", json.text("brief"))
@@ -179,16 +184,53 @@ internal class BridgeRouterTest {
       session.text()
     )
     val stale = request(BridgePaths.SESSION, query = mapOf("run" to "old"))
-    assertEquals(false, parseObject(stale.text())?.get("isWanted")?.asBoolean)
+    assertEquals(false, parseBody(stale.text())?.get("isWanted")?.asBoolean)
     assertEquals(HttpStatus.BAD_REQUEST, request(BridgePaths.SESSION).status)
   }
 
   @Test
   fun `serves the view as blocks`() {
-    val view = checkNotNull(parseObject(request(BridgePaths.VIEW).text()))
+    val view = checkNotNull(parseBody(request(BridgePaths.VIEW).text()))
     assertEquals(GlicViews.BASE_TITLE, view.text("title"))
     val first = view.getAsJsonArray("blocks")[0].asJsonObject
     assertEquals("heading", first.text("kind"))
+  }
+
+  @Test
+  fun `every JSON response matches its response schema`() {
+    val pairing = post(BridgePaths.PAIR, body = """{"code":"${handler.code}"}""", authorization = null)
+    val session = request(BridgePaths.SESSION, query = mapOf("run" to "run-1"))
+    val view = request(BridgePaths.VIEW)
+    mapOf(
+      SchemaName.BRIDGE_PAIR_RESPONSE to pairing,
+      SchemaName.BRIDGE_SESSION_RESPONSE to session,
+      SchemaName.BRIDGE_VIEW_RESPONSE to view
+    ).forEach { (name, response) ->
+      assertEquals(HttpStatus.OK, response.status, name.file)
+      assertEquals(SchemaResult.Valid, JsonSchemas.validate(name, response.text()), name.file)
+    }
+  }
+
+  @Test
+  fun `a session with no announcement and a view with every block kind match their schemas`() {
+    val idle = SessionState(isWanted = false, viewId = "", title = "", announcement = null)
+    assertEquals(SchemaResult.Valid, JsonSchemas.validate(SchemaName.BRIDGE_SESSION_RESPONSE, BridgeJson.session(idle)))
+    val blocks = BlockKind.entries.map { ViewBlock(kind = it, text = "x") }
+    val view = BridgeJson.view(GlicView(id = "v", title = "T", blocks = blocks))
+    assertEquals(SchemaResult.Valid, JsonSchemas.validate(SchemaName.BRIDGE_VIEW_RESPONSE, view))
+    ClipEvent.entries.forEach { event ->
+      val state = idle.copy(announcement = Announcement(id = 1, event = event))
+      val json = BridgeJson.session(state)
+      assertEquals(SchemaResult.Valid, JsonSchemas.validate(SchemaName.BRIDGE_SESSION_RESPONSE, json), event.id)
+    }
+  }
+
+  @Test
+  fun `every state the plugin knows is a state the report schema takes`() {
+    LiveState.entries.forEach { state ->
+      val body = """{"run":"r","kind":"state","state":"${state.id}"}"""
+      assertEquals(SchemaResult.Valid, JsonSchemas.validate(SchemaName.BRIDGE_REPORT_REQUEST, body), state.id)
+    }
   }
 
   @Test
@@ -295,3 +337,5 @@ internal class BridgeServerTest {
     assertEquals(HttpStatus.PAYLOAD_TOO_LARGE, client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode())
   }
 }
+
+private fun parseBody(body: String) = JsonParser.parseString(body) as? JsonObject
