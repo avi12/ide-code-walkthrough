@@ -5,6 +5,7 @@
   import { handleVoiceMessage, isVoiceHostMessage } from "../voice/voice-controller.ts";
   import Header from "./Header.svelte";
   import Messages from "./Messages.svelte";
+  import StepCard from "./StepCard.svelte";
   import StepNav from "./StepNav.svelte";
   import ChatComposer from "./ChatComposer.svelte";
 
@@ -59,6 +60,7 @@
     <Header {view} />
     <Messages {view} />
     {#if view.cursor && view.stepCount > 0}
+      <StepCard />
       <StepNav {view} cursor={view.cursor} />
     {/if}
     <ChatComposer {view} bind:prompt bind:promptElement />

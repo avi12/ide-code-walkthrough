@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import type { ChatHostMessage, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
+import type { ChatHostMessage, StepHostMessage, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
 import { parseWebviewMessage } from "@ide-code-walkthrough/shared/protocol";
 import { shellFor, webviewOptions, webviewRoot } from "./webview-shell.ts";
 
@@ -37,7 +37,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
     return view?.webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot(this.#extensionUri), "mic-worklet.js")).toString();
   }
 
-  post(message: ChatHostMessage): void {
+  post(message: ChatHostMessage | StepHostMessage): void {
     void this.#view?.webview.postMessage(message);
   }
 

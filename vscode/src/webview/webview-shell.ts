@@ -2,10 +2,10 @@ import * as vscode from "vscode";
 import { randomBytes } from "node:crypto";
 import { newNonce, webviewHtml } from "./html.ts";
 
-export const WEBVIEW_PAGES = ["chat", "step"] as const;
+export const WEBVIEW_PAGES = ["chat"] as const;
 export type WebviewPage = (typeof WEBVIEW_PAGES)[number];
 
-const PAGE_TITLES: Readonly<Record<WebviewPage, string>> = { chat: "Code Walkthrough", step: "Walkthrough step" };
+const PAGE_TITLES: Readonly<Record<WebviewPage, string>> = { chat: "Code Walkthrough" };
 
 export const webviewRoot = (extensionUri: vscode.Uri): vscode.Uri => vscode.Uri.joinPath(extensionUri, "out", "webview");
 

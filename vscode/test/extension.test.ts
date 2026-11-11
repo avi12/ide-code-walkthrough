@@ -280,14 +280,14 @@ describe("the voice picker", () => {
 });
 
 describe("a walkthrough through the activated extension", () => {
-  it("answers a question from the palette flow into the panel", async () => {
+  it("answers a question from the palette flow into the chat", async () => {
     fake.setConfig("agent", "ollama");
     fake.addFile("/work/src/app.ts", APP_LINES);
     const backend = fakeBackend(WALKTHROUGH_ANSWER);
     activated({ registry: registryFor(backend), narration: fakeNarration() });
     const page = fake.resolveChatView().webview;
     page.receive({ type: "ask", text: "How does login work?" });
-    await vi.waitFor(() => expect(fake.panels).toHaveLength(1));
+    await vi.waitFor(() => expect(page.postedOfType("step").length).toBeGreaterThan(0));
     await run("next");
     await vi.waitFor(() => expect(fake.recorded.contexts.get("codeWalkthrough.canPrevious")).toBe(true));
     await run("previous");

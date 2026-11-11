@@ -1,9 +1,9 @@
-// One IIFE bundle per page: `vite build -c webview/vite.config.ts --mode chat` and `--mode step`.
+// One IIFE bundle per page: `vite build -c webview/vite.config.ts --mode chat`.
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
-const WEBVIEW_NAMES = ["chat", "step"] as const;
+const WEBVIEW_NAMES = ["chat"] as const;
 type WebviewName = (typeof WEBVIEW_NAMES)[number];
 
 const isWebviewName = (value: string): value is WebviewName => WEBVIEW_NAMES.some(name => name === value);

@@ -83,8 +83,6 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
   readonly #store: SessionStore;
   readonly #conversation: AgentConversation;
   #shownKey: string | undefined;
-  /** The step whose panel the user closed; it stays closed until the walkthrough moves on. */
-  #dismissedKey: string | undefined;
   #pendingFocus: { readonly text: string | null } | undefined;
 
   constructor(context: vscode.ExtensionContext, options: HostOptions = {}) {
@@ -132,18 +130,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     this.chat = new ChatViewProvider(context.extensionUri, (message) => {
       this.#handle(message);
     });
-    this.#panel = new StepPanel(
-      context.extensionUri,
-      (message) => {
-        this.#handle(message);
-      },
-      (isClosedByUser) => {
-        if (isClosedByUser) {
-          this.#dismissedKey = this.#shownKey;
-        }
-        this.#shownKey = undefined;
-      }
-    );
+    this.#panel = new StepPanel(this.chat);
     this.geminiKeys = new GeminiKeys(context.secrets, process.env);
     this.#voiceAudio = new WebviewVoiceAudio(
       (message) => {
@@ -352,23 +339,15 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     const key = stepKeyOf(snapshot);
     if (step === undefined || key === undefined) {
       this.#shownKey = undefined;
-      this.#dismissedKey = undefined;
       this.#presenter?.clear();
       this.#panel.close();
       return;
     }
-    if (this.#dismissedKey !== undefined && this.#dismissedKey !== key) {
-      this.#dismissedKey = undefined;
-    }
-    const isNewStep = this.#shownKey !== key && this.#dismissedKey !== key;
-    if (this.#dismissedKey === key) {
-      return;
-    }
+    const isNewStep = this.#shownKey !== key;
     this.#shownKey = key;
     if (isNewStep) {
       void this.#presenter?.show(step);
     }
-    this.#panel.show();
     const view = stepViewOf(snapshot, { isEnabled: settings.narration.isEnabled, isAutoPlay: settings.narration.isAutoPlay }, agentCatalog, this.#pade.routing());
     if (view !== undefined) {
       this.#panel.post({ type: "step", data: view });
@@ -377,6 +356,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
 
   ready(): void {
     this.#publish(this.session.current);
+    this.#panel.resend();
     void this.#pade.refresh();
     const pending = this.#pendingFocus;
     this.#pendingFocus = undefined;
@@ -397,10 +377,9 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     this.chat.post({ type: "focusPrompt", data: message });
   }
 
-  /** Opens the step's panel again after the user closed it. */
+  /** Brings the chat, where the step's card lives, into view. */
   showStep(): void {
-    this.#dismissedKey = undefined;
-    this.#publish(this.session.current);
+    void this.chat.reveal();
   }
 
   narrationVoices(): Promise<readonly Voice[]> {

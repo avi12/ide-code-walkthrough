@@ -4,7 +4,7 @@ import { copyFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build as buildPage } from "vite";
 
-const WEBVIEW_PAGES = ["chat", "step"] as const;
+const WEBVIEW_PAGES = ["chat"] as const;
 const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
 
 const buildHost = async (): Promise<void> => {

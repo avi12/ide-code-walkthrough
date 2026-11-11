@@ -19,7 +19,8 @@ const startHost = (): Harness => {
   const backend = fakeBackend(WALKTHROUGH_ANSWER);
   const narration = fakeNarration();
   const host = new WalkthroughHost(asExtensionContext(new FakeContext()), { registry: registryFor(backend), narration });
-  return { host, chat: attachChat(host), backend, narration };
+  currentChat = attachChat(host);
+  return { host, chat: currentChat, backend, narration };
 };
 
 const lastState = (chat: FakeWebview): Record<string, unknown> => {
@@ -35,12 +36,13 @@ const lastState = (chat: FakeWebview): Record<string, unknown> => {
   return Object.fromEntries(Object.entries(data));
 };
 
+/** Step messages now go to the chat view; this is the chat of the host `startHost` made last. */
+let currentChat: FakeWebview | undefined;
 const stepPanel = () => {
-  const panel = fake.panels[0];
-  if (panel === undefined) {
-    throw new Error("The step panel was never opened");
+  if (currentChat === undefined) {
+    throw new Error("No chat was attached");
   }
-  return panel;
+  return { webview: currentChat };
 };
 
 const stepViews = (): Record<string, unknown>[] =>
@@ -110,14 +112,12 @@ describe("a question answered with a walkthrough, end to end", () => {
     expect(busy.some((state) => state["streamingText"] === "Here is")).toBe(true);
   });
 
-  it("opens the step's file, lights its lines and posts the step to the panel", async () => {
+  it("opens the step's file, lights its lines and posts the step to the chat", async () => {
     await vi.waitFor(() => expect(editor().decorationCalls.length).toBeGreaterThan(0));
     expect(fake.recorded.opened).toContain("/work/src/app.ts");
     expect(stepRanges(editor()).at(-1)).toEqual([[2, 5]]);
     expect(focusRanges(editor()).at(-1)).toEqual([]);
-    expect(fake.panels).toHaveLength(1);
-    expect(stepPanel().viewType).toBe("codeWalkthrough.step");
-    expect(stepPanel().title).toBe("Entry");
+    expect(fake.panels).toHaveLength(0);
     expect(stepViews().at(-1)).toMatchObject({
       title: "Entry",
       location: "src/app.ts:3-6",
@@ -129,7 +129,7 @@ describe("a question answered with a walkthrough, end to end", () => {
     });
   });
 
-  it("moves to the next step on a page message and follows it in the editor and the panel", async () => {
+  it("moves to the next step on a page message and follows it in the editor and the chat", async () => {
     await vi.waitFor(() => expect(stepViews().length).toBeGreaterThan(0));
     harness.chat.receive({ type: "next" });
     await vi.waitFor(() => expect(stepViews().at(-1)?.["index"]).toBe(1));
@@ -187,23 +187,19 @@ describe("a question answered with a walkthrough, end to end", () => {
     await vi.waitFor(() => expect(lastState(harness.chat)["recents"]).toEqual([]));
   });
 
-  it("closes the panel and clears the editor when the chat is reset", async () => {
+  it("clears the editor when the chat is reset", async () => {
     await vi.waitFor(() => expect(stepViews().length).toBeGreaterThan(0));
     harness.chat.receive({ type: "reset" });
     await vi.waitFor(() => expect(lastState(harness.chat)["cursor"]).toBeNull());
     expect(editor().decorationCalls.at(-1)?.ranges).toEqual([]);
   });
 
-  it("keeps a panel the user closed shut until the walkthrough moves on, then shows it again on request", async () => {
+  it("shows the step again on request, and resends it when the chat page reloads", async () => {
     await vi.waitFor(() => expect(stepViews().length).toBeGreaterThan(0));
-    stepPanel().dispose();
-    fake.fireConfigChange();
-    expect(fake.panels).toHaveLength(1);
-    harness.chat.receive({ type: "next" });
-    await vi.waitFor(() => expect(fake.panels).toHaveLength(2));
-    fake.panels[1]?.dispose();
-    harness.host.showStep();
-    expect(fake.panels).toHaveLength(3);
+    const before = stepViews().length;
+    harness.chat.receive({ type: "ready" });
+    await vi.waitFor(() => expect(stepViews().length).toBeGreaterThan(before));
+    expect(fake.panels).toHaveLength(0);
   });
 });
 
