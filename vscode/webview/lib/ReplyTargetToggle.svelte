@@ -31,7 +31,8 @@
   }
 
   button {
-    min-height: 22px;
+    /* The frame adds 2px, so the segmented control matches a plain button */
+    min-height: calc(var(--control-height) - 2px);
     border: 0;
     border-radius: 0;
     padding: 0 8px;
