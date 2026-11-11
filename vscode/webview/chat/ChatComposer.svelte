@@ -56,17 +56,16 @@
         </svg>
       </button>
     {/if}
-    {#if view.effort}
-      <EffortPicker effort={view.effort} />
-    {/if}
     {#if view.model}
       <ModelPicker model={view.model} />
+    {/if}
+    {#if view.effort}
+      <EffortPicker effort={view.effort} />
     {/if}
     {#if view.canReplyToPade}
       <ReplyTargetToggle current={view.replyTarget} />
     {/if}
-    <span class="spacer"></span>
-    <button class="primary" type="button" onclick={submit}>{sendLabel}</button>
+    <button class="primary send" type="button" onclick={submit}>{sendLabel}</button>
   </div>
 </footer>
 
@@ -84,8 +83,9 @@
     margin-top: 6px;
   }
 
-  .spacer {
-    flex: 1;
+  /* Pushes Send to the end of whichever row it lands on, including a wrapped one */
+  .send {
+    margin-inline-start: auto;
   }
 
   .mic {
