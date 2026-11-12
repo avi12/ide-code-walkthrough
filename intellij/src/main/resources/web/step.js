@@ -100,7 +100,7 @@
     byId("pause-icon").toggleAttribute("hidden", !isPlaying);
     playButton.title = isPlaying ? "Pause" : "Read this step aloud";
     for (const id of ["sentence-back", "sentence-forward"]) {
-      byId(id).hidden = !narration.isLoaded;
+      byId(id).classList.toggle("unloaded", !narration.isLoaded);
     }
   }
 

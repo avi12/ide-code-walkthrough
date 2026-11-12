@@ -98,3 +98,8 @@ body {
   background: var(--input-bg);
   resize: none;
 }
+
+/* Held in the row, only unseen until a clip is loaded, so loading one does not push the play button aside */
+.unloaded {
+  visibility: hidden;
+}
