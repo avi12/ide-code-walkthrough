@@ -32,6 +32,7 @@
   // The IDE sizes the editor block to the card, so report every height change
   const reportHeight = () => {
     const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+    window.scrollTo(0, 0);
     send("height", { px: height });
   };
   new ResizeObserver(reportHeight).observe(document.documentElement);

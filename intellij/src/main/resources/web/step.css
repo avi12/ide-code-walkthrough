@@ -1,7 +1,9 @@
 /* The page is exactly as tall as its card: the IDE sizes the editor block from the reported height */
 html,
 body {
-  overflow: hidden;
+  /* clip, unlike hidden, cannot be scrolled even by script: a focused field or a late diagram would otherwise slide
+     the card up inside a block that is still being resized, leaving a torn picture */
+  overflow: clip;
   background: var(--bg);
 }
 
