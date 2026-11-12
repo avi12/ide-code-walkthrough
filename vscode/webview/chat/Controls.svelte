@@ -8,22 +8,6 @@
 
 <div class="controls">
   {#if step.isNarrationEnabled}
-    <button
-      class="icon"
-      type="button"
-      title={player.isPlaying ? "Pause" : "Read this step aloud"}
-      aria-label={player.isPlaying ? "Pause" : "Read this step aloud"}
-      aria-pressed={player.isPlaying}
-      onclick={onplay}
-    >
-      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-        {#if player.isPlaying}
-          <path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z" fill="currentColor" />
-        {:else}
-          <path d="M3 1.5v9l7.5-4.5z" fill="currentColor" />
-        {/if}
-      </svg>
-    </button>
       <button
         class="icon skip" class:unloaded={!player.isLoaded} disabled={!player.isLoaded}
         type="button"
@@ -40,6 +24,22 @@
           <path d="M8.5 1.5H10v9H8.5zM1.5 1.5v9L7.5 6z" fill="currentColor" />
         </svg>
       </button>
+    <button
+      class="icon"
+      type="button"
+      title={player.isPlaying ? "Pause" : "Read this step aloud"}
+      aria-label={player.isPlaying ? "Pause" : "Read this step aloud"}
+      aria-pressed={player.isPlaying}
+      onclick={onplay}
+    >
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+        {#if player.isPlaying}
+          <path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z" fill="currentColor" />
+        {:else}
+          <path d="M3 1.5v9l7.5-4.5z" fill="currentColor" />
+        {/if}
+      </svg>
+    </button>
   {/if}
   <button class="icon" type="button" title="Previous step" aria-label="Previous step" disabled={step.index <= 0} onclick={() => send({ type: "previous" })}>&#x2039;</button>
   <span class="position muted">{step.index + 1} of {step.count}</span>
