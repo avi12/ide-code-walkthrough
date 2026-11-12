@@ -75,6 +75,7 @@ internal class WebPage(
       },
       browser.cefBrowser
     )
+    browser.jbCefClient.addKeyboardHandler(PageShortcuts(browser.component), browser.cefBrowser)
     val connection = ApplicationManager.getApplication().messageBus.connect(this)
     connection.subscribe(LafManagerListener.TOPIC, LafManagerListener { pushTheme() })
     connection.subscribe(EditorColorsManager.TOPIC, EditorColorsListener { pushTheme() })
