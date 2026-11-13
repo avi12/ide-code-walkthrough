@@ -51,7 +51,8 @@ function failureOf(reply: ChatReply) {
 }
 
 function sentBody({ server, index = 0 }: { server: FakeServer; index?: number }) {
-  return JSON.parse(server.seen[index]?.body ?? "{}") as Record<string, unknown>;
+  const body: Record<string, unknown> = JSON.parse(server.seen[index]?.body ?? "{}");
+  return body;
 }
 
 describe("OpenAiCompatibleTransport", () => {

@@ -158,26 +158,25 @@ afterEach(async () => {
 /** The extension: reads the pair page's address, trades the code, then reports and polls with the token. */
 async function pairExtension(opened: readonly string[]) {
   const url = new URL(opened[0] ?? "");
-  const pairing = (await (
-    await fetch(new URL(BridgePath.PAIR, url.origin), {
-      method: "POST",
-      body: JSON.stringify({ code: url.searchParams.get("code") })
-    })
-  ).json()) as {
+  const pairResponse = await fetch(new URL(BridgePath.PAIR, url.origin), {
+    method: "POST",
+    body: JSON.stringify({ code: url.searchParams.get("code") })
+  });
+  const pairing: {
     token: string;
     run: string;
     brief: string;
-  };
+  } = JSON.parse(await pairResponse.text());
   const headers = { authorization: `Bearer ${pairing.token}` };
   return {
     pairing,
-    report: (body: unknown) =>
+    report: (body: object) =>
       fetch(new URL(BridgePath.REPORT, url.origin), {
         method: "POST",
         headers,
         body: JSON.stringify({
           run: pairing.run,
-          ...(body as object)
+          ...body
         })
       }),
     get(path: string, query: Record<string, string> = {}) {
@@ -313,9 +312,10 @@ describe("GlicVoiceEngine", () => {
     expect(engine.current.state).toBe("IDLE");
     expect(commands).toEqual([]);
     expect((await extension.get(BridgePath.SESSION, { run: extension.pairing.run })).status).toBe(200);
-    expect(
-      (await (await extension.get(BridgePath.SESSION, { run: extension.pairing.run })).json()) as { isWanted: boolean }
-    ).toEqual(expect.objectContaining({ isWanted: false }));
+    const session: { isWanted: boolean } = JSON.parse(
+      await (await extension.get(BridgePath.SESSION, { run: extension.pairing.run })).text()
+    );
+    expect(session).toEqual(expect.objectContaining({ isWanted: false }));
   });
 
   it("announces an agent answer that arrives during the session, numbered", async () => {
@@ -323,11 +323,10 @@ describe("GlicVoiceEngine", () => {
     await engine.start();
     const extension = await pairExtension(opened);
     async function poll() {
-      return (
-        (await (await extension.get(BridgePath.SESSION, { run: extension.pairing.run })).json()) as {
-          announcement: unknown;
-        }
-      ).announcement;
+      const session: { announcement: unknown } = JSON.parse(
+        await (await extension.get(BridgePath.SESSION, { run: extension.pairing.run })).text()
+      );
+      return session.announcement;
     }
     expect(await poll()).toBeNull();
     setSnapshot(answered);
@@ -360,7 +359,7 @@ describe("GlicVoiceEngine", () => {
     setSnapshot(answered);
     await engine.start();
     const extension = await pairExtension(opened);
-    const view = (await (await extension.get(BridgePath.VIEW)).json()) as { blocks: { text: string }[] };
+    const view: { blocks: { text: string }[] } = JSON.parse(await (await extension.get(BridgePath.VIEW)).text());
     expect(view.blocks.some(block => block.text.includes("const a = 1;"))).toBe(true);
     const frame = await extension.get(BridgePath.FRAME);
     expect(frame.headers.get("content-type")).toBe("image/png");

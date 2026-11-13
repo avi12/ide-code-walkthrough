@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { brand } from "@/shared/src/brand.ts";
 import type { ChatTurn, LineNumber, ProjectPath, TurnId, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 
-import { captionLineId } from "./ids.ts";
+import type { CaptionLineId } from "./ids.ts";
 import type { CaptionReport } from "./protocol.ts";
 import { applyCaptionReport } from "./scraped-captions.ts";
 import type { LineCaption } from "./scraped-captions.ts";
@@ -212,7 +212,7 @@ describe("applyCaptionReport", () => {
   function report({ line, text, isFinal = false }: { line: string; text: string; isFinal?: boolean }) {
     return {
       kind: "caption",
-      line: captionLineId(line) as CaptionReport["line"],
+      line: brand<CaptionLineId>(line),
       speaker: "gemini",
       text,
       isFinal

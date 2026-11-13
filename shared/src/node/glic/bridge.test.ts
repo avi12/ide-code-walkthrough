@@ -120,12 +120,12 @@ async function pairedSession(client: GlicClient) {
     origin: started.origin,
     code: started.code
   });
-  const pairing = (await response.json()) as {
+  const pairing: {
     token: string;
     run: string;
     title: string;
     brief: string;
-  };
+  } = JSON.parse(await response.text());
   function call({ path, init = {}, query = {} }: { path: string; init?: RequestInit; query?: Record<string, string> }) {
     const url = new URL(path, started.origin);
     for (const [name, value] of Object.entries(query)) {
@@ -438,7 +438,8 @@ describe("the bridge server, driven as the extension drives it", () => {
         run: "old"
       }
     });
-    expect(((await stale.json()) as { isWanted: boolean }).isWanted).toBe(false);
+    const staleSession: { isWanted: boolean } = JSON.parse(await stale.text());
+    expect(staleSession.isWanted).toBe(false);
     expect((await call({ path: BridgePath.SESSION })).status).toBe(400);
 
     const view = await call({ path: BridgePath.VIEW });

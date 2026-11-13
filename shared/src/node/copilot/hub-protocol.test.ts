@@ -48,7 +48,7 @@ describe("the Copilot hub protocol", () => {
       prompt: 'Hello "you"'
     });
     expect(record.endsWith(RECORD_END)).toBe(true);
-    const call = JSON.parse(record.slice(0, -1)) as {
+    const call: {
       target: string;
       type: number;
       arguments: {
@@ -56,7 +56,7 @@ describe("the Copilot hub protocol", () => {
         plugins: unknown[];
         isStartOfSession: boolean;
       }[];
-    };
+    } = JSON.parse(record.slice(0, -1));
     expect(call.target).toBe("chat");
     expect(call.type).toBe(4);
     expect(call.arguments[0]?.message.text).toBe('Hello "you"');

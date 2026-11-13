@@ -7,9 +7,10 @@ import { onMessage, parseChatHostMessage, parseStepHostMessage, parseWebviewMess
 import type { MessageEventSource } from "./index.ts";
 
 function schema(name: string) {
-  return JSON.parse(
+  const document: object = JSON.parse(
     readFileSync(new URL(`../../resources/schemas/${name}.schema.json`, import.meta.url), "utf8")
-  ) as object;
+  );
+  return document;
 }
 
 const ajv = new Ajv2020({ strict: false });

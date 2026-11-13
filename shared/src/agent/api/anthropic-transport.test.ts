@@ -48,7 +48,8 @@ async function failure(canned: Canned) {
 }
 
 function parsedBody(text: string | undefined) {
-  return JSON.parse(text ?? "{}") as Record<string, unknown>;
+  const body: Record<string, unknown> = JSON.parse(text ?? "{}");
+  return body;
 }
 
 describe("AnthropicTransport", () => {
@@ -113,13 +114,13 @@ describe("AnthropicTransport", () => {
         [MESSAGES]: ok
       },
       async body(server) {
-        const expected = {
-          low: 2048,
-          medium: 8192,
-          high: 16384,
-          max: 32000
-        } as const;
-        for (const [effort, budget] of Object.entries(expected) as [keyof typeof expected, number][]) {
+        const expected = [
+          ["low", 2048],
+          ["medium", 8192],
+          ["high", 16384],
+          ["max", 32000]
+        ] as const;
+        for (const [effort, budget] of expected) {
           const config = configFor({
             server,
             overrides: {

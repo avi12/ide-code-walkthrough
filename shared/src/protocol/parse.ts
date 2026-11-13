@@ -1,7 +1,7 @@
-import { trusted } from "@/shared/src/trust.ts";
 import { brand } from "@/shared/src/brand.ts";
 // Reads a message that crossed the boundary as `unknown`; undefined for anything malformed or unknown.
 import type { ChatId, ModelId, TurnId } from "@/shared/src/model.ts";
+import { trusted } from "@/shared/src/trust.ts";
 import { isRecord } from "@/shared/src/walkthrough/fenced-blocks.ts";
 
 import { agentId, effortId } from "./ids.ts";
