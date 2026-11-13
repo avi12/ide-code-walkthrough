@@ -1,4 +1,4 @@
-import type { ModelId } from "../../model.ts";
+import type { ModelId } from "@/shared/src/model.ts";
 import type { ApiKey, ApiProvider, BaseUrl } from "./api-types.ts";
 import { originOf, resolveUrl } from "./api-types.ts";
 import { HTTP_STATUS, HTTP_TIMEOUTS_MS, send } from "./http.ts";

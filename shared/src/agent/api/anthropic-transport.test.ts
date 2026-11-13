@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ChatReply } from "../../agent-contract.ts";
-import { EFFORTS } from "../../agent-contract.ts";
+import type { ChatReply } from "@/shared/src/agent-contract.ts";
+import { EFFORTS } from "@/shared/src/agent-contract.ts";
 import { AnthropicTransport } from "./anthropic-transport.ts";
 import { anthropicRequestBody, anthropicRequestProblem, thinkingBudget } from "./anthropic-wire.ts";
 import type { ApiConfig } from "./api-types.ts";

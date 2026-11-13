@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ChatView } from "@ide-code-walkthrough/shared/protocol";
-  import { send } from "../lib/host.ts";
+  import { send } from "@/vscode/webview/lib/host.ts";
   import RecentsMenu from "./RecentsMenu.svelte";
 
   const { view }: { view: ChatView } = $props();

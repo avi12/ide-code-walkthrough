@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { ModelView } from "@ide-code-walkthrough/shared/protocol";
-  import Menu from "../lib/Menu.svelte";
-  import ModelIcon from "../lib/ModelIcon.svelte";
-  import { send } from "../lib/host.ts";
+  import Menu from "@/vscode/webview/lib/Menu.svelte";
+  import ModelIcon from "@/vscode/webview/lib/ModelIcon.svelte";
+  import { send } from "@/vscode/webview/lib/host.ts";
   import { isAuto, isSameOption, modelButtonLabel, modelRows } from "./pickers.ts";
 
   const { model }: { model: ModelView } = $props();

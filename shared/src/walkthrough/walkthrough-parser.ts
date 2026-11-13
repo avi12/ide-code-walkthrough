@@ -1,5 +1,5 @@
 // Reads the `walkthrough` block `walkthrough-prompt.ts` asks for, dropping the steps that do not validate.
-import type { Walkthrough } from "../model.ts";
+import type { Walkthrough } from "@/shared/src/model.ts";
 import { OPENING_FENCE, findFencedBlocks, firstJsonObject, splitLines } from "./fenced-blocks.ts";
 import type { FencedBlock, JsonObject } from "./fenced-blocks.ts";
 import { toWalkthrough } from "./walkthrough-json.ts";

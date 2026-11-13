@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { AgentEvent } from "../../agent-contract.ts";
+import type { AgentEvent } from "@/shared/src/agent-contract.ts";
 import { accessToken } from "./access.ts";
 import { MicrosoftCopilotBackend, newMicrosoftCopilotState } from "./copilot-backend.ts";
-import { sessionId } from "../../walkthrough/index.ts";
+import { sessionId } from "@/shared/src/walkthrough/index.ts";
 
 describe("MicrosoftCopilotBackend", () => {
   it("runs a request through the hub and ends with one finished event", async () => {

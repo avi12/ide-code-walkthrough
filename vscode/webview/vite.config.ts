@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => {
     plugins: [svelte()],
     resolve: {
       alias: {
+        "@": here("../.."),
         "@ide-code-walkthrough/shared/narration": here("../../shared/src/narration/index.ts"),
         "@ide-code-walkthrough/shared/voice/audio": here("../../shared/src/voice/audio.ts")
       }

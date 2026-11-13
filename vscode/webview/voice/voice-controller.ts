@@ -1,5 +1,5 @@
 import type { ChatHostMessage } from "@ide-code-walkthrough/shared/protocol";
-import { send } from "../lib/host.ts";
+import { send } from "@/vscode/webview/lib/host.ts";
 import { VoiceDevices } from "./voice-devices.ts";
 
 export type VoiceHostMessage = Extract<

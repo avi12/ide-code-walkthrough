@@ -1,5 +1,5 @@
-import { oneLine } from "../src/lib/text.ts";
-import { z } from "../src/lib/zod.ts";
+import { oneLine } from "@/lib/text.ts";
+import { z } from "@/lib/zod.ts";
 import { type Cdp, connect, debugEndpoint, listTargets } from "./cdp.ts";
 /*
  * The extension's half of the subscription engine, in a real browser with the built extension:

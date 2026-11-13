@@ -6,11 +6,11 @@ import { GlicBridge, GlicVoiceEngine } from "@ide-code-walkthrough/shared/node";
 import type { GlicEnginePorts, NarrationService } from "@ide-code-walkthrough/shared/node";
 import { liveLanguageById } from "@ide-code-walkthrough/shared/voice";
 import type { VoiceStatus } from "@ide-code-walkthrough/shared/voice";
-import type { LiveSettings } from "../settings/settings-model.ts";
-import { VOICE_ROLE, VOICE_STYLE } from "../voice/voice-brief.ts";
-import { VoiceCommandRunner } from "../voice/voice-command-runner.ts";
-import type { ObservableWalkthrough } from "../voice/api-key-voice-engine.ts";
-import type { VoiceEngine } from "../voice/voice-engine.ts";
+import type { LiveSettings } from "@/vscode/src/settings/settings-model.ts";
+import { VOICE_ROLE, VOICE_STYLE } from "@/vscode/src/voice/voice-brief.ts";
+import { VoiceCommandRunner } from "@/vscode/src/voice/voice-command-runner.ts";
+import type { ObservableWalkthrough } from "@/vscode/src/voice/api-key-voice-engine.ts";
+import type { VoiceEngine } from "@/vscode/src/voice/voice-engine.ts";
 import { codeLinesOf } from "./code-lines.ts";
 
 export interface GlicEngineParts {

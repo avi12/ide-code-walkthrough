@@ -1,8 +1,8 @@
 import type { Dirent } from "node:fs";
 import { readdirSync } from "node:fs";
 import path from "node:path";
-import type { ToolCall, ToolResult } from "../agent/tool-protocol.ts";
-import type { ProjectPath } from "../model.ts";
+import type { ToolCall, ToolResult } from "@/shared/src/agent/tool-protocol.ts";
+import type { ProjectPath } from "@/shared/src/model.ts";
 import { globToRegExp } from "./glob.ts";
 import { ProjectScope, isDirectory } from "./project-scope.ts";
 import { ToolActivity } from "./tool-activity.ts";

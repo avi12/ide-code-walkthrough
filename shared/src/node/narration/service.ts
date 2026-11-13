@@ -3,14 +3,14 @@ import {
   parseVoiceList,
   splitIntoChunks,
   voiceFor
-} from "../../narration/index.ts";
+} from "@/shared/src/narration/index.ts";
 import type {
   NarrationRequest,
   SpokenChunk,
   SynthesisOutcome,
   Voice,
   VoiceListResult
-} from "../../narration/index.ts";
+} from "@/shared/src/narration/index.ts";
 import { EDGE_USER_AGENT, TRUSTED_CLIENT_TOKEN, VOICES_URL } from "./constants.ts";
 import { openEdgeSocket, synthesizeChunk } from "./socket.ts";
 import type { OpenSocket } from "./socket.ts";

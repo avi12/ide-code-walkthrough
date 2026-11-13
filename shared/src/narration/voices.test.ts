@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { VoiceName } from "../model.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
 import type { Voice } from "./types.ts";
 import {
   createVoiceCatalog,

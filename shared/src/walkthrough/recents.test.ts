@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ChatId, ChatTurn, TurnId, Walkthrough, WalkthroughStep } from "../model.ts";
+import type { ChatId, ChatTurn, TurnId, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 import { areaName } from "./area.ts";
 import { chatId, lineRange, projectPath, turnId } from "./brands.ts";
 import { isChatTurn, isLineRange, isProjectPath, isWalkthrough } from "./guards.ts";

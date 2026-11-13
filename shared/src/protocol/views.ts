@@ -1,6 +1,6 @@
 // What the host renders into the webviews, mirroring the Kotlin `ChatView` and `StepView`. Serialised as JSON.
-import type { ChatId, ModelId, Role, StepCursor, TurnId } from "../model.ts";
-import type { SubtitleSpan } from "../narration/sentences.ts";
+import type { ChatId, ModelId, Role, StepCursor, TurnId } from "@/shared/src/model.ts";
+import type { SubtitleSpan } from "@/shared/src/narration/sentences.ts";
 import type { AgentId, AreaId, EffortId, EpochMilliseconds, Milliseconds, StepKey } from "./ids.ts";
 
 export const REPLY_TARGETS = ["CHAT", "PADE"] as const;

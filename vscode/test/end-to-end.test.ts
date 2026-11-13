@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { WalkthroughHost } from "../src/host/walkthrough-host.ts";
+import { WalkthroughHost } from "@/vscode/src/host/walkthrough-host.ts";
 import { APP_LINES, WALKTHROUGH_ANSWER, asExtensionContext, attachChat, fakeBackend, fakeNarration, holdingBackend, registryFor } from "./support.ts";
 import type { FakeBackend } from "./support.ts";
 import { FakeContext, fake } from "./vscode-mock.ts";

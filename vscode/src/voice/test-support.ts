@@ -10,9 +10,9 @@ import type {
   Walkthrough,
   WalkthroughStep
 } from "@ide-code-walkthrough/shared";
-import { EMPTY_SNAPSHOT, moveBy, moveTo } from "../session/snapshot.ts";
-import type { SessionSnapshot } from "../session/snapshot.ts";
-import { SessionStore } from "../session/session-store.ts";
+import { EMPTY_SNAPSHOT, moveBy, moveTo } from "@/vscode/src/session/snapshot.ts";
+import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
+import { SessionStore } from "@/vscode/src/session/session-store.ts";
 import type { ObservableWalkthrough } from "./api-key-voice-engine.ts";
 
 export const turnOf = (value: number): TurnId => value as TurnId;

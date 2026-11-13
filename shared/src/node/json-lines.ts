@@ -1,5 +1,5 @@
-import type { JsonObject } from "../walkthrough/fenced-blocks.ts";
-import { isRecord } from "../walkthrough/fenced-blocks.ts";
+import type { JsonObject } from "@/shared/src/walkthrough/fenced-blocks.ts";
+import { isRecord } from "@/shared/src/walkthrough/fenced-blocks.ts";
 
 export type { JsonObject };
 

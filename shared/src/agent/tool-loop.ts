@@ -1,4 +1,4 @@
-import type { LineRange } from "../model.ts";
+import type { LineRange } from "@/shared/src/model.ts";
 import type { ToolCall, ToolResult } from "./tool-protocol.ts";
 import { OPEN_END_LINE, TOOLS_BLOCK_TAG, readToolRequest, toolPreamble } from "./tool-protocol.ts";
 

@@ -1,7 +1,7 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
-import { splitLines } from "../walkthrough/fenced-blocks.ts";
-import type { ProjectPath } from "../model.ts";
+import { splitLines } from "@/shared/src/walkthrough/fenced-blocks.ts";
+import type { ProjectPath } from "@/shared/src/model.ts";
 
 export type Resolved =
   | { readonly kind: "inside"; readonly path: string }

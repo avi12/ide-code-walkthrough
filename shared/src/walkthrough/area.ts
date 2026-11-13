@@ -1,4 +1,4 @@
-import type { AreaName, ProjectPath } from "../model.ts";
+import type { AreaName, ProjectPath } from "@/shared/src/model.ts";
 
 /** The common parts of a system, which a step's area is inferred from when the agent names none. */
 export const AREAS = ["frontend", "backend", "shared", "data", "infra", "tooling"] as const;

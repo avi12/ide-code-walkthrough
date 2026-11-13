@@ -1,5 +1,5 @@
-import type { ChatReply, ChatTransport } from "../../agent-contract.ts";
-import { CANCELLED_MESSAGE } from "../../agent/run-transcript.ts";
+import type { ChatReply, ChatTransport } from "@/shared/src/agent-contract.ts";
+import { CANCELLED_MESSAGE } from "@/shared/src/agent/run-transcript.ts";
 import type { AccessToken, AllowanceGate, CachedTokenSource } from "./access.ts";
 import type { HubOutcome } from "./hub-protocol.ts";
 

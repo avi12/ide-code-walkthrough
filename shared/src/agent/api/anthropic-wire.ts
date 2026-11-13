@@ -1,9 +1,9 @@
 // The Anthropic Messages wire format as pure functions: build the request body, read the reply.
-import type { ChatReply } from "../../agent-contract.ts";
-import type { Effort } from "../../agent-contract.ts";
-import type { ModelId } from "../../model.ts";
-import { parseJson } from "../json.ts";
-import { isRecord, validate, violationSummary } from "../../walkthrough/index.ts";
+import type { ChatReply } from "@/shared/src/agent-contract.ts";
+import type { Effort } from "@/shared/src/agent-contract.ts";
+import type { ModelId } from "@/shared/src/model.ts";
+import { parseJson } from "@/shared/src/agent/json.ts";
+import { isRecord, validate, violationSummary } from "@/shared/src/walkthrough/index.ts";
 import { HTTP_STATUS } from "./http.ts";
 import type { ApiKey } from "./api-types.ts";
 import { requireApiProvider, scrubKey } from "./api-types.ts";

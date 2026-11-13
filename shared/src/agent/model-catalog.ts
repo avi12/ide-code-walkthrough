@@ -1,8 +1,8 @@
-import type { AgentId } from "../agent-contract.ts";
-import type { ModelId } from "../model.ts";
+import type { AgentId } from "@/shared/src/agent-contract.ts";
+import type { ModelId } from "@/shared/src/model.ts";
 import type { ApiProvider } from "./api/api-types.ts";
 import { apiProviderById } from "./api/api-types.ts";
-import { modelId } from "../walkthrough/index.ts";
+import { modelId } from "@/shared/src/walkthrough/index.ts";
 
 const SUGGESTIONS: Readonly<Partial<Record<AgentId, readonly string[]>>> = {
   claude: ["opus", "sonnet", "haiku"],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_IDS } from "../../agent-contract.ts";
+import { AGENT_IDS } from "@/shared/src/agent-contract.ts";
 import { API_PROVIDERS, apiKeyOrUndefined, apiProviderById, baseUrlOrUndefined, resolveUrl, baseUrl, scrubKey } from "./api-types.ts";
 
 describe("API providers", () => {

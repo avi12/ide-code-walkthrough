@@ -8,10 +8,10 @@ import {
   parseTextFrame,
   parseWordMetadata,
   ssmlMessage
-} from "../../narration/index.ts";
-import type { SpokenWord } from "../../narration/index.ts";
-import type { RatePercent } from "../../narration/index.ts";
-import type { VoiceName } from "../../model.ts";
+} from "@/shared/src/narration/index.ts";
+import type { SpokenWord } from "@/shared/src/narration/index.ts";
+import type { RatePercent } from "@/shared/src/narration/index.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
 import { EDGE_USER_AGENT, SEC_MS_GEC_VERSION, secMsGec, SYNTHESIZE_URL, TRUSTED_CLIENT_TOKEN } from "./constants.ts";
 
 export interface SocketHandlers {

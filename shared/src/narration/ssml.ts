@@ -1,4 +1,4 @@
-import type { VoiceName } from "../model.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
 import type { RatePercent } from "./types.ts";
 
 const XML_ESCAPES: Readonly<Record<string, string>> = {

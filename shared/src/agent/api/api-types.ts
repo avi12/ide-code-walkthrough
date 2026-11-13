@@ -1,7 +1,7 @@
-import type { AgentId, Effort } from "../../agent-contract.ts";
-import type { Brand } from "../../brand.ts";
-import type { ModelId } from "../../model.ts";
-import { modelId } from "../../walkthrough/index.ts";
+import type { AgentId, Effort } from "@/shared/src/agent-contract.ts";
+import type { Brand } from "@/shared/src/brand.ts";
+import type { ModelId } from "@/shared/src/model.ts";
+import { modelId } from "@/shared/src/walkthrough/index.ts";
 
 /** A secret for an API. Never printed into a message: callers scrub it from anything quoting a server. */
 export type ApiKey = Brand<string, "ApiKey">;

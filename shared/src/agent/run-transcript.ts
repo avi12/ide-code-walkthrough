@@ -1,5 +1,5 @@
-import type { AgentEvent } from "../agent-contract.ts";
-import type { SessionId } from "../model.ts";
+import type { AgentEvent } from "@/shared/src/agent-contract.ts";
+import type { SessionId } from "@/shared/src/model.ts";
 
 /** What one line of an agent's stream means, before it becomes an `AgentEvent`. */
 export type StreamSignal =

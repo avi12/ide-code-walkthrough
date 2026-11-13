@@ -1,5 +1,5 @@
-import { validateJson, violationSummary } from "../../walkthrough/schemas.ts";
-import type { SchemaName } from "../../walkthrough/schemas.ts";
+import { validateJson, violationSummary } from "@/shared/src/walkthrough/schemas.ts";
+import type { SchemaName } from "@/shared/src/walkthrough/schemas.ts";
 import { captionLineId, isAuthorized, runId } from "./ids.ts";
 import type { BridgePort, BridgeToken, RunId } from "./ids.ts";
 import { pairPageHtml } from "./pair-page.ts";

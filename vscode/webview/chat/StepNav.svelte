@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ChatView, StepCursor } from "@ide-code-walkthrough/shared/protocol";
-  import { send } from "../lib/host.ts";
+  import { send } from "@/vscode/webview/lib/host.ts";
 
   const { view, cursor }: { view: ChatView; cursor: StepCursor } = $props();
   const position = $derived(

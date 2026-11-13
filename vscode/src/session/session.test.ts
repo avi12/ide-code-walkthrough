@@ -13,7 +13,7 @@ import { AgentConversation, NO_AGENT_MESSAGE } from "./agent-conversation.ts";
 import { SessionStore } from "./session-store.ts";
 import { EMPTY_SNAPSHOT, currentStep, moveBy, moveTo, stepCount } from "./snapshot.ts";
 import { WalkthroughSession } from "./walkthrough-session.ts";
-import { readSettings } from "../settings/settings-model.ts";
+import { readSettings } from "@/vscode/src/settings/settings-model.ts";
 
 const ids = { turnId: (value: number) => value as TurnId, newChatId: () => "chat-1" as ChatId };
 

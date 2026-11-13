@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ChatTurn, LineNumber, ProjectPath, TurnId, Walkthrough, WalkthroughStep } from "../../model.ts";
+import type { ChatTurn, LineNumber, ProjectPath, TurnId, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 import { captionLineId } from "./ids.ts";
 import type { CaptionReport } from "./protocol.ts";
 import { applyCaptionReport } from "./scraped-captions.ts";

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { StepCursor, TurnView } from "@ide-code-walkthrough/shared/protocol";
-  import Markdown from "../lib/Markdown.svelte";
+  import Markdown from "@/vscode/webview/lib/Markdown.svelte";
   import WalkthroughCard from "./WalkthroughCard.svelte";
 
   const { turn, cursor }: { turn: TurnView; cursor: StepCursor | null } = $props();

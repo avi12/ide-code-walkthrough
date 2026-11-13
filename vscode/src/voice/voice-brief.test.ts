@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { VOICE_TOOLS } from "@ide-code-walkthrough/shared/voice";
-import { EMPTY_SNAPSHOT } from "../session/snapshot.ts";
+import { EMPTY_SNAPSHOT } from "@/vscode/src/session/snapshot.ts";
 import { answer, answered, asked, at, movedBy, question, turnOf, walkthrough } from "./test-support.ts";
 import {
   BriefingTracker,

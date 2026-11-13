@@ -3,22 +3,22 @@
 import { Ajv2020 } from "ajv/dist/2020.js";
 import type { ValidateFunction } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
-import anthropicMessageRequest from "../../resources/schemas/anthropic-message-request.schema.json" with { type: "json" };
-import anthropicMessageResponse from "../../resources/schemas/anthropic-message-response.schema.json" with { type: "json" };
-import bridgePairRequest from "../../resources/schemas/bridge-pair-request.schema.json" with { type: "json" };
-import bridgePairResponse from "../../resources/schemas/bridge-pair-response.schema.json" with { type: "json" };
-import bridgeReportRequest from "../../resources/schemas/bridge-report-request.schema.json" with { type: "json" };
-import bridgeSessionResponse from "../../resources/schemas/bridge-session-response.schema.json" with { type: "json" };
-import bridgeViewResponse from "../../resources/schemas/bridge-view-response.schema.json" with { type: "json" };
-import liveServerMessage from "../../resources/schemas/live-server-message.schema.json" with { type: "json" };
-import ollamaTagsResponse from "../../resources/schemas/ollama-tags-response.schema.json" with { type: "json" };
-import openaiChatRequest from "../../resources/schemas/openai-chat-request.schema.json" with { type: "json" };
-import openaiChatResponse from "../../resources/schemas/openai-chat-response.schema.json" with { type: "json" };
-import openaiModelsResponse from "../../resources/schemas/openai-models-response.schema.json" with { type: "json" };
-import pageMessage from "../../resources/schemas/page-message.schema.json" with { type: "json" };
-import recentChat from "../../resources/schemas/recent-chat.schema.json" with { type: "json" };
-import toolCalls from "../../resources/schemas/tool-calls.schema.json" with { type: "json" };
-import walkthrough from "../../resources/schemas/walkthrough.schema.json" with { type: "json" };
+import anthropicMessageRequest from "@/shared/resources/schemas/anthropic-message-request.schema.json" with { type: "json" };
+import anthropicMessageResponse from "@/shared/resources/schemas/anthropic-message-response.schema.json" with { type: "json" };
+import bridgePairRequest from "@/shared/resources/schemas/bridge-pair-request.schema.json" with { type: "json" };
+import bridgePairResponse from "@/shared/resources/schemas/bridge-pair-response.schema.json" with { type: "json" };
+import bridgeReportRequest from "@/shared/resources/schemas/bridge-report-request.schema.json" with { type: "json" };
+import bridgeSessionResponse from "@/shared/resources/schemas/bridge-session-response.schema.json" with { type: "json" };
+import bridgeViewResponse from "@/shared/resources/schemas/bridge-view-response.schema.json" with { type: "json" };
+import liveServerMessage from "@/shared/resources/schemas/live-server-message.schema.json" with { type: "json" };
+import ollamaTagsResponse from "@/shared/resources/schemas/ollama-tags-response.schema.json" with { type: "json" };
+import openaiChatRequest from "@/shared/resources/schemas/openai-chat-request.schema.json" with { type: "json" };
+import openaiChatResponse from "@/shared/resources/schemas/openai-chat-response.schema.json" with { type: "json" };
+import openaiModelsResponse from "@/shared/resources/schemas/openai-models-response.schema.json" with { type: "json" };
+import pageMessage from "@/shared/resources/schemas/page-message.schema.json" with { type: "json" };
+import recentChat from "@/shared/resources/schemas/recent-chat.schema.json" with { type: "json" };
+import toolCalls from "@/shared/resources/schemas/tool-calls.schema.json" with { type: "json" };
+import walkthrough from "@/shared/resources/schemas/walkthrough.schema.json" with { type: "json" };
 
 const SCHEMA_DOCUMENTS = {
   walkthrough,

@@ -1,4 +1,4 @@
-import type { CaptionView, Speaker } from "../protocol/views.ts";
+import type { CaptionView, Speaker } from "@/shared/src/protocol/views.ts";
 
 export const MAX_CAPTIONS = 8;
 

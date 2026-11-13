@@ -1,12 +1,12 @@
-import type { AgentBackend, AgentEvent, AgentRequest, AgentRun, Effort } from "../agent-contract.ts";
-import type { ModelId, SessionId } from "../model.ts";
+import type { AgentBackend, AgentEvent, AgentRequest, AgentRun, Effort } from "@/shared/src/agent-contract.ts";
+import type { ModelId, SessionId } from "@/shared/src/model.ts";
 import type { ApiKey, ApiProvider, ApiProviderId, BaseUrl } from "./api/api-types.ts";
 import { requireApiProvider } from "./api/api-types.ts";
 import { createApiTransport } from "./api/api-transports.ts";
 import { ConversationMemory } from "./conversation-memory.ts";
 import { TextToolAgent } from "./text-tool-agent.ts";
 import type { ToolCall, ToolResult } from "./tool-protocol.ts";
-import { sessionId } from "../walkthrough/index.ts";
+import { sessionId } from "@/shared/src/walkthrough/index.ts";
 
 function freshSessionId(): SessionId {
   const id = sessionId(crypto.randomUUID());

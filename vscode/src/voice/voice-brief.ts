@@ -2,8 +2,8 @@
 import { liveLanguageById } from "@ide-code-walkthrough/shared/voice";
 import type { LiveLanguageId } from "@ide-code-walkthrough/shared/voice";
 import type { ChatTurn, StepCursor, Walkthrough, WalkthroughStep } from "@ide-code-walkthrough/shared";
-import { currentStep, stepCount } from "../session/snapshot.ts";
-import type { SessionSnapshot } from "../session/snapshot.ts";
+import { currentStep, stepCount } from "@/vscode/src/session/snapshot.ts";
+import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
 
 /** What the editor tells Gemini about a change: out loud (it answers the turn) or quietly (context only). */
 export type Briefing =

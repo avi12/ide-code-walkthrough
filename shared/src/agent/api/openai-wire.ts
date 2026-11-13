@@ -1,9 +1,9 @@
 // The OpenAI-style request and response shapes. Pure: no network.
-import type { Effort } from "../../agent-contract.ts";
-import type { ModelId } from "../../model.ts";
-import { parseJson } from "../json.ts";
-import type { JsonObject } from "../../walkthrough/index.ts";
-import { isRecord, modelId, validate, violationSummary } from "../../walkthrough/index.ts";
+import type { Effort } from "@/shared/src/agent-contract.ts";
+import type { ModelId } from "@/shared/src/model.ts";
+import { parseJson } from "@/shared/src/agent/json.ts";
+import type { JsonObject } from "@/shared/src/walkthrough/index.ts";
+import { isRecord, modelId, validate, violationSummary } from "@/shared/src/walkthrough/index.ts";
 import type { ApiKey, ApiProvider } from "./api-types.ts";
 import { scrubKey } from "./api-types.ts";
 import { HTTP_STATUS } from "./http.ts";

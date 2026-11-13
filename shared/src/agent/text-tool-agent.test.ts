@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { AgentEvent, ChatReply } from "../agent-contract.ts";
-import type { SessionId } from "../model.ts";
-import { sessionId } from "../walkthrough/index.ts";
+import type { AgentEvent, ChatReply } from "@/shared/src/agent-contract.ts";
+import type { SessionId } from "@/shared/src/model.ts";
+import { sessionId } from "@/shared/src/walkthrough/index.ts";
 import { CANCELLED_MESSAGE } from "./run-transcript.ts";
 import { TextToolAgent } from "./text-tool-agent.ts";
 

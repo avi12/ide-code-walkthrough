@@ -1,6 +1,6 @@
 import type { AgentBackend, AgentChoice, AgentEvent, AgentId, AgentRun, SessionId } from "@ide-code-walkthrough/shared";
-import type { AgentDirectory, AnswerParser } from "../ports/agent-ports.ts";
-import type { WalkthroughSettings } from "../settings/settings-model.ts";
+import type { AgentDirectory, AnswerParser } from "@/vscode/src/ports/agent-ports.ts";
+import type { WalkthroughSettings } from "@/vscode/src/settings/settings-model.ts";
 import type { SessionStore } from "./session-store.ts";
 import type { SessionSnapshot } from "./snapshot.ts";
 

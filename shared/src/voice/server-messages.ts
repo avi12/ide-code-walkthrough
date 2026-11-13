@@ -1,5 +1,5 @@
 // Reads the server messages as the reference client's parseServerMessage does.
-import { validateJson } from "../walkthrough/schemas.ts";
+import { validateJson } from "@/shared/src/walkthrough/schemas.ts";
 import { resumeHandle, toolCallId } from "./live-types.ts";
 import type { ResumeHandle, ToolCallId } from "./live-types.ts";
 

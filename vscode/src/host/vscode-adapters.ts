@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
-import { CONFIG_SECTION } from "../settings/settings-model.ts";
-import type { ConfigKey, ConfigReader, ConfigWriter } from "../settings/settings-model.ts";
-import type { DirectoryEntry, ProjectFiles } from "../tools/project-tools.ts";
+import { CONFIG_SECTION } from "@/vscode/src/settings/settings-model.ts";
+import type { ConfigKey, ConfigReader, ConfigWriter } from "@/vscode/src/settings/settings-model.ts";
+import type { DirectoryEntry, ProjectFiles } from "@/vscode/src/tools/project-tools.ts";
 
 export const workspaceConfigReader = (): ConfigReader => ({
   get: (key: ConfigKey) => vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(key)

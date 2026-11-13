@@ -1,5 +1,5 @@
 import { GeminiApiKey } from "@ide-code-walkthrough/shared/voice";
-import type { EnvironmentVariables, SecretVault } from "../secrets/api-keys.ts";
+import type { EnvironmentVariables, SecretVault } from "@/vscode/src/secrets/api-keys.ts";
 
 export const GEMINI_KEY_VARIABLE = "GEMINI_API_KEY";
 export const GEMINI_KEY_SECRET = "codeWalkthrough.geminiLiveKey";

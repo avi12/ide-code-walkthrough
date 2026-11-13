@@ -1,4 +1,4 @@
-import { z } from "../src/lib/zod.ts";
+import { z } from "@/lib/zod.ts";
 
 /* A minimal Chrome DevTools Protocol client for the chain test (from interview-prep's gemini-live). */
 

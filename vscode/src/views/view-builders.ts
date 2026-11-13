@@ -21,10 +21,10 @@ import type {
   WalkthroughView
 } from "@ide-code-walkthrough/shared/protocol";
 import { AUTO_AGENT_ID, DEFAULT_EFFORT_ID, agentId, effortId, stepKey } from "@ide-code-walkthrough/shared/protocol";
-import { NO_PADE_ROUTING } from "../pade/reply-routing.ts";
-import type { ReplyRouting } from "../pade/reply-routing.ts";
-import type { SessionSnapshot } from "../session/snapshot.ts";
-import { currentStep, stepCount } from "../session/snapshot.ts";
+import { NO_PADE_ROUTING } from "@/vscode/src/pade/reply-routing.ts";
+import type { ReplyRouting } from "@/vscode/src/pade/reply-routing.ts";
+import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
+import { currentStep, stepCount } from "@/vscode/src/session/snapshot.ts";
 
 /** What the views need to know about agents, which only the composition root can look up. */
 export interface AgentCatalog {

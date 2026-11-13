@@ -1,5 +1,5 @@
 // The wire protocol between the extension host and the two webviews, as discriminated unions on `type`.
-import type { ChatId, ModelId, TurnId } from "../model.ts";
+import type { ChatId, ModelId, TurnId } from "@/shared/src/model.ts";
 import type { AgentId, EffortId } from "./ids.ts";
 import type { ChatView, FocusPromptView, NarrationFailedView, NarrationView, ReplyTarget, StepView } from "./views.ts";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WalkthroughStep } from "../model.ts";
+import type { WalkthroughStep } from "@/shared/src/model.ts";
 import { areaName } from "./area.ts";
 import { lineRange, projectPath } from "./brands.ts";
 import { findFencedBlocks, splitLines } from "./fenced-blocks.ts";

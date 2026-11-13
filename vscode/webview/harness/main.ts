@@ -5,7 +5,7 @@ import { applyTheme, themeFromQuery } from "./themes.ts";
 const query = new URLSearchParams(location.search);
 applyTheme(themeFromQuery(query.get("theme")));
 
-await import("../chat/main.ts");
+await import("@/vscode/webview/chat/main.ts");
 
 const states = { default: chatView, busy: busyView, empty: emptyView };
 const state = query.get("state");

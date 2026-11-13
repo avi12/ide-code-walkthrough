@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { onMessage, parseChatHostMessage, type ChatView } from "@ide-code-walkthrough/shared/protocol";
-  import { send } from "../lib/host.ts";
-  import { handleVoiceMessage, isVoiceHostMessage } from "../voice/voice-controller.ts";
+  import { send } from "@/vscode/webview/lib/host.ts";
+  import { handleVoiceMessage, isVoiceHostMessage } from "@/vscode/webview/voice/voice-controller.ts";
   import Header from "./Header.svelte";
   import Messages from "./Messages.svelte";
   import StepCard from "./StepCard.svelte";

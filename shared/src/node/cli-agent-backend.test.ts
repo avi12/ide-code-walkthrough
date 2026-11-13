@@ -1,6 +1,6 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { AgentEvent } from "../agent-contract.ts";
+import type { AgentEvent } from "@/shared/src/agent-contract.ts";
 import { StderrTail, childEnvironment, createCliBackend } from "./cli-agent-backend.ts";
 
 describe("cli agent backend", () => {

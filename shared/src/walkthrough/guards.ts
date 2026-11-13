@@ -1,5 +1,5 @@
 // Type guards for the branded model types: a value that passes is exactly what the smart constructors would build.
-import type { AreaName, ChatTurn, LineNumber, LineRange, ProjectPath, Walkthrough, WalkthroughStep } from "../model.ts";
+import type { AreaName, ChatTurn, LineNumber, LineRange, ProjectPath, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 import { MAX_AREA_NAME_LENGTH } from "./area.ts";
 import { lineNumber, lineRange, projectPath } from "./brands.ts";
 import { isRecord } from "./fenced-blocks.ts";

@@ -1,6 +1,6 @@
-import type { Effort } from "../../agent-contract.ts";
-import type { ChatReply, ChatTransport } from "../../agent-contract.ts";
-import type { ModelId } from "../../model.ts";
+import type { Effort } from "@/shared/src/agent-contract.ts";
+import type { ChatReply, ChatTransport } from "@/shared/src/agent-contract.ts";
+import type { ModelId } from "@/shared/src/model.ts";
 import type { ApiConfig, ApiProvider } from "./api-types.ts";
 import { resolveUrl, scrubKey } from "./api-types.ts";
 import type { HttpOutcome } from "./http.ts";

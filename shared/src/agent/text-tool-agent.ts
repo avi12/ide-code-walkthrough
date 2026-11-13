@@ -1,5 +1,5 @@
-import type { AgentEvent, ChatReply, ChatTransport } from "../agent-contract.ts";
-import type { SessionId } from "../model.ts";
+import type { AgentEvent, ChatReply, ChatTransport } from "@/shared/src/agent-contract.ts";
+import type { SessionId } from "@/shared/src/model.ts";
 import type { ProcessEnd, StreamSignal } from "./run-transcript.ts";
 import { RunTranscript } from "./run-transcript.ts";
 import type { ExploreStep, LoopStep } from "./tool-loop.ts";

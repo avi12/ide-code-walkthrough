@@ -2,7 +2,7 @@ import type * as vscode from "vscode";
 import type { AgentBackend, AgentEvent, AgentRequest, NarrationClip, VoiceName } from "@ide-code-walkthrough/shared";
 import { AgentRegistry } from "@ide-code-walkthrough/shared/node";
 import type { NarrationOutcome, NarrationService } from "@ide-code-walkthrough/shared/node";
-import type { WalkthroughHost } from "../src/host/walkthrough-host.ts";
+import type { WalkthroughHost } from "@/vscode/src/host/walkthrough-host.ts";
 import { FakeWebviewView } from "./vscode-mock.ts";
 import type { FakeContext, FakeWebview } from "./vscode-mock.ts";
 

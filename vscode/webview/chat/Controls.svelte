@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { StepView } from "@ide-code-walkthrough/shared/protocol";
-  import { send } from "../lib/host.ts";
-  import type { NarrationPlayer } from "../lib/narration.svelte.ts";
+  import { send } from "@/vscode/webview/lib/host.ts";
+  import type { NarrationPlayer } from "@/vscode/webview/lib/narration.svelte.ts";
 
   const { step, player, onplay }: { step: StepView; player: NarrationPlayer; onplay: () => void } = $props();
 </script>

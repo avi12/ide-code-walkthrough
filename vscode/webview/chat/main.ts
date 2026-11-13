@@ -1,5 +1,5 @@
 import { mount } from "svelte";
-import "../lib/base.css";
+import "@/vscode/webview/lib/base.css";
 import App from "./App.svelte";
 
 const target = document.getElementById("app");

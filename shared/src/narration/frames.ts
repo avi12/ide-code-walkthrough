@@ -1,5 +1,5 @@
-import { fail, ok } from "../brand.ts";
-import type { Result } from "../brand.ts";
+import { fail, ok } from "@/shared/src/brand.ts";
+import type { Result } from "@/shared/src/brand.ts";
 import { unescapeXml } from "./ssml.ts";
 import type { SpokenWord } from "./types.ts";
 

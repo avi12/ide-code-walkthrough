@@ -1,7 +1,7 @@
-import type { AgentBackend, AgentEvent, AgentRequest, AgentRun } from "../../agent-contract.ts";
-import { ConversationMemory } from "../../agent/conversation-memory.ts";
-import type { ProjectTools } from "../../agent/api-agent-backend.ts";
-import { TextToolAgent } from "../../agent/text-tool-agent.ts";
+import type { AgentBackend, AgentEvent, AgentRequest, AgentRun } from "@/shared/src/agent-contract.ts";
+import { ConversationMemory } from "@/shared/src/agent/conversation-memory.ts";
+import type { ProjectTools } from "@/shared/src/agent/api-agent-backend.ts";
+import { TextToolAgent } from "@/shared/src/agent/text-tool-agent.ts";
 import { AllowanceGate, CachedTokenSource } from "./access.ts";
 import type { AccessTokenSource } from "./access.ts";
 import type { HubChat } from "./copilot-transport.ts";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AgentEvent, AgentRequest } from "../agent-contract.ts";
+import type { AgentEvent, AgentRequest } from "@/shared/src/agent-contract.ts";
 import { baseUrl, requireApiProvider } from "./api/api-types.ts";
 import { testKey, testModel, withServer } from "./api/fake-server.ts";
 import type { ApiConfigSource } from "./api-agent-backend.ts";

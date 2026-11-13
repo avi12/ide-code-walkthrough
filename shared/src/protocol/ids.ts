@@ -1,4 +1,4 @@
-import type { Brand } from "../brand.ts";
+import type { Brand } from "@/shared/src/brand.ts";
 
 /** An agent's id (`claude`, `codex`...), or {@link AUTO_AGENT_ID} for "pick one for me". */
 export type AgentId = Brand<string, "AgentId">;

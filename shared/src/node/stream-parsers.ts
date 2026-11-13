@@ -1,5 +1,5 @@
-import type { StreamSignal } from "../agent/run-transcript.ts";
-import { sessionId } from "../walkthrough/brands.ts";
+import type { StreamSignal } from "@/shared/src/agent/run-transcript.ts";
+import { sessionId } from "@/shared/src/walkthrough/brands.ts";
 import type { JsonObject } from "./json-lines.ts";
 import { booleanOf, childOf, listOf, numberOf, objectOrUndefined, stringOf } from "./json-lines.ts";
 import type { StreamParser } from "./stream-parser.ts";

@@ -1,7 +1,7 @@
 // The text tool protocol for a chat model that cannot read files itself: the model replies with a fenced `tools`
 // block of JSON calls, the host runs them, and the results come back in the next message.
-import type { LineRange, ProjectPath } from "../model.ts";
-import type { JsonObject } from "../walkthrough/index.ts";
+import type { LineRange, ProjectPath } from "@/shared/src/model.ts";
+import type { JsonObject } from "@/shared/src/walkthrough/index.ts";
 import {
   findFencedBlocks,
   isRecord,
@@ -10,7 +10,7 @@ import {
   splitLines,
   validate,
   violationIndexUnder
-} from "../walkthrough/index.ts";
+} from "@/shared/src/walkthrough/index.ts";
 import { lenientFirstJson } from "./json.ts";
 
 /** A read-only request a chat model makes of the project. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ChatReply } from "../../agent-contract.ts";
+import type { ChatReply } from "@/shared/src/agent-contract.ts";
 import type { ApiConfig, ApiProviderId } from "./api-types.ts";
 import { requireApiProvider } from "./api-types.ts";
 import type { Canned, FakeServer } from "./fake-server.ts";

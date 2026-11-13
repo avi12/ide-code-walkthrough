@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Effort } from "../agent-contract.ts";
-import { modelId, sessionId } from "../walkthrough/brands.ts";
+import type { Effort } from "@/shared/src/agent-contract.ts";
+import { modelId, sessionId } from "@/shared/src/walkthrough/brands.ts";
 import type { CliTool } from "./cli-commands.ts";
 import { CLI_TOOLS, cliInvocation, cliParser, pathWithoutWindowsApps } from "./cli-commands.ts";
 

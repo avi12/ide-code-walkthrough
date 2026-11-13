@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { activate, deactivate } from "../src/extension.ts";
-import { secretNameOf } from "../src/secrets/api-keys.ts";
-import type { HostOptions } from "../src/host/walkthrough-host.ts";
-import { VOICES_UNAVAILABLE, chooseNarrationVoice } from "../src/host/voice-command.ts";
+import { activate, deactivate } from "@/vscode/src/extension.ts";
+import { secretNameOf } from "@/vscode/src/secrets/api-keys.ts";
+import type { HostOptions } from "@/vscode/src/host/walkthrough-host.ts";
+import { VOICES_UNAVAILABLE, chooseNarrationVoice } from "@/vscode/src/host/voice-command.ts";
 import { APP_LINES, asExtensionContext, fakeBackend, fakeNarration, holdingBackend, WALKTHROUGH_ANSWER, registryFor } from "./support.ts";
 import { FakeContext, FakeDocument, FakeTextEditor, Position, Uri, commands, fake } from "./vscode-mock.ts";
 import type { FakeWebview } from "./vscode-mock.ts";

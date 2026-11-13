@@ -1,7 +1,7 @@
 // Smart constructors for the brands in `../model.ts`: each returns the branded value, or `undefined` when the input
 // is not one. A bare string or number becomes a brand only through here.
-import type { Brand } from "../brand.ts";
-import type { ChatId, LineNumber, LineRange, ModelId, ProjectPath, SessionId, TurnId, VoiceName } from "../model.ts";
+import type { Brand } from "@/shared/src/brand.ts";
+import type { ChatId, LineNumber, LineRange, ModelId, ProjectPath, SessionId, TurnId, VoiceName } from "@/shared/src/model.ts";
 
 const MAX_LINE_NUMBER = 2_147_483_647;
 const ABSOLUTE_PATH = /^([A-Za-z]:)?\//;

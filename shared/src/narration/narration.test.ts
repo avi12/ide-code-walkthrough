@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { VoiceName } from "../model.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
 import { assembleClip } from "./assemble.ts";
 import { createWordLocator, splitIntoChunks } from "./chunks.ts";
 import {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sessionId } from "../../walkthrough/index.ts";
+import { sessionId } from "@/shared/src/walkthrough/index.ts";
 import { accessToken } from "./access.ts";
 import type { HubFrame, HubOutcome } from "./hub-protocol.ts";
 import { chatCall, chatUrl, HANDSHAKE, hubFrames, outcomeOfResult, PING, RECORD_END } from "./hub-protocol.ts";

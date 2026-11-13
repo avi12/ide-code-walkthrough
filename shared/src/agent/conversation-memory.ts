@@ -1,4 +1,4 @@
-import type { SessionId } from "../model.ts";
+import type { SessionId } from "@/shared/src/model.ts";
 
 interface Exchange {
   readonly request: string;

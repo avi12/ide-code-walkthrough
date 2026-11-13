@@ -1,6 +1,6 @@
-import type { AgentId } from "../../agent-contract.ts";
-import type { Brand } from "../../brand.ts";
-import type { SessionId } from "../../model.ts";
+import type { AgentId } from "@/shared/src/agent-contract.ts";
+import type { Brand } from "@/shared/src/brand.ts";
+import type { SessionId } from "@/shared/src/model.ts";
 
 /** Milliseconds since the Unix epoch. */
 export type EpochMillis = Brand<number, "EpochMillis">;

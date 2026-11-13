@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import type { AgentEvent } from "../agent-contract.ts";
-import type { ProcessEnd } from "../agent/run-transcript.ts";
-import { RunTranscript } from "../agent/run-transcript.ts";
+import type { AgentEvent } from "@/shared/src/agent-contract.ts";
+import type { ProcessEnd } from "@/shared/src/agent/run-transcript.ts";
+import { RunTranscript } from "@/shared/src/agent/run-transcript.ts";
 import type { StreamParser } from "./stream-parser.ts";
 import { ToolActivity } from "./tool-activity.ts";
 

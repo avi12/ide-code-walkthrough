@@ -1,5 +1,5 @@
 // Reads a message that crossed the boundary as `unknown`; undefined for anything malformed or unknown.
-import type { ChatId, ModelId, TurnId } from "../model.ts";
+import type { ChatId, ModelId, TurnId } from "@/shared/src/model.ts";
 import { agentId, effortId } from "./ids.ts";
 import type { ChatHostMessage, StepHostMessage, WebviewMessage } from "./messages.ts";
 import { REPLY_TARGETS, type ReplyTarget } from "./views.ts";

@@ -1,5 +1,5 @@
-import type { AgentId, Effort } from "../agent-contract.ts";
-import type { ModelId, SessionId } from "../model.ts";
+import type { AgentId, Effort } from "@/shared/src/agent-contract.ts";
+import type { ModelId, SessionId } from "@/shared/src/model.ts";
 import {
   createClaudeParser,
   createCodexParser,

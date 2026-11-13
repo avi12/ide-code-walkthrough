@@ -1,4 +1,4 @@
-import type { ChatReply, ChatTransport } from "../../agent-contract.ts";
+import type { ChatReply, ChatTransport } from "@/shared/src/agent-contract.ts";
 import type { ApiConfig } from "./api-types.ts";
 import { resolveUrl } from "./api-types.ts";
 import {

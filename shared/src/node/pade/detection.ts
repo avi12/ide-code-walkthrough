@@ -1,7 +1,7 @@
 // Gathers what detection looks at (PADE's discovery files, the editor's environment and ancestry, PADE's per-session
 // records) through ports, so the gathering is tested with fakes; `decideLink` turns the facts into the one link.
-import type { SessionId } from "../../model.ts";
-import { sessionId } from "../../walkthrough/brands.ts";
+import type { SessionId } from "@/shared/src/model.ts";
+import { sessionId } from "@/shared/src/walkthrough/brands.ts";
 import { decideLink } from "./link-decision.ts";
 import { isBridgeEndpoint, parseBridgeFile } from "./bridge-protocol.ts";
 import { comparablePath, isSamePath } from "./paths.ts";

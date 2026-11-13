@@ -1,5 +1,5 @@
 // Validates the walkthrough JSON into the strong model types; a step that does not validate is dropped.
-import type { LineRange, Walkthrough, WalkthroughStep } from "../model.ts";
+import type { LineRange, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 import { areaName, inferredAreaName } from "./area.ts";
 import { lineRange, projectPath } from "./brands.ts";
 import { isRecord } from "./fenced-blocks.ts";

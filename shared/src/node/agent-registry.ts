@@ -1,7 +1,7 @@
 import { accessSync, constants, readdirSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { AgentBackend, AgentChoice, AgentId } from "../agent-contract.ts";
+import type { AgentBackend, AgentChoice, AgentId } from "@/shared/src/agent-contract.ts";
 import { createCliBackend } from "./cli-agent-backend.ts";
 import type { CliTool } from "./cli-commands.ts";
 import { CLI_TOOLS, executableName, isCliTool } from "./cli-commands.ts";

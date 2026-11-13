@@ -1,7 +1,7 @@
 import { decodeChat, encodeChat, sessionId, titleOf, upsertRecent } from "@ide-code-walkthrough/shared";
 import type { ChatId, RecentChat, RecentSummary, SessionId } from "@ide-code-walkthrough/shared";
-import { agentById } from "../settings/settings-model.ts";
-import type { SessionSnapshot } from "../session/snapshot.ts";
+import { agentById } from "@/vscode/src/settings/settings-model.ts";
+import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
 
 /** The subset of `vscode.Memento` the recents use (workspaceState). */
 export interface KeyValueStore {

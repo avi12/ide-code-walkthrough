@@ -1,9 +1,9 @@
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import type { AgentBackend, AgentEvent, AgentRequest, AgentRun } from "../agent-contract.ts";
-import type { ProcessEnd } from "../agent/run-transcript.ts";
-import { RunTranscript } from "../agent/run-transcript.ts";
+import type { AgentBackend, AgentEvent, AgentRequest, AgentRun } from "@/shared/src/agent-contract.ts";
+import type { ProcessEnd } from "@/shared/src/agent/run-transcript.ts";
+import { RunTranscript } from "@/shared/src/agent/run-transcript.ts";
 import type { CliTool } from "./cli-commands.ts";
 import { CLI_DISPLAY_NAMES, cliInvocation, cliParser, executableName, pathWithoutWindowsApps } from "./cli-commands.ts";
 import { spawnPlan } from "./executable-locator.ts";

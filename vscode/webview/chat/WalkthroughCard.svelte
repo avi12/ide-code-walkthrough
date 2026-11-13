@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { StepCursor, TurnId, WalkthroughView } from "@ide-code-walkthrough/shared/protocol";
-  import AreaChip from "../lib/AreaChip.svelte";
-  import Markdown from "../lib/Markdown.svelte";
-  import { send } from "../lib/host.ts";
+  import AreaChip from "@/vscode/webview/lib/AreaChip.svelte";
+  import Markdown from "@/vscode/webview/lib/Markdown.svelte";
+  import { send } from "@/vscode/webview/lib/host.ts";
 
   const {
     turnId,

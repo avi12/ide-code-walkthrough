@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import type { Voice, VoiceName } from "@ide-code-walkthrough/shared";
-import { voiceChoices } from "../settings/voice-choice.ts";
-import type { LanguageChoice, VoiceChoice } from "../settings/voice-choice.ts";
+import { voiceChoices } from "@/vscode/src/settings/voice-choice.ts";
+import type { LanguageChoice, VoiceChoice } from "@/vscode/src/settings/voice-choice.ts";
 
 export interface VoicePickerPorts {
   voices(): Promise<readonly Voice[]>;

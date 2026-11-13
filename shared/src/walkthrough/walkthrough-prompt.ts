@@ -1,5 +1,5 @@
 // The instructions sent to the agent; the answer format here is what `walkthrough-parser.ts` reads.
-import type { WalkthroughStep } from "../model.ts";
+import type { WalkthroughStep } from "@/shared/src/model.ts";
 
 export const BLOCK_TAG = "walkthrough";
 

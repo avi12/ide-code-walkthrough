@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { SessionId } from "../model.ts";
-import { sessionId as brandSessionId } from "../walkthrough/brands.ts";
+import type { SessionId } from "@/shared/src/model.ts";
+import { sessionId as brandSessionId } from "@/shared/src/walkthrough/brands.ts";
 import {
   createClaudeParser,
   createCodexParser,

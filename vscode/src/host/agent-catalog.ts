@@ -11,7 +11,7 @@ import {
 import { CLI_DISPLAY_NAMES, isCliTool, MICROSOFT_COPILOT_NAME } from "@ide-code-walkthrough/shared/node";
 import type { AreaView } from "@ide-code-walkthrough/shared/protocol";
 import { areaId, OWN_AREA_ID } from "@ide-code-walkthrough/shared/protocol";
-import type { AgentCatalog } from "../views/view-builders.ts";
+import type { AgentCatalog } from "@/vscode/src/views/view-builders.ts";
 
 export const displayNameOf = (agent: AgentId): string =>
   isCliTool(agent) ? CLI_DISPLAY_NAMES[agent] : (agent === "microsoft-copilot" ? MICROSOFT_COPILOT_NAME : (apiProviderById(agent)?.displayName ?? agent));

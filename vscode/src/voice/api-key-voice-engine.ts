@@ -21,8 +21,8 @@ import type {
   SocketOpener,
   VoiceStatus
 } from "@ide-code-walkthrough/shared/voice";
-import type { LiveSettings } from "../settings/settings-model.ts";
-import type { SessionSnapshot } from "../session/snapshot.ts";
+import type { LiveSettings } from "@/vscode/src/settings/settings-model.ts";
+import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
 import type { KeyLookup } from "./gemini-keys.ts";
 import { BriefingTracker, instructions, stepShown } from "./voice-brief.ts";
 import { VoiceCommandRunner } from "./voice-command-runner.ts";

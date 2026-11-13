@@ -1,5 +1,5 @@
-import type { AgentId, Effort } from "../agent-contract.ts";
-import { EFFORTS } from "../agent-contract.ts";
+import type { AgentId, Effort } from "@/shared/src/agent-contract.ts";
+import { EFFORTS } from "@/shared/src/agent-contract.ts";
 
 export const EFFORT_LABELS: Readonly<Record<Effort, string>> = {
   low: "Low",

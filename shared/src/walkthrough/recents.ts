@@ -1,8 +1,8 @@
 // The chat history: a chat's turns as JSON text (so it fits one string field), and the recents list rules.
-import type { AgentId } from "../agent-contract.ts";
-import { fail, ok } from "../brand.ts";
-import type { Result } from "../brand.ts";
-import type { ChatId, ChatTurn, LineRange, Role, SessionId, Walkthrough, WalkthroughStep } from "../model.ts";
+import type { AgentId } from "@/shared/src/agent-contract.ts";
+import { fail, ok } from "@/shared/src/brand.ts";
+import type { Result } from "@/shared/src/brand.ts";
+import type { ChatId, ChatTurn, LineRange, Role, SessionId, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 import { areaName, inferredAreaName } from "./area.ts";
 import { lineRange, projectPath, turnId } from "./brands.ts";
 import { isRecord } from "./fenced-blocks.ts";

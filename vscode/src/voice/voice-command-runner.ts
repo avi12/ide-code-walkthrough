@@ -3,7 +3,7 @@ import { readToolCall, toolResponseMessage } from "@ide-code-walkthrough/shared/
 import type { ClientMessage, FunctionCall, FunctionResponse, VoiceCommand } from "@ide-code-walkthrough/shared/voice";
 import type { StepCursor } from "@ide-code-walkthrough/shared";
 import type { ReplyTarget } from "@ide-code-walkthrough/shared/protocol";
-import type { SessionSnapshot } from "../session/snapshot.ts";
+import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
 import { ENDING, STOPPED, WALK_THROUGH_STARTED, replySent, stepMoved } from "./voice-brief.ts";
 
 /** The part of the walkthrough session a voice command drives. */

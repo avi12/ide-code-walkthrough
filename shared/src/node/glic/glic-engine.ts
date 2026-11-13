@@ -1,4 +1,4 @@
-import type { ChatTurn, VoiceName, WalkthroughStep } from "../../model.ts";
+import type { ChatTurn, VoiceName, WalkthroughStep } from "@/shared/src/model.ts";
 import { briefFor, nudgeText } from "./brief.ts";
 import type { BriefBase } from "./brief.ts";
 import type { GlicBridge, GlicClient, PairingDetails } from "./bridge.ts";

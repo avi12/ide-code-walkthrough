@@ -1,6 +1,6 @@
 import type { JsonObject } from "./json-lines.ts";
 import { stringOf } from "./json-lines.ts";
-import type { StreamSignal } from "../agent/run-transcript.ts";
+import type { StreamSignal } from "@/shared/src/agent/run-transcript.ts";
 
 export type ToolAction = "read" | "search" | "list" | "run";
 

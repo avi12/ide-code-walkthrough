@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { RecentView } from "@ide-code-walkthrough/shared/protocol";
-  import Menu from "../lib/Menu.svelte";
-  import { send } from "../lib/host.ts";
-  import { agoText } from "../lib/text.ts";
+  import Menu from "@/vscode/webview/lib/Menu.svelte";
+  import { send } from "@/vscode/webview/lib/host.ts";
+  import { agoText } from "@/vscode/webview/lib/text.ts";
 
   const { recents }: { recents: readonly RecentView[] } = $props();
   const now = Date.now();

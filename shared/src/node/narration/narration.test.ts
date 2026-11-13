@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { NarrationRequest, SpokenWord } from "../../narration/index.ts";
-import { DEFAULT_VOICE, RATE_NORMAL } from "../../narration/index.ts";
+import type { NarrationRequest, SpokenWord } from "@/shared/src/narration/index.ts";
+import { DEFAULT_VOICE, RATE_NORMAL } from "@/shared/src/narration/index.ts";
 import { secMsGec, TRUSTED_CLIENT_TOKEN } from "./constants.ts";
 import { createEdgeEngine, createNarrationService } from "./service.ts";
 import type { NarrationEngine } from "./service.ts";

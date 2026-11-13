@@ -5,8 +5,8 @@ import type { FunctionCall } from "./server-messages.ts";
 import { isVoiceActive } from "./voice-status.ts";
 import { VOICE_TOOLS, readToolCall, voiceToolByName } from "./voice-tools.ts";
 import type { VoiceCommand } from "./voice-tools.ts";
-import { VOICE_STATES } from "../protocol/views.ts";
-import type { CaptionView } from "../protocol/views.ts";
+import { VOICE_STATES } from "@/shared/src/protocol/views.ts";
+import type { CaptionView } from "@/shared/src/protocol/views.ts";
 
 describe("captions", () => {
   const say = (captions: readonly CaptionView[], speaker: CaptionView["speaker"], parts: readonly string[]) =>

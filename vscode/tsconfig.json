@@ -13,7 +13,8 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node", "vscode"]
+    "types": ["node", "vscode"],
+    "paths": { "@/*": ["../*"] }
   },
   "include": ["src", "scripts", "test", "vitest.config.ts"]
 }

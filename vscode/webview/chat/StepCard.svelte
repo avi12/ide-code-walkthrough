@@ -7,11 +7,11 @@
     type StepView,
     type SubtitleSpan
   } from "@ide-code-walkthrough/shared/protocol";
-  import AreaChip from "../lib/AreaChip.svelte";
-  import Diagram from "../lib/Diagram.svelte";
-  import Markdown from "../lib/Markdown.svelte";
-  import { send } from "../lib/host.ts";
-  import { NarrationPlayer } from "../lib/narration.svelte.ts";
+  import AreaChip from "@/vscode/webview/lib/AreaChip.svelte";
+  import Diagram from "@/vscode/webview/lib/Diagram.svelte";
+  import Markdown from "@/vscode/webview/lib/Markdown.svelte";
+  import { send } from "@/vscode/webview/lib/host.ts";
+  import { NarrationPlayer } from "@/vscode/webview/lib/narration.svelte.ts";
   import Controls from "./Controls.svelte";
   import ReplyBox from "./ReplyBox.svelte";
   import Subtitles from "./Subtitles.svelte";

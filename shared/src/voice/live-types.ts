@@ -1,5 +1,5 @@
-import type { Brand } from "../brand.ts";
-import type { VoiceName } from "../model.ts";
+import type { Brand } from "@/shared/src/brand.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
 
 /** A Gemini API key. Its text forms never show the key, so it cannot leak into a log or a message. */
 export class GeminiApiKey {

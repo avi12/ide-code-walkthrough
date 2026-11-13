@@ -1,5 +1,5 @@
 import type { AgentId, ChatId, ChatTurn, SessionId, StepCursor } from "@ide-code-walkthrough/shared";
-import type { PromptBuilder } from "../ports/agent-ports.ts";
+import type { PromptBuilder } from "@/vscode/src/ports/agent-ports.ts";
 import type { AgentConversation } from "./agent-conversation.ts";
 import type { SessionListener, SessionStore } from "./session-store.ts";
 import { currentStep, moveBy, moveTo } from "./snapshot.ts";

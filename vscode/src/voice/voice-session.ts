@@ -1,6 +1,6 @@
 import { IDLE_VOICE, isVoiceActive } from "@ide-code-walkthrough/shared/voice";
 import type { VoiceStatus } from "@ide-code-walkthrough/shared/voice";
-import type { VoiceEngineKind } from "../settings/settings-model.ts";
+import type { VoiceEngineKind } from "@/vscode/src/settings/settings-model.ts";
 import type { VoiceEngine } from "./voice-engine.ts";
 
 export type VoiceEngines = Readonly<Partial<Record<VoiceEngineKind, VoiceEngine>>>;

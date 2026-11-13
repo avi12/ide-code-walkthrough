@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ProjectPath } from "../model.ts";
+import type { ProjectPath } from "@/shared/src/model.ts";
 import { areaById, areaName, inferArea, inferredAreaName, knownArea } from "./area.ts";
 import { chatId, lineNumber, lineRange, modelId, projectPath, ratePercent, sessionId, turnId, voiceName } from "./brands.ts";
 

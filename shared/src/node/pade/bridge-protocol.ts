@@ -1,7 +1,7 @@
 // The IDE bridge wire, version 1 (docs/HANDOFF-pade-ide-bridge.md): newline-delimited UTF-8 JSON, one connection per
 // submit. The handshake (hello / welcome / versionMismatch) is frozen across versions; a wrong token gets no answer.
 import { agentIdOf, asObject, integerField, parseObject, stringField } from "./records.ts";
-import { sessionId } from "../../walkthrough/brands.ts";
+import { sessionId } from "@/shared/src/walkthrough/brands.ts";
 import { epochMillis, padeEndpoint, padeSessionId, PadeToken } from "./types.ts";
 import type { PadeBridgeFile, PadeEndpoint, PadeReplyOutcome, PadeSessionId } from "./types.ts";
 

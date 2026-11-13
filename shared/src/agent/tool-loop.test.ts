@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { projectPath } from "../walkthrough/index.ts";
+import { projectPath } from "@/shared/src/walkthrough/index.ts";
 import type { ExploreStep } from "./tool-loop.ts";
 import { ToolLoop } from "./tool-loop.ts";
 import type { ToolCall } from "./tool-protocol.ts";

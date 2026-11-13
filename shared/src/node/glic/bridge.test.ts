@@ -1,7 +1,7 @@
 import { request as httpRequest } from "node:http";
 import { afterEach, describe, expect, it } from "vitest";
-import { validateJson } from "../../walkthrough/schemas.ts";
-import type { SchemaName } from "../../walkthrough/schemas.ts";
+import { validateJson } from "@/shared/src/walkthrough/schemas.ts";
+import type { SchemaName } from "@/shared/src/walkthrough/schemas.ts";
 import { GlicBridge } from "./bridge.ts";
 import type { BridgeStart, GlicClient } from "./bridge.ts";
 import { bridgeToken, isAuthorized, newBridgeToken, newPairingCode, newRunId, runId } from "./ids.ts";

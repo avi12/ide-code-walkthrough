@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import type { Brand } from "../../brand.ts";
+import type { Brand } from "@/shared/src/brand.ts";
 
 /** The per-run secret the extension sends with every call. It lives in memory only. */
 export type BridgeToken = Brand<string, "BridgeToken">;

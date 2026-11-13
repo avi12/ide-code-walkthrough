@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Markdown from "../lib/Markdown.svelte";
-  import { send } from "../lib/host.ts";
-  import { splitStreaming, streamingNote } from "../lib/text.ts";
+  import Markdown from "@/vscode/webview/lib/Markdown.svelte";
+  import { send } from "@/vscode/webview/lib/host.ts";
+  import { splitStreaming, streamingNote } from "@/vscode/webview/lib/text.ts";
 
   const { progress, streamingText }: { progress: string | null; streamingText: string } = $props();
   const split = $derived(splitStreaming(streamingText));

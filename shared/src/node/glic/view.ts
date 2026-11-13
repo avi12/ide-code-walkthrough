@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ChatTurn, LineRange, StepCursor, Walkthrough, WalkthroughStep } from "../../model.ts";
+import type { ChatTurn, LineRange, StepCursor, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 import type { GlicView, ViewBlock } from "./protocol.ts";
 
 /** The part of the session the view reads; the extension's `SessionSnapshot` satisfies it. */

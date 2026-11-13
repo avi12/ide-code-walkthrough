@@ -1,5 +1,5 @@
 // Builds the client messages as the reference client's messages.ts does (see server-messages.ts for the replies).
-import type { Brand } from "../brand.ts";
+import type { Brand } from "@/shared/src/brand.ts";
 import { LIVE_DEFAULTS } from "./live-types.ts";
 import type { LiveModel, LiveVoice, ResumeHandle, ToolCallId } from "./live-types.ts";
 

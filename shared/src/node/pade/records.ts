@@ -1,9 +1,9 @@
 // Parsing of the files PADE and the agents leave on disk. Pure: callers read the files.
-import { AGENT_IDS } from "../../agent-contract.ts";
-import type { AgentId } from "../../agent-contract.ts";
-import { parseJson } from "../../agent/json.ts";
-import type { SessionId } from "../../model.ts";
-import { sessionId } from "../../walkthrough/brands.ts";
+import { AGENT_IDS } from "@/shared/src/agent-contract.ts";
+import type { AgentId } from "@/shared/src/agent-contract.ts";
+import { parseJson } from "@/shared/src/agent/json.ts";
+import type { SessionId } from "@/shared/src/model.ts";
+import { sessionId } from "@/shared/src/walkthrough/brands.ts";
 import { claudeProjectName, comparablePath } from "./paths.ts";
 import type { AgentStores } from "./types.ts";
 

@@ -1,4 +1,4 @@
-import type { CaptionView, VoiceState } from "../protocol/views.ts";
+import type { CaptionView, VoiceState } from "@/shared/src/protocol/views.ts";
 
 /** The voice conversation as the UI shows it, as one immutable value. */
 export interface VoiceStatus {

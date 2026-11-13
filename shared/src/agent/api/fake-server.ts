@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { IncomingHttpHeaders, Server } from "node:http";
-import { modelId } from "../../walkthrough/index.ts";
-import type { ModelId } from "../../model.ts";
+import { modelId } from "@/shared/src/walkthrough/index.ts";
+import type { ModelId } from "@/shared/src/model.ts";
 import type { ApiKey, BaseUrl } from "./api-types.ts";
 import { apiKeyOrUndefined, baseUrl } from "./api-types.ts";
 

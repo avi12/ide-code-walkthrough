@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { AgentId } from "../../agent-contract.ts";
-import type { SessionId } from "../../model.ts";
-import { sessionId } from "../../walkthrough/brands.ts";
+import type { AgentId } from "@/shared/src/agent-contract.ts";
+import type { SessionId } from "@/shared/src/model.ts";
+import { sessionId } from "@/shared/src/walkthrough/brands.ts";
 import { LineSplitter, prepareReply, runExchange } from "./bridge-exchange.ts";
 import type { BridgeConnection } from "./bridge-exchange.ts";
 import {

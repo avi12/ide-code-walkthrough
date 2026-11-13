@@ -1,5 +1,5 @@
-import type { SessionId } from "../../model.ts";
-import { sessionId } from "../../walkthrough/index.ts";
+import type { SessionId } from "@/shared/src/model.ts";
+import { sessionId } from "@/shared/src/walkthrough/index.ts";
 import type { AccessToken } from "./access.ts";
 
 /** How a `chat` call on the Copilot hub ended. */

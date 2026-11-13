@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { StepView } from "@ide-code-walkthrough/shared/protocol";
-  import Composer from "../lib/Composer.svelte";
-  import ReplyTargetToggle from "../lib/ReplyTargetToggle.svelte";
-  import { send } from "../lib/host.ts";
+  import Composer from "@/vscode/webview/lib/Composer.svelte";
+  import ReplyTargetToggle from "@/vscode/webview/lib/ReplyTargetToggle.svelte";
+  import { send } from "@/vscode/webview/lib/host.ts";
 
   const { step }: { step: StepView } = $props();
   let text = $state("");

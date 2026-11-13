@@ -1,6 +1,6 @@
-import { fail, ok } from "../brand.ts";
-import type { Result } from "../brand.ts";
-import type { VoiceName } from "../model.ts";
+import { fail, ok } from "@/shared/src/brand.ts";
+import type { Result } from "@/shared/src/brand.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
 import type { Voice } from "./types.ts";
 
 const LOCALE_SEPARATOR = "-";

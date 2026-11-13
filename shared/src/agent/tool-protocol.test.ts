@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineRange, projectPath } from "../walkthrough/index.ts";
+import { lineRange, projectPath } from "@/shared/src/walkthrough/index.ts";
 import type { ToolCall, ToolRequest } from "./tool-protocol.ts";
 import { OPEN_END_LINE, readToolRequest, toolPreamble } from "./tool-protocol.ts";
 

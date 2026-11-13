@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { EffortView } from "@ide-code-walkthrough/shared/protocol";
-  import EffortIcon from "../lib/EffortIcon.svelte";
-  import Menu from "../lib/Menu.svelte";
-  import { send } from "../lib/host.ts";
+  import EffortIcon from "@/vscode/webview/lib/EffortIcon.svelte";
+  import Menu from "@/vscode/webview/lib/Menu.svelte";
+  import { send } from "@/vscode/webview/lib/host.ts";
   import { currentEffortLevel, effortMenuLevels } from "./pickers.ts";
 
   const { effort }: { effort: EffortView } = $props();

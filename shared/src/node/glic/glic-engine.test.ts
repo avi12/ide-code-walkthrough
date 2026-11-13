@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { ChatTurn, LineNumber, ProjectPath, TurnId, VoiceName, Walkthrough, WalkthroughStep } from "../../model.ts";
+import type { ChatTurn, LineNumber, ProjectPath, TurnId, VoiceName, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 import { GlicBridge } from "./bridge.ts";
 import { GlicVoiceEngine } from "./glic-engine.ts";
 import type { GlicEnginePorts } from "./glic-engine.ts";

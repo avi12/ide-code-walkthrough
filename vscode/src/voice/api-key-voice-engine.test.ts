@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GeminiApiKey, liveModel, liveVoice } from "@ide-code-walkthrough/shared/voice";
 import type { LiveSocket, SocketHandlers } from "@ide-code-walkthrough/shared/voice";
-import type { LiveSettings } from "../settings/settings-model.ts";
+import type { LiveSettings } from "@/vscode/src/settings/settings-model.ts";
 import { ApiKeyVoiceEngine, MISSING_KEY } from "./api-key-voice-engine.ts";
 import type { KeyLookup } from "./gemini-keys.ts";
 import { fakeWalkthrough, turnOf } from "./test-support.ts";

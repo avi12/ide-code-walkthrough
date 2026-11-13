@@ -1,9 +1,9 @@
-import type { Result } from "../brand.ts";
-import { fail, ok } from "../brand.ts";
-import type { VoiceName } from "../model.ts";
+import type { Result } from "@/shared/src/brand.ts";
+import { fail, ok } from "@/shared/src/brand.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
 
-import { DEFAULT_VOICE, MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE, ratePercent } from "../walkthrough/brands.ts";
-import type { RatePercent } from "../walkthrough/brands.ts";
+import { DEFAULT_VOICE, MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE, ratePercent } from "@/shared/src/walkthrough/brands.ts";
+import type { RatePercent } from "@/shared/src/walkthrough/brands.ts";
 
 export { DEFAULT_VOICE };
 export type { RatePercent };
