@@ -29,7 +29,7 @@ import { GlicSubscriptionEngine, nudgeSpeaker } from "@/vscode/src/glic/glic-voi
 import { openInDefaultBrowser, workspaceLineReader } from "@/vscode/src/glic/vscode-parts.ts";
 import { narrationViewOf } from "@/vscode/src/narration/narration-view.ts";
 import { sendToBridge } from "@/vscode/src/pade/bridge-client.ts";
-import { detectPadeLink, isWindows as isPadeHostWindows } from "@/vscode/src/pade/pade-detection.ts";
+import { detectPadeLink, IS_WINDOWS as isPadeHostWindows } from "@/vscode/src/pade/pade-detection.ts";
 import { PadeReplies } from "@/vscode/src/pade/pade-replies.ts";
 import type { PadeReplySink } from "@/vscode/src/pade/pade-replies.ts";
 import { RecentChats } from "@/vscode/src/recents/recents-store.ts";

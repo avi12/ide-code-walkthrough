@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "extends": ["./node_modules/oxlint-config-avi12/oxlint.json", "./node_modules/oxlint-plugin-naming/preset.json"],
+  "extends": [
+    "./node_modules/oxlint-config-avi12/oxlint.json",
+    "./node_modules/oxlint-plugin-naming/preset.json"
+  ],
   "ignorePatterns": [
     "**/node_modules/**",
     "**/.wxt/**",
@@ -11,10 +14,88 @@
   ],
   "overrides": [
     {
-      "files": ["vscode/test/vscode-mock.ts"],
+      "files": [
+        "vscode/test/vscode-mock.ts"
+      ],
       "rules": {
         "house/positional-parameters": "off"
       }
     }
-  ]
+  ],
+  "rules": {
+    "naming/convention": [
+      "error",
+      {
+        "presets": [
+          "webextension-manifest"
+        ],
+        "allowedNames": [
+          {
+            "reason": "Anthropic and OpenAI wire-format field names",
+            "names": [
+              "max_tokens",
+              "budget_tokens",
+              "reasoning_effort"
+            ]
+          },
+          {
+            "reason": "A property the Gemini web page defines on window",
+            "names": [
+              "default_BardChatUi"
+            ]
+          },
+          {
+            "reason": "PADE session record field names",
+            "names": [
+              "session_id",
+              "base_instructions"
+            ]
+          },
+          {
+            "reason": "Tool names of the Gemini CLI, matched against its streamed events",
+            "names": [
+              "read_file",
+              "read_many_files",
+              "search_file_content",
+              "grep_search",
+              "list_directory"
+            ]
+          },
+          {
+            "reason": "Argument and tool names the Gemini Live function declarations define",
+            "names": [
+              "step_number",
+              "to_pade"
+            ]
+          },
+          {
+            "reason": "A class that common.js hands out on window.Walkthrough",
+            "names": [
+              "Narration"
+            ]
+          }
+        ],
+        "fileOverrides": [
+          {
+            "reason": "The keys are the wire values: they are written into PADE's failed replies",
+            "files": [
+              "shared/src/node/pade/bridge-protocol.ts"
+            ]
+          },
+          {
+            "reason": "The keys are the Effort values the test iterates over",
+            "files": [
+              "shared/src/agent/api/anthropic-transport.test.ts"
+            ]
+          },
+          {
+            "reason": "A fake of the VS Code API: its enums and signatures keep the real spelling",
+            "files": [
+              "vscode/test/vscode-mock.ts"
+            ]
+          }
+        ]
+      }
+    ]
+  }
 }

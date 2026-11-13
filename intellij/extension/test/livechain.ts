@@ -255,17 +255,17 @@ const server = createServer(async (request, response) => {
   }
 });
 await new Promise<void>(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
-const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+const ORIGIN = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
 // ---- checks ----
 
 let failures = 0;
-function check({ name, ok, detail = "" }: { name: string; ok: boolean; detail?: string }) {
-  if (!ok) {
+function check({ name, isOk, detail = "" }: { name: string; isOk: boolean; detail?: string }) {
+  if (!isOk) {
     failures++;
   }
 
-  console.log(`${ok ? "ok  " : "FAIL"}  ${name.padEnd(64)} ${detail}`.trimEnd());
+  console.log(`${isOk ? "ok  " : "FAIL"}  ${name.padEnd(64)} ${detail}`.trimEnd());
 }
 
 async function until<T>({
@@ -415,7 +415,7 @@ const workerTarget = await until({
 });
 check({
   name: "the extension is loaded",
-  ok: !!workerTarget,
+  isOk: !!workerTarget,
   detail: workerTarget?.url ?? "none"
 });
 
@@ -435,7 +435,7 @@ async function openPairPage(code: string) {
   plugin.run = `run-${randomBytes(4).toString("hex")}`;
   plugin.code = code;
   plugin.isWanted = true;
-  const url = `${origin}/code-walkthrough/pair?code=${code}`;
+  const url = `${ORIGIN}/code-walkthrough/pair?code=${code}`;
   await browserCdp.send({
     method: "Target.createTarget",
     params: {
@@ -463,10 +463,10 @@ async function glicPage() {
 // 1. pairing
 const firstCode = randomBytes(18).toString("base64url");
 await openPairPage(firstCode);
-const pairPage = await until({ get: () => targetByUrl(`${origin}/code-walkthrough/pair`) });
+const pairPage = await until({ get: () => targetByUrl(`${ORIGIN}/code-walkthrough/pair`) });
 check({
   name: "the pairing page opens",
-  ok: !!pairPage
+  isOk: !!pairPage
 });
 
 if (pairPage) {
@@ -477,13 +477,13 @@ if (pairPage) {
   });
   check({
     name: "the extension marks the pairing page (install steps hide)",
-    ok: typeof marker === "string" && marker.length > 0,
+    isOk: typeof marker === "string" && marker.length > 0,
     detail: String(marker)
   });
   const address = String(await pairCdp.evaluate("location.href").catch(() => ""));
   check({
     name: "the one-time code leaves the address bar",
-    ok: !address.includes(firstCode),
+    isOk: !address.includes(firstCode),
     detail: address
   });
   pairCdp.close();
@@ -491,12 +491,12 @@ if (pairPage) {
 
 check({
   name: "the extension trades the code with the plugin",
-  ok: !!(await until({ get: () => plugin.pairs.includes(firstCode) }))
+  isOk: !!(await until({ get: () => plugin.pairs.includes(firstCode) }))
 });
 const live = await glicPage();
 check({
   name: "the Gemini window opens",
-  ok: !!live,
+  isOk: !!live,
   detail: live?.target.url ?? "none"
 });
 
@@ -506,11 +506,11 @@ if (!live) {
 
 check({
   name: "the pairing tab closes by itself",
-  ok: !!(await until({ get: async () => !(await targetByUrl(`${origin}/code-walkthrough/pair`)) }))
+  isOk: !!(await until({ get: async () => !(await targetByUrl(`${ORIGIN}/code-walkthrough/pair`)) }))
 });
 check({
   name: "the worker reports opening",
-  ok: !!(await until({ get: () => hasState("opening") }))
+  isOk: !!(await until({ get: () => hasState("opening") }))
 });
 
 // 2. the brief, typed with trusted keys
@@ -526,18 +526,18 @@ const prompts = await until({
 });
 check({
   name: "the brief is typed with trusted keys and submitted",
-  ok: prompts?.[0] === oneLine(BRIEF),
+  isOk: prompts?.[0] === oneLine(BRIEF),
   detail: `${prompts?.[0]?.length ?? 0} chars`
 });
 check({
   name: "the worker reports briefing",
-  ok: hasState("briefing")
+  isOk: hasState("briefing")
 });
 
 // 3. Live, pictures and page content
 check({
   name: "Live starts and the worker reports live",
-  ok: !!(await until({ get: () => hasState("live") }))
+  isOk: !!(await until({ get: () => hasState("live") }))
 });
 const probes = await until({
   get: () =>
@@ -556,7 +556,7 @@ const probes = await until({
 const lastProbe = probes?.at(-1);
 check({
   name: "Gemini gets the plugin's picture",
-  ok:
+  isOk:
     !!lastProbe &&
     isNear({
       color: lastProbe.topLeft,
@@ -574,7 +574,7 @@ const content = await until({
 });
 check({
   name: "Gemini gets the plugin's view as page content",
-  ok: !!content
+  isOk: !!content
 });
 const tab = z.object({
   tabId: z.string(),
@@ -591,12 +591,12 @@ const firstTab = await read({
 });
 check({
   name: "the shared tab carries the plugin's title",
-  ok: firstTab.title === "Code Walkthrough: Startup",
+  isOk: firstTab.title === "Code Walkthrough: Startup",
   detail: firstTab.title
 });
 check({
   name: "the microphone opens",
-  ok: !!(await until({ get: () => live.page.evaluate("window.__micOpened") }))
+  isOk: !!(await until({ get: () => live.page.evaluate("window.__micOpened") }))
 });
 
 // 4. a new view is shared under a new tab id, and its nudge is fetched
@@ -622,18 +622,18 @@ const secondTab = await until({
 });
 check({
   name: "a changed view is shared under a new tab id",
-  ok: !!secondTab,
+  isOk: !!secondTab,
   detail: `${firstTab.tabId} -> ${secondTab?.tabId}`
 });
 check({
   name: "the new view reaches Gemini",
-  ok: !!(await until({
+  isOk: !!(await until({
     get: () => live.page.evaluate("window.__content").then(text => String(text).includes("Step two"))
   }))
 });
 check({
   name: "the spoken nudge for the walkthrough is fetched",
-  ok: !!(await until({ get: () => plugin.clips.includes("walkthrough") })),
+  isOk: !!(await until({ get: () => plugin.clips.includes("walkthrough") })),
   detail: plugin.clips.join(",")
 });
 
@@ -647,13 +647,13 @@ const userFinal = await until({
 });
 check({
   name: "the user's caption is reported, final once Gemini answers",
-  ok: userFinal?.text === "how does login work",
+  isOk: userFinal?.text === "how does login work",
   detail: userFinal?.text ?? "none"
 });
 const geminiGrowing = reportsOf("caption").filter(report => report.speaker === "gemini" && !report.isFinal);
 check({
   name: "Gemini's growing caption is reported as it grows",
-  ok: geminiGrowing.some(report => report.text === "Starting a"),
+  isOk: geminiGrowing.some(report => report.text === "Starting a"),
   detail: geminiGrowing.map(report => report.text).join(" | ")
 });
 const geminiFinal = await until({
@@ -661,12 +661,12 @@ const geminiFinal = await until({
 });
 check({
   name: "Gemini's caption turns final once quiet, whole",
-  ok: geminiFinal?.text === "Starting a walkthrough: How does login work?",
+  isOk: geminiFinal?.text === "Starting a walkthrough: How does login work?",
   detail: geminiFinal?.text ?? "none"
 });
 check({
   name: "caption lines are numbered per page",
-  ok: !!geminiFinal?.line && geminiFinal.line !== userFinal?.line,
+  isOk: !!geminiFinal?.line && geminiFinal.line !== userFinal?.line,
   detail: `${userFinal?.line} ${geminiFinal?.line}`
 });
 
@@ -674,7 +674,7 @@ check({
 await live.page.evaluate("window.__break()");
 check({
   name: "Live breaking is retried, then the page reloads",
-  ok: !!(await until({
+  isOk: !!(await until({
     get: () => hasState("reconnecting"),
     timeoutMs: BROKEN_WAIT_MS
   }))
@@ -702,18 +702,18 @@ const reloaded = await until({
 });
 check({
   name: "the reloaded page is briefed again",
-  ok: reloaded?.[0] === oneLine(BRIEF)
+  isOk: reloaded?.[0] === oneLine(BRIEF)
 });
 check({
   name: "and goes live again",
-  ok: !!(await until({ get: () => reportsOf("state").filter(report => report.state === "live").length >= 2 }))
+  isOk: !!(await until({ get: () => reportsOf("state").filter(report => report.state === "live").length >= 2 }))
 });
 
 // 7. the plugin stops the session
 plugin.isWanted = false;
 check({
   name: "the plugin's stop closes the Gemini window",
-  ok: !!(await until({ get: async () => !(await targetByUrl(`${GEMINI}glic`)) }))
+  isOk: !!(await until({ get: async () => !(await targetByUrl(`${GEMINI}glic`)) }))
 });
 
 // 8. the user closes the window
@@ -721,7 +721,7 @@ await openPairPage(randomBytes(18).toString("base64url"));
 const second = await glicPage();
 check({
   name: "a second start opens a new Gemini window",
-  ok: !!second
+  isOk: !!second
 });
 
 if (second) {
@@ -737,7 +737,7 @@ if (second) {
   });
   check({
     name: "closing the Gemini window tells the plugin",
-    ok: !!(await until({ get: () => reportsOf("closed").length > 0 }))
+    isOk: !!(await until({ get: () => reportsOf("closed").length > 0 }))
   });
 }
 
@@ -747,11 +747,11 @@ plugin.code = "a-different-code-than-the-page-has";
 await browserCdp.send({
   method: "Target.createTarget",
   params: {
-    url: `${origin}/code-walkthrough/pair?code=${randomBytes(18).toString("base64url")}`,
+    url: `${ORIGIN}/code-walkthrough/pair?code=${randomBytes(18).toString("base64url")}`,
     newWindow: true
   }
 });
-const refusedPage = await until({ get: () => targetByUrl(`${origin}/code-walkthrough/pair`) });
+const refusedPage = await until({ get: () => targetByUrl(`${ORIGIN}/code-walkthrough/pair`) });
 if (refusedPage) {
   const refusedCdp = await connect(refusedPage.webSocketDebuggerUrl);
   await refusedCdp.send({ method: "Runtime.enable" });
@@ -760,7 +760,7 @@ if (refusedPage) {
   });
   check({
     name: "a code the plugin refuses says so and opens no window",
-    ok: result === "refused" && !(await targetByUrl(`${GEMINI}glic`)),
+    isOk: result === "refused" && !(await targetByUrl(`${GEMINI}glic`)),
     detail: String(result)
   });
   await browserCdp.send({
@@ -780,24 +780,24 @@ const failed = await until({
 });
 check({
   name: "an unavailable Gemini is reported as failed, with the reason",
-  ok: !!failed?.detail?.includes("Sign in"),
+  isOk: !!failed?.detail?.includes("Sign in"),
   detail: failed?.detail ?? "none"
 });
 
 check({
   name: "every API call carried the token",
-  ok: plugin.unauthorized === 0,
+  isOk: plugin.unauthorized === 0,
   detail: String(plugin.unauthorized)
 });
 const strayPaths = plugin.otherPaths.filter(path => path !== "/favicon.ico");
 check({
   name: "nothing else was asked for but the browser's favicon",
-  ok: strayPaths.length === 0,
+  isOk: strayPaths.length === 0,
   detail: strayPaths.join(", ")
 });
 check({
   name: "every call went to 127.0.0.1 on the plugin's port",
-  ok: plugin.wrongHost === 0,
+  isOk: plugin.wrongHost === 0,
   detail: String(plugin.wrongHost)
 });
 

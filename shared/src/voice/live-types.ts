@@ -91,14 +91,14 @@ export function liveLanguageById(id: string | undefined) {
 
 /** The fixed facts of the Live API. */
 export const LIVE_DEFAULTS = {
-  endpoint:
+  ENDPOINT:
     "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent",
-  micSampleRate: 16_000,
-  speakerSampleRate: 24_000,
-  micMimeType: "audio/pcm;rate=16000"
+  MIC_SAMPLE_RATE: 16_000,
+  SPEAKER_SAMPLE_RATE: 24_000,
+  MIC_MIME_TYPE: "audio/pcm;rate=16000"
 } as const;
 
 /** The key rides the query string, as the Live API documents for WebSockets. Never log this address. */
 export function socketUrl(key: GeminiApiKey) {
-  return `${LIVE_DEFAULTS.endpoint}?key=${encodeURIComponent(key.reveal())}`;
+  return `${LIVE_DEFAULTS.ENDPOINT}?key=${encodeURIComponent(key.reveal())}`;
 }

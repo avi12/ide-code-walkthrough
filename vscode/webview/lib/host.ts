@@ -13,8 +13,8 @@ const eventPoster: VsCodeApi = {
   postMessage: message => window.dispatchEvent(new CustomEvent(SENT_EVENT, { detail: message }))
 };
 
-const hasVsCode = typeof acquireVsCodeApi === "function";
-const poster: MessagePoster<WebviewMessage> = hasVsCode ? acquireVsCodeApi() : eventPoster;
+const HAS_VS_CODE = typeof acquireVsCodeApi === "function";
+const poster: MessagePoster<WebviewMessage> = HAS_VS_CODE ? acquireVsCodeApi() : eventPoster;
 
 export function send(message: WebviewMessage) {
   return postMessage({

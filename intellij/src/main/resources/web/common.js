@@ -69,7 +69,7 @@ window.Walkthrough = (() => {
   });
 
   // The IDE shows a hovered element's title as its own tooltip: the page says which element, after a short rest
-  const TOOLTIP_DELAY_MS = 450;
+  const tooltipDelayMs = 450;
   let tipTarget = null;
   let tipTimer = 0;
   let isTipShown = false;
@@ -112,7 +112,7 @@ window.Walkthrough = (() => {
             h: Math.round(box.height)
           }
         });
-      }, TOOLTIP_DELAY_MS);
+      }, tooltipDelayMs);
     }
   });
   document.addEventListener("pointerdown", hideTooltip);
@@ -413,9 +413,9 @@ window.Walkthrough = (() => {
     }
   }
 
-  const SENTENCE_END = /[.!?…]["')\]]*$/;
-  const SENTENCE_BREAK = /[.!?…]|\n\s*\n/;
-  const SENTENCE_RESTART_MS = 1500;
+  const sentenceEnd = /[.!?…]["')\]]*$/;
+  const sentenceBreak = /[.!?…]|\n\s*\n/;
+  const sentenceRestartMs = 1500;
 
   /** The index of the first word of each sentence of the spoken text. */
   function sentenceStartWords(spans) {
@@ -428,8 +428,8 @@ window.Walkthrough = (() => {
           words.push(span.word);
         }
 
-        isSentenceStart = SENTENCE_END.test(span.text.trim());
-      } else if (SENTENCE_BREAK.test(span.text)) {
+        isSentenceStart = sentenceEnd.test(span.text.trim());
+      } else if (sentenceBreak.test(span.text)) {
         isSentenceStart = true;
       }
     }
@@ -443,7 +443,7 @@ window.Walkthrough = (() => {
     }
 
     const index = sentenceStarts.findLastIndex(start => start <= now);
-    const isEarly = index >= 0 && now - sentenceStarts[index] < SENTENCE_RESTART_MS;
+    const isEarly = index >= 0 && now - sentenceStarts[index] < sentenceRestartMs;
     return sentenceStarts[Math.max(0, isEarly ? index - 1 : index)] ?? 0;
   }
 

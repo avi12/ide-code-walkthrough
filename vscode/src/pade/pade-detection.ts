@@ -5,11 +5,11 @@ import { epochMillis, PadeDetector } from "@ide-code-walkthrough/shared/node";
 import { nodePadeFiles } from "./node-pade-files.ts";
 import { processViewOf, readProcessTable } from "./process-view.ts";
 
-export const isWindows = process.platform === "win32";
+export const IS_WINDOWS = process.platform === "win32";
 
 /** Detects, from the extension host's environment and ancestry, the PADE session this workspace was opened from. */
 export async function detectPadeLink(projectRoot: string) {
-  const table = await readProcessTable(isWindows);
+  const table = await readProcessTable(IS_WINDOWS);
   const detector = new PadeDetector(
     nodePadeFiles,
     processViewOf({
@@ -19,7 +19,7 @@ export async function detectPadeLink(projectRoot: string) {
     {
       variables: process.env,
       home: os.homedir(),
-      isWindows,
+      isWindows: IS_WINDOWS,
       now: () => epochMillis(Date.now())
     }
   );

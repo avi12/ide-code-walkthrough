@@ -102,12 +102,12 @@ function failureMessage({ status, body }: { status: number; body: string }) {
   const detail = errorMessage(body);
   const suffix = detail === undefined ? "" : `: ${detail}`;
   switch (status) {
-    case HTTP_STATUS.unauthorized:
-    case HTTP_STATUS.forbidden:
+    case HTTP_STATUS.UNAUTHORIZED:
+    case HTTP_STATUS.FORBIDDEN:
       return `The Anthropic API rejected the API key (HTTP ${status})`;
-    case HTTP_STATUS.tooManyRequests:
+    case HTTP_STATUS.TOO_MANY_REQUESTS:
       return `The Anthropic API rate limit was reached, try again shortly${suffix}`;
-    case HTTP_STATUS.overloaded:
+    case HTTP_STATUS.OVERLOADED:
       return `The Anthropic API is overloaded, try again shortly${suffix}`;
     default:
       return `The Anthropic API failed (HTTP ${status})${suffix}`;
@@ -149,7 +149,7 @@ function success(body: string) {
 
 /** Turns a finished HTTP exchange into a reply; `key` is scrubbed from any message that quotes the server. */
 export function anthropicReply({ status, body, key }: { status: number; body: string; key: ApiKey | undefined }) {
-  if (status === HTTP_STATUS.ok) {
+  if (status === HTTP_STATUS.OK) {
     return success(body);
   }
 

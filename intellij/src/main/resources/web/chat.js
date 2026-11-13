@@ -110,11 +110,11 @@
 
   // One 16px line glyph and colour per model or agent, found by what its name says; first match wins
   // The API agents scale their glyph down for a corner badge: a key (paid, sends code out) or a house (runs here)
-  const BADGES = {
+  const badges = {
     key: '<circle cx="10.4" cy="11.6" r="1.5"/><path d="M11.5 12.7l3 3M13.4 14.6l1.2-1.2"/>',
     local: '<path d="M9 12.6l3-2.8 3 2.8M10 12v3.2h4V12"/>'
   };
-  const MODEL_ICONS = [
+  const modelIcons = [
     {
       pattern: /^anthropic-api$/,
       color: "#d97757",
@@ -261,16 +261,16 @@
       glyph: '<path d="M3 13L11 5M10 2v3M13 4h-3M13 8h-2M6 2v2"/>'
     }
   ];
-  const DEFAULT_MODEL_ICON = {
+  const defaultModelIcon = {
     color: "#8a94a6",
     glyph: '<path d="M3 5h10M3 11h10"/><circle cx="6" cy="5" r="1.6"/><circle cx="10" cy="11" r="1.6"/>'
   };
 
   function modelIcon(name) {
     const { color, glyph, badge } =
-      MODEL_ICONS.find(({ pattern }) => pattern.test(name.toLowerCase())) ?? DEFAULT_MODEL_ICON;
+      modelIcons.find(({ pattern }) => pattern.test(name.toLowerCase())) ?? defaultModelIcon;
     const body = badge
-      ? `<g transform="scale(.8)">${glyph}</g><circle class="icon-badge-bg" cx="12" cy="12" r="4.2" stroke="none"/><g class="icon-badge">${BADGES[badge]}</g>`
+      ? `<g transform="scale(.8)">${glyph}</g><circle class="icon-badge-bg" cx="12" cy="12" r="4.2" stroke="none"/><g class="icon-badge">${badges[badge]}</g>`
       : glyph;
     return `<svg class="model-icon" style="color:${color}" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
   }
@@ -360,7 +360,7 @@
   }
 
   // Effort levels read as rising signal bars, cooler to hotter
-  const EFFORT_COLORS = {
+  const effortColors = {
     "": "#8a94a6",
     low: "#4caf7d",
     medium: "#3b9ae8",
@@ -368,7 +368,7 @@
     xhigh: "#e8743b",
     max: "#e5484d"
   };
-  const EFFORT_BARS = {
+  const effortBars = {
     "": 0,
     low: 1,
     medium: 2,
@@ -376,15 +376,15 @@
     xhigh: 4,
     max: 5
   };
-  const BAR_HEIGHTS = [4, 6, 8, 10, 12];
+  const barHeights = [4, 6, 8, 10, 12];
 
   function effortIcon(id) {
-    const lit = EFFORT_BARS[id] ?? 0;
-    const bars = BAR_HEIGHTS.map((height, index) => {
+    const lit = effortBars[id] ?? 0;
+    const bars = barHeights.map((height, index) => {
       const opacity = index < lit ? "1" : "0.25";
       return `<rect x="${1.5 + index * 3}" y="${14 - height}" width="2" height="${height}" rx="0.8" fill="currentColor" opacity="${opacity}"/>`;
     });
-    const color = EFFORT_COLORS[id] ?? EFFORT_COLORS[""];
+    const color = effortColors[id] ?? effortColors[""];
     return `<svg class="model-icon" style="color:${color}" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${bars.join("")}</svg>`;
   }
 
@@ -392,7 +392,7 @@
     return `${effortIcon(id)}<span>${escapeHtml(label)}</span>`;
   }
 
-  const AGO_UNITS = [
+  const agoUnits = [
     ["day", 86_400_000],
     ["hour", 3_600_000],
     ["minute", 60_000]
@@ -401,7 +401,7 @@
 
   function agoText(time) {
     const elapsed = Date.now() - time;
-    const [unit, size] = AGO_UNITS.find(([, length]) => elapsed >= length) ?? ["minute", 60_000];
+    const [unit, size] = agoUnits.find(([, length]) => elapsed >= length) ?? ["minute", 60_000];
     return ago.format(-Math.floor(elapsed / size), unit);
   }
 
@@ -676,12 +676,12 @@
     renderStreaming(state.streamingText ?? "");
   }
 
-  const WALKTHROUGH_FENCE = "```walkthrough";
+  const walkthroughFence = "```walkthrough";
 
   // The prose streams as formatted text; the walkthrough's JSON never shows raw, only how far it has got
   function renderStreaming(text) {
     const container = byId("streaming");
-    const fenceAt = text.indexOf(WALKTHROUGH_FENCE);
+    const fenceAt = text.indexOf(walkthroughFence);
     const prose = fenceAt === -1 ? text : text.slice(0, fenceAt);
     const proseElement =
       container.querySelector(".stream-prose") ??

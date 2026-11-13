@@ -133,12 +133,12 @@ export function stepMoved({ before, after }: { before: SessionSnapshot; after: S
 }
 
 /** The answer to a reply: where it went, and that the agent's answer arrives later. */
-export function replySent({ isToPade, wasPadeRequested }: { isToPade: boolean; wasPadeRequested: boolean }) {
+export function replySent({ isToPade, isPadeRequested }: { isToPade: boolean; isPadeRequested: boolean }) {
   if (isToPade) {
     return "Sent to the PADE session; the conversation continues there.";
   }
 
-  if (wasPadeRequested) {
+  if (isPadeRequested) {
     return "No PADE session is linked, so it went to the coding agent; its answer arrives later.";
   }
 

@@ -30,10 +30,10 @@ export interface ModelRow {
 export function modelRows(options: readonly ModelOption[]) {
   return options.map((option, index) => {
     const previous = options[index - 1];
-    const startsGroup = !isAuto(option) && previous?.agent !== option.agent;
+    const isGroupStart = !isAuto(option) && previous?.agent !== option.agent;
     return {
       option,
-      heading: startsGroup ? option.agentName : undefined
+      heading: isGroupStart ? option.agentName : undefined
     };
   });
 }

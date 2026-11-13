@@ -6,11 +6,11 @@ import type { SpokenWord } from "./types.ts";
 export const MP3_OUTPUT_FORMAT = "audio-24khz-48kbitrate-mono-mp3";
 
 export const FramePath = {
-  SpeechConfig: "speech.config",
-  Ssml: "ssml",
-  AudioMetadata: "audio.metadata",
-  TurnEnd: "turn.end",
-  Audio: "audio"
+  SPEECH_CONFIG: "speech.config",
+  SSML: "ssml",
+  AUDIO_METADATA: "audio.metadata",
+  TURN_END: "turn.end",
+  AUDIO: "audio"
 } as const;
 export type FramePath = (typeof FramePath)[keyof typeof FramePath];
 
@@ -76,7 +76,7 @@ export function configMessage({
     headers: [
       [HEADER_TIMESTAMP, timestamp],
       [HEADER_CONTENT_TYPE, JSON_CONTENT_TYPE],
-      [HEADER_PATH, FramePath.SpeechConfig]
+      [HEADER_PATH, FramePath.SPEECH_CONFIG]
     ],
     body: JSON.stringify(config)
   });
@@ -88,7 +88,7 @@ export function ssmlMessage({ requestId, ssml, timestamp }: { requestId: string;
       [HEADER_REQUEST_ID, requestId],
       [HEADER_CONTENT_TYPE, SSML_CONTENT_TYPE],
       [HEADER_TIMESTAMP, timestamp],
-      [HEADER_PATH, FramePath.Ssml]
+      [HEADER_PATH, FramePath.SSML]
     ],
     body: ssml
   });

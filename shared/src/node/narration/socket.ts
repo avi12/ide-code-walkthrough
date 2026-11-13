@@ -160,7 +160,7 @@ export function synthesizeChunk({
       },
       onText(data) {
         const frame = parseTextFrame(data);
-        if (frame.path === FramePath.TurnEnd) {
+        if (frame.path === FramePath.TURN_END) {
           finish({
             kind: "spoken",
             audio: concatenated(),
@@ -169,7 +169,7 @@ export function synthesizeChunk({
           return;
         }
 
-        if (frame.path !== FramePath.AudioMetadata) {
+        if (frame.path !== FramePath.AUDIO_METADATA) {
           return;
         }
 
@@ -186,7 +186,7 @@ export function synthesizeChunk({
       },
       onBinary(data) {
         const frame = parseBinaryFrame(data);
-        if (frame?.path === FramePath.Audio && frame.audio.byteLength > 0) {
+        if (frame?.path === FramePath.AUDIO && frame.audio.byteLength > 0) {
           audioParts.push(frame.audio);
         }
       },

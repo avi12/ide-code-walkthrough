@@ -122,19 +122,19 @@ describe("VoiceBrief", () => {
     expect(
       replySent({
         isToPade: true,
-        wasPadeRequested: true
+        isPadeRequested: true
       })
     ).toContain("PADE session");
     expect(
       replySent({
         isToPade: false,
-        wasPadeRequested: true
+        isPadeRequested: true
       })
     ).toContain("No PADE session");
     expect(
       replySent({
         isToPade: false,
-        wasPadeRequested: false
+        isPadeRequested: false
       })
     ).toContain("coding agent");
   });

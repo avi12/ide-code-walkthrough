@@ -193,11 +193,11 @@ export function openAiFailure({
   const name = provider.displayName;
   const detail = openAiErrorMessage(body);
   switch (status) {
-    case HTTP_STATUS.unauthorized:
+    case HTTP_STATUS.UNAUTHORIZED:
       return `${name} rejected the API key (401). Check the key in Settings.`;
-    case HTTP_STATUS.notFound:
+    case HTTP_STATUS.NOT_FOUND:
       return `${name} has no model "${model}" (404). Pick another model in the model picker.`;
-    case HTTP_STATUS.tooManyRequests:
+    case HTTP_STATUS.TOO_MANY_REQUESTS:
       return `${name} is rate limiting or out of quota (429). Wait a moment and try again.`;
     default:
       return `${name} failed with HTTP ${status}${

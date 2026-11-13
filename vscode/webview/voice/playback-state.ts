@@ -20,8 +20,8 @@ export class PlaybackState {
 
   /** True when something was queued and is now dropped. */
   cleared() {
-    const wasSpeaking = this.#queued > 0;
+    const hasBeenSpeaking = this.#queued > 0;
     this.#queued = 0;
-    return wasSpeaking;
+    return hasBeenSpeaking;
   }
 }

@@ -56,8 +56,8 @@ export function mixMicrophone(microphone: MediaStream) {
   }
 
   let isOpen = true;
-  function setOpen(next: boolean) {
-    isOpen = next;
+  function setOpen(isOpenNext: boolean) {
+    isOpen = isOpenNext;
     gate.gain.setTargetAtTime(isOpen ? 1 : 0, context.currentTime, GATE_RAMP_SECONDS);
   }
 

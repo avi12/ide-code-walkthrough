@@ -31,20 +31,20 @@ export const CONFIG_SECTION = "codeWalkthrough";
 
 /** Every key under the `codeWalkthrough` section; the manifest's `contributes.configuration` lists the same set. */
 export const CONFIG_KEYS = {
-  agent: "agent",
-  models: "models",
-  efforts: "efforts",
-  baseUrls: "baseUrls",
-  narrationEnabled: "narration.enabled",
-  narrationAutoPlay: "narration.autoPlay",
-  narrationVoice: "narration.voice",
-  narrationRate: "narration.rate",
-  micMode: "micMode",
-  padeReplyEnabled: "padeReply.enabled",
-  voiceEngine: "voice.engine",
-  liveModel: "voice.liveModel",
-  liveVoice: "voice.liveVoice",
-  liveLanguage: "voice.liveLanguage"
+  AGENT: "agent",
+  MODELS: "models",
+  EFFORTS: "efforts",
+  BASE_URLS: "baseUrls",
+  NARRATION_ENABLED: "narration.enabled",
+  NARRATION_AUTO_PLAY: "narration.autoPlay",
+  NARRATION_VOICE: "narration.voice",
+  NARRATION_RATE: "narration.rate",
+  MIC_MODE: "micMode",
+  PADE_REPLY_ENABLED: "padeReply.enabled",
+  VOICE_ENGINE: "voice.engine",
+  LIVE_MODEL: "voice.liveModel",
+  LIVE_VOICE: "voice.liveVoice",
+  LIVE_LANGUAGE: "voice.liveLanguage"
 } as const;
 export type ConfigKey = (typeof CONFIG_KEYS)[keyof typeof CONFIG_KEYS];
 
@@ -93,8 +93,8 @@ function textOf(value: unknown) {
   return typeof value === "string" ? value : undefined;
 }
 
-function flagOf({ value, fallback }: { value: unknown; fallback: boolean }) {
-  return typeof value === "boolean" ? value : fallback;
+function flagOf({ value, isFallback }: { value: unknown; isFallback: boolean }) {
+  return typeof value === "boolean" ? value : isFallback;
 }
 
 function oneOf<T extends string>({ options, value, fallback }: { options: readonly T[]; value: unknown; fallback: T }) {
@@ -144,41 +144,41 @@ function baseUrlOf(value: unknown) {
 }
 
 export function readSettings(reader: ConfigReader) {
-  const models = reader.get(CONFIG_KEYS.models);
-  const efforts = reader.get(CONFIG_KEYS.efforts);
-  const baseUrls = reader.get(CONFIG_KEYS.baseUrls);
+  const models = reader.get(CONFIG_KEYS.MODELS);
+  const efforts = reader.get(CONFIG_KEYS.EFFORTS);
+  const baseUrls = reader.get(CONFIG_KEYS.BASE_URLS);
   return {
-    agent: agentChoiceById(textOf(reader.get(CONFIG_KEYS.agent))),
+    agent: agentChoiceById(textOf(reader.get(CONFIG_KEYS.AGENT))),
     narration: {
       isEnabled: flagOf({
-        value: reader.get(CONFIG_KEYS.narrationEnabled),
-        fallback: true
+        value: reader.get(CONFIG_KEYS.NARRATION_ENABLED),
+        isFallback: true
       }),
       isAutoPlay: flagOf({
-        value: reader.get(CONFIG_KEYS.narrationAutoPlay),
-        fallback: false
+        value: reader.get(CONFIG_KEYS.NARRATION_AUTO_PLAY),
+        isFallback: false
       }),
-      voice: voiceName(textOf(reader.get(CONFIG_KEYS.narrationVoice))) ?? DEFAULT_VOICE,
-      rate: clampRate(reader.get(CONFIG_KEYS.narrationRate))
+      voice: voiceName(textOf(reader.get(CONFIG_KEYS.NARRATION_VOICE))) ?? DEFAULT_VOICE,
+      rate: clampRate(reader.get(CONFIG_KEYS.NARRATION_RATE))
     },
     micMode: oneOf({
       options: MIC_MODES,
-      value: reader.get(CONFIG_KEYS.micMode),
+      value: reader.get(CONFIG_KEYS.MIC_MODE),
       fallback: "windowsVoiceTyping"
     }),
     isPadeReplyEnabled: flagOf({
-      value: reader.get(CONFIG_KEYS.padeReplyEnabled),
-      fallback: true
+      value: reader.get(CONFIG_KEYS.PADE_REPLY_ENABLED),
+      isFallback: true
     }),
     live: {
       engine: oneOf({
         options: VOICE_ENGINES,
-        value: reader.get(CONFIG_KEYS.voiceEngine),
+        value: reader.get(CONFIG_KEYS.VOICE_ENGINE),
         fallback: DEFAULT_ENGINE
       }),
-      model: liveModel(textOf(reader.get(CONFIG_KEYS.liveModel)) ?? "") ?? DEFAULT_LIVE_MODEL,
-      voice: liveVoice(textOf(reader.get(CONFIG_KEYS.liveVoice)) ?? "") ?? DEFAULT_LIVE_VOICE,
-      language: liveLanguageById(textOf(reader.get(CONFIG_KEYS.liveLanguage))).id
+      model: liveModel(textOf(reader.get(CONFIG_KEYS.LIVE_MODEL)) ?? "") ?? DEFAULT_LIVE_MODEL,
+      voice: liveVoice(textOf(reader.get(CONFIG_KEYS.LIVE_VOICE)) ?? "") ?? DEFAULT_LIVE_VOICE,
+      language: liveLanguageById(textOf(reader.get(CONFIG_KEYS.LIVE_LANGUAGE))).id
     },
     model(agent) {
       const text = entryOf({
@@ -226,9 +226,9 @@ export async function chooseModel({
   model: ModelId | undefined;
 }) {
   await writer.update(
-    CONFIG_KEYS.models,
+    CONFIG_KEYS.MODELS,
     withEntry({
-      current: reader.get(CONFIG_KEYS.models),
+      current: reader.get(CONFIG_KEYS.MODELS),
       agent,
       value: model
     })
@@ -247,9 +247,9 @@ export async function chooseEffort({
   effort: Effort | undefined;
 }) {
   await writer.update(
-    CONFIG_KEYS.efforts,
+    CONFIG_KEYS.EFFORTS,
     withEntry({
-      current: reader.get(CONFIG_KEYS.efforts),
+      current: reader.get(CONFIG_KEYS.EFFORTS),
       agent,
       value: effort
     })

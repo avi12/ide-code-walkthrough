@@ -21,12 +21,12 @@ describe("readSettings", () => {
   it("reads a fixed agent, its model and a supported effort", () => {
     const settings = readSettings(
       readerOf({
-        [CONFIG_KEYS.agent]: "claude",
-        [CONFIG_KEYS.models]: {
+        [CONFIG_KEYS.AGENT]: "claude",
+        [CONFIG_KEYS.MODELS]: {
           claude: " sonnet ",
           codex: ""
         },
-        [CONFIG_KEYS.efforts]: {
+        [CONFIG_KEYS.EFFORTS]: {
           claude: "high",
           opencode: "low"
         }
@@ -45,13 +45,13 @@ describe("readSettings", () => {
   it("ignores an unknown agent, a malformed map and a bad address", () => {
     const settings = readSettings(
       readerOf({
-        [CONFIG_KEYS.agent]: "nope",
-        [CONFIG_KEYS.models]: "not a map",
-        [CONFIG_KEYS.baseUrls]: {
+        [CONFIG_KEYS.AGENT]: "nope",
+        [CONFIG_KEYS.MODELS]: "not a map",
+        [CONFIG_KEYS.BASE_URLS]: {
           ollama: "not a url",
           "lm-studio": "http://localhost:1234"
         },
-        [CONFIG_KEYS.micMode]: "shout"
+        [CONFIG_KEYS.MIC_MODE]: "shout"
       })
     );
     expect(settings.agent).toEqual({ kind: "auto" });

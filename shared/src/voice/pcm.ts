@@ -48,14 +48,14 @@ export function downsample({ samples, fromRate, toRate }: { samples: Float32Arra
 
 /** Any capture rate to the mic format the Live API takes: 16 kHz 16-bit little-endian PCM. */
 export function toMicFormat({ bytes, fromRate }: { bytes: Uint8Array; fromRate: number }) {
-  if (fromRate === LIVE_DEFAULTS.micSampleRate) {
+  if (fromRate === LIVE_DEFAULTS.MIC_SAMPLE_RATE) {
     return bytes;
   }
 
   const samples = downsample({
     samples: pcm16ToFloat(bytes),
     fromRate,
-    toRate: LIVE_DEFAULTS.micSampleRate
+    toRate: LIVE_DEFAULTS.MIC_SAMPLE_RATE
   });
   return pcm16Bytes(floatToPcm16(samples));
 }

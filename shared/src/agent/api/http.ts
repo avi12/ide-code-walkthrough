@@ -1,12 +1,12 @@
 // One HTTP exchange over the global `fetch`, as a value: no throw for a status, a timeout or a closed port.
 
 export const HTTP_STATUS = {
-  ok: 200,
-  unauthorized: 401,
-  forbidden: 403,
-  notFound: 404,
-  tooManyRequests: 429,
-  overloaded: 529
+  OK: 200,
+  UNAUTHORIZED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  TOO_MANY_REQUESTS: 429,
+  OVERLOADED: 529
 } as const;
 
 export const HTTP_TIMEOUTS_MS = {

@@ -77,14 +77,14 @@ describe("ssml", () => {
 describe("frames", () => {
   it("parses text frames", () => {
     const frame = parseTextFrame("X-RequestId:abc\r\nPath:turn.end\r\n\r\n{}");
-    expect(frame.path).toBe(FramePath.TurnEnd);
+    expect(frame.path).toBe(FramePath.TURN_END);
     expect(frame.body).toBe("{}");
     expect(frame.headers["X-RequestId"]).toBe("abc");
   });
 
   it("builds the frames Edge sends", () => {
     const config = parseTextFrame(configMessage({ timestamp: "t" }));
-    expect(config.path).toBe(FramePath.SpeechConfig);
+    expect(config.path).toBe(FramePath.SPEECH_CONFIG);
     expect(config.body).toContain(MP3_OUTPUT_FORMAT);
     expect(config.body).toContain('"wordBoundaryEnabled":"true"');
     const ssml = parseTextFrame(
@@ -94,7 +94,7 @@ describe("frames", () => {
         timestamp: "t"
       })
     );
-    expect(ssml.path).toBe(FramePath.Ssml);
+    expect(ssml.path).toBe(FramePath.SSML);
     expect(ssml.body).toBe("<speak/>");
   });
 
@@ -105,7 +105,7 @@ describe("frames", () => {
     bytes.set(header, 2);
     bytes.set([7, 8, 9], 2 + header.length);
     const frame = parseBinaryFrame(bytes);
-    expect(frame?.path).toBe(FramePath.Audio);
+    expect(frame?.path).toBe(FramePath.AUDIO);
     expect([...(frame?.audio ?? [])]).toEqual([7, 8, 9]);
     expect(parseBinaryFrame(new Uint8Array([0, 50, 1]))).toBeUndefined();
   });

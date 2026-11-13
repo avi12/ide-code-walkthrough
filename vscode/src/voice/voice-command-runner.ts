@@ -70,7 +70,7 @@ export class VoiceCommandRunner {
       case "reply":
         return this.#reply({
           text: command.text,
-          wasPadeRequested: command.isToPade
+          isPadeRequested: command.isToPade
         });
       case "stop":
         this.#walkthrough.cancel();
@@ -93,12 +93,12 @@ export class VoiceCommandRunner {
     });
   }
 
-  #reply({ text, wasPadeRequested }: { text: string; wasPadeRequested: boolean }) {
-    const isToPade = wasPadeRequested && this.#walkthrough.canReplyToPade;
+  #reply({ text, isPadeRequested }: { text: string; isPadeRequested: boolean }) {
+    const isToPade = isPadeRequested && this.#walkthrough.canReplyToPade;
     this.#walkthrough.reply(text, isToPade ? "PADE" : "CHAT");
     return replySent({
       isToPade,
-      wasPadeRequested
+      isPadeRequested
     });
   }
 }

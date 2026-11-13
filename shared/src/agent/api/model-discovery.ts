@@ -53,7 +53,7 @@ async function fetchModels({
     } satisfies DiscoveryResult;
   }
 
-  if (outcome.status !== HTTP_STATUS.ok) {
+  if (outcome.status !== HTTP_STATUS.OK) {
     return {
       kind: "unreachable",
       reason: `HTTP ${outcome.status}`

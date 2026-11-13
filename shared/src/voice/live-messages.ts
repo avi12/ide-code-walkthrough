@@ -109,7 +109,7 @@ export function audioMessage(pcmBase64: string) {
   return message({
     realtimeInput: {
       audio: {
-        mimeType: LIVE_DEFAULTS.micMimeType,
+        mimeType: LIVE_DEFAULTS.MIC_MIME_TYPE,
         data: pcmBase64
       }
     }

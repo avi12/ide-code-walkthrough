@@ -62,19 +62,19 @@ export function isRecord(value: unknown): value is JsonObject {
 /** The end (exclusive) of the object that starts at `start`, found by balancing braces outside strings. */
 function objectEnd({ text, start }: { text: string; start: number }) {
   let depth = 0;
-  let inString = false;
+  let isInString = false;
   let isEscaped = false;
   for (let index = start; index < text.length; index++) {
     const char = text.charAt(index);
-    if (inString) {
-      const wasEscaped: boolean = isEscaped;
-      isEscaped = char === "\\" && !wasEscaped;
-      inString = char !== '"' || wasEscaped;
+    if (isInString) {
+      const isPreviousEscaped: boolean = isEscaped;
+      isEscaped = char === "\\" && !isPreviousEscaped;
+      isInString = char !== '"' || isPreviousEscaped;
       continue;
     }
 
     if (char === '"') {
-      inString = true;
+      isInString = true;
       isEscaped = false;
     } else if (char === "{") {
       depth++;
@@ -97,18 +97,18 @@ const CONTROL_ESCAPES: Readonly<Record<string, string>> = {
 
 /** Raw line breaks and tabs inside strings, which an agent often writes, escaped so strict JSON accepts them. */
 function escapeControlsInStrings(json: string) {
-  let inString = false;
+  let isInString = false;
   let isEscaped = false;
   let escaped = "";
   for (const char of json) {
-    if (inString) {
+    if (isInString) {
       escaped += CONTROL_ESCAPES[char] ?? char;
-      const wasEscaped: boolean = isEscaped;
-      isEscaped = char === "\\" && !wasEscaped;
-      inString = char !== '"' || wasEscaped;
+      const isPreviousEscaped: boolean = isEscaped;
+      isEscaped = char === "\\" && !isPreviousEscaped;
+      isInString = char !== '"' || isPreviousEscaped;
     } else {
       escaped += char;
-      inString = char === '"';
+      isInString = char === '"';
       isEscaped = false;
     }
   }
