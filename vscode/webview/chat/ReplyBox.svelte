@@ -50,7 +50,8 @@
     display: flex;
     gap: var(--gap);
     align-items: flex-end;
-    margin: 8px 0 0;
+    margin-block: 8px 0;
+    margin-inline: 0;
   }
 
   form :global(textarea) {

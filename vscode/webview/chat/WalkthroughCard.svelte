@@ -47,19 +47,22 @@
 
 <style>
   h3 {
-    margin: 0 0 4px;
+    margin-block: 0 4px;
+    margin-inline: 0;
     font-weight: 600;
     font-size: 1.05em;
   }
 
   .steps {
-    margin: 8px 0 0;
+    margin-block: 8px 0;
+    margin-inline: 0;
     padding: 0;
     list-style: none;
   }
 
   .area-heading {
-    margin: 8px 0 2px;
+    margin-block: 8px 2px;
+    margin-inline: 0;
   }
 
   button {
@@ -75,7 +78,13 @@
     text-align: left;
   }
 
-  button[aria-current="step"] {
+  .location {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+
+  [aria-current="step"] {
     border-left-color: var(--accent);
     background: var(--selected-bg);
     color: var(--selected-fg);
@@ -83,13 +92,7 @@
     outline-offset: -1px;
   }
 
-  button[aria-current="step"] .location {
+  [aria-current="step"] .location {
     color: inherit;
-  }
-
-  .location {
-    overflow: hidden;
-    max-width: 100%;
-    text-overflow: ellipsis;
   }
 </style>

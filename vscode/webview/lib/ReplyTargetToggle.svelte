@@ -42,7 +42,7 @@
     font-size: 0.92em;
   }
 
-  button[aria-pressed="true"] {
+  [aria-pressed="true"] {
     background: var(--selected-bg);
     color: var(--selected-fg);
     outline: 1px solid var(--selected-outline);

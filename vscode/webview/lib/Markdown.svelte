@@ -20,7 +20,8 @@
   }
 
   .markdown :global(:is(p, ul, ol, pre, blockquote, table)) {
-    margin: 0 0 0.6em;
+    margin-block: 0 0.6em;
+    margin-inline: 0;
   }
 
   .markdown :global(:is(ul, ol)) {
@@ -28,7 +29,8 @@
   }
 
   .markdown :global(:is(h1, h2, h3, h4, h5, h6)) {
-    margin: 0.8em 0 0.4em;
+    margin-block: 0.8em 0.4em;
+    margin-inline: 0;
     font-weight: 600;
     font-size: 1.05em;
   }

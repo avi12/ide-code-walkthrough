@@ -79,7 +79,8 @@
 
 <style>
   footer {
-    padding: 8px 10px 10px;
+    padding-block: 8px 10px;
+    padding-inline: 10px;
     border-top: 1px solid var(--divider);
   }
 
@@ -106,7 +107,7 @@
   }
 
   .mic[data-state="CONNECTING"] {
-    animation: pulse 1s ease-in-out infinite alternate;
+    animation: pulse 1000ms ease-in-out infinite alternate;
   }
 
   .mic[data-state="ERROR"] {

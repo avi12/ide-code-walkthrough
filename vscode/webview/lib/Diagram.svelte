@@ -60,7 +60,8 @@
 <style>
   .diagram {
     overflow-x: auto;
-    margin: 0 0 0.6em;
+    margin-block: 0 0.6em;
+    margin-inline: 0;
     padding: 8px;
     border: 1px solid var(--divider);
     border-radius: var(--radius);
@@ -93,13 +94,13 @@
   .diagram :global(:is(.node, .actor, .statediagram-state, .classGroup, .entityBox)) {
     transform-origin: center;
     transform-box: fill-box;
-    animation: pop 0.4s var(--ease-pop) both;
+    animation: pop 400ms var(--ease-pop) both;
     animation-delay: calc(sibling-index() * 70ms);
   }
 
   .diagram :global(:is(.flowchart-link, .messageLine0, .transition, .relation, .edge-pattern-solid)) {
     stroke-dasharray: 6 5;
-    animation: flow 0.9s linear infinite;
+    animation: flow 900ms linear infinite;
   }
 
   @keyframes pop {

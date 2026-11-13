@@ -46,7 +46,7 @@
     border: 2px solid var(--divider);
     border-top-color: var(--accent);
     border-radius: 50%;
-    animation: spin 0.9s linear infinite;
+    animation: spin 900ms linear infinite;
   }
 
   @keyframes spin {

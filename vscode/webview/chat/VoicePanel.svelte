@@ -67,7 +67,7 @@
 
   [data-state="CONNECTING"] .dot,
   [data-state="SPEAKING"] .dot {
-    animation: pulse 1s ease-in-out infinite alternate;
+    animation: pulse 1000ms ease-in-out infinite alternate;
   }
 
   [data-state="ERROR"] .dot {
@@ -86,7 +86,8 @@
   }
 
   ol {
-    margin: 6px 0 0;
+    margin-block: 6px 0;
+    margin-inline: 0;
     padding: 0;
     list-style: none;
   }
@@ -95,7 +96,7 @@
     margin-top: 2px;
   }
 
-  li[data-speaker="USER"] {
+  [data-speaker="USER"] {
     font-style: italic;
   }
 
@@ -103,7 +104,7 @@
     margin-right: 4px;
   }
 
-  li[data-open="true"] .text {
+  [data-open="true"] .text {
     border-bottom: 1px dotted var(--muted);
   }
 </style>

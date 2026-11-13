@@ -164,8 +164,10 @@
     flex: 0 1 auto;
     overflow-y: auto;
     min-height: 0;
-    margin: 0 10px 8px;
-    padding: 8px 12px 10px;
+    margin-block: 0 8px;
+    margin-inline: 10px;
+    padding-block: 8px 10px;
+    padding-inline: 12px;
     border: 1px solid var(--divider);
     border-left: 3px solid var(--accent);
     border-radius: var(--radius);
