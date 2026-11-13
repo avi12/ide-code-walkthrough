@@ -18,8 +18,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { setTimeout as wait } from "node:timers/promises";
 
 import { oneLine } from "@/lib/text.ts";
@@ -57,7 +56,33 @@ interface Report {
   isFinal?: boolean;
 }
 
-const plugin = {
+interface PluginState {
+  code: string;
+  run: string;
+  isWanted: boolean;
+  viewId: string;
+  blocks: {
+    kind: string;
+    text: string;
+  }[];
+  announcement: {
+    id: number;
+    event: string;
+  } | null;
+  frame: Buffer;
+  frameSize: {
+    width: number;
+    height: number;
+  };
+  pairs: string[];
+  reports: Report[];
+  clips: string[];
+  unauthorized: number;
+  wrongHost: number;
+  otherPaths: string[];
+}
+
+const plugin: PluginState = {
   code: "",
   run: "",
   isWanted: true,
@@ -72,22 +97,28 @@ const plugin = {
       text: "Step one explains the entry point."
     }
   ],
-  announcement: null as null | {
-    id: number;
-    event: string;
-  },
+  announcement: null,
   frame: Buffer.alloc(0),
   frameSize: {
     width: 0,
     height: 0
   },
-  pairs: [] as string[],
-  reports: [] as Report[],
-  clips: [] as string[],
+  pairs: [],
+  reports: [],
+  clips: [],
   unauthorized: 0,
   wrongHost: 0,
-  otherPaths: [] as string[]
+  otherPaths: []
 };
+
+function portOf(server: Server) {
+  const address = server.address();
+  if (address === null || typeof address === "string") {
+    throw new Error("The server is not listening on a port");
+  }
+
+  return address.port;
+}
 
 const WAV_HEADER_BYTES = 44;
 const RIFF_PREAMBLE_BYTES = 8;
@@ -159,7 +190,7 @@ const PAIR_PAGE = `<!doctype html><html><body><p id="extension-status">waiting</
 
 const server = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", "http://127.0.0.1");
-  const expectedHost = `127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const expectedHost = `127.0.0.1:${portOf(server)}`;
   if (request.headers.host !== expectedHost) {
     plugin.wrongHost++;
     return send({
@@ -178,7 +209,7 @@ const server = createServer(async (request, response) => {
   }
 
   if (url.pathname === "/code-walkthrough/api/pair") {
-    const { code } = JSON.parse(await readBody(request)) as { code: string };
+    const { code }: { code: string } = JSON.parse(await readBody(request));
     plugin.pairs.push(code);
     const isKnown = code === plugin.code;
     plugin.code = "";
@@ -260,7 +291,8 @@ const server = createServer(async (request, response) => {
         body: silentWav()
       });
     case "/code-walkthrough/api/report":
-      plugin.reports.push(JSON.parse(await readBody(request)) as Report);
+      const report: Report = JSON.parse(await readBody(request));
+      plugin.reports.push(report);
       return send({
         response,
         status: 204
@@ -273,7 +305,7 @@ const server = createServer(async (request, response) => {
   }
 });
 await new Promise<void>(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
-const ORIGIN = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+const ORIGIN = `http://127.0.0.1:${portOf(server)}`;
 
 // ---- checks ----
 
