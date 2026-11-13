@@ -175,13 +175,13 @@ export function isWithinSizeLimit(text: string) {
 /** The file, or undefined when it is unreadable, of another protocol version, or missing a required field. */
 export function parseBridgeFile(text: string) {
   const json = parseObject(text);
-  if (
+  const isWrongVersion =
     json === undefined ||
     integerField({
       json,
       key: PROTOCOL_VERSION_FIELD
-    }) !== PROTOCOL_VERSION
-  ) {
+    }) !== PROTOCOL_VERSION;
+  if (isWrongVersion) {
     return undefined;
   }
 

@@ -107,8 +107,8 @@ function walkthroughBlocks({
       heading(`On screen: step ${index + 1} of ${count}, ${step.title}`),
       paragraph(`In ${step.file}, ${lineSpan(step.lines)}.`)
     );
-
-    if (code !== undefined && code.length > 0) {
+    const hasCode = code !== undefined && code.length > 0;
+    if (hasCode) {
       blocks.push(paragraph(`Code, each line after its number:\n${numbered(code)}`));
     }
 

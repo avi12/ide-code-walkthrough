@@ -142,7 +142,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function toSpokenWord(entry: unknown) {
-  if (!isRecord(entry) || entry["Type"] !== WORD_BOUNDARY_TYPE) {
+  const isNotWordBoundary = !isRecord(entry) || entry["Type"] !== WORD_BOUNDARY_TYPE;
+  if (isNotWordBoundary) {
     return undefined;
   }
 

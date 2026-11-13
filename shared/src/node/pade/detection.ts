@@ -311,14 +311,14 @@ export class PadeDetector {
     const workspace = this.#files.join(home, ...COPILOT_WORKSPACE, conversation, "workspace.yaml");
     const text = await this.#files.readSmall(workspace);
     const cwd = text === undefined ? undefined : parseCopilotWorkspaceCwd(text);
-    if (
+    const isElsewhere =
       cwd === undefined ||
       !isSamePath({
         left: cwd,
         right: projectRoot,
         isCaseInsensitive: this.#environment.isWindows
-      })
-    ) {
+      });
+    if (isElsewhere) {
       return undefined;
     }
 

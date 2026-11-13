@@ -130,7 +130,8 @@ export class ModelDiscovery {
         baseUrl
       })
     );
-    if (entry !== undefined && !this.isStale(entry)) {
+    const isFresh = entry !== undefined && !this.isStale(entry);
+    if (isFresh) {
       return entry.result;
     }
 
@@ -169,7 +170,8 @@ export class ModelDiscovery {
     });
     const entry = this.entries.get(id);
     const isDue = entry === undefined || this.isStale(entry);
-    if (!isDue || this.refreshing.has(id)) {
+    const shouldSkipRefresh = !isDue || this.refreshing.has(id);
+    if (shouldSkipRefresh) {
       return false;
     }
 

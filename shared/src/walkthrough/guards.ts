@@ -50,11 +50,16 @@ function isContainedIn({ range, outer }: { range: LineRange; outer: LineRange })
 }
 
 export function isWalkthroughStep(value: unknown): value is WalkthroughStep {
-  if (!isRecord(value) || !isProjectPath(value["file"]) || !isLineRange(value["lines"])) {
+  if (!isRecord(value)) {
     return false;
   }
 
   const lines = value["lines"];
+  const isInvalidSpan = !isProjectPath(value["file"]) || !isLineRange(lines);
+  if (isInvalidSpan) {
+    return false;
+  }
+
   const focus = value["focus"];
   const isFocusValid =
     Array.isArray(focus) &&

@@ -230,10 +230,13 @@ export function readToolRequest(reply: string) {
 
   const items = toolBlocks.flatMap(block => entries(block.content));
   const schemaRejected = rejectedIndexes(items);
-  const parsed = items.map((item, index) => ({
-    item,
-    call: !schemaRejected.has(index) && isRecord(item) ? toCall(item) : undefined
-  }));
+  const parsed = items.map((item, index) => {
+    const isCallCandidate = !schemaRejected.has(index) && isRecord(item);
+    return {
+      item,
+      call: isCallCandidate ? toCall(item) : undefined
+    };
+  });
   const calls = parsed.flatMap(({ call }) => (call === undefined ? [] : [call]));
   const rejected = parsed.filter(({ call }) => call === undefined).map(({ item }) => JSON.stringify(item));
   const prose = lines

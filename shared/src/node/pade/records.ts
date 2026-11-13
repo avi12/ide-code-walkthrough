@@ -3,6 +3,7 @@ import { AGENT_IDS } from "@/shared/src/agent-contract.ts";
 import { parseJson } from "@/shared/src/agent/json.ts";
 import type { SessionId } from "@/shared/src/model.ts";
 import { sessionId } from "@/shared/src/walkthrough/brands.ts";
+import { isRecord } from "@/shared/src/walkthrough/fenced-blocks.ts";
 
 import { claudeProjectName, comparablePath } from "./paths.ts";
 import type { AgentStores } from "./types.ts";
@@ -36,9 +37,7 @@ const COPILOT_CWD_KEY = "cwd:";
 const YAML_QUOTES = new Set(['"', "'"]);
 
 export function asObject(value: unknown) {
-  return (
-    typeof value === "object" && value !== null && !Array.isArray(value) ? (value as PadeJsonObject) : undefined
-  ) satisfies PadeJsonObject | undefined;
+  return isRecord(value) ? value : undefined;
 }
 
 export function parseObject(text: string) {
@@ -52,7 +51,8 @@ export function stringField({ json, key }: { json: PadeJsonObject; key: string }
 
 export function integerField({ json, key }: { json: PadeJsonObject; key: string }) {
   const value = json[key];
-  return typeof value === "number" && Number.isSafeInteger(value) ? value : undefined;
+  const isSafeInteger = typeof value === "number" && Number.isSafeInteger(value);
+  return isSafeInteger ? value : undefined;
 }
 
 /** The agent with this wire id, or undefined for one PADE knows and the extension does not. */

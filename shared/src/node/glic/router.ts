@@ -1,3 +1,4 @@
+import { isRecord } from "@/shared/src/walkthrough/fenced-blocks.ts";
 import { validateJson, violationSummary } from "@/shared/src/walkthrough/schemas.ts";
 import type { SchemaName } from "@/shared/src/walkthrough/schemas.ts";
 
@@ -129,11 +130,7 @@ export function parseQuery(raw: string | undefined) {
 }
 
 function asObject(value: unknown) {
-  return (
-    typeof value === "object" && value !== null && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : undefined
-  ) satisfies Readonly<Record<string, unknown>> | undefined;
+  return isRecord(value) ? value : undefined;
 }
 
 /** The body as an object once it matches the schema; otherwise undefined and the reason goes to `onInvalid`. */

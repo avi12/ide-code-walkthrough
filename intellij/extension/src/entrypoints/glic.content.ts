@@ -504,7 +504,8 @@ function remembered(add: AddEventListener) {
     options?: boolean | AddEventListenerOptions
   ) {
     const isWindowMessage = this === window && type === "message" && typeof listener === "function";
-    if (isWindowMessage && !bootstrapHandlers.includes(listener)) {
+    const isNewBootstrapListener = isWindowMessage && !bootstrapHandlers.includes(listener);
+    if (isNewBootstrapListener) {
       bootstrapHandlers.push(listener);
     }
 
@@ -691,7 +692,8 @@ function shareWhenSettled(now: number) {
   }
 
   const isNew = bridge.latestViewId !== bridge.sharedViewId;
-  if (!isNew || now - bridge.latestViewAt < VIEW_QUIET_MS) {
+  const shouldSkipView = !isNew || now - bridge.latestViewAt < VIEW_QUIET_MS;
+  if (shouldSkipView) {
     return;
   }
 
@@ -763,26 +765,30 @@ function monitorTick() {
   const now = Date.now();
   shareWhenSettled(now);
   const isWrong = pageSays(Phrase.WENT_WRONG);
-  if (findButton(Button.PAUSE_LIVE) && !isWrong) {
+  const isListening = findButton(Button.PAUSE_LIVE) && !isWrong;
+  if (isListening) {
     bridge.lastLive = now;
     bridge.resumeTries = 0;
     bridge.isBrokenReported = false;
     return setState(GlicState.LISTENING);
   }
 
-  if (!isWrong && findButton(...RESUME_BUTTONS)) {
+  const canResume = !isWrong && findButton(...RESUME_BUTTONS);
+  if (canResume) {
     setState(GlicState.RESUMING);
     return resume();
   }
 
   setState(GlicState.RESUMING);
   const retry = tryAgainButton();
-  if (retry && now - bridge.lastTryAgain > TRY_AGAIN_GAP_MS) {
+  const canTryAgain = retry && now - bridge.lastTryAgain > TRY_AGAIN_GAP_MS;
+  if (canTryAgain) {
     bridge.lastTryAgain = now;
     retry.click();
   }
 
-  if (isWrong && now - bridge.lastLive > BROKEN_AFTER_MS) {
+  const isBrokenForLong = isWrong && now - bridge.lastLive > BROKEN_AFTER_MS;
+  if (isBrokenForLong) {
     markBroken();
   }
 }
@@ -790,18 +796,21 @@ function monitorTick() {
 /** Walks Live's first-run dialogs: accepts the mic notice and turns the captions on, which the plugin reads. */
 function advanceToLive() {
   const ok = findButton(Button.CONFIRM_OK);
-  if (ok && findButton(Button.NO_THANKS) && pageSays(Phrase.MIC_CONSENT)) {
+  const isMicConsentDialog = ok && findButton(Button.NO_THANKS) && pageSays(Phrase.MIC_CONSENT);
+  if (isMicConsentDialog) {
     ok.click();
     bridge.isConsentAccepted = true;
     return;
   }
 
   const captionsButton = findButton(Button.TURN_ON_CAPTIONS);
-  if (captionsButton && findButton(Button.SKIP) && findButton(Button.GO_BACK)) {
+  const isCaptionsDialog = captionsButton && findButton(Button.SKIP) && findButton(Button.GO_BACK);
+  if (isCaptionsDialog) {
     return captionsButton.click();
   }
 
-  if (clickButton(Button.START_LIVE) || bridge.isConsentAccepted) {
+  const isStartHandled = clickButton(Button.START_LIVE) || bridge.isConsentAccepted;
+  if (isStartHandled) {
     return;
   }
 
@@ -821,8 +830,8 @@ function startLive() {
     }
 
     tryBootstrap();
-
-    if (!patchLiveTimeouts() && tries < MAX_START_TRIES / 2) {
+    const shouldRetryStart = !patchLiveTimeouts() && tries < MAX_START_TRIES / 2;
+    if (shouldRetryStart) {
       tries++;
       return;
     }
@@ -905,7 +914,8 @@ async function submitAndRead() {
   const deadline = Date.now() + REPLY_MS;
   while (Date.now() < deadline) {
     const reply = lastReply();
-    const text = reply && reply !== before ? reply.innerText : "";
+    const isNewReply = reply && reply !== before;
+    const text = isNewReply ? reply.innerText : "";
     const isSettled = !!text && text === seen && !!findButton(...REPLY_DONE_BUTTONS);
     if (!isSettled) {
       stableSince = 0;
@@ -932,8 +942,8 @@ function watchBoot() {
   let tries = 0;
   const bootTimer = setInterval(() => {
     tryBootstrap();
-
-    if (!bridge.isBooted && ++tries <= MAX_BOOT_TRIES) {
+    const shouldKeepBooting = !bridge.isBooted && ++tries <= MAX_BOOT_TRIES;
+    if (shouldKeepBooting) {
       return;
     }
 

@@ -118,7 +118,8 @@
   // Space reads the step aloud, unless the user is typing or on a button; the chat page owns the arrow keys
   function onKeydown(event: KeyboardEvent) {
     const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
-    if (step?.isNarrationEnabled && event.key === " " && !hasModifier && !isInteractive(event.target)) {
+    const shouldTogglePlayback = step?.isNarrationEnabled && event.key === " " && !hasModifier && !isInteractive(event.target);
+    if (shouldTogglePlayback) {
       event.preventDefault();
       togglePlay();
     }

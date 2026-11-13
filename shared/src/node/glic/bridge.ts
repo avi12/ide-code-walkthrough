@@ -85,8 +85,8 @@ export class GlicBridge {
       run,
       code
     };
-
-    if (previous !== undefined && previous.client !== client) {
+    const isOtherClient = previous !== undefined && previous.client !== client;
+    if (isOtherClient) {
       previous.client.detached();
     }
 
@@ -133,13 +133,13 @@ export class GlicBridge {
   readonly #handler: BridgeHandler = {
     pair: code => {
       const current = this.#attached;
-      if (
+      const isCodeRejected =
         current?.code === undefined ||
         !codeMatches({
           code: current.code,
           given: code
-        })
-      ) {
+        });
+      if (isCodeRejected) {
         return Promise.resolve(undefined);
       }
 

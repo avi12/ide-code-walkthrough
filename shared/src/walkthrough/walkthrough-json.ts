@@ -143,7 +143,8 @@ export function toWalkthrough(json: JsonObject) {
       }) === undefined
   );
   const rawSteps = json["steps"];
-  if (isBlockInvalid || !Array.isArray(rawSteps)) {
+  const isUnusableBlock = isBlockInvalid || !Array.isArray(rawSteps);
+  if (isUnusableBlock) {
     return undefined;
   }
 
@@ -155,7 +156,8 @@ export function toWalkthrough(json: JsonObject) {
         prefix: STEPS_POINTER,
         index
       }).length > 0;
-    if (hasViolations || !isRecord(item)) {
+    const isRejectedStep = hasViolations || !isRecord(item);
+    if (isRejectedStep) {
       return [] satisfies WalkthroughStep[];
     }
 

@@ -31,7 +31,8 @@ export function chooseAgent({
   switch (choice.kind) {
     case "fixed": {
       const agent = choice.agent;
-      return (!isCliTool(agent) || installed.includes(agent) ? agent : undefined) satisfies AgentId | undefined;
+      const isAvailable = !isCliTool(agent) || installed.includes(agent);
+      return (isAvailable ? agent : undefined) satisfies AgentId | undefined;
     }
     case "auto": {
       const isPreferredInstalled = preferred !== undefined && isCliTool(preferred) && installed.includes(preferred);

@@ -49,8 +49,10 @@ export class VoiceSession {
 
   start() {
     const kind = this.#chosenKind();
-    if (this.#lastKind !== undefined && this.#lastKind !== kind) {
-      this.#engines[this.#lastKind]?.stop();
+    const lastKind = this.#lastKind;
+    const isKindChange = lastKind !== undefined && lastKind !== kind;
+    if (isKindChange) {
+      this.#engines[lastKind]?.stop();
     }
 
     this.#lastKind = kind;

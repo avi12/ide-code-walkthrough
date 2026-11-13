@@ -39,10 +39,12 @@ export class CachedTokenSource implements AccessTokenSource {
 
   async acquire(signal: AbortSignal) {
     const now = this.now();
-    if (this.minted !== undefined && now - this.minted.at < this.lifetimeMs) {
+    const minted = this.minted;
+    const isMintedTokenValid = minted !== undefined && now - minted.at < this.lifetimeMs;
+    if (isMintedTokenValid) {
       return {
         kind: "acquired",
-        token: this.minted.token
+        token: minted.token
       } satisfies TokenResult;
     }
 
@@ -88,7 +90,8 @@ export class AllowanceGate {
   /** When the allowance resets (epoch milliseconds), while it is spent; undefined when messages may be sent. */
   spentUntil() {
     const until = this.spentUntilMs;
-    return until !== undefined && this.now() < until ? until : undefined;
+    const isBlocked = until !== undefined && this.now() < until;
+    return isBlocked ? until : undefined;
   }
 
   /** `resetAt` undefined (the hub did not say) parks it for the fallback pause. */

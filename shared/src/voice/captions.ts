@@ -21,7 +21,8 @@ export function appendCaption({
   text: string;
 }) {
   const last = captions.at(-1);
-  if (last !== undefined && last.isOpen && last.speaker === speaker) {
+  const isOpenForSpeaker = last !== undefined && last.isOpen && last.speaker === speaker;
+  if (isOpenForSpeaker) {
     return [
       ...captions.slice(0, -1),
       {

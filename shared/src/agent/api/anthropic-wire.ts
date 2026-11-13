@@ -133,11 +133,13 @@ function success(body: string) {
     } satisfies ChatReply;
   }
 
-  const blocks = isRecord(root) && Array.isArray(root["content"]) ? root["content"] : [];
+  const content = isRecord(root) ? root["content"] : undefined;
+  const blocks = Array.isArray(content) ? content : [];
   const text = blocks
-    .flatMap((block: unknown) =>
-      isRecord(block) && block["type"] === "text" && typeof block["text"] === "string" ? [block["text"]] : []
-    )
+    .flatMap((block: unknown) => {
+      const isTextBlock = isRecord(block) && block["type"] === "text" && typeof block["text"] === "string";
+      return isTextBlock ? [block["text"]] : [];
+    })
     .join("");
   return (
     text.trim() === ""

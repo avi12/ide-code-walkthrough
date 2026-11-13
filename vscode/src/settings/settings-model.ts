@@ -126,7 +126,8 @@ export function agentChoiceId(choice: AgentChoice) {
 }
 
 export function clampRate(value: unknown) {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
+  const isNotFiniteNumber = typeof value !== "number" || !Number.isFinite(value);
+  if (isNotFiniteNumber) {
     return NORMAL_RATE;
   }
 
@@ -194,7 +195,8 @@ export function readSettings(reader: ConfigReader) {
           key: agent
         })
       );
-      return effort !== undefined && supportedEfforts(agent).includes(effort) ? effort : undefined;
+      const isSupportedEffort = effort !== undefined && supportedEfforts(agent).includes(effort);
+      return isSupportedEffort ? effort : undefined;
     },
     baseUrl: agent =>
       baseUrlOf(
@@ -208,9 +210,10 @@ export function readSettings(reader: ConfigReader) {
 
 /** The map stored under `key` with `agent` set to `value`, or removed when `value` is undefined. */
 export function withEntry({ current, agent, value }: { current: unknown; agent: AgentId; value: string | undefined }) {
-  const entries = Object.entries(isRecord(current) ? current : {}).flatMap(([key, entry]) =>
-    typeof entry === "string" && key !== agent ? [[key, entry] as const] : []
-  );
+  const entries = Object.entries(isRecord(current) ? current : {}).flatMap(([key, entry]) => {
+    const isOtherAgentModel = typeof entry === "string" && key !== agent;
+    return isOtherAgentModel ? [[key, entry] as const] : [];
+  });
   return Object.fromEntries(value === undefined ? entries : [...entries, [agent, value] as const]);
 }
 

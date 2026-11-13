@@ -32,13 +32,15 @@ export function captionLines() {
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.nodeValue ?? "";
     const parent = node.parentElement;
-    if (!CAPTION_LABEL.test(text) || !parent?.closest(CAPTIONS_SCROLLER)) {
+    const isOutsideCaptions = !CAPTION_LABEL.test(text) || !parent?.closest(CAPTIONS_SCROLLER);
+    if (isOutsideCaptions || parent === null) {
       continue;
     }
 
     const isLabelAlone = !text.replace(CAPTION_LABEL, "").trim();
     const line = isLabelAlone ? parent.parentElement : parent;
-    if (line && line.tagName !== CAPTIONS_TAG && !lines.includes(line)) {
+    const isNewCaptionLine = line && line.tagName !== CAPTIONS_TAG && !lines.includes(line);
+    if (isNewCaptionLine) {
       lines.push(line);
     }
   }
@@ -49,7 +51,8 @@ function directCaptions() {
   for (const line of captionLines()) {
     const rest = (line.textContent ?? "").replace(CAPTION_LABEL, "");
     const letter = FIRST_LETTER.exec(rest)?.[0];
-    const direction = letter && HEBREW_LETTER.test(letter) ? "rtl" : "ltr";
+    const isHebrew = letter && HEBREW_LETTER.test(letter);
+    const direction = isHebrew ? "rtl" : "ltr";
     if (line.dir !== direction) {
       line.dir = direction;
     }

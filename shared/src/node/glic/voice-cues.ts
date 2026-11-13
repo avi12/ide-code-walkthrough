@@ -109,7 +109,8 @@ function stepNumber(after: string) {
   }
 
   const number = /^\d+$/.test(word) ? Number(word) : NUMBER_WORDS.get(word);
-  return number !== undefined && number >= 1 ? number : undefined;
+  const isPositive = number !== undefined && number >= 1;
+  return isPositive ? number : undefined;
 }
 
 function commandOf({ cue, after }: { cue: VoiceCue; after: string }) {

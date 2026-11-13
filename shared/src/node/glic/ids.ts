@@ -43,9 +43,8 @@ export function captionLineId(value: string) {
   return (value === "" ? undefined : (value as CaptionLineId)) satisfies CaptionLineId | undefined;
 }
 export function bridgePort(value: number) {
-  return (Number.isInteger(value) && value >= 1 && value <= MAX_PORT ? (value as BridgePort) : undefined) satisfies
-    | BridgePort
-    | undefined;
+  const isPort = Number.isInteger(value) && value >= 1 && value <= MAX_PORT;
+  return (isPort ? (value as BridgePort) : undefined) satisfies BridgePort | undefined;
 }
 export function pairingCode(value: string) {
   return (value === "" ? undefined : (value as PairingCode)) satisfies PairingCode | undefined;
@@ -60,7 +59,8 @@ export function isSameSecret({ known, given }: { known: string; given: string })
 
 /** True when an `Authorization` header carries exactly this token. */
 export function isAuthorized({ token, authorization }: { token: BridgeToken; authorization: string | undefined }) {
-  if (authorization === undefined || !authorization.startsWith(BEARER)) {
+  const hasNoBearer = authorization === undefined || !authorization.startsWith(BEARER);
+  if (hasNoBearer) {
     return false;
   }
 

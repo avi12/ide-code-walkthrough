@@ -339,7 +339,8 @@
     let lastAgent = null;
     for (const option of options) {
       const isAuto = option.agent === "auto";
-      if (option.agent !== lastAgent && !isAuto) {
+      const isNewAgentGroup = option.agent !== lastAgent && !isAuto;
+      if (isNewAgentGroup) {
         items.push(groupHeading(option));
       }
 

@@ -7,7 +7,10 @@ const HUE_DEGREES = 360;
 
 /** The hue (degrees) a project's own area gets from its text, stable across runs. */
 export function areaHue(label: string) {
-  return [...label].reduce((total, character) => (total * HASH_MULTIPLIER + character.charCodeAt(0)) % HUE_DEGREES, HASH_SEED);
+  return [...label].reduce(
+    (total, character) => (total * HASH_MULTIPLIER + character.charCodeAt(0)) % HUE_DEGREES,
+    HASH_SEED
+  );
 }
 
 export function isCommonArea(area: AreaView) {

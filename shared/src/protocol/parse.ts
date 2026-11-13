@@ -1,5 +1,6 @@
 // Reads a message that crossed the boundary as `unknown`; undefined for anything malformed or unknown.
 import type { ChatId, ModelId, TurnId } from "@/shared/src/model.ts";
+import { isRecord } from "@/shared/src/walkthrough/fenced-blocks.ts";
 
 import { agentId, effortId } from "./ids.ts";
 import type { ChatHostMessage, StepHostMessage, WebviewMessage } from "./messages.ts";
@@ -8,9 +9,7 @@ import { REPLY_TARGETS, type ReplyTarget } from "./views.ts";
 type Fields = Readonly<Record<string, unknown>>;
 
 function asFields(value: unknown) {
-  return (
-    typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : undefined
-  ) satisfies Fields | undefined;
+  return isRecord(value) ? value : undefined;
 }
 
 function text({ fields, name }: { fields: Fields; name: string }) {
@@ -20,7 +19,8 @@ function text({ fields, name }: { fields: Fields; name: string }) {
 
 function whole({ fields, name }: { fields: Fields; name: string }) {
   const value = fields[name];
-  return typeof value === "number" && Number.isInteger(value) ? value : undefined;
+  const isInteger = typeof value === "number" && Number.isInteger(value);
+  return isInteger ? value : undefined;
 }
 
 function isReplyTarget(value: string | undefined): value is ReplyTarget {

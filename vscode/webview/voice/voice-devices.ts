@@ -113,7 +113,8 @@ export class VoiceDevices {
 
     source.onended = () => {
       const isStillOwed = this.#playing.delete(source);
-      if (isStillOwed && this.#playback.chunkEnded()) {
+      const isChunkDone = isStillOwed && this.#playback.chunkEnded();
+      if (isChunkDone) {
         this.#handlers.onSpeaking(false);
       }
     };

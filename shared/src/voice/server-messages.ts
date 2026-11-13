@@ -1,3 +1,4 @@
+import { isRecord } from "@/shared/src/walkthrough/fenced-blocks.ts";
 // Reads the server messages as the reference client's parseServerMessage does.
 import { validateJson } from "@/shared/src/walkthrough/schemas.ts";
 
@@ -47,9 +48,7 @@ type Fields = Readonly<Record<string, unknown>>;
 
 // The schema has already checked each value's type, so these only tell absent (or null) from present.
 function objectOf(value: unknown) {
-  return (
-    typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : undefined
-  ) satisfies Fields | undefined;
+  return isRecord(value) ? value : undefined;
 }
 
 function listOf(value: unknown) {

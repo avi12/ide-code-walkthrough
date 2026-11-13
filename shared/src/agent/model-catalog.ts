@@ -32,7 +32,8 @@ function isDiscoverable(provider: ApiProvider) {
 export function modelSuggestions({ agent, discovered }: { agent: AgentId; discovered: DiscoveredModels }) {
   const fixed = (SUGGESTIONS[agent] ?? []).flatMap(name => modelId(name) ?? []);
   const provider = apiProviderById(agent);
-  if (provider === undefined || !isDiscoverable(provider)) {
+  const isUndiscoverable = provider === undefined || !isDiscoverable(provider);
+  if (isUndiscoverable) {
     return fixed;
   }
 

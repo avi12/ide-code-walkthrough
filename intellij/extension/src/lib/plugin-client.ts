@@ -119,7 +119,8 @@ export async function fetchView(session: Session) {
 
 function dimension({ response, header }: { response: Response; header: string }) {
   const value = Number(response.headers.get(header));
-  return Number.isInteger(value) && value > 0 ? value : null;
+  const isPositiveInteger = Number.isInteger(value) && value > 0;
+  return isPositiveInteger ? value : null;
 }
 
 /** The picture of the editor around the step, or null when the plugin has none. */

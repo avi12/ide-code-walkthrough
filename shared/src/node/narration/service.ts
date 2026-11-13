@@ -226,7 +226,8 @@ export function createNarrationService(engine: NarrationEngine = createEdgeEngin
       }
     });
     const oldest = clips.keys().next().value;
-    if (clips.size > MAX_CACHED_CLIPS && oldest !== undefined) {
+    const isOverCapacity = clips.size > MAX_CACHED_CLIPS && oldest !== undefined;
+    if (isOverCapacity) {
       clips.delete(oldest);
     }
 

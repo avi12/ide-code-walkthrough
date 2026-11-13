@@ -2,7 +2,8 @@ export type ThemeKind = "light" | "dark" | "high-contrast";
 
 function currentKind() {
   const { classList } = document.body;
-  if (classList.contains("vscode-high-contrast") || classList.contains("vscode-high-contrast-light")) {
+  const isHighContrast = classList.contains("vscode-high-contrast") || classList.contains("vscode-high-contrast-light");
+  if (isHighContrast) {
     return "high-contrast" satisfies ThemeKind;
   }
 

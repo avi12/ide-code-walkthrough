@@ -237,7 +237,8 @@ export function createClaudeParser(activity: ToolActivity) {
 }
 
 function nonBlank(text: string | undefined) {
-  return text !== undefined && text.trim().length > 0 ? text : undefined;
+  const hasText = text !== undefined && text.trim().length > 0;
+  return hasText ? text : undefined;
 }
 
 const SHELL_WRAPPER = /\s-(?:Command|lc|c)\s+([\s\S]+)$/;
@@ -565,7 +566,8 @@ export function createCopilotParser(activity: ToolActivity) {
       json: data,
       name: "messageId"
     });
-    if (messageId !== undefined && streamedMessages.has(messageId)) {
+    const isAlreadyStreamed = messageId !== undefined && streamedMessages.has(messageId);
+    if (isAlreadyStreamed) {
       return [{ kind: "block-end" }] satisfies readonly StreamSignal[];
     }
 

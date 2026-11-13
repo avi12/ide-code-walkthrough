@@ -185,13 +185,13 @@ export class ProjectScope {
     }
 
     const real = realPathOrUndefined(target);
-    if (
+    const isOutsideRoot =
       real === undefined ||
       !isInside({
         root: this.realRoot,
         target: real
-      })
-    ) {
+      });
+    if (isOutsideRoot) {
       return {
         kind: "refused",
         reason: `${shown} is outside the project`

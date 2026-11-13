@@ -1,4 +1,5 @@
 import type { SessionId } from "@/shared/src/model.ts";
+import { isRecord } from "@/shared/src/walkthrough/fenced-blocks.ts";
 import { sessionId } from "@/shared/src/walkthrough/index.ts";
 
 import type { AccessToken } from "./access.ts";
@@ -160,9 +161,7 @@ interface JsonObject {
 }
 
 function asObject(value: unknown) {
-  return (
-    typeof value === "object" && value !== null && !Array.isArray(value) ? (value as JsonObject) : undefined
-  ) satisfies JsonObject | undefined;
+  return isRecord(value) ? value : undefined;
 }
 
 function asList(value: unknown) {

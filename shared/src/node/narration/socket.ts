@@ -186,7 +186,8 @@ export function synthesizeChunk({
       },
       onBinary(data) {
         const frame = parseBinaryFrame(data);
-        if (frame?.path === FramePath.AUDIO && frame.audio.byteLength > 0) {
+        const isAudioFrame = frame?.path === FramePath.AUDIO && frame.audio.byteLength > 0;
+        if (isAudioFrame) {
           audioParts.push(frame.audio);
         }
       },

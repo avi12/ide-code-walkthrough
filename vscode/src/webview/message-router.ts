@@ -31,9 +31,8 @@ const ALLOWED_LINK_PROTOCOLS: readonly string[] = ["http:", "https:"];
 /** The address a page asked to open, only when it is a plain web link. */
 export function safeLink(text: string) {
   const url = URL.canParse(text) ? new URL(text) : undefined;
-  return (url !== undefined && ALLOWED_LINK_PROTOCOLS.includes(url.protocol) ? url : undefined) satisfies
-    | URL
-    | undefined;
+  const isAllowedLink = url !== undefined && ALLOWED_LINK_PROTOCOLS.includes(url.protocol);
+  return (isAllowedLink ? url : undefined) satisfies URL | undefined;
 }
 
 export function routeMessage({ message, actions }: { message: WebviewMessage; actions: HostActions }) {

@@ -266,7 +266,8 @@ export function renderCode({
   const glyphTop = (LINE_HEIGHT - GLYPH_ROWS * SCALE) / 2;
   for (const [index, line] of lines.entries()) {
     const top = PADDING + index * LINE_HEIGHT;
-    if (line.number >= highlighted.start && line.number <= highlighted.end) {
+    const isHighlighted = line.number >= highlighted.start && line.number <= highlighted.end;
+    if (isHighlighted) {
       fillRect({
         raster,
         rect: {

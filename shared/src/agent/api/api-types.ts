@@ -16,7 +16,8 @@ export function apiKeyOrUndefined(text: string | undefined) {
 
 export function baseUrlOrUndefined(text: string | undefined) {
   const trimmed = text?.trim().replace(/\/+$/, "");
-  if (trimmed === undefined || !URL.canParse(trimmed)) {
+  const isInvalidUrl = trimmed === undefined || !URL.canParse(trimmed);
+  if (isInvalidUrl) {
     return undefined;
   }
 

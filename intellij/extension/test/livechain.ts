@@ -311,7 +311,8 @@ async function until<T>({
   const end = Date.now() + timeoutMs;
   for (;;) {
     const value = await get();
-    if (value || Date.now() > end) {
+    const isDoneOrOverdue = value || Date.now() > end;
+    if (isDoneOrOverdue) {
       return value;
     }
 
@@ -341,7 +342,8 @@ async function read<T>({
   fallback: T;
 }) {
   const raw = await cdp.evaluate(`JSON.stringify(${expression})`).catch(() => null);
-  if (typeof raw !== "string" || raw.startsWith("EXC")) {
+  const isEvaluationFailure = typeof raw !== "string" || raw.startsWith("EXC");
+  if (isEvaluationFailure) {
     return fallback;
   }
 
@@ -431,13 +433,13 @@ async function isOurWorker({ url, wsUrl }: { url: string; wsUrl: string }) {
 const workerTarget = await until({
   async get() {
     for (const target of await listTargets(debugPort)) {
-      if (
+      const isOurServiceWorker =
         target.type === "service_worker" &&
         (await isOurWorker({
           url: target.url,
           wsUrl: target.webSocketDebuggerUrl
-        }))
-      ) {
+        }));
+      if (isOurServiceWorker) {
         return target;
       }
     }

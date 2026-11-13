@@ -375,7 +375,8 @@ export const commands = {
     }
 
     const viewId = name.endsWith(".focus") ? name.slice(0, -".focus".length) : undefined;
-    if (viewId !== undefined && fake.viewProviders.has(viewId)) {
+    const isKnownView = viewId !== undefined && fake.viewProviders.has(viewId);
+    if (isKnownView) {
       fake.resolveChatView(viewId);
       return undefined;
     }

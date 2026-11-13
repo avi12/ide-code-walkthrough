@@ -46,7 +46,8 @@ export const nodePadeFiles: PadeFileSystem = {
         const { bytesRead } = await handle.read(buffer, 0, READ_CHUNK_BYTES, null);
         const chunk = Buffer.from(buffer.subarray(0, bytesRead));
         const lineEnd = chunk.indexOf(0x0a);
-        if (bytesRead === 0 || lineEnd >= 0) {
+        const isReadDone = bytesRead === 0 || lineEnd >= 0;
+        if (isReadDone) {
           chunks.push(lineEnd >= 0 ? chunk.subarray(0, lineEnd) : chunk);
           const line = Buffer.concat(chunks).toString("utf8");
           return line === "" ? undefined : line;
