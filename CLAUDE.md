@@ -20,8 +20,10 @@ code, with narration. One repo, one folder per host:
 # Checks
 
 - `shared/` and `vscode/`: `pnpm check:shared`, `pnpm check:vscode` (tsc, vitest, svelte-check), `pnpm build:vscode`
-- `pnpm lint` (`avi12-lint`: oxlint, oxfmt, stylelint and ESLint for the Svelte files; the shared setup is `avi12/lint-config` v0.4.8, so fix the code, never the rules); `pnpm lint:fix` applies the fixers
+- `pnpm lint` (`avi12-lint`: oxlint, oxfmt, stylelint and ESLint for the Svelte files; the shared setup is `avi12/lint-config` v0.4.10, so fix the code, never the rules); `pnpm lint:fix` applies the fixers
 - Imports use `@/` from the repository root (`@/shared/src/model.ts`, `@/vscode/src/x.ts`), never `../`; the Chrome extension under `intellij/extension` uses WXT's own `@/` for its `src`
 - Exemptions live in config with a reason, never as a disable comment
+- Naming (`.oxlintrc.json`, `naming/convention`): `allowedNames` hold names an outside format spells (the Anthropic and OpenAI request fields, PADE session records, Gemini CLI tool names, Gemini Live function arguments, the `default_BardChatUi` window property, the `Narration` class `common.js` hands out); `fileOverrides` cover `shared/src/node/pade/bridge-protocol.ts` (its keys are the wire reasons), `shared/src/agent/api/anthropic-transport.test.ts` (its keys are the Effort values) and `vscode/test/vscode-mock.ts` (a fake of the VS Code API)
+- Stylelint: `custom-property-pattern` also accepts `--vscode-*` (VS Code spells its theme variables in camelCase) and `.stylelintrc.json` repeats `ignoreFiles`, which stylelint does not inherit through `extends`, so Gradle's `intellij/build` reports stay unlinted
 - Positional parameters (`house/positional-parameters`): 2+ parameters take one destructured object; the one exemption is `vscode/test/vscode-mock.ts`, a fake of the VS Code API whose `Uri.joinPath`, `TextEditor.reveal`, `setDecorations` and `select` must keep the real API's positional signatures so the extension code under test calls them unchanged
 - `intellij/`: see its CLAUDE.md
