@@ -183,16 +183,15 @@ describe("GlicSubscriptionEngine, with the extension on the other end", () => {
     await new Promise(resolve => setTimeout(resolve, 20));
     expect(opened).toHaveLength(1);
     const url = new URL(opened[0] ?? "");
-    const pairing = (await (
-      await fetch(new URL("/code-walkthrough/api/pair", url.origin), {
-        method: "POST",
-        body: JSON.stringify({ code: url.searchParams.get("code") })
-      })
-    ).json()) as {
+    const pairResponse = await fetch(new URL("/code-walkthrough/api/pair", url.origin), {
+      method: "POST",
+      body: JSON.stringify({ code: url.searchParams.get("code") })
+    });
+    const pairing: {
       token: string;
       run: string;
       brief: string;
-    };
+    } = JSON.parse(await pairResponse.text());
     expect(pairing.brief).toContain("VS Code");
     function report(body: object) {
       return fetch(new URL("/code-walkthrough/api/report", url.origin), {

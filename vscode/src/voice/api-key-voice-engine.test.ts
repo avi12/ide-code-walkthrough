@@ -1,7 +1,8 @@
-import { GeminiApiKey, liveModel, liveVoice } from "@ide-code-walkthrough/shared/voice";
+import { GeminiApiKey } from "@ide-code-walkthrough/shared/voice";
 import type { LiveSocket, SocketHandlers } from "@ide-code-walkthrough/shared/voice";
 import { describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
 import type { LiveSettings } from "@/vscode/src/settings/settings-model.ts";
 
 import { ApiKeyVoiceEngine, MISSING_KEY } from "./api-key-voice-engine.ts";
@@ -11,8 +12,8 @@ import type { AudioHandlers, DeviceOpening, VoiceAudio } from "./voice-engine.ts
 
 const settings: LiveSettings = {
   engine: "apiKey",
-  model: liveModel("gemini-test") as LiveSettings["model"],
-  voice: liveVoice("Kore") as LiveSettings["voice"],
+  model: brand<LiveSettings["model"]>("gemini-test"),
+  voice: brand<LiveSettings["voice"]>("Kore"),
   language: "en"
 };
 

@@ -11,7 +11,7 @@
   ],
   "overrides": [
     {
-      "files": ["shared/src/brand.ts", "shared/src/trust.ts"],
+      "files": ["shared/src/brand.ts", "shared/src/trust.ts", "vscode/test/support.ts"],
       "rules": {
         "typescript/consistent-type-assertions": "off"
       }

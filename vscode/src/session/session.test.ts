@@ -5,6 +5,7 @@ import type {
   ChatId,
   LineNumber,
   ProjectPath,
+  SessionId,
   TurnId,
   Walkthrough
 } from "@ide-code-walkthrough/shared";
@@ -201,7 +202,7 @@ describe("AgentConversation", () => {
         onEvent({
           type: "finished",
           text: "walk",
-          sessionId: "s1" as never
+          sessionId: brand<SessionId>("s1")
         });
       })
     );
@@ -223,7 +224,7 @@ describe("AgentConversation", () => {
         onEvent({
           type: "finished",
           text: "plain",
-          sessionId: "s9" as never
+          sessionId: brand<SessionId>("s9")
         });
       })
     );

@@ -245,10 +245,10 @@ describe("bridge client over a real pipe", () => {
     const server = await serve({
       endpoint,
       answer(line) {
-        const message = JSON.parse(line) as {
+        const message: {
           type: string;
           requestId?: number;
-        };
+        } = JSON.parse(line);
         return message.type === "hello"
           ? ['{"type":"welcome","protocolVersion":1}']
           : [

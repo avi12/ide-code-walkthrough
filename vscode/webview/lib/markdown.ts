@@ -1,5 +1,5 @@
 // Agent text is untrusted: it becomes this small typed tree and Svelte renders the tree, so no HTML is ever injected.
-import { lexer, type Token, type Tokens } from "marked";
+import { lexer, type MarkedToken, type Token } from "marked";
 
 export type Inline =
   | {
@@ -61,6 +61,53 @@ export function isWebLink(href: string) {
   return WEB_LINK.test(href);
 }
 
+const MARKED_TOKEN_TYPES = new Set([
+  "blockquote",
+  "br",
+  "checkbox",
+  "code",
+  "codespan",
+  "def",
+  "del",
+  "em",
+  "escape",
+  "heading",
+  "hr",
+  "html",
+  "image",
+  "link",
+  "list",
+  "list_item",
+  "paragraph",
+  "space",
+  "strong",
+  "table",
+  "tag",
+  "text"
+]);
+
+function isMarkedToken(token: Token): token is MarkedToken {
+  return MARKED_TOKEN_TYPES.has(token.type);
+}
+
+function rawInline(token: Token) {
+  return [
+    {
+      kind: "text",
+      text: token.raw
+    }
+  ] satisfies readonly Inline[];
+}
+
+function rawBlock(token: Token) {
+  return [
+    {
+      kind: "paragraph",
+      children: rawInline(token)
+    }
+  ] satisfies readonly Block[];
+}
+
 function inlines({ tokens, fallback }: { tokens: readonly Token[] | undefined; fallback: string }) {
   if (!tokens || tokens.length === 0) {
     return (
@@ -80,11 +127,15 @@ function inlines({ tokens, fallback }: { tokens: readonly Token[] | undefined; f
 }
 
 function inline(token: Token) {
+  return isMarkedToken(token) ? markedInline(token) : rawInline(token);
+}
+
+function markedInline(token: MarkedToken) {
   switch (token.type) {
     case "strong":
     case "em":
     case "del": {
-      const { tokens, text } = token as Tokens.Strong;
+      const { tokens, text } = token;
       return [
         {
           kind: token.type,
@@ -99,11 +150,11 @@ function inline(token: Token) {
       return [
         {
           kind: "code",
-          text: (token as Tokens.Codespan).text
+          text: token.text
         }
       ] satisfies readonly Inline[];
     case "link": {
-      const { href, tokens, text } = token as Tokens.Link;
+      const { href, tokens, text } = token;
       const children = inlines({
         tokens,
         fallback: text
@@ -124,14 +175,14 @@ function inline(token: Token) {
       return [
         {
           kind: "text",
-          text: (token as Tokens.Image).text
+          text: token.text
         }
       ] satisfies readonly Inline[];
     case "br":
       return [{ kind: "break" }] satisfies readonly Inline[];
     case "escape":
     case "text": {
-      const { tokens, text } = token as Tokens.Text;
+      const { tokens, text } = token;
       return (
         tokens
           ? inlines({
@@ -147,12 +198,7 @@ function inline(token: Token) {
       ) satisfies readonly Inline[];
     }
     default:
-      return [
-        {
-          kind: "text",
-          text: token.raw
-        }
-      ] satisfies readonly Inline[];
+      return rawInline(token);
   }
 }
 
@@ -170,9 +216,13 @@ function listStart({ isOrdered, start }: { isOrdered: boolean; start: number | "
 }
 
 function block(token: Token) {
+  return isMarkedToken(token) ? markedBlock(token) : rawBlock(token);
+}
+
+function markedBlock(token: MarkedToken) {
   switch (token.type) {
     case "heading": {
-      const { depth, tokens, text } = token as Tokens.Heading;
+      const { depth, tokens, text } = token;
       return [
         {
           kind: "heading",
@@ -185,7 +235,7 @@ function block(token: Token) {
       ] satisfies readonly Block[];
     }
     case "paragraph": {
-      const { tokens, text } = token as Tokens.Paragraph;
+      const { tokens, text } = token;
       return [
         {
           kind: "paragraph",
@@ -197,7 +247,7 @@ function block(token: Token) {
       ] satisfies readonly Block[];
     }
     case "text": {
-      const { tokens, text } = token as Tokens.Text;
+      const { tokens, text } = token;
       return [
         {
           kind: "paragraph",
@@ -209,7 +259,7 @@ function block(token: Token) {
       ] satisfies readonly Block[];
     }
     case "code": {
-      const { lang, text } = token as Tokens.Code;
+      const { lang, text } = token;
       const isMermaid = lang?.trim().split(/\s/)[0]?.toLowerCase() === "mermaid";
       return [
         isMermaid
@@ -224,7 +274,7 @@ function block(token: Token) {
       ] satisfies readonly Block[];
     }
     case "list": {
-      const { ordered, start, items } = token as Tokens.List;
+      const { ordered, start, items } = token;
       return [
         {
           kind: "list",
@@ -240,11 +290,11 @@ function block(token: Token) {
       return [
         {
           kind: "quote",
-          children: blocks((token as Tokens.Blockquote).tokens)
+          children: blocks(token.tokens)
         }
       ] satisfies readonly Block[];
     case "table": {
-      const { header, rows } = token as Tokens.Table;
+      const { header, rows } = token;
       function cell(value: Tokens.TableCell) {
         return inlines({
           tokens: value.tokens,
@@ -265,17 +315,7 @@ function block(token: Token) {
     case "def":
       return [] satisfies readonly Block[];
     default:
-      return [
-        {
-          kind: "paragraph",
-          children: [
-            {
-              kind: "text",
-              text: token.raw
-            }
-          ]
-        }
-      ] satisfies readonly Block[];
+      return rawBlock(token);
   }
 }
 

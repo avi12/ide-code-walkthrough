@@ -20,7 +20,14 @@ import type {
   VoiceView,
   WalkthroughView
 } from "@ide-code-walkthrough/shared/protocol";
-import { agentId, AUTO_AGENT_ID, DEFAULT_EFFORT_ID, effortId, stepKey } from "@ide-code-walkthrough/shared/protocol";
+import {
+  agentId,
+  AUTO_AGENT_ID,
+  DEFAULT_EFFORT_ID,
+  effortId,
+  epochMilliseconds,
+  stepKey
+} from "@ide-code-walkthrough/shared/protocol";
 
 import { NO_PADE_ROUTING } from "@/vscode/src/pade/reply-routing.ts";
 import type { ReplyRouting } from "@/vscode/src/pade/reply-routing.ts";
@@ -203,7 +210,7 @@ export function chatViewOf({
     recents: choices.recents.map(recent => ({
       id: recent.id,
       title: recent.title,
-      updatedAt: recent.updatedAt as RecentView["updatedAt"],
+      updatedAt: epochMilliseconds(recent.updatedAt),
       agentName: recent.agent === undefined ? null : catalog.displayName(recent.agent)
     })),
     canReplyToPade: (choices.reply ?? NO_PADE_ROUTING).canReplyToPade,

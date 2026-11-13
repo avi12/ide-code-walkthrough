@@ -11,9 +11,12 @@ function setUp(workletUri: string | undefined = WORKLET) {
     message => posted.push(message),
     () => workletUri
   );
-  const heard = {
-    mic: [] as string[],
-    speaking: [] as boolean[]
+  const heard: {
+    mic: string[];
+    speaking: boolean[];
+  } = {
+    mic: [],
+    speaking: []
   };
   const handlers = {
     onMicrophone: (pcm: string) => heard.mic.push(pcm),

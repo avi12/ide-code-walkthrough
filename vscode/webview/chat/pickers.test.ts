@@ -1,3 +1,4 @@
+import { modelId } from "@ide-code-walkthrough/shared";
 import { agentId, effortId, type EffortView, type ModelOption } from "@ide-code-walkthrough/shared/protocol";
 import { describe, expect, it } from "vitest";
 
@@ -7,7 +8,7 @@ function option({ agent, agentName, model = "" }: { agent: string; agentName: st
   return {
     agent: agentId(agent),
     agentName,
-    model: model as ModelOption["model"]
+    model: modelId(model) ?? ""
   } satisfies ModelOption;
 }
 

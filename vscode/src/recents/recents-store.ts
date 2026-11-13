@@ -1,4 +1,4 @@
-import { decodeChat, encodeChat, sessionId, titleOf, upsertRecent } from "@ide-code-walkthrough/shared";
+import { decodeChat, encodeChat, isRecord, sessionId, titleOf, upsertRecent } from "@ide-code-walkthrough/shared";
 import type { ChatId, RecentChat, SessionId } from "@ide-code-walkthrough/shared";
 
 import { brand } from "@/shared/src/brand.ts";
@@ -23,11 +23,11 @@ interface StoredChat {
 const STORE_KEY = "codeWalkthrough.recents";
 
 function isStoredChat(value: unknown): value is StoredChat {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
 
-  const record = value as Readonly<Record<string, unknown>>;
+  const record = value;
   return (
     typeof record["id"] === "string" &&
     typeof record["title"] === "string" &&

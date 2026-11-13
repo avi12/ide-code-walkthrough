@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-
 import { bytesToBase64 } from "./base64.ts";
 import { audioEndMessage, audioMessage, setupMessage, textMessage, toolResponseMessage } from "./live-messages.ts";
 import type { ClientMessage, SetupOptions } from "./live-messages.ts";
@@ -31,7 +30,7 @@ function parsed(message: ClientMessage) {
 function valueAt({ value, path }: { value: unknown; path: readonly (string | number)[] }) {
   let current = value;
   for (const key of path) {
-    current = current instanceof Object ? Reflect.get(current, key) : undefined;
+    current = current instanceof Object ? Object.fromEntries(Object.entries(current))[key] : undefined;
   }
   return current;
 }

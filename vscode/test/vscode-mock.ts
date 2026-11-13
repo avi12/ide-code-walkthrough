@@ -1,5 +1,6 @@
 // A hand-written stand-in for the `vscode` module (vitest aliases `vscode` to this file). It implements only what the
 // extension touches and records every call that matters, so a test can drive activation and read back what happened.
+import { isRecord } from "@/shared/src/walkthrough/fenced-blocks.ts";
 
 export class Uri {
   readonly scheme: string;
@@ -114,7 +115,10 @@ export class FakeWebview {
   postedOfType(type: string) {
     return this.posted.filter(
       message =>
-        typeof message === "object" && message !== null && (message as Record<string, unknown>)["type"] === type
+        fieldOf({
+          item: message,
+          key: "type"
+        }) === type
     );
   }
 }
@@ -537,4 +541,8 @@ export class FakeContext {
       return Promise.resolve();
     }
   };
+}
+
+export function fieldOf({ item, key }: { item: unknown; key: string }) {
+  return isRecord(item) ? item[key] : undefined;
 }

@@ -107,7 +107,15 @@ describe("VoiceCommandRunner", () => {
 
   it("answers every call with its id and name, and says why an invalid one failed", () => {
     const { runner } = setUp();
-    const response = JSON.parse(
+    const response: {
+      toolResponse: {
+        functionResponses: {
+          id: string;
+          name: string;
+          response: { result: string };
+        }[];
+      };
+    } = JSON.parse(
       runner.respond([
         call({ name: "next_step" }),
         call({ name: "format_disk" }),
@@ -116,15 +124,7 @@ describe("VoiceCommandRunner", () => {
           args: {}
         })
       ])
-    ) as {
-      toolResponse: {
-        functionResponses: {
-          id: string;
-          name: string;
-          response: { result: string };
-        }[];
-      };
-    };
+    );
     const results = response.toolResponse.functionResponses;
     expect(results.map(item => item.name)).toEqual(["next_step", "format_disk", "go_to_step"]);
     expect(results.every(item => item.id === "c1")).toBe(true);
