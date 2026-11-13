@@ -14,7 +14,6 @@
   },
   "scripts": {
     "compile": "tsc --noEmit",
-    "lint": "oxlint --deny-warnings src",
     "test": "vitest run"
   },
   "dependencies": {

@@ -397,7 +397,6 @@
   },
   "scripts": {
     "compile": "tsc --noEmit && svelte-check --tsconfig ./webview/tsconfig.json",
-    "lint": "oxlint --deny-warnings src webview test",
     "test": "vitest run",
     "build": "node scripts/build.ts",
     "package": "pnpm build && vsce package --no-dependencies"

@@ -13,3 +13,5 @@ intellij/extension/.output-test
 vscode/out
 vscode/*.vsix
 .claude/worktrees
+.verify/
+vscode/*.vsix

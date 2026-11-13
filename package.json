@@ -6,10 +6,29 @@
   "scripts": {
     "install:plugin": "node --disable-warning=ExperimentalWarning intellij/scripts/install-plugin.ts",
     "build:extension": "pnpm --filter @ide-code-walkthrough/extension build",
-    "check:extension": "pnpm --filter @ide-code-walkthrough/extension compile && pnpm --filter @ide-code-walkthrough/extension lint && pnpm --filter @ide-code-walkthrough/extension test",
+    "check:extension": "pnpm --filter @ide-code-walkthrough/extension compile && pnpm --filter @ide-code-walkthrough/extension test",
     "test:extension-chain": "pnpm --filter @ide-code-walkthrough/extension test:chain",
-    "check:shared": "pnpm --filter @ide-code-walkthrough/shared compile && pnpm --filter @ide-code-walkthrough/shared lint && pnpm --filter @ide-code-walkthrough/shared test",
-    "check:vscode": "pnpm --filter code-walkthrough-vscode compile && pnpm --filter code-walkthrough-vscode lint && pnpm --filter code-walkthrough-vscode test",
+    "check:shared": "pnpm --filter @ide-code-walkthrough/shared compile && pnpm --filter @ide-code-walkthrough/shared test",
+    "check:vscode": "pnpm --filter code-walkthrough-vscode compile && pnpm --filter code-walkthrough-vscode test",
+    "lint": "avi12-lint",
+    "lint:fix": "avi12-lint --fix",
     "build:vscode": "pnpm --filter code-walkthrough-vscode build"
+  },
+  "devDependencies": {
+    "avi12-lint": "github:avi12/lint-config#v0.4.8&path:/packages/avi12-lint",
+    "eslint": "^10.14.0",
+    "eslint-config-avi12": "github:avi12/lint-config#v0.4.8&path:/packages/eslint-config",
+    "eslint-plugin-svelte": "3.23.1",
+    "oxfmt": "^0.78.0",
+    "oxfmt-config-avi12": "github:avi12/lint-config#v0.4.8&path:/packages/oxfmt-config",
+    "oxlint": "1.90.0",
+    "oxlint-config-avi12": "github:avi12/lint-config#v0.4.8&path:/packages/oxlint-config",
+    "oxlint-plugin-naming": "github:avi12/lint-config#v0.4.8&path:/packages/oxlint-plugin-naming",
+    "postcss": "^8.5.32",
+    "postcss-html": "^2.0.0",
+    "stylelint": "^17.16.0",
+    "stylelint-config-avi12": "github:avi12/lint-config#v0.4.8&path:/packages/stylelint-config",
+    "svelte-eslint-parser": "^1.10.1",
+    "typescript": "^5.9.3"
   }
 }

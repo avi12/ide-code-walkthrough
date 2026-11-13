@@ -7,7 +7,6 @@
   "scripts": {
     "build": "wxt build",
     "compile": "wxt prepare && tsc --noEmit",
-    "lint": "oxlint --deny-warnings src test scripts wxt.config.ts",
     "test": "vitest run",
     "test:chain": "node test/run-chain.ts",
     "postinstall": "wxt prepare"
