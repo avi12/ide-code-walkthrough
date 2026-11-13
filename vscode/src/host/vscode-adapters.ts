@@ -4,23 +4,27 @@ import { CONFIG_SECTION } from "@/vscode/src/settings/settings-model.ts";
 import type { ConfigKey, ConfigReader, ConfigWriter } from "@/vscode/src/settings/settings-model.ts";
 import type { DirectoryEntry, ProjectFiles } from "@/vscode/src/tools/project-tools.ts";
 
-export const workspaceConfigReader = () =>
-  ({
+export function workspaceConfigReader() {
+  return {
     get: (key: ConfigKey) => vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(key)
-  }) satisfies ConfigReader;
+  } satisfies ConfigReader;
+}
 
-export const workspaceConfigWriter = () =>
-  ({
+export function workspaceConfigWriter() {
+  return {
     async update(key, value) {
       await vscode.workspace.getConfiguration(CONFIG_SECTION).update(key, value, vscode.ConfigurationTarget.Global);
     }
-  }) satisfies ConfigWriter;
+  } satisfies ConfigWriter;
+}
 
-const isSymbolicLink = (type: vscode.FileType) => (type & vscode.FileType.SymbolicLink) !== 0;
+function isSymbolicLink(type: vscode.FileType) {
+  return (type & vscode.FileType.SymbolicLink) !== 0;
+}
 
 /** The workspace folder's files through `workspace.fs`, so remote and virtual workspaces work; links are not followed. */
-export const workspaceProjectFiles = (root: vscode.Uri) =>
-  ({
+export function workspaceProjectFiles(root: vscode.Uri) {
+  return {
     async list(path) {
       try {
         const entries = await vscode.workspace.fs.readDirectory(path === "" ? root : vscode.Uri.joinPath(root, path));
@@ -47,4 +51,5 @@ export const workspaceProjectFiles = (root: vscode.Uri) =>
         return undefined;
       }
     }
-  }) satisfies ProjectFiles;
+  } satisfies ProjectFiles;
+}

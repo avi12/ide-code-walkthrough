@@ -10,13 +10,13 @@ import { isWindows10OrLater, msalRuntimePath, tokenOfHelperRun } from "./msal-to
 const signal = new AbortController().signal;
 const NOW = Date.parse("2026-11-10T10:00:00Z");
 
-const setup = (
+function setup(
   outcomes: readonly HubOutcome[],
   tokenResult: TokenResult = {
     kind: "acquired",
     token: accessToken("t")
   }
-) => {
+) {
   const prompts: string[] = [];
   const used: string[] = [];
   let mints = 0;
@@ -63,7 +63,7 @@ const setup = (
     prompts,
     mints: () => mints
   };
-};
+}
 
 const answered: HubOutcome = {
   kind: "answered",

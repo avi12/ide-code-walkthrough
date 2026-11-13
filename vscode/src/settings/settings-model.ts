@@ -85,21 +85,31 @@ export interface WalkthroughSettings {
 
 const DEFAULT_ENGINE: VoiceEngineKind = "subscription";
 
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
-const textOf = (value: unknown) => (typeof value === "string" ? value : undefined);
+function textOf(value: unknown) {
+  return typeof value === "string" ? value : undefined;
+}
 
-const flagOf = (value: unknown, fallback: boolean) => (typeof value === "boolean" ? value : fallback);
+function flagOf(value: unknown, fallback: boolean) {
+  return typeof value === "boolean" ? value : fallback;
+}
 
-const oneOf = <T extends string>(options: readonly T[], value: unknown, fallback: T) =>
-  (options.find(option => option === value) ?? fallback) satisfies T;
+function oneOf<T extends string>(options: readonly T[], value: unknown, fallback: T) {
+  return (options.find(option => option === value) ?? fallback) satisfies T;
+}
 
-const entryOf = (value: unknown, key: string) => (isRecord(value) ? textOf(value[key]) : undefined);
+function entryOf(value: unknown, key: string) {
+  return isRecord(value) ? textOf(value[key]) : undefined;
+}
 
-export const agentById = (id: string | undefined) => AGENT_IDS.find(agent => agent === id);
+export function agentById(id: string | undefined) {
+  return AGENT_IDS.find(agent => agent === id);
+}
 
-export const agentChoiceById = (id: string | undefined) => {
+export function agentChoiceById(id: string | undefined) {
   const agent = agentById(id);
   return (
     agent === undefined
@@ -109,29 +119,31 @@ export const agentChoiceById = (id: string | undefined) => {
           agent
         }
   ) satisfies AgentChoice;
-};
+}
 
-export const agentChoiceId = (choice: AgentChoice) => (choice.kind === "auto" ? AUTO_AGENT_ID : choice.agent);
+export function agentChoiceId(choice: AgentChoice) {
+  return choice.kind === "auto" ? AUTO_AGENT_ID : choice.agent;
+}
 
-export const clampRate = (value: unknown) => {
+export function clampRate(value: unknown) {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return NORMAL_RATE;
   }
 
   const clamped = Math.min(MAX_RATE_PERCENT, Math.max(MIN_RATE_PERCENT, Math.round(value)));
   return (ratePercent(clamped) ?? NORMAL_RATE) satisfies RatePercent;
-};
+}
 
-const baseUrlOf = (value: unknown) => {
+function baseUrlOf(value: unknown) {
   const text = textOf(value)?.trim();
   if (text === undefined || text === "") {
     return undefined;
   }
 
   return URL.canParse(text) ? text : undefined;
-};
+}
 
-export const readSettings = (reader: ConfigReader) => {
+export function readSettings(reader: ConfigReader) {
   const models = reader.get(CONFIG_KEYS.models);
   const efforts = reader.get(CONFIG_KEYS.efforts);
   const baseUrls = reader.get(CONFIG_KEYS.baseUrls);
@@ -161,30 +173,30 @@ export const readSettings = (reader: ConfigReader) => {
     },
     baseUrl: agent => baseUrlOf(entryOf(baseUrls, agent))
   } satisfies WalkthroughSettings;
-};
+}
 
 /** The map stored under `key` with `agent` set to `value`, or removed when `value` is undefined. */
-export const withEntry = (current: unknown, agent: AgentId, value: string | undefined) => {
+export function withEntry(current: unknown, agent: AgentId, value: string | undefined) {
   const entries = Object.entries(isRecord(current) ? current : {}).flatMap(([key, entry]) =>
     typeof entry === "string" && key !== agent ? [[key, entry] as const] : []
   );
   return Object.fromEntries(value === undefined ? entries : [...entries, [agent, value] as const]);
-};
+}
 
-export const chooseModel = async (
+export async function chooseModel(
   reader: ConfigReader,
   writer: ConfigWriter,
   agent: AgentId,
   model: ModelId | undefined
-) => {
+) {
   await writer.update(CONFIG_KEYS.models, withEntry(reader.get(CONFIG_KEYS.models), agent, model));
-};
+}
 
-export const chooseEffort = async (
+export async function chooseEffort(
   reader: ConfigReader,
   writer: ConfigWriter,
   agent: AgentId,
   effort: Effort | undefined
-) => {
+) {
   await writer.update(CONFIG_KEYS.efforts, withEntry(reader.get(CONFIG_KEYS.efforts), agent, effort));
-};
+}

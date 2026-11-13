@@ -11,14 +11,16 @@ export type EnvironmentVariables = Readonly<Record<string, string | undefined>>;
 
 const SECRET_PREFIX = "codeWalkthrough.apiKey.";
 
-export const secretNameOf = (agent: ApiProvider["id"]) => `${SECRET_PREFIX}${agent}`;
+export function secretNameOf(agent: ApiProvider["id"]) {
+  return `${SECRET_PREFIX}${agent}`;
+}
 
 export type KeySource = "environment" | "secret-storage" | "none";
 
-const presentOrUndefined = (text: string | undefined) => {
+function presentOrUndefined(text: string | undefined) {
   const trimmed = text?.trim();
   return trimmed === undefined || trimmed === "" ? undefined : trimmed;
-};
+}
 /** API keys live only in the vault; the provider's environment variable wins; nothing here logs or shows one. */
 export class ApiKeys {
   readonly #vault: SecretVault;

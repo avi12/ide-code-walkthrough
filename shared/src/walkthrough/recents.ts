@@ -28,11 +28,12 @@ const MAX_TITLE = 80;
 const DEFAULT_TITLE = "Chat";
 
 /** `chat` first, replacing its earlier version, the oldest dropped past `MAX_RECENT_CHATS`. */
-export const upsertRecent = <T>(list: readonly T[], chat: T, idOf: (item: T) => ChatId) =>
-  [chat, ...list.filter(item => idOf(item) !== idOf(chat))].slice(0, MAX_RECENT_CHATS);
+export function upsertRecent<T>(list: readonly T[], chat: T, idOf: (item: T) => ChatId) {
+  return [chat, ...list.filter(item => idOf(item) !== idOf(chat))].slice(0, MAX_RECENT_CHATS);
+}
 
 /** The first question's first non-blank line, cut when long. */
-export const titleOf = (turns: readonly ChatTurn[]) => {
+export function titleOf(turns: readonly ChatTurn[]) {
   const question = turns.find(turn => turn.role === "user")?.text ?? "";
   const line =
     question
@@ -40,61 +41,71 @@ export const titleOf = (turns: readonly ChatTurn[]) => {
       .find(candidate => candidate.trim() !== "")
       ?.trim() ?? "";
   return line.length > MAX_TITLE ? `${line.slice(0, MAX_TITLE).trimEnd()}…` : line === "" ? DEFAULT_TITLE : line;
-};
+}
 
-const rangeJson = (range: LineRange) => ({
-  start: range.start,
-  end: range.end
-});
+function rangeJson(range: LineRange) {
+  return {
+    start: range.start,
+    end: range.end
+  };
+}
 
-const stepJson = (step: WalkthroughStep) => ({
-  file: step.file,
-  start: step.lines.start,
-  end: step.lines.end,
-  title: step.title,
-  explanation: step.explanation,
-  ...(step.mermaid === undefined ? {} : { mermaid: step.mermaid }),
-  narration: step.narration,
-  focus: step.focus.map(rangeJson),
-  ...(step.area === undefined ? {} : { area: step.area })
-});
+function stepJson(step: WalkthroughStep) {
+  return {
+    file: step.file,
+    start: step.lines.start,
+    end: step.lines.end,
+    title: step.title,
+    explanation: step.explanation,
+    ...(step.mermaid === undefined ? {} : { mermaid: step.mermaid }),
+    narration: step.narration,
+    focus: step.focus.map(rangeJson),
+    ...(step.area === undefined ? {} : { area: step.area })
+  };
+}
 
-const walkthroughJson = (walkthrough: Walkthrough) => ({
-  title: walkthrough.title,
-  summary: walkthrough.summary,
-  steps: walkthrough.steps.map(stepJson)
-});
+function walkthroughJson(walkthrough: Walkthrough) {
+  return {
+    title: walkthrough.title,
+    summary: walkthrough.summary,
+    steps: walkthrough.steps.map(stepJson)
+  };
+}
 
-const turnJson = (turn: ChatTurn) => ({
-  id: turn.id,
-  role: turn.role,
-  text: turn.text,
-  ...(turn.walkthrough === undefined ? {} : { walkthrough: walkthroughJson(turn.walkthrough) })
-});
+function turnJson(turn: ChatTurn) {
+  return {
+    id: turn.id,
+    role: turn.role,
+    text: turn.text,
+    ...(turn.walkthrough === undefined ? {} : { walkthrough: walkthroughJson(turn.walkthrough) })
+  };
+}
 
-export const encodeChat = (turns: readonly ChatTurn[]) => JSON.stringify(turns.map(turnJson));
+export function encodeChat(turns: readonly ChatTurn[]) {
+  return JSON.stringify(turns.map(turnJson));
+}
 
-const stringOf = (json: JsonObject, key: string) => {
+function stringOf(json: JsonObject, key: string) {
   const value = json[key];
   return typeof value === "string" ? value : undefined;
-};
+}
 
-const objectsOf = (json: JsonObject, key: string) => {
+function objectsOf(json: JsonObject, key: string) {
   const value = json[key];
   const items: readonly unknown[] | undefined = Array.isArray(value) ? value : undefined;
   return (items?.every(isRecord) === true ? (items as readonly JsonObject[]) : undefined) satisfies
     | readonly JsonObject[]
     | undefined;
-};
+}
 
-const rangeOf = (json: JsonObject) => {
+function rangeOf(json: JsonObject) {
   const { start, end } = json;
   return (typeof start === "number" && typeof end === "number" ? lineRange(start, end) : undefined) satisfies
     | LineRange
     | undefined;
-};
+}
 
-const decodeStep = (json: JsonObject) => {
+function decodeStep(json: JsonObject) {
   const file = projectPath(stringOf(json, "file") ?? "");
   const lines = rangeOf(json);
   const focus = (objectsOf(json, "focus") ?? []).map(rangeOf);
@@ -122,9 +133,9 @@ const decodeStep = (json: JsonObject) => {
     area: areaName(stringOf(json, "area")) ?? inferredAreaName(file),
     focus: focus.filter((range): range is LineRange => range !== undefined)
   } satisfies WalkthroughStep | undefined;
-};
+}
 
-const decodeWalkthrough = (json: JsonObject) => {
+function decodeWalkthrough(json: JsonObject) {
   const title = stringOf(json, "title");
   const summary = stringOf(json, "summary");
   const steps = (objectsOf(json, "steps") ?? []).map(decodeStep);
@@ -138,15 +149,15 @@ const decodeWalkthrough = (json: JsonObject) => {
         }
       : undefined
   ) satisfies Walkthrough | undefined;
-};
+}
 
 /** Accepts the upper-case role names the Kotlin plugin writes. */
-const roleOf = (value: string | undefined) => {
+function roleOf(value: string | undefined) {
   const lower = value?.toLowerCase();
   return (lower === "user" || lower === "agent" ? lower : undefined) satisfies Role | undefined;
-};
+}
 
-const decodeTurn = (json: JsonObject) => {
+function decodeTurn(json: JsonObject) {
   const id = typeof json["id"] === "number" ? turnId(json["id"]) : undefined;
   const role = roleOf(stringOf(json, "role"));
   const text = stringOf(json, "text");
@@ -163,10 +174,10 @@ const decodeTurn = (json: JsonObject) => {
     text,
     walkthrough
   } satisfies ChatTurn | undefined;
-};
+}
 
 /** An error naming why the text is not a saved chat: it is not JSON, breaks the saved-chat schema, or holds a value the model refuses. */
-export const decodeChat = (json: string) => {
+export function decodeChat(json: string) {
   const result = validateJson("recent-chat", json);
   if (result.kind === "invalid") {
     return fail(violationSummary(result.errors));
@@ -179,4 +190,4 @@ export const decodeChat = (json: string) => {
   return (
     isReadable ? ok(turns.filter(turn => turn !== undefined)) : fail("unreadable value in a saved turn")
   ) satisfies Result<readonly ChatTurn[]>;
-};
+}

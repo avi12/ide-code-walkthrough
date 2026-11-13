@@ -3,14 +3,15 @@ import type { CaptionView, Speaker } from "@/shared/src/protocol/views.ts";
 export const MAX_CAPTIONS = 8;
 
 /** Ends every line, so the next fragment starts a new one (at the end of a turn). */
-export const closeCaptions = (captions: readonly CaptionView[]) =>
-  captions.map(caption => ({
+export function closeCaptions(captions: readonly CaptionView[]) {
+  return captions.map(caption => ({
     ...caption,
     isOpen: false
   }));
+}
 
 /** Joins a transcription fragment onto the speaker's open line, or starts a new line; keeps the latest lines. */
-export const appendCaption = (captions: readonly CaptionView[], speaker: Speaker, text: string) => {
+export function appendCaption(captions: readonly CaptionView[], speaker: Speaker, text: string) {
   const last = captions.at(-1);
   if (last !== undefined && last.isOpen && last.speaker === speaker) {
     return [
@@ -30,4 +31,4 @@ export const appendCaption = (captions: readonly CaptionView[], speaker: Speaker
       isOpen: true
     }
   ].slice(-MAX_CAPTIONS);
-};
+}

@@ -46,21 +46,26 @@ export type ServerEvent =
 type Fields = Readonly<Record<string, unknown>>;
 
 // The schema has already checked each value's type, so these only tell absent (or null) from present.
-const objectOf = (value: unknown) =>
-  (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : undefined) satisfies
-    | Fields
-    | undefined;
+function objectOf(value: unknown) {
+  return (
+    typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : undefined
+  ) satisfies Fields | undefined;
+}
 
-const listOf = (value: unknown) => (Array.isArray(value) ? value : []) satisfies readonly unknown[];
+function listOf(value: unknown) {
+  return (Array.isArray(value) ? value : []) satisfies readonly unknown[];
+}
 
-const textOf = (value: unknown) => (typeof value === "string" ? value : undefined);
+function textOf(value: unknown) {
+  return typeof value === "string" ? value : undefined;
+}
 
-const transcriptionOf = (content: Fields, name: string) => {
+function transcriptionOf(content: Fields, name: string) {
   const text = textOf(objectOf(content[name])?.["text"]);
   return text === undefined || text === "" ? undefined : text;
-};
+}
 
-const contentEvents = (content: Fields) => {
+function contentEvents(content: Fields) {
   const events: ServerEvent[] = [];
   if (content["interrupted"] === true) {
     events.push({ kind: "interrupted" });
@@ -96,10 +101,10 @@ const contentEvents = (content: Fields) => {
   }
 
   return events;
-};
+}
 
-const functionCallsOf = (toolCall: Fields) =>
-  listOf(toolCall["functionCalls"]).flatMap(call => {
+function functionCallsOf(toolCall: Fields) {
+  return listOf(toolCall["functionCalls"]).flatMap(call => {
     const fields = objectOf(call);
     const name = textOf(fields?.["name"]);
     return fields === undefined || name === undefined
@@ -112,8 +117,9 @@ const functionCallsOf = (toolCall: Fields) =>
           }
         ];
   });
+}
 
-const eventsOf = (message: Fields) => {
+function eventsOf(message: Fields) {
   const events: ServerEvent[] = [];
   if (objectOf(message["setupComplete"]) !== undefined) {
     events.push({ kind: "setupComplete" });
@@ -154,14 +160,14 @@ const eventsOf = (message: Fields) => {
   }
 
   return events;
-};
+}
 
 /** The events in one server message; empty for anything that is not JSON or does not match the schema. */
-export const parseServerMessage = (text: string) => {
+export function parseServerMessage(text: string) {
   if (validateJson("live-server-message", text).kind === "invalid") {
     return [] satisfies readonly ServerEvent[];
   }
 
   const message = objectOf(JSON.parse(text));
   return (message === undefined ? [] : eventsOf(message)) satisfies readonly ServerEvent[];
-};
+}

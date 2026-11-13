@@ -13,5 +13,6 @@ export const IDLE_VOICE: VoiceStatus = {
   error: null
 };
 
-export const isVoiceActive = (state: VoiceState) =>
-  state === "CONNECTING" || state === "LISTENING" || state === "SPEAKING";
+export function isVoiceActive(state: VoiceState) {
+  return state === "CONNECTING" || state === "LISTENING" || state === "SPEAKING";
+}

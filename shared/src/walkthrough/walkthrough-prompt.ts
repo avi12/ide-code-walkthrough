@@ -3,7 +3,9 @@ import type { WalkthroughStep } from "@/shared/src/model.ts";
 
 export const BLOCK_TAG = "walkthrough";
 
-const joinLines = (...lines: readonly string[]) => lines.join("\n");
+function joinLines(...lines: readonly string[]) {
+  return lines.join("\n");
+}
 
 const FORMAT = joinLines(
   "## Answer format",
@@ -69,16 +71,19 @@ const FOLLOW_UP = joinLines(
   "otherwise answer in prose with no block."
 );
 
-const sections = (...parts: readonly (string | undefined)[]) =>
-  parts.filter((part): part is string => part !== undefined).join("\n\n");
+function sections(...parts: readonly (string | undefined)[]) {
+  return parts.filter((part): part is string => part !== undefined).join("\n\n");
+}
 
-export const questionPrompt = (text: string) => sections(RULES, EXPLORE, FORMAT, `## The question\n${text}`);
+export function questionPrompt(text: string) {
+  return sections(RULES, EXPLORE, FORMAT, `## The question\n${text}`);
+}
 
-export const followUpPrompt = (text: string, step: WalkthroughStep | undefined) => {
+export function followUpPrompt(text: string, step: WalkthroughStep | undefined) {
   const about =
     step === undefined
       ? undefined
       : `The user is replying about the walkthrough step "${step.title}" ` +
         `(\`${step.file}\`, lines ${step.lines.start}-${step.lines.end}).`;
   return sections(RULES, FOLLOW_UP, about, FORMAT, `## The reply\n${text}`);
-};
+}

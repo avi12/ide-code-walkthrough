@@ -14,10 +14,13 @@
     cursor: StepCursor | null 
   } = $props();
 
-  const isCurrent = (index: number) => cursor?.turn === turnId && cursor.stepIndex === index;
+  function isCurrent(index: number) {
+    return cursor?.turn === turnId && cursor.stepIndex === index;
+  }
   // A chip heads each run of steps in the same area
-  const startsRun = (index: number) =>
-    walkthrough.steps[index]?.area?.label !== walkthrough.steps[index - 1]?.area?.label;
+  function startsRun(index: number) {
+    return walkthrough.steps[index]?.area?.label !== walkthrough.steps[index - 1]?.area?.label;
+  }
 </script>
 
 <div class="walkthrough">

@@ -36,12 +36,22 @@ export type ToolCallId = Brand<string, "ToolCallId">;
 /** What the server hands out to resume the same conversation on a new connection. */
 export type ResumeHandle = Brand<string, "ResumeHandle">;
 
-const nonBlank = (value: string) => (value.trim() === "" ? undefined : value.trim());
+function nonBlank(value: string) {
+  return value.trim() === "" ? undefined : value.trim();
+}
 
-export const liveModel = (value: string) => nonBlank(value) as LiveModel | undefined;
-export const liveVoice = (value: string) => nonBlank(value) as LiveVoice | undefined;
-export const toolCallId = (value: string) => value as ToolCallId;
-export const resumeHandle = (value: string) => value as ResumeHandle;
+export function liveModel(value: string) {
+  return nonBlank(value) as LiveModel | undefined;
+}
+export function liveVoice(value: string) {
+  return nonBlank(value) as LiveVoice | undefined;
+}
+export function toolCallId(value: string) {
+  return value as ToolCallId;
+}
+export function resumeHandle(value: string) {
+  return value as ResumeHandle;
+}
 
 export const DEFAULT_LIVE_MODEL = "gemini-3.8-live" as LiveModel;
 export const DEFAULT_LIVE_VOICE = "Kore" as LiveVoice;
@@ -75,8 +85,9 @@ export type LiveLanguageId = (typeof LIVE_LANGUAGES)[number]["id"];
 
 export const ENGLISH: LiveLanguage = LIVE_LANGUAGES[0];
 
-export const liveLanguageById = (id: string | undefined) =>
-  (LIVE_LANGUAGES.find(language => language.id === id) ?? ENGLISH) satisfies LiveLanguage;
+export function liveLanguageById(id: string | undefined) {
+  return (LIVE_LANGUAGES.find(language => language.id === id) ?? ENGLISH) satisfies LiveLanguage;
+}
 
 /** The fixed facts of the Live API. */
 export const LIVE_DEFAULTS = {
@@ -88,4 +99,6 @@ export const LIVE_DEFAULTS = {
 } as const;
 
 /** The key rides the query string, as the Live API documents for WebSockets. Never log this address. */
-export const socketUrl = (key: GeminiApiKey) => `${LIVE_DEFAULTS.endpoint}?key=${encodeURIComponent(key.reveal())}`;
+export function socketUrl(key: GeminiApiKey) {
+  return `${LIVE_DEFAULTS.endpoint}?key=${encodeURIComponent(key.reveal())}`;
+}

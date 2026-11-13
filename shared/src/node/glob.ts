@@ -1,7 +1,9 @@
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function escapeRegExp(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 /** The regular expression for a Java-style glob: `*` and `?` stay in one segment, `**` crosses them, `{a,b}` alternates. */
-export const globToRegExp = (glob: string) => {
+export function globToRegExp(glob: string) {
   let source = "";
   let braceDepth = 0;
   for (let index = 0; index < glob.length; index += 1) {
@@ -53,4 +55,4 @@ export const globToRegExp = (glob: string) => {
 
     throw error;
   }
-};
+}

@@ -6,9 +6,11 @@ import { build as bundle } from "esbuild";
 import { build as buildPage } from "vite";
 
 const WEBVIEW_PAGES = ["chat"] as const;
-const here = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
+function here(relative: string) {
+  return fileURLToPath(new URL(relative, import.meta.url));
+}
 
-const buildHost = async () => {
+async function buildHost() {
   await bundle({
     entryPoints: [here("../src/extension.ts")],
     outfile: here("../out/extension.cjs"),
@@ -21,9 +23,9 @@ const buildHost = async () => {
     minify: true,
     logLevel: "info"
   });
-};
+}
 
-const buildPages = async () => {
+async function buildPages() {
   for (const page of WEBVIEW_PAGES) {
     await buildPage({
       configFile: here("../webview/vite.config.ts"),
@@ -31,12 +33,12 @@ const buildPages = async () => {
       logLevel: "warn"
     });
   }
-};
+}
 
 /** The microphone processor is loaded into an AudioWorklet by URL, so it ships beside the bundles, not inside one. */
-const copyWorklet = async () => {
+async function copyWorklet() {
   await copyFile(here("../webview/voice/mic-worklet.js"), here("../out/webview/mic-worklet.js"));
-};
+}
 
 await buildHost();
 await buildPages();

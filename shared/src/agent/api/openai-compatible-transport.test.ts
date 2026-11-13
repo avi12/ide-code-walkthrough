@@ -35,7 +35,9 @@ function transport(server: FakeServer, setup: Setup = {}) {
   return new OpenAiCompatibleTransport(config, { discovery: new ModelDiscovery() });
 }
 
-const ask = (target: OpenAiCompatibleTransport, prompt = "x") => target.ask(prompt, new AbortController().signal);
+function ask(target: OpenAiCompatibleTransport, prompt = "x") {
+  return target.ask(prompt, new AbortController().signal);
+}
 
 function failureOf(reply: ChatReply) {
   if (reply.type !== "failed") {

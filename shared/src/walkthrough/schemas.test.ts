@@ -26,7 +26,9 @@ describe("schemas", () => {
   });
 
   it("a tool call needs the fields its tool needs", () => {
-    const kind = (value: unknown) => validate("tool-calls", value).kind;
+    function kind(value: unknown) {
+      return validate("tool-calls", value).kind;
+    }
     expect(
       kind([
         { tool: "list" },

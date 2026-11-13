@@ -61,8 +61,8 @@ export function watchCaptions(onChange: () => void) {
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(ROUND_DIRECTION_CSS);
   document.adoptedStyleSheets.push(sheet);
-  const start = () =>
-    new MutationObserver(() => {
+  function start() {
+    return new MutationObserver(() => {
       directCaptions();
       onChange();
     }).observe(document.body, {
@@ -70,6 +70,8 @@ export function watchCaptions(onChange: () => void) {
       subtree: true,
       characterData: true
     });
+  }
+
   if (document.body) {
     start();
     return;

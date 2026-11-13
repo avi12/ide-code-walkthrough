@@ -10,7 +10,7 @@ import { toolUse } from "./tool-activity.ts";
 const EMPTY: JsonObject = {};
 
 /** The session signal when the member `name` holds an id. */
-const sessionSignal = (json: JsonObject, name: string) => {
+function sessionSignal(json: JsonObject, name: string) {
   const id = sessionId(stringOf(json, name));
   return (
     id === undefined
@@ -22,17 +22,20 @@ const sessionSignal = (json: JsonObject, name: string) => {
           }
         ]
   ) satisfies readonly StreamSignal[];
-};
+}
 
-const warningOf = (message: string | undefined) =>
-  (message === undefined
-    ? []
-    : [
-        {
-          kind: "warning",
-          message
-        }
-      ]) satisfies readonly StreamSignal[];
+function warningOf(message: string | undefined) {
+  return (
+    message === undefined
+      ? []
+      : [
+          {
+            kind: "warning",
+            message
+          }
+        ]
+  ) satisfies readonly StreamSignal[];
+}
 
 const CLAUDE_TOOLS: ToolVocabulary = {
   Read: toolUse("read", "file_path"),
@@ -42,10 +45,10 @@ const CLAUDE_TOOLS: ToolVocabulary = {
 };
 
 /** `claude -p --output-format stream-json --verbose --include-partial-messages`. */
-export const createClaudeParser = (activity: ToolActivity) => {
+export function createClaudeParser(activity: ToolActivity) {
   let hasStreamedText = false;
 
-  const textBlock = (text: string) => {
+  function textBlock(text: string) {
     if (hasStreamedText) {
       hasStreamedText = false;
       return { kind: "block-end" } satisfies StreamSignal;
@@ -55,9 +58,9 @@ export const createClaudeParser = (activity: ToolActivity) => {
       kind: "text-block",
       text
     } satisfies StreamSignal;
-  };
+  }
 
-  const streamEvent = (json: JsonObject) => {
+  function streamEvent(json: JsonObject) {
     const delta = childOf(childOf(json, "event") ?? EMPTY, "delta");
     if (delta === undefined) {
       return [] satisfies readonly StreamSignal[];
@@ -75,10 +78,10 @@ export const createClaudeParser = (activity: ToolActivity) => {
         text
       }
     ] satisfies readonly StreamSignal[];
-  };
+  }
 
-  const assistant = (json: JsonObject) =>
-    listOf(childOf(json, "message") ?? EMPTY, "content").flatMap<StreamSignal>(block => {
+  function assistant(json: JsonObject) {
+    return listOf(childOf(json, "message") ?? EMPTY, "content").flatMap<StreamSignal>(block => {
       switch (stringOf(block, "type")) {
         case "text":
           return [textBlock(stringOf(block, "text") ?? "")] satisfies readonly StreamSignal[];
@@ -88,8 +91,9 @@ export const createClaudeParser = (activity: ToolActivity) => {
           return [] satisfies readonly StreamSignal[];
       }
     });
+  }
 
-  const result = (json: JsonObject) => {
+  function result(json: JsonObject) {
     const isError = booleanOf(json, "is_error") === true || stringOf(json, "subtype") !== "success";
     const text = stringOf(json, "result");
     const outcome: StreamSignal = isError
@@ -102,7 +106,7 @@ export const createClaudeParser = (activity: ToolActivity) => {
           text
         };
     return [...sessionSignal(json, "session_id"), outcome] satisfies readonly StreamSignal[];
-  };
+  }
 
   return {
     parse(line) {
@@ -125,14 +129,16 @@ export const createClaudeParser = (activity: ToolActivity) => {
       }
     }
   } satisfies StreamParser;
-};
+}
 
-const nonBlank = (text: string | undefined) => (text !== undefined && text.trim().length > 0 ? text : undefined);
+function nonBlank(text: string | undefined) {
+  return text !== undefined && text.trim().length > 0 ? text : undefined;
+}
 
 const SHELL_WRAPPER = /\s-(?:Command|lc|c)\s+([\s\S]+)$/;
 
 /** `"C:\…\pwsh.exe" -Command 'Get-Content x'` or `/bin/zsh -lc 'rg x'` becomes the command the agent meant. */
-export const innerCommand = (command: string) => {
+export function innerCommand(command: string) {
   const inner = SHELL_WRAPPER.exec(command)?.[1]?.trim();
   if (inner === undefined) {
     return command;
@@ -141,11 +147,11 @@ export const innerCommand = (command: string) => {
   const first = inner.charAt(0);
   const isQuoted = inner.length >= 2 && inner.endsWith(first) && (first === "'" || first === '"');
   return isQuoted ? inner.slice(1, -1) : inner;
-};
+}
 
 /** `codex exec --json` (and `codex exec resume --json`). */
-export const createCodexParser = (activity: ToolActivity) => {
-  const started = (item: JsonObject) => {
+export function createCodexParser(activity: ToolActivity) {
+  function started(item: JsonObject) {
     const progress = (() => {
       switch (stringOf(item, "type")) {
         case "command_execution": {
@@ -172,9 +178,9 @@ export const createCodexParser = (activity: ToolActivity) => {
             }
           ]
     ) satisfies readonly StreamSignal[];
-  };
+  }
 
-  const completed = (item: JsonObject) => {
+  function completed(item: JsonObject) {
     const text = stringOf(item, "text");
     return (
       stringOf(item, "type") === "agent_message" && text !== undefined
@@ -186,7 +192,7 @@ export const createCodexParser = (activity: ToolActivity) => {
           ]
         : []
     ) satisfies readonly StreamSignal[];
-  };
+  }
 
   return {
     parse(line) {
@@ -224,7 +230,7 @@ export const createCodexParser = (activity: ToolActivity) => {
       }
     }
   } satisfies StreamParser;
-};
+}
 
 const OPENCODE_TOOLS: ToolVocabulary = {
   read: toolUse("read", "filePath"),
@@ -235,8 +241,8 @@ const OPENCODE_TOOLS: ToolVocabulary = {
 };
 
 /** `opencode run --format json`; there is no final result line, the process exit ends the run. */
-export const createOpencodeParser = (activity: ToolActivity) => {
-  const errorMessage = (json: JsonObject) => {
+export function createOpencodeParser(activity: ToolActivity) {
+  function errorMessage(json: JsonObject) {
     const error = childOf(json, "error");
     if (error === undefined) {
       return "opencode reported an error";
@@ -245,7 +251,7 @@ export const createOpencodeParser = (activity: ToolActivity) => {
     return (
       stringOf(childOf(error, "data") ?? EMPTY, "message") ?? stringOf(error, "name") ?? "opencode reported an error"
     );
-  };
+  }
 
   return {
     parse(line) {
@@ -290,7 +296,7 @@ export const createOpencodeParser = (activity: ToolActivity) => {
       return [...sessionSignal(json, "sessionID"), ...signals];
     }
   } satisfies StreamParser;
-};
+}
 
 const COPILOT_TOOLS: ToolVocabulary = {
   view: toolUse("read", "path"),
@@ -301,10 +307,10 @@ const COPILOT_TOOLS: ToolVocabulary = {
 };
 
 /** `copilot --output-format json`; the session id arrives only on the closing `result` line. */
-export const createCopilotParser = (activity: ToolActivity) => {
+export function createCopilotParser(activity: ToolActivity) {
   const streamedMessages = new Set<string>();
 
-  const delta = (data: JsonObject) => {
+  function delta(data: JsonObject) {
     const text = stringOf(data, "deltaContent");
     if (text === undefined) {
       return [] satisfies readonly StreamSignal[];
@@ -321,9 +327,9 @@ export const createCopilotParser = (activity: ToolActivity) => {
         text
       }
     ] satisfies readonly StreamSignal[];
-  };
+  }
 
-  const message = (data: JsonObject) => {
+  function message(data: JsonObject) {
     const messageId = stringOf(data, "messageId");
     if (messageId !== undefined && streamedMessages.has(messageId)) {
       return [{ kind: "block-end" }] satisfies readonly StreamSignal[];
@@ -340,9 +346,9 @@ export const createCopilotParser = (activity: ToolActivity) => {
             }
           ]
     ) satisfies readonly StreamSignal[];
-  };
+  }
 
-  const result = (json: JsonObject) => {
+  function result(json: JsonObject) {
     const exitCode = Math.trunc(numberOf(json, "exitCode") ?? 0);
     const outcome: readonly StreamSignal[] =
       exitCode === 0
@@ -354,7 +360,7 @@ export const createCopilotParser = (activity: ToolActivity) => {
           ]
         : [];
     return [...sessionSignal(json, "sessionId"), ...outcome] satisfies readonly StreamSignal[];
-  };
+  }
 
   return {
     parse(line) {
@@ -380,7 +386,7 @@ export const createCopilotParser = (activity: ToolActivity) => {
       }
     }
   } satisfies StreamParser;
-};
+}
 
 const GEMINI_TOOLS: ToolVocabulary = {
   read_file: toolUse("read", "file_path", "absolute_path"),
@@ -394,8 +400,8 @@ const GEMINI_TOOLS: ToolVocabulary = {
 };
 
 /** `gemini --output-format stream-json` (init, message, tool_use, tool_result, error, result). */
-export const createGeminiParser = (activity: ToolActivity) => {
-  const message = (json: JsonObject) => {
+export function createGeminiParser(activity: ToolActivity) {
+  function message(json: JsonObject) {
     const content = stringOf(json, "content");
     if (stringOf(json, "role") !== "assistant" || content === undefined) {
       return [] satisfies readonly StreamSignal[];
@@ -416,9 +422,9 @@ export const createGeminiParser = (activity: ToolActivity) => {
             }
           ]
     ) satisfies readonly StreamSignal[];
-  };
+  }
 
-  const result = (json: JsonObject) => {
+  function result(json: JsonObject) {
     if (stringOf(json, "status") === "success") {
       return [
         {
@@ -435,7 +441,7 @@ export const createGeminiParser = (activity: ToolActivity) => {
         message
       }
     ] satisfies readonly StreamSignal[];
-  };
+  }
 
   return {
     parse(line) {
@@ -460,4 +466,4 @@ export const createGeminiParser = (activity: ToolActivity) => {
       }
     }
   } satisfies StreamParser;
-};
+}

@@ -14,7 +14,9 @@
     bindStepNav,
     renderStepNav
   } = window.Walkthrough;
-  const byId = id => document.getElementById(id);
+  function byId(id) {
+    return document.getElementById(id);
+  }
 
   const card = byId("card");
   const replyText = byId("reply-text");
@@ -30,11 +32,11 @@
   bindReplyTarget(replyTarget);
 
   // The IDE sizes the editor block to the card, so report every height change
-  const reportHeight = () => {
+  function reportHeight() {
     const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
     window.scrollTo(0, 0);
     send("height", { px: height });
-  };
+  }
   new ResizeObserver(reportHeight).observe(document.documentElement);
 
   // The IDE's editor would show its text cursor over the whole card, so the page says what cursor it wants

@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { agentChoiceById, agentChoiceId, clampRate, CONFIG_KEYS, readSettings, withEntry } from "./settings-model.ts";
 import type { ConfigKey } from "./settings-model.ts";
 
-const readerOf = (values: Partial<Record<ConfigKey, unknown>>) => ({ get: (key: ConfigKey) => values[key] });
+function readerOf(values: Partial<Record<ConfigKey, unknown>>) {
+  return { get: (key: ConfigKey) => values[key] };
+}
 
 describe("readSettings", () => {
   it("falls back to defaults when nothing is set", () => {

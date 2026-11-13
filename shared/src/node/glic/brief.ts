@@ -15,7 +15,7 @@ const CUES_INTRO =
 const THEN_EXPLAIN = "then explain that step from the page content.";
 
 /** When Gemini says [cue], and what follows it. */
-const usage = (cue: VoiceCue) => {
+function usage(cue: VoiceCue) {
   switch (cue.id) {
     case "walkThrough":
       return (
@@ -41,7 +41,7 @@ const usage = (cue: VoiceCue) => {
     case "endVoiceSession":
       return "after a short goodbye, when the user says goodbye or asks to end.";
   }
-};
+}
 
 const CUES = [CUES_INTRO, ...VOICE_CUES.map(cue => `- "${cue.phrase}" ${usage(cue)}`)].join("\n");
 
@@ -58,8 +58,9 @@ export interface BriefBase {
   readonly style: string;
 }
 
-export const briefFor = (language: LiveLanguage, base: BriefBase) =>
-  [base.role, CUES, SEEING, base.style, language.rule, ACKNOWLEDGE].join("\n");
+export function briefFor(language: LiveLanguage, base: BriefBase) {
+  return [base.role, CUES, SEEING, base.style, language.rule, ACKNOWLEDGE].join("\n");
+}
 
 const NUDGES: Readonly<Record<LiveLanguage["id"], Readonly<Record<ClipEvent, string>>>> = {
   en: {
@@ -74,4 +75,6 @@ const NUDGES: Readonly<Record<LiveLanguage["id"], Readonly<Record<ClipEvent, str
 };
 
 /** What the user's side "says" to make Gemini speak about [event]. */
-export const nudgeText = (event: ClipEvent, language: LiveLanguage) => NUDGES[language.id][event];
+export function nudgeText(event: ClipEvent, language: LiveLanguage) {
+  return NUDGES[language.id][event];
+}

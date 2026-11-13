@@ -29,14 +29,14 @@ export interface HostActions {
 const ALLOWED_LINK_PROTOCOLS: readonly string[] = ["http:", "https:"];
 
 /** The address a page asked to open, only when it is a plain web link. */
-export const safeLink = (text: string) => {
+export function safeLink(text: string) {
   const url = URL.canParse(text) ? new URL(text) : undefined;
   return (url !== undefined && ALLOWED_LINK_PROTOCOLS.includes(url.protocol) ? url : undefined) satisfies
     | URL
     | undefined;
-};
+}
 
-export const routeMessage = (message: WebviewMessage, actions: HostActions) => {
+export function routeMessage(message: WebviewMessage, actions: HostActions) {
   switch (message.type) {
     case "ready":
       actions.ready();
@@ -98,4 +98,4 @@ export const routeMessage = (message: WebviewMessage, actions: HostActions) => {
       actions.narrate();
       return;
   }
-};
+}

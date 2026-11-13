@@ -134,23 +134,23 @@ export interface Raster {
   readonly pixels: Uint8Array;
 }
 
-const glyphColumns = (character: string) => {
+function glyphColumns(character: string) {
   const code = character.codePointAt(0) ?? 0;
   const hex = GLYPHS[code - FIRST_GLYPH] ?? UNKNOWN_GLYPH;
   return Array.from({ length: GLYPH_COLUMNS }, (_, column) =>
     Number.parseInt(hex.slice(column * 2, column * 2 + 2), 16)
   );
-};
+}
 
-const fillRect = (raster: Raster, rect: { left: number; top: number; width: number; height: number }, color: Rgb) => {
+function fillRect(raster: Raster, rect: { left: number; top: number; width: number; height: number }, color: Rgb) {
   for (let row = Math.max(0, rect.top); row < Math.min(raster.height, rect.top + rect.height); row += 1) {
     for (let column = Math.max(0, rect.left); column < Math.min(raster.width, rect.left + rect.width); column += 1) {
       raster.pixels.set(color, (row * raster.width + column) * 3);
     }
   }
-};
+}
 
-const drawText = (raster: Raster, text: string, origin: { left: number; top: number }, color: Rgb) => {
+function drawText(raster: Raster, text: string, origin: { left: number; top: number }, color: Rgb) {
   [...text].forEach((character, index) => {
     const left = origin.left + index * CELL_WIDTH;
     glyphColumns(character).forEach((bits, column) => {
@@ -171,13 +171,10 @@ const drawText = (raster: Raster, text: string, origin: { left: number; top: num
       }
     });
   });
-};
+}
 
 /** The code with `highlighted` (1-based, inclusive) on a band; undefined when there is no code. */
-export const renderCode = (
-  code: readonly CodeLine[],
-  highlighted: { readonly start: number; readonly end: number }
-) => {
+export function renderCode(code: readonly CodeLine[], highlighted: { readonly start: number; readonly end: number }) {
   const shown = code.slice(0, MAX_LINES);
   if (shown.length === 0) {
     return undefined;
@@ -243,7 +240,7 @@ export const renderCode = (
     );
   });
   return raster;
-};
+}
 
 const CRC_TABLE: readonly number[] = Array.from({ length: 256 }, (_, index) => {
   let value = index;
@@ -253,29 +250,29 @@ const CRC_TABLE: readonly number[] = Array.from({ length: 256 }, (_, index) => {
   return value >>> 0;
 });
 
-const crc32 = (bytes: Uint8Array) => {
+function crc32(bytes: Uint8Array) {
   let crc = 0xff_ff_ff_ff;
   for (const byte of bytes) {
     crc = (CRC_TABLE[(crc ^ byte) & 0xff] ?? 0) ^ (crc >>> 8);
   }
   return (crc ^ 0xff_ff_ff_ff) >>> 0;
-};
+}
 
-const chunk = (type: string, data: Uint8Array) => {
+function chunk(type: string, data: Uint8Array) {
   const typed = Buffer.concat([Buffer.from(type, "ascii"), data]);
   const length = Buffer.alloc(4);
   length.writeUInt32BE(data.length);
   const checksum = Buffer.alloc(4);
   checksum.writeUInt32BE(crc32(typed));
   return Buffer.concat([length, typed, checksum]);
-};
+}
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const BIT_DEPTH = 8;
 const COLOR_TYPE_RGB = 2;
 
 /** An RGB raster as a PNG. */
-export const encodePng = (raster: Raster) => {
+export function encodePng(raster: Raster) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(raster.width, 0);
   header.writeUInt32BE(raster.height, 4);
@@ -298,13 +295,10 @@ export const encodePng = (raster: Raster) => {
     width: raster.width,
     height: raster.height
   } satisfies Picture;
-};
+}
 
 /** The picture of a step's code, or undefined when there is none. */
-export const codePicture = (
-  code: readonly CodeLine[],
-  highlighted: { readonly start: number; readonly end: number }
-) => {
+export function codePicture(code: readonly CodeLine[], highlighted: { readonly start: number; readonly end: number }) {
   const raster = renderCode(code, highlighted);
   return (raster === undefined ? undefined : encodePng(raster)) satisfies Picture | undefined;
-};
+}

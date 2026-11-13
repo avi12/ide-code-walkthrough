@@ -22,9 +22,11 @@ export interface VoiceChoices {
   localeOf(voice: VoiceName): string | undefined;
 }
 
-export const voiceChoices = (voices: readonly Voice[]) => {
+export function voiceChoices(voices: readonly Voice[]) {
   const catalog = createVoiceCatalog(voices);
-  const localeOf = (voice: VoiceName) => catalog.localeOf(voice);
+  function localeOf(voice: VoiceName) {
+    return catalog.localeOf(voice);
+  }
   return {
     localeOf,
     languages(current) {
@@ -63,4 +65,4 @@ export const voiceChoices = (voices: readonly Voice[]) => {
               }) satisfies VoiceChoice
       )
   } satisfies VoiceChoices;
-};
+}

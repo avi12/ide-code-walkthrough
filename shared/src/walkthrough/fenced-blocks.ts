@@ -10,9 +10,11 @@ export type JsonObject = Readonly<Record<string, unknown>>;
 
 export const OPENING_FENCE = /^\s{0,3}(`{3,}|~{3,})\s*([\w-]*)[^`]*$/;
 
-export const splitLines = (text: string) => text.replaceAll("\r\n", "\n").split(/\r\n|\n|\r/);
+export function splitLines(text: string) {
+  return text.replaceAll("\r\n", "\n").split(/\r\n|\n|\r/);
+}
 
-const closingLine = (lines: readonly string[], from: number, fence: string) => {
+function closingLine(lines: readonly string[], from: number, fence: string) {
   const marker = fence.charAt(0);
   const closing = new RegExp(`^\\s{0,3}${marker}{${fence.length},}\\s*$`);
   for (let index = from; index < lines.length; index++) {
@@ -21,10 +23,10 @@ const closingLine = (lines: readonly string[], from: number, fence: string) => {
     }
   }
   return undefined;
-};
+}
 
 /** The fenced code blocks of a markdown answer, for reading the machine-readable blocks an agent was asked for. */
-export const findFencedBlocks = (lines: readonly string[]) => {
+export function findFencedBlocks(lines: readonly string[]) {
   const blocks: FencedBlock[] = [];
   let index = 0;
   while (index < lines.length) {
@@ -47,13 +49,14 @@ export const findFencedBlocks = (lines: readonly string[]) => {
     index = endLine;
   }
   return blocks;
-};
+}
 
-export const isRecord = (value: unknown): value is JsonObject =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+export function isRecord(value: unknown): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 /** The end (exclusive) of the object that starts at `start`, found by balancing braces outside strings. */
-const objectEnd = (text: string, start: number) => {
+function objectEnd(text: string, start: number) {
   let depth = 0;
   let inString = false;
   let isEscaped = false;
@@ -80,7 +83,7 @@ const objectEnd = (text: string, start: number) => {
     }
   }
   return undefined;
-};
+}
 
 const CONTROL_ESCAPES: Readonly<Record<string, string>> = {
   "\n": "\\n",
@@ -89,7 +92,7 @@ const CONTROL_ESCAPES: Readonly<Record<string, string>> = {
 };
 
 /** Raw line breaks and tabs inside strings, which an agent often writes, escaped so strict JSON accepts them. */
-const escapeControlsInStrings = (json: string) => {
+function escapeControlsInStrings(json: string) {
   let inString = false;
   let isEscaped = false;
   let escaped = "";
@@ -106,10 +109,10 @@ const escapeControlsInStrings = (json: string) => {
     }
   }
   return escaped;
-};
+}
 
 /** Lenient JSON: skips text before the first `{`, ignores anything after the first object, takes raw line breaks in strings. */
-export const firstJsonObject = (content: string) => {
+export function firstJsonObject(content: string) {
   const start = content.indexOf("{");
   const end = start < 0 ? undefined : objectEnd(content, start);
   if (end === undefined) {
@@ -126,4 +129,4 @@ export const firstJsonObject = (content: string) => {
 
     throw error;
   }
-};
+}

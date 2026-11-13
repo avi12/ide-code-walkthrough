@@ -9,18 +9,20 @@ const BUSY_RETRY_INTERVAL_MS = 50;
 /** PADE pastes the reply, lets the composer settle, then re-sends Enter until the agent works: several seconds. */
 const EXCHANGE_TIMEOUT_MS = 40_000;
 
-const failed = (message: string) =>
-  ({
+function failed(message: string) {
+  return {
     kind: "failed",
     message
-  }) satisfies PadeReplyOutcome;
-const pause = (milliseconds: number) =>
-  new Promise<void>(resolve => {
+  } satisfies PadeReplyOutcome;
+}
+function pause(milliseconds: number) {
+  return new Promise<void>(resolve => {
     setTimeout(resolve, milliseconds);
   });
+}
 
-const connectOnce = (endpoint: PadeEndpoint) =>
-  new Promise<net.Socket | undefined>(resolve => {
+function connectOnce(endpoint: PadeEndpoint) {
+  return new Promise<net.Socket | undefined>(resolve => {
     const socket = net.createConnection(endpoint);
     socket.once("connect", () => {
       resolve(socket);
@@ -30,9 +32,10 @@ const connectOnce = (endpoint: PadeEndpoint) =>
       resolve(undefined);
     });
   });
+}
 
 /** Opens the endpoint, retrying within the window; undefined means nothing listens (PADE closed the bridge or quit). */
-const open = async (endpoint: PadeEndpoint, isWindows: boolean) => {
+async function open(endpoint: PadeEndpoint, isWindows: boolean) {
   const deadline = Date.now() + BUSY_RETRY_WINDOW_MS;
   for (;;) {
     const socket = await connectOnce(endpoint);
@@ -43,10 +46,10 @@ const open = async (endpoint: PadeEndpoint, isWindows: boolean) => {
 
     await pause(BUSY_RETRY_INTERVAL_MS);
   }
-};
+}
 
 /** Lines in, lines out, over one socket. A line past the cap or a socket error ends the read with a rejection. */
-const connectionOf = (socket: net.Socket) => {
+function connectionOf(socket: net.Socket) {
   const splitter = new LineSplitter();
   const lines: string[] = [];
   let waiting:
@@ -58,7 +61,7 @@ const connectionOf = (socket: net.Socket) => {
   let isEnded = false;
   let failure: Error | undefined;
 
-  const settle = () => {
+  function settle() {
     if (waiting === undefined) {
       return;
     }
@@ -75,7 +78,7 @@ const connectionOf = (socket: net.Socket) => {
     }
 
     waiting = undefined;
-  };
+  }
 
   socket.on("data", (chunk: Buffer) => {
     try {
@@ -118,12 +121,12 @@ const connectionOf = (socket: net.Socket) => {
         settle();
       })
   } satisfies BridgeConnection;
-};
+}
 
 let nextRequestId = 1;
 
 /** Types a reply into the PADE agent session over PADE's IDE bridge; one connection per reply. Never logs the token. */
-export const sendToBridge = async (link: BridgeLink, text: string, isWindows: boolean) => {
+export async function sendToBridge(link: BridgeLink, text: string, isWindows: boolean) {
   const prepared = prepareReply(link, text, isWindows);
   if (prepared.kind === "refused") {
     return prepared.outcome;
@@ -151,4 +154,4 @@ export const sendToBridge = async (link: BridgeLink, text: string, isWindows: bo
     clearTimeout(timer);
     socket.destroy();
   }
-};
+}

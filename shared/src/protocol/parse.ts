@@ -7,23 +7,25 @@ import { REPLY_TARGETS, type ReplyTarget } from "./views.ts";
 
 type Fields = Readonly<Record<string, unknown>>;
 
-const asFields = (value: unknown) =>
-  (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : undefined) satisfies
-    | Fields
-    | undefined;
+function asFields(value: unknown) {
+  return (
+    typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : undefined
+  ) satisfies Fields | undefined;
+}
 
-const text = (fields: Fields, name: string) => {
+function text(fields: Fields, name: string) {
   const value = fields[name];
   return typeof value === "string" ? value : undefined;
-};
+}
 
-const whole = (fields: Fields, name: string) => {
+function whole(fields: Fields, name: string) {
   const value = fields[name];
   return typeof value === "number" && Number.isInteger(value) ? value : undefined;
-};
+}
 
-const isReplyTarget = (value: string | undefined): value is ReplyTarget =>
-  REPLY_TARGETS.some(target => target === value);
+function isReplyTarget(value: string | undefined): value is ReplyTarget {
+  return REPLY_TARGETS.some(target => target === value);
+}
 
 const BARE_TYPES = [
   "ready",
@@ -37,7 +39,9 @@ const BARE_TYPES = [
   "voiceDevicesReady"
 ] as const;
 type BareType = (typeof BARE_TYPES)[number];
-const isBareType = (value: string): value is BareType => BARE_TYPES.some(type => type === value);
+function isBareType(value: string): value is BareType {
+  return BARE_TYPES.some(type => type === value);
+}
 
 export function parseWebviewMessage(data: unknown) {
   const fields = asFields(data);
@@ -184,7 +188,7 @@ export function parseWebviewMessage(data: unknown) {
   }
 }
 
-const parseVoiceHostMessage = (fields: Fields, type: string) => {
+function parseVoiceHostMessage(fields: Fields, type: string) {
   switch (type) {
     case "voiceOpen": {
       const workletUri = text(fields, "workletUri");
@@ -215,7 +219,7 @@ const parseVoiceHostMessage = (fields: Fields, type: string) => {
     default:
       return undefined;
   }
-};
+}
 
 /** The payload is trusted to be the view the host itself built; only the envelope is checked. */
 export function parseChatHostMessage(data: unknown) {

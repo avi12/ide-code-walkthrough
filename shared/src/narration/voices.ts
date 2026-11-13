@@ -233,8 +233,12 @@ export function pickVoice({
   }
 
   const fluentVoices = voices.filter(voice => languageOf(voice.locale) === language);
-  const isExactLocale = (voice: Voice) => voice.locale.toLowerCase() === exactLocale;
-  const isSameGender = (voice: Voice) => voice.gender === preferred?.gender;
+  function isExactLocale(voice: Voice) {
+    return voice.locale.toLowerCase() === exactLocale;
+  }
+  function isSameGender(voice: Voice) {
+    return voice.gender === preferred?.gender;
+  }
   const bestVoice =
     fluentVoices.find(voice => isExactLocale(voice) && isSameGender(voice)) ??
     fluentVoices.find(isExactLocale) ??

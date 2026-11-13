@@ -14,7 +14,9 @@
   const { label, title, direction = "down", align = "start", iconOnly = false, trigger, children }: Props = $props();
   const id = $props.id();
   let popover = $state<HTMLElement>();
-  const close = () => popover?.hidePopover();
+  function close() {
+    return popover?.hidePopover();
+  }
 </script>
 
 <!-- A native popover: the browser handles light dismiss, Escape and the top layer; CSS anchors it to its button -->

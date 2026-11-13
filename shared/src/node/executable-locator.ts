@@ -2,7 +2,9 @@ import path from "node:path";
 
 export type PathFlavor = path.PlatformPath;
 
-export const pathFlavor = (isWindows: boolean) => (isWindows ? path.win32 : path.posix) satisfies PathFlavor;
+export function pathFlavor(isWindows: boolean) {
+  return (isWindows ? path.win32 : path.posix) satisfies PathFlavor;
+}
 
 /** Where the search for CLIs looks, captured once so the lookup itself is pure. */
 export interface SearchEnvironment {
@@ -20,11 +22,12 @@ export interface FileProbe {
 
 export const WINDOWS_EXTENSIONS = [".exe", ".cmd", ".bat", ".ps1"] as const;
 
-const fileNames = (name: string, isWindows: boolean) =>
-  (isWindows ? WINDOWS_EXTENSIONS.map(extension => name + extension) : [name]) satisfies readonly string[];
+function fileNames(name: string, isWindows: boolean) {
+  return (isWindows ? WINDOWS_EXTENSIONS.map(extension => name + extension) : [name]) satisfies readonly string[];
+}
 
 /** Finds an executable by name, Windows shims (.exe, .cmd, .bat, .ps1) included. */
-export const findExecutable = (name: string, environment: SearchEnvironment, probe: FileProbe) => {
+export function findExecutable(name: string, environment: SearchEnvironment, probe: FileProbe) {
   const flavor = pathFlavor(environment.isWindows);
   const candidates = fileNames(name, environment.isWindows);
   const lowered = name.toLowerCase();
@@ -40,26 +43,27 @@ export const findExecutable = (name: string, environment: SearchEnvironment, pro
     }
   }
   return undefined;
-};
+}
 
 /** The command line that starts `executable`: PowerShell shims go through `powershell -File`. */
-export const launchCommand = (executable: string, args: readonly string[]) => {
+export function launchCommand(executable: string, args: readonly string[]) {
   const isPowerShellScript = executable.toLowerCase().endsWith(".ps1");
   const launcher = isPowerShellScript
     ? ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", executable]
     : [executable];
   return [...launcher, ...args] satisfies readonly string[];
-};
+}
 
 /** Folders CLIs install into that a GUI-launched IDE often lacks on PATH. */
-export const extraDirectories = (
+export function extraDirectories(
   home: string,
   environmentVariable: (name: string) => string | undefined,
   isWindows: boolean
-) => {
+) {
   const flavor = pathFlavor(isWindows);
-  const under = (base: string | undefined, child: string) =>
-    (base === undefined ? [] : [flavor.join(base, child)]) satisfies readonly string[];
+  function under(base: string | undefined, child: string) {
+    return (base === undefined ? [] : [flavor.join(base, child)]) satisfies readonly string[];
+  }
   const common = [
     flavor.join(home, ".local/bin"),
     flavor.join(home, ".opencode/bin"),
@@ -85,16 +89,16 @@ export const extraDirectories = (
     ...under(localAppData, "pnpm"),
     ...under(localAppData, "Programs/opencode")
   ] satisfies readonly string[];
-};
+}
 
-export const packageRoots = (environmentVariable: (name: string) => string | undefined, isWindows: boolean) => {
+export function packageRoots(environmentVariable: (name: string) => string | undefined, isWindows: boolean) {
   const localAppData = environmentVariable("LOCALAPPDATA");
   if (!isWindows || localAppData === undefined) {
     return [] satisfies readonly string[];
   }
 
   return [path.win32.join(localAppData, "Microsoft/WinGet/Packages")] satisfies readonly string[];
-};
+}
 
 export interface LaunchPlan {
   readonly command: string;
@@ -105,10 +109,12 @@ export interface LaunchPlan {
 
 const CMD_UNSAFE = /["%\r\n]/;
 
-const quoteForCmd = (value: string) => (/[\s&|<>^()]/.test(value) ? `"${value}"` : value);
+function quoteForCmd(value: string) {
+  return /[\s&|<>^()]/.test(value) ? `"${value}"` : value;
+}
 
 /** What to hand to `spawn`, or the reason the arguments cannot be passed safely. */
-export const spawnPlan = (executable: string, args: readonly string[], isWindows: boolean) => {
+export function spawnPlan(executable: string, args: readonly string[], isWindows: boolean) {
   const isShim = isWindows && /\.(cmd|bat)$/i.test(executable);
   if (!isShim) {
     const [command = executable, ...rest] = launchCommand(executable, args);
@@ -132,4 +138,4 @@ export const spawnPlan = (executable: string, args: readonly string[], isWindows
     args: ["/d", "/s", "/c", `"${line}"`],
     isVerbatim: true
   } satisfies LaunchPlan | { readonly error: string };
-};
+}

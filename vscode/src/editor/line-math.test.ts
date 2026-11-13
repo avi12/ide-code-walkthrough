@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import { focusLines, NO_SENTENCE, spanOf } from "./line-math.ts";
 
-const range = (start: number, end: number) =>
-  ({
+function range(start: number, end: number) {
+  return {
     start: start as LineNumber,
     end: end as LineNumber
-  }) satisfies LineRange;
+  } satisfies LineRange;
+}
 
 const step: WalkthroughStep = {
   file: "a.ts" as ProjectPath,

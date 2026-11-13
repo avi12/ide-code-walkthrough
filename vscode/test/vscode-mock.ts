@@ -261,8 +261,8 @@ interface Recorded {
 
 const CONFIG_SECTION = "codeWalkthrough";
 
-const emptyRecorded = () =>
-  ({
+function emptyRecorded() {
+  return {
     info: [],
     warnings: [],
     executed: [],
@@ -270,7 +270,8 @@ const emptyRecorded = () =>
     opened: [],
     quickPicks: [],
     inputBoxes: []
-  }) satisfies Recorded;
+  } satisfies Recorded;
+}
 
 /** The fake's state and its controls; `reset()` returns everything to a window with one open folder and no files. */
 class Fake {
@@ -380,14 +381,14 @@ export const commands = {
   }
 };
 
-const takeQuickPick = (items: readonly unknown[], options: unknown) => {
+function takeQuickPick(items: readonly unknown[], options: unknown) {
   fake.recorded.quickPicks.push({
     items,
     options
   });
   const answer = fake.quickPickAnswers.shift();
   return (answer === undefined ? undefined : answer(items)) satisfies unknown;
-};
+}
 
 export const window = {
   get activeTextEditor() {
@@ -450,7 +451,9 @@ export const workspace = {
     return fake.folders;
   },
   getConfiguration(section: string) {
-    const full = (key: string) => (section === CONFIG_SECTION ? key : `${section}.${key}`);
+    function full(key: string) {
+      return section === CONFIG_SECTION ? key : `${section}.${key}`;
+    }
     return {
       get: key => fake.config.get(full(key)),
       update(key, value) {

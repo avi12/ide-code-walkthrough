@@ -51,22 +51,23 @@ export const STOPPED = "Stopped the coding agent's run.";
 
 export const ENDING = "The voice session ends after your goodbye.";
 
-export const instructions = (language: LiveLanguageId) =>
-  [VOICE_ROLE, TOOLS, CONTEXT, VOICE_STYLE, liveLanguageById(language).rule].join("\n");
+export function instructions(language: LiveLanguageId) {
+  return [VOICE_ROLE, TOOLS, CONTEXT, VOICE_STYLE, liveLanguageById(language).rule].join("\n");
+}
 
-export const capped = (text: string, limit: number = MAX_FIELD_CHARS) => {
+export function capped(text: string, limit: number = MAX_FIELD_CHARS) {
   const trimmed = text.trim();
   return trimmed.length > limit ? `${trimmed.slice(0, limit)}...` : trimmed;
-};
+}
 
-const stepLine = (step: WalkthroughStep, index: number, count: number) => {
+function stepLine(step: WalkthroughStep, index: number, count: number) {
   const { start, end } = step.lines;
   const lines = start === end ? `line ${start}` : `lines ${start} to ${end}`;
   return `Step ${index + 1} of ${count}: "${step.title}", in ${step.file}, ${lines}.`;
-};
+}
 
 /** The step on screen as Gemini needs it: where it is, what it explains and how it would be read aloud. */
-export const stepContext = (snapshot: SessionSnapshot) => {
+export function stepContext(snapshot: SessionSnapshot) {
   const { cursor } = snapshot;
   const step = currentStep(snapshot);
   const walkthrough =
@@ -81,11 +82,11 @@ export const stepContext = (snapshot: SessionSnapshot) => {
     `Explanation: ${capped(step.explanation)}`,
     `Spoken version: ${capped(step.narration)}`
   ].join("\n");
-};
+}
 
 /** The walkthrough that just arrived, for Gemini to introduce and then explain its first step. */
-export const walkthroughArrived = (walkthrough: Walkthrough, snapshot: SessionSnapshot) =>
-  [
+export function walkthroughArrived(walkthrough: Walkthrough, snapshot: SessionSnapshot) {
+  return [
     `${IDE_PREFIX} The walkthrough the user asked for is on screen: "${walkthrough.title}", ` +
       `${walkthrough.steps.length} steps. Summary: ${capped(walkthrough.summary)}`,
     stepContext(snapshot) ?? "",
@@ -93,20 +94,23 @@ export const walkthroughArrived = (walkthrough: Walkthrough, snapshot: SessionSn
   ]
     .filter(line => line !== "")
     .join("\n");
+}
 
-export const answerArrived = (text: string) =>
-  `${IDE_PREFIX} The coding agent answered: ${capped(text)}\nTell the user the gist briefly.`;
+export function answerArrived(text: string) {
+  return `${IDE_PREFIX} The coding agent answered: ${capped(text)}\nTell the user the gist briefly.`;
+}
 
-export const stepShown = (snapshot: SessionSnapshot) => {
+export function stepShown(snapshot: SessionSnapshot) {
   const context = stepContext(snapshot);
   return context === undefined ? undefined : `${IDE_PREFIX} The user is now looking at:\n${context}`;
-};
+}
 
-const isSameCursor = (a: StepCursor | undefined, b: StepCursor | undefined) =>
-  a === b || (a !== undefined && b !== undefined && a.turn === b.turn && a.stepIndex === b.stepIndex);
+function isSameCursor(a: StepCursor | undefined, b: StepCursor | undefined) {
+  return a === b || (a !== undefined && b !== undefined && a.turn === b.turn && a.stepIndex === b.stepIndex);
+}
 
 /** The answer to a step move: the step now on screen to explain, or why the cursor did not move. */
-export const stepMoved = (before: SessionSnapshot, after: SessionSnapshot) => {
+export function stepMoved(before: SessionSnapshot, after: SessionSnapshot) {
   const step = stepContext(after);
   if (step === undefined) {
     return "No walkthrough is on screen yet. Offer to walk through something.";
@@ -117,10 +121,10 @@ export const stepMoved = (before: SessionSnapshot, after: SessionSnapshot) => {
   }
 
   return `There is no such step. The walkthrough has ${stepCount(after)} steps; still on screen:\n${step}`;
-};
+}
 
 /** The answer to a reply: where it went, and that the agent's answer arrives later. */
-export const replySent = (isToPade: boolean, wasPadeRequested: boolean) => {
+export function replySent(isToPade: boolean, wasPadeRequested: boolean) {
   if (isToPade) {
     return "Sent to the PADE session; the conversation continues there.";
   }
@@ -130,13 +134,13 @@ export const replySent = (isToPade: boolean, wasPadeRequested: boolean) => {
   }
 
   return `Sent to the coding agent; its answer arrives as an ${IDE_PREFIX} message in a minute or so.`;
-};
+}
 
 /** The newest agent turn in `after` that was not in `before`, if any: an answer that just arrived. */
-export const newAgentTurn = (before: SessionSnapshot, after: SessionSnapshot) => {
+export function newAgentTurn(before: SessionSnapshot, after: SessionSnapshot) {
   const known = new Set(before.turns.map(turn => turn.id));
   return after.turns.findLast(turn => turn.role === "agent" && !known.has(turn.id));
-};
+}
 
 /**
  * Decides which session changes Gemini hears about, so it is never told twice: a step a tool call already reported

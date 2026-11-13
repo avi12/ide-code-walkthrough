@@ -14,12 +14,13 @@ import {
   type TurnId
 } from "@ide-code-walkthrough/shared/protocol";
 
-const model = (agent: string, agentName: string, name = "") =>
-  ({
+function model(agent: string, agentName: string, name = "") {
+  return {
     agent: agentId(agent),
     agentName,
     model: name as ModelId | ""
-  }) satisfies ModelOption;
+  } satisfies ModelOption;
+}
 
 const MERMAID =
   "flowchart LR\n  A[Webview] -->|postMessage| B[Host]\n  B --> C{Agent}\n  C -->|stream| B\n  B -->|state| A";
@@ -253,8 +254,9 @@ export const narrationMessage: StepHostMessage = {
   }
 };
 
-export const chatMessages = (view: ChatView) =>
-  ({
+export function chatMessages(view: ChatView) {
+  return {
     type: "state",
     data: view
-  }) satisfies ChatHostMessage;
+  } satisfies ChatHostMessage;
+}

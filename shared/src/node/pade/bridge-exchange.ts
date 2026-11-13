@@ -43,13 +43,14 @@ export class LineSplitter {
   }
 }
 
-const failed = (message: string) =>
-  ({
+function failed(message: string) {
+  return {
     kind: "failed",
     message
-  }) satisfies PadeReplyOutcome;
+  } satisfies PadeReplyOutcome;
+}
 
-export const runExchange = async (connection: BridgeConnection, link: BridgeLink, text: string, requestId: number) => {
+export async function runExchange(connection: BridgeConnection, link: BridgeLink, text: string, requestId: number) {
   await connection.write(helloLine(link.token));
   const greetingLine = await connection.readLine();
   if (greetingLine === undefined) {
@@ -72,7 +73,7 @@ export const runExchange = async (connection: BridgeConnection, link: BridgeLink
   }
 
   return parseSubmitReply(replyLine, requestId);
-};
+}
 
 export type PreparedReply =
   | {
@@ -85,7 +86,7 @@ export type PreparedReply =
     };
 
 /** The text PADE accepts for `text`, or why it will not be sent. */
-export const prepareReply = (link: BridgeLink, text: string, isWindows: boolean) => {
+export function prepareReply(link: BridgeLink, text: string, isWindows: boolean) {
   const sanitized = sanitize(text);
   if (sanitized === "") {
     return {
@@ -112,4 +113,4 @@ export const prepareReply = (link: BridgeLink, text: string, isWindows: boolean)
     kind: "ready",
     text: sanitized
   } satisfies PreparedReply;
-};
+}

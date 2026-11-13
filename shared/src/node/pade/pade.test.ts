@@ -34,19 +34,21 @@ import type {
   PadeSessionRecord
 } from "./types.ts";
 
-const id = (text: string) => {
+function id(text: string) {
   const value = sessionId(text);
   if (value === undefined) {
     throw new Error("blank id");
   }
 
   return value;
-};
+}
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
 const DAY = 24 * HOUR;
 const now = epochMillis(Date.parse("2026-11-10T12:00:00Z"));
-const ago = (age: number) => epochMillis(now - age);
+function ago(age: number) {
+  return epochMillis(now - age);
+}
 
 describe("link decision", () => {
   const nothing: DetectionFacts = {
@@ -57,8 +59,8 @@ describe("link decision", () => {
     records: [],
     now
   };
-  const bridge = (session: string, updatedAt: EpochMillis, isWriterAlive: boolean) =>
-    ({
+  function bridge(session: string, updatedAt: EpochMillis, isWriterAlive: boolean) {
+    return {
       file: {
         projectRoot: "C:\\repositories\\avi\\pade",
         endpoint: padeEndpoint(`\\\\.\\pipe\\pade-ide-bridge-${session}`),
@@ -70,13 +72,15 @@ describe("link decision", () => {
         updatedAt
       },
       isWriterAlive
-    }) satisfies BridgeCandidate;
-  const record = (name: string, age: number, agent: AgentId = "claude") =>
-    ({
+    } satisfies BridgeCandidate;
+  }
+  function record(name: string, age: number, agent: AgentId = "claude") {
+    return {
       conversationId: id(name),
       agent,
       lastActive: ago(age)
-    }) satisfies PadeSessionRecord;
+    } satisfies PadeSessionRecord;
+  }
 
   it("nothing tying the project to PADE is no link", () => {
     expect(decideLink(nothing)).toBeUndefined();
@@ -428,7 +432,7 @@ describe("bridge exchange", () => {
     agent: undefined
   };
 
-  const exchange = async (server: string) => {
+  async function exchange(server: string) {
     const incoming = server
       .split("\n")
       .filter(text => text !== "")
@@ -445,7 +449,7 @@ describe("bridge exchange", () => {
       outcome: await runExchange(connection, link, "why?", 9),
       sent
     };
-  };
+  }
 
   it("a welcomed submit is delivered", async () => {
     const { outcome, sent } = await exchange(
@@ -550,14 +554,15 @@ describe("detector", () => {
     firstLine: file => Promise.resolve(files.get(file)?.split("\n")[0]),
     modifiedAt: () => Promise.resolve(ago(HOUR))
   };
-  const processes = (isAlive: boolean) =>
-    ({
+  function processes(isAlive: boolean) {
+    return {
       isPadeRunning: () => isAlive,
       isPadeAlive: () => isAlive,
       hasPadeAncestor: () => false
-    }) satisfies PadeProcessView;
-  const detector = (isAlive: boolean) =>
-    new PadeDetector(fakeFiles, processes(isAlive), {
+    } satisfies PadeProcessView;
+  }
+  function detector(isAlive: boolean) {
+    return new PadeDetector(fakeFiles, processes(isAlive), {
       variables: {
         LOCALAPPDATA: "L:/data"
       },
@@ -565,6 +570,7 @@ describe("detector", () => {
       isWindows: true,
       now: () => now
     });
+  }
 
   it("a live discovery file for the project is a bridge link, other projects are ignored", async () => {
     files.set(

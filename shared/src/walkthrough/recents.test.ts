@@ -7,13 +7,13 @@ import { chatId, lineRange, projectPath, turnId } from "./brands.ts";
 import { isChatTurn, isLineRange, isProjectPath, isWalkthrough } from "./guards.ts";
 import { decodeChat, encodeChat, MAX_RECENT_CHATS, titleOf, upsertRecent } from "./recents.ts";
 
-const required = <T>(value: T | undefined) => {
+function required<T>(value: T | undefined) {
   if (value === undefined) {
     throw new Error("bad fixture");
   }
 
   return value;
-};
+}
 
 const step: WalkthroughStep = {
   file: required(projectPath("src/a.kt")),
@@ -127,7 +127,9 @@ describe("recent list", () => {
 
   it("a chat moves to the front when it is kept again, and the oldest are dropped", () => {
     const ids = Array.from({ length: MAX_RECENT_CHATS }, (_, index) => required(chatId(`c${index + 1}`)));
-    const identity = (id: ChatId) => id;
+    function identity(id: ChatId) {
+      return id;
+    }
     const full = ids.reduce<ChatId[]>((list, id) => upsertRecent(list, id, identity), []);
     expect(full).toEqual([...ids].reverse());
     const again = upsertRecent(full, required(chatId("c5")), identity);

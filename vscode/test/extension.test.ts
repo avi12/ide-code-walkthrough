@@ -34,21 +34,24 @@ const manifest = JSON.parse(
 
 const CHAT_VIEW = "codeWalkthrough.chat";
 
-const stateMessages = (page: FakeWebview) =>
-  page.postedOfType("state").map(message => Reflect.get(message as object, "data") as Record<string, unknown>);
+function stateMessages(page: FakeWebview) {
+  return page.postedOfType("state").map(message => Reflect.get(message as object, "data") as Record<string, unknown>);
+}
 
-const activated = (
+function activated(
   options: HostOptions = {
     registry: registryFor(holdingBackend()),
     narration: fakeNarration()
   }
-) => {
+) {
   const context = new FakeContext();
   activate(asExtensionContext(context), options);
   return context;
-};
+}
 
-const run = (command: string) => commands.executeCommand(`codeWalkthrough.${command}`);
+function run(command: string) {
+  return commands.executeCommand(`codeWalkthrough.${command}`);
+}
 
 beforeEach(() => {
   fake.reset();
@@ -222,11 +225,11 @@ describe("the chat page", () => {
 });
 
 describe("commands", () => {
-  const selectIn = (start: Position, end: Position) => {
+  function selectIn(start: Position, end: Position) {
     const editor = new FakeTextEditor(new FakeDocument(Uri.file("/work/src/app.ts"), APP_LINES));
     editor.select(start, end);
     fake.activeTextEditor = editor;
-  };
+  }
 
   it("ask opens the chat and starts the prompt as a question about the selected code", async () => {
     activated();
@@ -331,7 +334,7 @@ describe("commands", () => {
 });
 
 describe("the voice picker", () => {
-  const ports = (voices = fakeNarration().voices()) => {
+  function ports(voices = fakeNarration().voices()) {
     const saved: string[] = [];
     return {
       saved,
@@ -344,7 +347,7 @@ describe("the voice picker", () => {
         }
       }
     };
-  };
+  }
 
   it("says so when the voice list cannot be had", async () => {
     const { ports: unavailable, saved } = ports(Promise.resolve([]));

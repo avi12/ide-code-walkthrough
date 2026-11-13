@@ -35,27 +35,32 @@ const EXEC_SOURCE = "exec";
 const COPILOT_CWD_KEY = "cwd:";
 const YAML_QUOTES = new Set(['"', "'"]);
 
-export const asObject = (value: unknown) =>
-  (typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as PadeJsonObject)
-    : undefined) satisfies PadeJsonObject | undefined;
+export function asObject(value: unknown) {
+  return (
+    typeof value === "object" && value !== null && !Array.isArray(value) ? (value as PadeJsonObject) : undefined
+  ) satisfies PadeJsonObject | undefined;
+}
 
-export const parseObject = (text: string) => asObject(parseJson(text));
+export function parseObject(text: string) {
+  return asObject(parseJson(text));
+}
 
-export const stringField = (json: PadeJsonObject, key: string) => {
+export function stringField(json: PadeJsonObject, key: string) {
   const value = json[key];
   return typeof value === "string" && value.trim() !== "" ? value : undefined;
-};
+}
 
-export const integerField = (json: PadeJsonObject, key: string) => {
+export function integerField(json: PadeJsonObject, key: string) {
   const value = json[key];
   return typeof value === "number" && Number.isSafeInteger(value) ? value : undefined;
-};
+}
 
 /** The agent with this wire id, or undefined for one PADE knows and the extension does not. */
-export const agentIdOf = (text: string | undefined) => AGENT_IDS.find(candidate => candidate === text);
+export function agentIdOf(text: string | undefined) {
+  return AGENT_IDS.find(candidate => candidate === text);
+}
 
-export const parseModelState = (text: string) => {
+export function parseModelState(text: string) {
   const json = parseObject(text);
   if (json === undefined) {
     return undefined;
@@ -65,9 +70,9 @@ export const parseModelState = (text: string) => {
     transcript: stringField(json, "transcript"),
     agentSession: sessionId(stringField(json, "agentSession"))
   } satisfies PadeModelState | undefined;
-};
+}
 
-export const ownerOf = (transcript: string, stores: AgentStores) => {
+export function ownerOf(transcript: string, stores: AgentStores) {
   const path = comparablePath(transcript, stores.isCaseInsensitive);
   const claudeRoot = `${comparablePath(stores.claudeProjects, stores.isCaseInsensitive)}/`;
   const codexRoot = `${comparablePath(stores.codexSessions, stores.isCaseInsensitive)}/`;
@@ -90,13 +95,14 @@ export const ownerOf = (transcript: string, stores: AgentStores) => {
         }
       : { kind: "unknown" }
   ) satisfies TranscriptOwner;
-};
+}
 
 /** Whether a Claude project folder name (as `ownerOf` read it, maybe lowercased) is `projectRoot`'s. */
-export const isClaudeProjectOf = (projectName: string, projectRoot: string) =>
-  claudeProjectName(projectRoot).toLowerCase() === projectName.toLowerCase();
+export function isClaudeProjectOf(projectName: string, projectRoot: string) {
+  return claudeProjectName(projectRoot).toLowerCase() === projectName.toLowerCase();
+}
 
-export const parseCodexRollout = (firstLine: string) => {
+export function parseCodexRollout(firstLine: string) {
   const payload = asObject(parseObject(firstLine)?.["payload"]);
   if (payload === undefined) {
     return undefined;
@@ -113,9 +119,9 @@ export const parseCodexRollout = (firstLine: string) => {
     cwd,
     isInteractive: stringField(payload, "source") !== EXEC_SOURCE
   } satisfies CodexRollout | undefined;
-};
+}
 
-const stripQuotes = (text: string) => {
+function stripQuotes(text: string) {
   let start = 0;
   let end = text.length;
   while (start < end && YAML_QUOTES.has(text.charAt(start))) {
@@ -125,11 +131,11 @@ const stripQuotes = (text: string) => {
     end -= 1;
   }
   return text.slice(start, end);
-};
+}
 
 /** The `cwd:` of a Copilot `session-state/<id>/workspace.yaml`. */
-export const parseCopilotWorkspaceCwd = (yaml: string) => {
+export function parseCopilotWorkspaceCwd(yaml: string) {
   const line = yaml.split(/\r?\n/).find(candidate => candidate.startsWith(COPILOT_CWD_KEY));
   const cwd = line === undefined ? "" : stripQuotes(line.slice(COPILOT_CWD_KEY.length).trim());
   return cwd === "" ? undefined : cwd;
-};
+}

@@ -71,7 +71,7 @@ class FakeClient implements GlicClient {
 
 const bridges: GlicBridge[] = [];
 
-const startBridge = async (client: GlicClient, run: RunId = RUN) => {
+async function startBridge(client: GlicClient, run: RunId = RUN) {
   const bridge = new GlicBridge();
   bridges.push(bridge);
   const started: BridgeStart = await bridge.attach(client, run);
@@ -86,14 +86,14 @@ const startBridge = async (client: GlicClient, run: RunId = RUN) => {
     origin: url.origin,
     code: url.searchParams.get(CODE_PARAMETER) ?? ""
   };
-};
+}
 
 afterEach(async () => {
   await Promise.all(bridges.splice(0).map(bridge => bridge.dispose()));
 });
 
-const pair = (origin: string, code: string) =>
-  fetch(new URL(BridgePath.PAIR, origin), {
+function pair(origin: string, code: string) {
+  return fetch(new URL(BridgePath.PAIR, origin), {
     method: "POST",
     headers: {
       "content-type": "application/json"
@@ -102,9 +102,10 @@ const pair = (origin: string, code: string) =>
     credentials: "omit",
     cache: "no-store"
   });
+}
 
 /** What the extension does after the pairing page: trade the code for the token, then call with the bearer. */
-const pairedSession = async (client: GlicClient) => {
+async function pairedSession(client: GlicClient) {
   const started = await startBridge(client);
   const response = await pair(started.origin, started.code);
   const pairing = (await response.json()) as {
@@ -113,7 +114,7 @@ const pairedSession = async (client: GlicClient) => {
     title: string;
     brief: string;
   };
-  const call = (path: string, init: RequestInit = {}, query: Record<string, string> = {}) => {
+  function call(path: string, init: RequestInit = {}, query: Record<string, string> = {}) {
     const url = new URL(path, started.origin);
     for (const [name, value] of Object.entries(query)) {
       url.searchParams.set(name, value);
@@ -127,18 +128,18 @@ const pairedSession = async (client: GlicClient) => {
       credentials: "omit",
       cache: "no-store"
     });
-  };
+  }
   return {
     ...started,
     pairing,
     response,
     call
   };
-};
+}
 
-const expectSchema = (name: SchemaName, body: string) => {
+function expectSchema(name: SchemaName, body: string) {
   expect(validateJson(name, body)).toEqual({ kind: "valid" });
-};
+}
 
 describe("tokens", () => {
   it("takes only the exact bearer token", () => {
@@ -414,11 +415,12 @@ describe("the bridge server, driven as the extension drives it", () => {
   it("takes the reports the extension sends and answers 400 to the rest", async () => {
     const client = new FakeClient();
     const { call } = await pairedSession(client);
-    const post = (body: unknown) =>
-      call(BridgePath.REPORT, {
+    function post(body: unknown) {
+      return call(BridgePath.REPORT, {
         method: "POST",
         body: typeof body === "string" ? body : JSON.stringify(body)
       });
+    }
     expect(
       (
         await post({

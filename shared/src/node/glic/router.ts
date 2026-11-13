@@ -40,61 +40,70 @@ const PAGE_HEADERS: Readonly<Record<string, string>> = {
 const EMPTY = new Uint8Array(0);
 const encoder = new TextEncoder();
 
-export const statusResponse = (status: number) =>
-  ({
+export function statusResponse(status: number) {
+  return {
     status,
     contentType: undefined,
     body: EMPTY,
     headers: NO_STORE
-  }) satisfies BridgeResponse;
+  } satisfies BridgeResponse;
+}
 
-const jsonResponse = (value: unknown) =>
-  ({
+function jsonResponse(value: unknown) {
+  return {
     status: HttpStatus.OK,
     contentType: "application/json; charset=utf-8",
     body: encoder.encode(JSON.stringify(value)),
     headers: NO_STORE
-  }) satisfies BridgeResponse;
+  } satisfies BridgeResponse;
+}
 
-const htmlResponse = (text: string) =>
-  ({
+function htmlResponse(text: string) {
+  return {
     status: HttpStatus.OK,
     contentType: "text/html; charset=utf-8",
     body: encoder.encode(text),
     headers: PAGE_HEADERS
-  }) satisfies BridgeResponse;
+  } satisfies BridgeResponse;
+}
 
-export const pairingJson = (pairing: Pairing) => ({
-  token: pairing.token,
-  run: pairing.run,
-  title: pairing.title,
-  brief: pairing.brief
-});
+export function pairingJson(pairing: Pairing) {
+  return {
+    token: pairing.token,
+    run: pairing.run,
+    title: pairing.title,
+    brief: pairing.brief
+  };
+}
 
-export const sessionJson = (state: SessionState) => ({
-  isWanted: state.isWanted,
-  viewId: state.viewId,
-  title: state.title,
-  announcement:
-    state.announcement === undefined
-      ? null
-      : {
-          id: state.announcement.id,
-          event: state.announcement.event
-        }
-});
+export function sessionJson(state: SessionState) {
+  return {
+    isWanted: state.isWanted,
+    viewId: state.viewId,
+    title: state.title,
+    announcement:
+      state.announcement === undefined
+        ? null
+        : {
+            id: state.announcement.id,
+            event: state.announcement.event
+          }
+  };
+}
 
-export const viewJson = (view: GlicView) => ({
-  viewId: view.id,
-  title: view.title,
-  blocks: view.blocks.map(block => ({
-    kind: block.kind,
-    text: block.text
-  }))
-});
+export function viewJson(view: GlicView) {
+  return {
+    viewId: view.id,
+    title: view.title,
+    blocks: view.blocks.map(block => ({
+      kind: block.kind,
+      text: block.text
+    }))
+  };
+}
 
 /** `a=1&b=x%20y` as a map; the first value of a repeated name wins and a malformed escape such as `%zz` skips the part. */
-export const parseQuery = (raw: string | undefined) => {
+export function parseQuery(raw: string | undefined) {
   const query = new Map<string, string>();
   for (const part of (raw ?? "").split("&")) {
     if (part === "") {
@@ -117,15 +126,18 @@ export const parseQuery = (raw: string | undefined) => {
     }
   }
   return query;
-};
+}
 
-const asObject = (value: unknown) =>
-  (typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined) satisfies Readonly<Record<string, unknown>> | undefined;
+function asObject(value: unknown) {
+  return (
+    typeof value === "object" && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : undefined
+  ) satisfies Readonly<Record<string, unknown>> | undefined;
+}
 
 /** The body as an object once it matches the schema; otherwise undefined and the reason goes to `onInvalid`. */
-const validObject = (name: SchemaName, body: string, onInvalid: (reason: string) => void) => {
+function validObject(name: SchemaName, body: string, onInvalid: (reason: string) => void) {
   const result = validateJson(name, body);
   if (result.kind === "invalid") {
     onInvalid(`${name}: ${violationSummary(result.errors)}`);
@@ -133,12 +145,14 @@ const validObject = (name: SchemaName, body: string, onInvalid: (reason: string)
   }
 
   return asObject(JSON.parse(body));
-};
+}
 
-const text = (value: unknown) => (typeof value === "string" ? value : "");
+function text(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
 
 /** The run a report belongs to and the report; undefined for anything that breaks the schema. */
-export const parseReport = (body: string, onInvalid: (reason: string) => void = () => undefined) => {
+export function parseReport(body: string, onInvalid: (reason: string) => void = () => undefined) {
   const json = validObject("bridge-report-request", body, onInvalid);
   const run = runId(text(json?.["run"]));
   if (json === undefined || run === undefined) {
@@ -203,7 +217,7 @@ export const parseReport = (body: string, onInvalid: (reason: string) => void = 
           }
         | undefined;
   }
-};
+}
 
 type Answer = () => Promise<BridgeResponse> | BridgeResponse;
 

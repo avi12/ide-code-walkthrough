@@ -21,7 +21,7 @@ interface StoredChat {
 
 const STORE_KEY = "codeWalkthrough.recents";
 
-const isStoredChat = (value: unknown): value is StoredChat => {
+function isStoredChat(value: unknown): value is StoredChat {
   if (typeof value !== "object" || value === null) {
     return false;
   }
@@ -35,7 +35,7 @@ const isStoredChat = (value: unknown): value is StoredChat => {
     typeof record["sessionId"] === "string" &&
     typeof record["turns"] === "string"
   );
-};
+}
 
 /** The workspace's finished chats, newest first, kept in workspace state so they survive a restart. */
 export class RecentChats {

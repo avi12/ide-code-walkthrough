@@ -54,10 +54,10 @@ interface Link {
   timer: ReturnType<typeof setTimeout> | undefined;
 }
 
-const closeLink = (link: Link) => {
+function closeLink(link: Link) {
   clearTimeout(link.timer);
   link.socket?.close();
-};
+}
 
 export class LiveClient {
   readonly #parts: LiveClientParts;

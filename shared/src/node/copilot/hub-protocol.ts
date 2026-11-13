@@ -78,13 +78,14 @@ export interface CallIds {
   readonly conversation: string;
 }
 
-export const newCallIds = () =>
-  ({
+export function newCallIds() {
+  return {
     session: crypto.randomUUID().replaceAll("-", ""),
     conversation: crypto.randomUUID()
-  }) satisfies CallIds;
+  } satisfies CallIds;
+}
 
-export const chatUrl = (ids: CallIds, token: AccessToken, sessionHeaderId: string = crypto.randomUUID()) => {
+export function chatUrl(ids: CallIds, token: AccessToken, sessionHeaderId: string = crypto.randomUUID()) {
   const parameters: readonly (readonly [string, string])[] = [
     ["chatsessionid", ids.session],
     ["clientrequestid", ids.session],
@@ -95,9 +96,11 @@ export const chatUrl = (ids: CallIds, token: AccessToken, sessionHeaderId: strin
   ];
   const query = parameters.map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join("&");
   return `${HUB}?${query}`;
-};
+}
 
-const record = (json: unknown) => `${JSON.stringify(json)}${RECORD_END}`;
+function record(json: unknown) {
+  return `${JSON.stringify(json)}${RECORD_END}`;
+}
 
 export const HANDSHAKE: string = record({
   protocol: "json",
@@ -147,33 +150,41 @@ interface JsonObject {
   readonly [key: string]: unknown;
 }
 
-const asObject = (value: unknown) =>
-  (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as JsonObject) : undefined) satisfies
-    | JsonObject
-    | undefined;
+function asObject(value: unknown) {
+  return (
+    typeof value === "object" && value !== null && !Array.isArray(value) ? (value as JsonObject) : undefined
+  ) satisfies JsonObject | undefined;
+}
 
-const asList = (value: unknown) =>
-  (Array.isArray(value) ? (value as readonly unknown[]) : []) satisfies readonly unknown[];
-const asString = (value: unknown) => (typeof value === "string" ? value : undefined);
-const asNumber = (value: unknown) => (typeof value === "number" ? value : undefined);
+function asList(value: unknown) {
+  return (Array.isArray(value) ? (value as readonly unknown[]) : []) satisfies readonly unknown[];
+}
+function asString(value: unknown) {
+  return typeof value === "string" ? value : undefined;
+}
+function asNumber(value: unknown) {
+  return typeof value === "number" ? value : undefined;
+}
 
-const parseRecord = (text: string) => {
+function parseRecord(text: string) {
   try {
     return asObject(JSON.parse(text));
   } catch {
     return undefined;
   }
-};
+}
 
-const isAnswerMessage = (message: JsonObject) => message["author"] === "bot" && !("messageType" in message);
+function isAnswerMessage(message: JsonObject) {
+  return message["author"] === "bot" && !("messageType" in message);
+}
 
-const epochMilliseconds = (text: string) => {
+function epochMilliseconds(text: string) {
   const parsed = Date.parse(text);
   return Number.isNaN(parsed) ? undefined : parsed;
-};
+}
 
 /** The answer is the last bot message with text and no `messageType` (the typed ones are hints and progress). */
-export const outcomeOfResult = (result: JsonObject) => {
+export function outcomeOfResult(result: JsonObject) {
   const item = asObject(result["item"]);
   if (item === undefined) {
     return {
@@ -224,9 +235,9 @@ export const outcomeOfResult = (result: JsonObject) => {
     conversation: sessionId(asString(item["conversationId"])),
     remainingAllowance: asNumber(meter?.["remainingAllowance"])
   } satisfies HubOutcome;
-};
+}
 
-const frameOf = (text: string) => {
+function frameOf(text: string) {
   const json = parseRecord(text);
   if (json === undefined) {
     return { kind: "other" } satisfies HubFrame;
@@ -266,11 +277,12 @@ const frameOf = (text: string) => {
             }
       ) satisfies HubFrame;
   }
-};
+}
 
 /** One WebSocket text message may hold several records. */
-export const hubFrames = (message: string) =>
-  message
+export function hubFrames(message: string) {
+  return message
     .split(RECORD_END)
     .filter(part => part.trim() !== "")
     .map(frameOf);
+}

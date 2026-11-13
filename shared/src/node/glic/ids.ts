@@ -19,38 +19,54 @@ const RUN_BYTES = 12;
 const MAX_PORT = 65_535;
 const BEARER = "Bearer ";
 
-const urlSafe = (bytes: number) => randomBytes(bytes).toString("base64url");
+function urlSafe(bytes: number) {
+  return randomBytes(bytes).toString("base64url");
+}
 
-export const newBridgeToken = () => urlSafe(TOKEN_BYTES) as BridgeToken;
-export const newPairingCode = () => urlSafe(CODE_BYTES) as PairingCode;
-export const newRunId = () => urlSafe(RUN_BYTES) as RunId;
+export function newBridgeToken() {
+  return urlSafe(TOKEN_BYTES) as BridgeToken;
+}
+export function newPairingCode() {
+  return urlSafe(CODE_BYTES) as PairingCode;
+}
+export function newRunId() {
+  return urlSafe(RUN_BYTES) as RunId;
+}
 
-export const bridgeToken = (value: string) =>
-  (value.trim() === "" ? undefined : (value as BridgeToken)) satisfies BridgeToken | undefined;
-export const runId = (value: string) => (value === "" ? undefined : (value as RunId)) satisfies RunId | undefined;
-export const captionLineId = (value: string) =>
-  (value === "" ? undefined : (value as CaptionLineId)) satisfies CaptionLineId | undefined;
-export const bridgePort = (value: number) =>
-  (Number.isInteger(value) && value >= 1 && value <= MAX_PORT ? (value as BridgePort) : undefined) satisfies
+export function bridgeToken(value: string) {
+  return (value.trim() === "" ? undefined : (value as BridgeToken)) satisfies BridgeToken | undefined;
+}
+export function runId(value: string) {
+  return (value === "" ? undefined : (value as RunId)) satisfies RunId | undefined;
+}
+export function captionLineId(value: string) {
+  return (value === "" ? undefined : (value as CaptionLineId)) satisfies CaptionLineId | undefined;
+}
+export function bridgePort(value: number) {
+  return (Number.isInteger(value) && value >= 1 && value <= MAX_PORT ? (value as BridgePort) : undefined) satisfies
     | BridgePort
     | undefined;
-export const pairingCode = (value: string) =>
-  (value === "" ? undefined : (value as PairingCode)) satisfies PairingCode | undefined;
+}
+export function pairingCode(value: string) {
+  return (value === "" ? undefined : (value as PairingCode)) satisfies PairingCode | undefined;
+}
 
 /** Compares in constant time, so a guess learns nothing from how long the answer took. */
-export const isSameSecret = (known: string, given: string) => {
+export function isSameSecret(known: string, given: string) {
   const knownBytes = Buffer.from(known, "utf8");
   const givenBytes = Buffer.from(given, "utf8");
   return knownBytes.length === givenBytes.length && timingSafeEqual(knownBytes, givenBytes);
-};
+}
 
 /** True when an `Authorization` header carries exactly this token. */
-export const isAuthorized = (token: BridgeToken, authorization: string | undefined) => {
+export function isAuthorized(token: BridgeToken, authorization: string | undefined) {
   if (authorization === undefined || !authorization.startsWith(BEARER)) {
     return false;
   }
 
   return isSameSecret(token, authorization.slice(BEARER.length));
-};
+}
 
-export const codeMatches = (code: PairingCode, given: string) => isSameSecret(code, given);
+export function codeMatches(code: PairingCode, given: string) {
+  return isSameSecret(code, given);
+}

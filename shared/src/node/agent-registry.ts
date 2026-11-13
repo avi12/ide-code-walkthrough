@@ -19,7 +19,7 @@ export type InstalledClis = ReadonlyMap<CliTool, string>;
  * installed CLI. Auto never picks an API or web agent: they send the project's code out or need setup, so they
  * run only when the user names them.
  */
-export const chooseAgent = (choice: AgentChoice, preferred: AgentId | undefined, installed: readonly CliTool[]) => {
+export function chooseAgent(choice: AgentChoice, preferred: AgentId | undefined, installed: readonly CliTool[]) {
   switch (choice.kind) {
     case "fixed": {
       const agent = choice.agent;
@@ -30,17 +30,17 @@ export const chooseAgent = (choice: AgentChoice, preferred: AgentId | undefined,
       return (isPreferredInstalled ? preferred : installed[0]) satisfies AgentId | undefined;
     }
   }
-};
+}
 
-const isRegularFile = (file: string) => {
+function isRegularFile(file: string) {
   try {
     return statSync(file).isFile();
   } catch {
     return false;
   }
-};
+}
 
-const subdirectories = (root: string) => {
+function subdirectories(root: string) {
   try {
     return readdirSync(root, { withFileTypes: true })
       .filter(entry => entry.isDirectory())
@@ -48,13 +48,15 @@ const subdirectories = (root: string) => {
   } catch {
     return [] satisfies readonly string[];
   }
-};
+}
 
-export const searchEnvironment = (
+export function searchEnvironment(
   environment: NodeJS.ProcessEnv = process.env,
   isWindows: boolean = process.platform === "win32"
-) => {
-  const variable = (name: string) => environment[name];
+) {
+  function variable(name: string) {
+    return environment[name];
+  }
   const pathEntries = (variable("PATH") ?? "")
     .split(path.delimiter)
     .map(entry => entry.trim().replace(/^"|"$/g, ""))
@@ -65,11 +67,11 @@ export const searchEnvironment = (
     directories: [...new Set([...pathEntries, ...extra])],
     packageRoots: packageRoots(variable, isWindows)
   } satisfies SearchEnvironment;
-};
+}
 
 /** Probes the real file system; on POSIX a file also has to be executable. */
-export const fileSystemProbe = (isWindows: boolean = process.platform === "win32") =>
-  ({
+export function fileSystemProbe(isWindows: boolean = process.platform === "win32") {
+  return {
     isFile(file) {
       if (!isRegularFile(file)) {
         return false;
@@ -87,9 +89,10 @@ export const fileSystemProbe = (isWindows: boolean = process.platform === "win32
       }
     },
     children: subdirectories
-  }) satisfies FileProbe;
+  } satisfies FileProbe;
+}
 
-export const detectInstalledClis = () => {
+export function detectInstalledClis() {
   const environment = searchEnvironment();
   const probe = fileSystemProbe(environment.isWindows);
   const found = new Map<CliTool, string>();
@@ -100,7 +103,7 @@ export const detectInstalledClis = () => {
     }
   }
   return found;
-};
+}
 
 export interface AgentRegistryOptions {
   readonly detect?: () => InstalledClis;

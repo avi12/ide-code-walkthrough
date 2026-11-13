@@ -13,13 +13,16 @@ import {
   voiceLabel
 } from "./voices.ts";
 
-const voice = (shortName: string, locale: string, gender = "Female") =>
-  ({
+function voice(shortName: string, locale: string, gender = "Female") {
+  return {
     shortName: shortName as VoiceName,
     locale,
     gender
-  }) satisfies Voice;
-const name = (value: string) => value as VoiceName;
+  } satisfies Voice;
+}
+function name(value: string) {
+  return value as VoiceName;
+}
 
 describe("VoiceCatalog", () => {
   const catalog = createVoiceCatalog([
@@ -59,12 +62,13 @@ describe("voice language", () => {
     voice("fr-FR-DeniseNeural", "fr-FR", "Female")
   ];
   const aria = name("en-US-AriaNeural");
-  const pick = (locale: string, preferredVoice = aria) =>
-    pickVoice({
+  function pick(locale: string, preferredVoice = aria) {
+    return pickVoice({
       voices,
       locale,
       preferredVoice
     });
+  }
 
   it("names the language of a non-Latin script", () => {
     expect(detectScriptLanguage("שלום, מה שלומך?")?.code).toBe("he");

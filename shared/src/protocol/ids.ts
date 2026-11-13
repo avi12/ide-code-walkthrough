@@ -15,9 +15,21 @@ export const AUTO_AGENT_ID = "auto" as AgentId;
 export const DEFAULT_EFFORT_ID = "" as EffortId;
 export const OWN_AREA_ID = "" as AreaId;
 
-export const agentId = (value: string) => value as AgentId;
-export const effortId = (value: string) => value as EffortId;
-export const stepKey = (value: string) => value as StepKey;
-export const areaId = (value: string) => value as AreaId;
-export const epochMilliseconds = (value: number) => value as EpochMilliseconds;
-export const milliseconds = (value: number) => value as Milliseconds;
+export function agentId(value: string) {
+  return value as AgentId;
+}
+export function effortId(value: string) {
+  return value as EffortId;
+}
+export function stepKey(value: string) {
+  return value as StepKey;
+}
+export function areaId(value: string) {
+  return value as AreaId;
+}
+export function epochMilliseconds(value: number) {
+  return value as EpochMilliseconds;
+}
+export function milliseconds(value: number) {
+  return value as Milliseconds;
+}

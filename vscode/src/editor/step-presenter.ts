@@ -4,8 +4,9 @@ import * as vscode from "vscode";
 import { focusLines, spanOf } from "./line-math.ts";
 import type { LineSpan } from "./line-math.ts";
 
-const toRange = (span: LineSpan, document: vscode.TextDocument) =>
-  new vscode.Range(span.startLine, 0, span.endLine, document.lineAt(span.endLine).text.length);
+function toRange(span: LineSpan, document: vscode.TextDocument) {
+  return new vscode.Range(span.startLine, 0, span.endLine, document.lineAt(span.endLine).text.length);
+}
 
 /**
  * Shows the walkthrough's current step in the editor: opens the file at the step, reveals its lines, lights them,

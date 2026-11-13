@@ -3,14 +3,14 @@ import { describe, expect, it } from "vitest";
 
 import { ApiKeys, secretNameOf } from "./api-keys.ts";
 
-const vaultOf = (initial: Record<string, string>) => {
+function vaultOf(initial: Record<string, string>) {
   const data = new Map(Object.entries(initial));
   return {
     get: (name: string) => Promise.resolve(data.get(name)),
     store: (name: string, value: string) => Promise.resolve(void data.set(name, value)),
     delete: (name: string) => Promise.resolve(void data.delete(name))
   };
-};
+}
 
 const provider = requireApiProvider("anthropic-api");
 

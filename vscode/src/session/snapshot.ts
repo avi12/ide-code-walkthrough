@@ -23,24 +23,26 @@ export const EMPTY_SNAPSHOT: SessionSnapshot = {
   chatId: undefined
 };
 
-const stepsOf = (snapshot: SessionSnapshot, turn: TurnId) =>
-  (snapshot.turns.find(candidate => candidate.id === turn)?.walkthrough?.steps ??
+function stepsOf(snapshot: SessionSnapshot, turn: TurnId) {
+  return (snapshot.turns.find(candidate => candidate.id === turn)?.walkthrough?.steps ??
     []) satisfies readonly WalkthroughStep[];
+}
 
-export const currentStep = (snapshot: SessionSnapshot) => {
+export function currentStep(snapshot: SessionSnapshot) {
   const { cursor } = snapshot;
   if (cursor === undefined) {
     return undefined;
   }
 
   return stepsOf(snapshot, cursor.turn)[cursor.stepIndex];
-};
+}
 
-export const stepCount = (snapshot: SessionSnapshot) =>
-  snapshot.cursor === undefined ? 0 : stepsOf(snapshot, snapshot.cursor.turn).length;
+export function stepCount(snapshot: SessionSnapshot) {
+  return snapshot.cursor === undefined ? 0 : stepsOf(snapshot, snapshot.cursor.turn).length;
+}
 
 /** The snapshot reading `target`, or unchanged when `target` names no step. */
-export const moveTo = (snapshot: SessionSnapshot, target: StepCursor) => {
+export function moveTo(snapshot: SessionSnapshot, target: StepCursor) {
   const isInRange =
     Number.isInteger(target.stepIndex) &&
     target.stepIndex >= 0 &&
@@ -53,9 +55,9 @@ export const moveTo = (snapshot: SessionSnapshot, target: StepCursor) => {
         }
       : snapshot
   ) satisfies SessionSnapshot;
-};
+}
 
-export const moveBy = (snapshot: SessionSnapshot, delta: number) => {
+export function moveBy(snapshot: SessionSnapshot, delta: number) {
   const { cursor } = snapshot;
   if (cursor === undefined) {
     return snapshot;
@@ -65,17 +67,18 @@ export const moveBy = (snapshot: SessionSnapshot, delta: number) => {
     turn: cursor.turn,
     stepIndex: cursor.stepIndex + delta
   });
-};
+}
 
-export const withTurn = (snapshot: SessionSnapshot, turn: ChatTurn, fallbackChatId: ChatId) =>
-  ({
+export function withTurn(snapshot: SessionSnapshot, turn: ChatTurn, fallbackChatId: ChatId) {
+  return {
     ...snapshot,
     turns: [...snapshot.turns, turn],
     chatId: snapshot.chatId ?? fallbackChatId
-  }) satisfies SessionSnapshot;
+  } satisfies SessionSnapshot;
+}
 
 /** An earlier chat: its turns, at the first step of its last walkthrough. */
-export const loaded = (snapshot: SessionSnapshot, id: ChatId, turns: readonly ChatTurn[]) => {
+export function loaded(snapshot: SessionSnapshot, id: ChatId, turns: readonly ChatTurn[]) {
   const last = turns.findLast(turn => turn.walkthrough !== undefined);
   return {
     ...snapshot,
@@ -92,10 +95,10 @@ export const loaded = (snapshot: SessionSnapshot, id: ChatId, turns: readonly Ch
     streamingText: "",
     chatId: id
   } satisfies SessionSnapshot;
-};
+}
 
-export const cleared = (snapshot: SessionSnapshot) =>
-  ({
+export function cleared(snapshot: SessionSnapshot) {
+  return {
     ...snapshot,
     turns: [],
     cursor: undefined,
@@ -103,7 +106,9 @@ export const cleared = (snapshot: SessionSnapshot) =>
     progress: undefined,
     streamingText: "",
     chatId: undefined
-  }) satisfies SessionSnapshot;
+  } satisfies SessionSnapshot;
+}
 
-export const nextTurnNumber = (turns: readonly ChatTurn[]) =>
-  turns.reduce((highest, turn) => Math.max(highest, turn.id), -1) + 1;
+export function nextTurnNumber(turns: readonly ChatTurn[]) {
+  return turns.reduce((highest, turn) => Math.max(highest, turn.id), -1) + 1;
+}

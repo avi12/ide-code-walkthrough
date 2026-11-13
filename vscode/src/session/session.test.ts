@@ -22,19 +22,21 @@ const ids = {
   newChatId: () => "chat-1" as ChatId
 };
 
-const step = (title: string) => ({
-  file: "a.ts" as ProjectPath,
-  lines: {
-    start: 1 as LineNumber,
-    end: 2 as LineNumber
-  },
-  title,
-  explanation: "",
-  mermaid: undefined,
-  narration: "",
-  area: undefined,
-  focus: []
-});
+function step(title: string) {
+  return {
+    file: "a.ts" as ProjectPath,
+    lines: {
+      start: 1 as LineNumber,
+      end: 2 as LineNumber
+    },
+    title,
+    explanation: "",
+    mermaid: undefined,
+    narration: "",
+    area: undefined,
+    focus: []
+  };
+}
 
 const walkthrough: Walkthrough = {
   title: "w",
@@ -90,16 +92,17 @@ describe("SessionStore", () => {
   });
 });
 
-const backendOf = (script: (onEvent: (event: AgentEvent) => void, request: AgentRequest) => void) =>
-  ({
+function backendOf(script: (onEvent: (event: AgentEvent) => void, request: AgentRequest) => void) {
+  return {
     agent: "claude",
     start(request, onEvent) {
       script(onEvent, request);
       return { cancel: () => undefined };
     }
-  }) satisfies AgentBackend;
+  } satisfies AgentBackend;
+}
 
-const sessionWith = (backend: AgentBackend | undefined) => {
+function sessionWith(backend: AgentBackend | undefined) {
   const store = new SessionStore(ids);
   const answered: string[] = [];
   const conversation = new AgentConversation({
@@ -135,7 +138,7 @@ const sessionWith = (backend: AgentBackend | undefined) => {
     session,
     answered
   };
-};
+}
 
 describe("AgentConversation", () => {
   it("streams, parses the answer and starts at the first step", async () => {

@@ -37,7 +37,9 @@ export class TextToolAgent {
     signal: AbortSignal
   ) {
     const transcript = new RunTranscript();
-    const accept = (next: StreamSignal) => emit(transcript.accept(next));
+    function accept(next: StreamSignal) {
+      return emit(transcript.accept(next));
+    }
     const loop = new ToolLoop({
       task,
       maxRounds: this.maxRounds

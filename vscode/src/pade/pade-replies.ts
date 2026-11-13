@@ -22,7 +22,7 @@ export interface PadeReplyPorts {
   onChange(): void;
 }
 
-export const outcomeNote = (outcome: PadeReplyOutcome) => {
+export function outcomeNote(outcome: PadeReplyOutcome) {
   switch (outcome.kind) {
     case "delivered":
       return "Sent to the PADE session; the answer continues there";
@@ -31,7 +31,7 @@ export const outcomeNote = (outcome: PadeReplyOutcome) => {
     case "failed":
       return `Could not reach PADE: ${outcome.message}`;
   }
-};
+}
 
 /** The PADE link, the Chat / PADE choice, and sending a reply into the session. */
 export class PadeReplies {

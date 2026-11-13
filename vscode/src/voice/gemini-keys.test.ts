@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { GEMINI_KEY_SECRET, GeminiKeys } from "./gemini-keys.ts";
 
-const vaultOf = (initial: Record<string, string>) => {
+function vaultOf(initial: Record<string, string>) {
   const data = new Map(Object.entries(initial));
   return {
     data,
@@ -10,7 +10,7 @@ const vaultOf = (initial: Record<string, string>) => {
     store: (name: string, value: string) => Promise.resolve(void data.set(name, value)),
     delete: (name: string) => Promise.resolve(void data.delete(name))
   };
-};
+}
 
 describe("GeminiKeys", () => {
   it("prefers GEMINI_API_KEY over the stored key", async () => {

@@ -10,8 +10,9 @@ import { isVoiceActive } from "./voice-status.ts";
 import { readToolCall, VOICE_TOOLS, voiceToolByName } from "./voice-tools.ts";
 
 describe("captions", () => {
-  const say = (captions: readonly CaptionView[], speaker: CaptionView["speaker"], parts: readonly string[]) =>
-    parts.reduce((result, text) => appendCaption(result, speaker, text), captions);
+  function say(captions: readonly CaptionView[], speaker: CaptionView["speaker"], parts: readonly string[]) {
+    return parts.reduce((result, text) => appendCaption(result, speaker, text), captions);
+  }
 
   it("joins the fragments of one speaker into one line", () => {
     expect(say([], "GEMINI", [" Hello", " there"])).toEqual([
@@ -40,21 +41,22 @@ describe("captions", () => {
 });
 
 describe("voice tools", () => {
-  const call = (name: string, args: Record<string, unknown> = {}) =>
-    ({
+  function call(name: string, args: Record<string, unknown> = {}) {
+    return {
       id: toolCallId("c"),
       name,
       args
-    }) satisfies FunctionCall;
+    } satisfies FunctionCall;
+  }
 
-  const command = (functionCall: FunctionCall) => {
+  function command(functionCall: FunctionCall) {
     const reading = readToolCall(functionCall);
     if (reading.kind !== "command") {
       throw new Error(`Expected a command, got ${JSON.stringify(reading)}`);
     }
 
     return reading.command;
-  };
+  }
 
   it("reads every tool into its command", () => {
     expect(command(call("walk_through", { question: " How does login work? " }))).toEqual({

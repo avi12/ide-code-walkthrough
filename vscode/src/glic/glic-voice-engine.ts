@@ -83,8 +83,8 @@ export class GlicSubscriptionEngine implements VoiceEngine {
 }
 
 /** Speaks a nudge at the normal rate, or nothing when narration is off (the extension then skips the nudge). */
-export const nudgeSpeaker =
-  (narration: NarrationService, isEnabled: () => boolean) => async (text: string, voice: VoiceName) => {
+export function nudgeSpeaker(narration: NarrationService, isEnabled: () => boolean) {
+  return async (text: string, voice: VoiceName) => {
     if (!isEnabled()) {
       return undefined;
     }
@@ -96,3 +96,4 @@ export const nudgeSpeaker =
     });
     return result.kind === "ready" ? result.outcome.clip.audio : undefined;
   };
+}

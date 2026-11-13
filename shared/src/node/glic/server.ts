@@ -20,8 +20,8 @@ type BodyRead =
     }
   | { readonly kind: "too-large" };
 
-const readBody = (incoming: IncomingMessage) =>
-  new Promise<BodyRead>((resolve, reject) => {
+function readBody(incoming: IncomingMessage) {
+  return new Promise<BodyRead>((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
     incoming.on("data", (chunk: Buffer) => {
@@ -48,8 +48,9 @@ const readBody = (incoming: IncomingMessage) =>
       resolve({ kind: "too-large" });
     });
   });
+}
 
-const requestOf = (incoming: IncomingMessage, body: string) => {
+function requestOf(incoming: IncomingMessage, body: string) {
   const target = incoming.url ?? "/";
   const queryStart = target.indexOf("?");
   return {
@@ -60,9 +61,9 @@ const requestOf = (incoming: IncomingMessage, body: string) => {
     host: incoming.headers.host,
     body
   } satisfies BridgeRequest;
-};
+}
 
-const write = (outgoing: ServerResponse, response: BridgeResponse) => {
+function write(outgoing: ServerResponse, response: BridgeResponse) {
   const headers: Record<string, string | number> = {
     ...response.headers,
     "Content-Length": response.body.length
@@ -73,7 +74,7 @@ const write = (outgoing: ServerResponse, response: BridgeResponse) => {
 
   outgoing.writeHead(response.status, headers);
   outgoing.end(response.body);
-};
+}
 
 /** The bridge's HTTP server: node:http bound to 127.0.0.1 only, on a free port. Every request goes to the router. */
 export interface BridgeServer {
@@ -81,10 +82,10 @@ export interface BridgeServer {
   stop(): Promise<void>;
 }
 
-export const startBridgeServer = async (options: {
+export async function startBridgeServer(options: {
   readonly routerFor: (port: BridgePort) => BridgeRouter;
   readonly onError?: (error: unknown) => void;
-}) => {
+}) {
   const onError = options.onError ?? (() => undefined);
   let router: BridgeRouter | undefined;
   const server: Server = createServer((incoming, outgoing) => {
@@ -141,4 +142,4 @@ export const startBridgeServer = async (options: {
         server.closeAllConnections();
       })
   } satisfies BridgeServer;
-};
+}

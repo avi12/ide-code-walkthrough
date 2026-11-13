@@ -7,12 +7,13 @@ import type { VoiceEngine } from "./voice-engine.ts";
 
 export type VoiceEngines = Readonly<Partial<Record<VoiceEngineKind, VoiceEngine>>>;
 
-const unavailable = (kind: VoiceEngineKind) =>
-  ({
+function unavailable(kind: VoiceEngineKind) {
+  return {
     state: "ERROR",
     captions: [],
     error: `The "${kind}" voice engine is not available in the VS Code extension yet. Set codeWalkthrough.voice.engine to apiKey.`
-  }) satisfies VoiceStatus;
+  } satisfies VoiceStatus;
+}
 
 /** The workspace's hands-free voice conversation, on whichever engine the settings pick when it starts. */
 export class VoiceSession {

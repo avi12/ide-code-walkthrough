@@ -49,12 +49,14 @@ const MODEL_STATE_FOLDER = "agent-model";
 const WEBVIEW_FOLDER = "webview2";
 const COPILOT_WORKSPACE = [".copilot", "session-state"] as const;
 
-const nonBlank = (text: string | undefined) => (text === undefined || text.trim() === "" ? undefined : text);
+function nonBlank(text: string | undefined) {
+  return text === undefined || text.trim() === "" ? undefined : text;
+}
 
-const fileStem = (file: string) => {
+function fileStem(file: string) {
   const name = file.slice(Math.max(file.lastIndexOf("\\"), file.lastIndexOf("/")) + 1);
   return name.endsWith(".json") ? name.slice(0, -".json".length) : name;
-};
+}
 
 export class PadeDetector {
   readonly #files: PadeFileSystem;

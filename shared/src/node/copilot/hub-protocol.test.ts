@@ -11,16 +11,18 @@ const ids = {
   conversation: "conv"
 };
 
-const resultRecord = (item: string) => `{"type":2,"invocationId":"0","item":${item}}${RECORD_END}`;
+function resultRecord(item: string) {
+  return `{"type":2,"invocationId":"0","item":${item}}${RECORD_END}`;
+}
 
-const outcomeOf = (item: string) => {
+function outcomeOf(item: string) {
   const frame = hubFrames(resultRecord(item))[0];
   if (frame?.kind !== "result") {
     throw new Error(`Expected a result, got ${JSON.stringify(frame)}`);
   }
 
   return frame.outcome;
-};
+}
 
 describe("the Copilot hub protocol", () => {
   it("carries the ids, the token and the fixed parameters in the hub url", () => {

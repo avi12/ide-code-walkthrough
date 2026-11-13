@@ -45,7 +45,7 @@ describe("PADE replies", () => {
     agent: "claude"
   };
 
-  const setup = (link: PadeLink | undefined, outcome: PadeReplyOutcome = { kind: "delivered" }) => {
+  function setup(link: PadeLink | undefined, outcome: PadeReplyOutcome = { kind: "delivered" }) {
     const events: string[] = [];
     const sent: string[] = [];
     const sink: PadeReplySink = {
@@ -72,7 +72,7 @@ describe("PADE replies", () => {
       sink,
       replies
     };
-  };
+  }
 
   it("no link says so in the chat", async () => {
     const { events, sink, replies } = setup(undefined);
@@ -135,21 +135,23 @@ describe("PADE replies", () => {
 });
 
 describe("bridge client over a real pipe", () => {
-  const endpointFor = (name: string) =>
-    process.platform === "win32"
+  function endpointFor(name: string) {
+    return process.platform === "win32"
       ? padeEndpoint(`\\\\.\\pipe\\pade-ide-bridge-${name}`)
       : padeEndpoint(path.join(os.tmpdir(), `pade-ide-bridge-${name}.sock`));
+  }
 
-  const linkTo = (endpoint: ReturnType<typeof padeEndpoint>) =>
-    ({
+  function linkTo(endpoint: ReturnType<typeof padeEndpoint>) {
+    return {
       kind: "bridge",
       endpoint,
       token: new PadeToken("secret"),
       padeSessionId: padeSessionId("pane-9"),
       agent: undefined
-    }) satisfies BridgeLink;
+    } satisfies BridgeLink;
+  }
 
-  const serve = async (endpoint: ReturnType<typeof padeEndpoint>, answer: (line: string) => string[]) => {
+  async function serve(endpoint: ReturnType<typeof padeEndpoint>, answer: (line: string) => string[]) {
     const received: string[] = [];
     const server = net.createServer(socket => {
       let pending = "";
@@ -170,7 +172,7 @@ describe("bridge client over a real pipe", () => {
       received,
       close: () => new Promise<void>(resolve => server.close(() => resolve()))
     };
-  };
+  }
 
   it("delivers a sanitized reply after the handshake", async () => {
     const endpoint = endpointFor(`a${process.pid}`);

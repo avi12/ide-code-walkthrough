@@ -43,13 +43,15 @@ export type VoiceCue = (typeof VOICE_CUES)[number];
 
 const WORD_VARIANTS: Readonly<Record<string, string>> = { walkthrough: "walk[\\s-]?through" };
 
-const escapeRegex = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+function escapeRegex(text: string) {
+  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+}
 
 /** Case and spacing do not matter, and captions may write "walkthrough" as "walk-through" or "walk through". */
-const patternOf = (cue: VoiceCue) => {
+function patternOf(cue: VoiceCue) {
   const words = cue.phrase.split(" ").map(word => WORD_VARIANTS[word.toLowerCase()] ?? escapeRegex(word));
   return new RegExp(String.raw`\b${words.join(String.raw`\s+`)}\b`, "gi");
-};
+}
 
 const PATTERNS: readonly (readonly [VoiceCue, RegExp])[] = VOICE_CUES.map(cue => [cue, patternOf(cue)] as const);
 
@@ -92,15 +94,15 @@ interface Found {
 }
 
 /** The words after a cue up to the end of their sentence, keeping a question mark. */
-const sentence = (after: string) => {
+function sentence(after: string) {
   const rest = after.replace(LEAD, "").replace(LEADING_PREPOSITION, "");
   const endMatch = SENTENCE_END.exec(rest);
   const end = endMatch === null ? rest.length : endMatch.index + 1;
   const text = rest.slice(0, end).trim().replace(TRAILING_FULL_STOP, "").trim().slice(0, MAX_TEXT_CHARS);
   return text === "" ? undefined : text;
-};
+}
 
-const stepNumber = (after: string) => {
+function stepNumber(after: string) {
   const word = NUMBER.exec(after)?.[1]?.toLowerCase();
   if (word === undefined) {
     return undefined;
@@ -108,9 +110,9 @@ const stepNumber = (after: string) => {
 
   const number = /^\d+$/.test(word) ? Number(word) : NUMBER_WORDS.get(word);
   return number !== undefined && number >= 1 ? number : undefined;
-};
+}
 
-const commandOf = (cue: VoiceCue, after: string) => {
+function commandOf(cue: VoiceCue, after: string) {
   switch (cue.id) {
     case "walkThrough": {
       const question = sentence(after);
@@ -167,10 +169,10 @@ const commandOf = (cue: VoiceCue, after: string) => {
     case "endVoiceSession":
       return { kind: "endVoiceSession" } satisfies VoiceCommand | undefined;
   }
-};
+}
 
 /** Finds the cues in one of Gemini's caption lines, in the order Gemini said them. Pure. */
-export const parseCues = (line: string) => {
+export function parseCues(line: string) {
   const text = line.replaceAll(CURLY_APOSTROPHE, "'").replaceAll(/\s+/g, " ");
   const found: Found[] = PATTERNS.flatMap(([cue, pattern]) =>
     [...text.matchAll(pattern)].map(match => ({
@@ -184,4 +186,4 @@ export const parseCues = (line: string) => {
     const command = commandOf(cue.cue, text.slice(cue.end, nextStart));
     return command === undefined ? [] : [command];
   });
-};
+}

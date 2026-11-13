@@ -62,9 +62,11 @@ const AUTO_OPTION: ModelOption = {
   model: NO_MODEL
 };
 
-export const locationOf = (step: WalkthroughStep) => `${step.file}:${step.lines.start}-${step.lines.end}`;
+export function locationOf(step: WalkthroughStep) {
+  return `${step.file}:${step.lines.start}-${step.lines.end}`;
+}
 
-const modelViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, catalog: AgentCatalog) => {
+function modelViewOf(snapshot: SessionSnapshot, choices: ChatChoices, catalog: AgentCatalog) {
   const resolved = snapshot.agent;
   if (resolved === undefined) {
     return null;
@@ -96,9 +98,9 @@ const modelViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, catalog: A
     current,
     options: isListed ? options : [...options, current]
   } satisfies ModelView | null;
-};
+}
 
-const effortViewOf = (agent: AgentId | undefined, chosen: Effort | undefined, catalog: AgentCatalog) => {
+function effortViewOf(agent: AgentId | undefined, chosen: Effort | undefined, catalog: AgentCatalog) {
   const levels = agent === undefined ? [] : catalog.supportedEfforts(agent);
   if (levels.length === 0) {
     return null;
@@ -111,32 +113,35 @@ const effortViewOf = (agent: AgentId | undefined, chosen: Effort | undefined, ca
       label: catalog.effortLabel(level)
     }))
   } satisfies EffortView | null;
-};
+}
 
-const stepLinkOf = (step: WalkthroughStep, catalog: AgentCatalog) =>
-  ({
+function stepLinkOf(step: WalkthroughStep, catalog: AgentCatalog) {
+  return {
     title: step.title,
     location: locationOf(step),
     area: catalog.areaOf(step)
-  }) satisfies StepLinkView;
+  } satisfies StepLinkView;
+}
 
-const walkthroughViewOf = (walkthrough: Walkthrough, catalog: AgentCatalog) =>
-  ({
+function walkthroughViewOf(walkthrough: Walkthrough, catalog: AgentCatalog) {
+  return {
     title: walkthrough.title,
     summary: walkthrough.summary,
     steps: walkthrough.steps.map(step => stepLinkOf(step, catalog))
-  }) satisfies WalkthroughView;
+  } satisfies WalkthroughView;
+}
 
-const turnViewOf = (turn: ChatTurn, catalog: AgentCatalog) =>
-  ({
+function turnViewOf(turn: ChatTurn, catalog: AgentCatalog) {
+  return {
     id: turn.id,
     role: turn.role,
     text: turn.text,
     walkthrough: turn.walkthrough === undefined ? null : walkthroughViewOf(turn.walkthrough, catalog)
-  }) satisfies TurnView;
+  } satisfies TurnView;
+}
 
-export const chatViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, catalog: AgentCatalog) =>
-  ({
+export function chatViewOf(snapshot: SessionSnapshot, choices: ChatChoices, catalog: AgentCatalog) {
+  return {
     turns: snapshot.turns.map(turn => turnViewOf(turn, catalog)),
     cursor: snapshot.cursor ?? null,
     stepCount: stepCount(snapshot),
@@ -166,7 +171,8 @@ export const chatViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, cata
       captions: [],
       error: null
     }
-  }) satisfies ChatView;
+  } satisfies ChatView;
+}
 
 export interface NarrationOptions {
   readonly isEnabled: boolean;
@@ -174,7 +180,7 @@ export interface NarrationOptions {
 }
 
 /** Names the step on screen so late narration for an earlier step can be dropped. */
-export const stepKeyOf = (snapshot: SessionSnapshot) => {
+export function stepKeyOf(snapshot: SessionSnapshot) {
   const { cursor } = snapshot;
   const step = currentStep(snapshot);
   if (cursor === undefined || step === undefined) {
@@ -182,14 +188,14 @@ export const stepKeyOf = (snapshot: SessionSnapshot) => {
   }
 
   return stepKey(`${cursor.turn}:${cursor.stepIndex}:${locationOf(step)}`);
-};
+}
 
-export const stepViewOf = (
+export function stepViewOf(
   snapshot: SessionSnapshot,
   narration: NarrationOptions,
   catalog: AgentCatalog,
   reply: ReplyRouting = NO_PADE_ROUTING
-) => {
+) {
   const step = currentStep(snapshot);
   const key = stepKeyOf(snapshot);
   if (step === undefined || key === undefined || snapshot.cursor === undefined) {
@@ -210,4 +216,4 @@ export const stepViewOf = (
     canReplyToPade: reply.canReplyToPade,
     replyTarget: reply.chosen
   } satisfies StepView | undefined;
-};
+}

@@ -13,29 +13,40 @@ import { MAX_AREA_NAME_LENGTH } from "./area.ts";
 import { lineNumber, lineRange, projectPath } from "./brands.ts";
 import { isRecord } from "./fenced-blocks.ts";
 
-export const isLineNumber = (value: unknown): value is LineNumber =>
-  typeof value === "number" && lineNumber(value) === value;
+export function isLineNumber(value: unknown): value is LineNumber {
+  return typeof value === "number" && lineNumber(value) === value;
+}
 
-export const isLineRange = (value: unknown): value is LineRange =>
-  isRecord(value) &&
-  isLineNumber(value["start"]) &&
-  isLineNumber(value["end"]) &&
-  lineRange(value["start"], value["end"]) !== undefined;
+export function isLineRange(value: unknown): value is LineRange {
+  return (
+    isRecord(value) &&
+    isLineNumber(value["start"]) &&
+    isLineNumber(value["end"]) &&
+    lineRange(value["start"], value["end"]) !== undefined
+  );
+}
 
-export const isProjectPath = (value: unknown): value is ProjectPath =>
-  typeof value === "string" && projectPath(value) === value;
+export function isProjectPath(value: unknown): value is ProjectPath {
+  return typeof value === "string" && projectPath(value) === value;
+}
 
-export const isAreaName = (value: unknown): value is AreaName =>
-  typeof value === "string" && value.trim() === value && value !== "" && value.length <= MAX_AREA_NAME_LENGTH;
+export function isAreaName(value: unknown): value is AreaName {
+  return typeof value === "string" && value.trim() === value && value !== "" && value.length <= MAX_AREA_NAME_LENGTH;
+}
 
-const isOptional = <T>(value: unknown, guard: (candidate: unknown) => candidate is T) =>
-  value === undefined || guard(value);
+function isOptional<T>(value: unknown, guard: (candidate: unknown) => candidate is T) {
+  return value === undefined || guard(value);
+}
 
-const isString = (value: unknown): value is string => typeof value === "string";
+function isString(value: unknown): value is string {
+  return typeof value === "string";
+}
 
-const isContainedIn = (range: LineRange, outer: LineRange) => range.start >= outer.start && range.end <= outer.end;
+function isContainedIn(range: LineRange, outer: LineRange) {
+  return range.start >= outer.start && range.end <= outer.end;
+}
 
-export const isWalkthroughStep = (value: unknown): value is WalkthroughStep => {
+export function isWalkthroughStep(value: unknown): value is WalkthroughStep {
   if (!isRecord(value) || !isProjectPath(value["file"]) || !isLineRange(value["lines"])) {
     return false;
   }
@@ -52,19 +63,25 @@ export const isWalkthroughStep = (value: unknown): value is WalkthroughStep => {
     isOptional(value["area"], isAreaName) &&
     isFocusValid
   );
-};
+}
 
-export const isWalkthrough = (value: unknown): value is Walkthrough =>
-  isRecord(value) &&
-  isString(value["title"]) &&
-  isString(value["summary"]) &&
-  Array.isArray(value["steps"]) &&
-  value["steps"].every(isWalkthroughStep);
+export function isWalkthrough(value: unknown): value is Walkthrough {
+  return (
+    isRecord(value) &&
+    isString(value["title"]) &&
+    isString(value["summary"]) &&
+    Array.isArray(value["steps"]) &&
+    value["steps"].every(isWalkthroughStep)
+  );
+}
 
-export const isChatTurn = (value: unknown): value is ChatTurn =>
-  isRecord(value) &&
-  typeof value["id"] === "number" &&
-  Number.isSafeInteger(value["id"]) &&
-  (value["role"] === "user" || value["role"] === "agent") &&
-  isString(value["text"]) &&
-  isOptional(value["walkthrough"], isWalkthrough);
+export function isChatTurn(value: unknown): value is ChatTurn {
+  return (
+    isRecord(value) &&
+    typeof value["id"] === "number" &&
+    Number.isSafeInteger(value["id"]) &&
+    (value["role"] === "user" || value["role"] === "agent") &&
+    isString(value["text"]) &&
+    isOptional(value["walkthrough"], isWalkthrough)
+  );
+}

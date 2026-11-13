@@ -36,13 +36,14 @@ const walkthrough: Walkthrough = {
   summary: "s",
   steps: [step]
 };
-const turn = (id: number, role: ChatTurn["role"], withWalkthrough?: Walkthrough) =>
-  ({
+function turn(id: number, role: ChatTurn["role"], withWalkthrough?: Walkthrough) {
+  return {
     id: id as TurnId,
     role,
     text: "t",
     walkthrough: withWalkthrough
-  }) satisfies ChatTurn;
+  } satisfies ChatTurn;
+}
 const quiet: ViewSnapshot = {
   turns: [turn(0, "user")],
   cursor: undefined,
@@ -69,7 +70,7 @@ interface Rig {
 
 const rigs: Rig[] = [];
 
-const rig = (overrides: Partial<GlicEnginePorts> = {}) => {
+function rig(overrides: Partial<GlicEnginePorts> = {}) {
   let snapshot = quiet;
   const listeners = new Set<(next: ViewSnapshot) => void>();
   const bridge = new GlicBridge();
@@ -129,7 +130,7 @@ const rig = (overrides: Partial<GlicEnginePorts> = {}) => {
   };
   rigs.push(created);
   return created;
-};
+}
 
 afterEach(async () => {
   for (const created of rigs.splice(0)) {
@@ -139,7 +140,7 @@ afterEach(async () => {
 });
 
 /** The extension: reads the pair page's address, trades the code, then reports and polls with the token. */
-const pairExtension = async (opened: readonly string[]) => {
+async function pairExtension(opened: readonly string[]) {
   const url = new URL(opened[0] ?? "");
   const pairing = (await (
     await fetch(new URL(BridgePath.PAIR, url.origin), {
@@ -171,15 +172,17 @@ const pairExtension = async (opened: readonly string[]) => {
       return fetch(target, { headers });
     }
   };
-};
+}
 
-const caption = (line: string, text: string, isFinal: boolean, speaker = "gemini") => ({
-  kind: "caption",
-  line,
-  speaker,
-  text,
-  isFinal
-});
+function caption(line: string, text: string, isFinal: boolean, speaker = "gemini") {
+  return {
+    kind: "caption",
+    line,
+    speaker,
+    text,
+    isFinal
+  };
+}
 
 describe("GlicVoiceEngine", () => {
   it("connects, opens the pair page, goes live and ends when the window closes", async () => {
@@ -262,12 +265,13 @@ describe("GlicVoiceEngine", () => {
     const { engine, opened, setSnapshot } = rig();
     await engine.start();
     const extension = await pairExtension(opened);
-    const poll = async () =>
-      (
+    async function poll() {
+      return (
         (await (await extension.get(BridgePath.SESSION, { run: extension.pairing.run })).json()) as {
           announcement: unknown;
         }
       ).announcement;
+    }
     expect(await poll()).toBeNull();
     setSnapshot(answered);
     expect(await poll()).toEqual({

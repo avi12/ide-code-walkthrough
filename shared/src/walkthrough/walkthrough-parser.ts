@@ -15,20 +15,20 @@ export interface ParsedAnswer {
 const EXCESS_BLANK_LINES = /\n{3,}/g;
 const UNTAGGED: ReadonlySet<string> = new Set(["", "json", "jsonc"]);
 
-const findBlock = (lines: readonly string[]) => {
+function findBlock(lines: readonly string[]) {
   const blocks = findFencedBlocks(lines);
   const tagged = blocks.findLast(block => block.tag.toLowerCase() === BLOCK_TAG);
   return (tagged ??
     blocks.findLast(block => UNTAGGED.has(block.tag.toLowerCase()) && block.content.includes('"steps"'))) satisfies
     | FencedBlock
     | undefined;
-};
+}
 
 /**
  * When the block's own content is not JSON (a string held a raw line of backticks that looked like the
  * closing fence), the JSON may run on: read from the opening fence to the end and cut at the last fence.
  */
-const unfencedRemainder = (lines: readonly string[], block: FencedBlock) => {
+function unfencedRemainder(lines: readonly string[], block: FencedBlock) {
   const after = block.firstLine + 1;
   let lastFence: number | undefined;
   for (let index = lines.length - 1; index >= after; index--) {
@@ -43,9 +43,9 @@ const unfencedRemainder = (lines: readonly string[], block: FencedBlock) => {
     endLine: lastFence === undefined ? lines.length : lastFence + 1,
     content
   } satisfies FencedBlock;
-};
+}
 
-export const parseAnswer = (agentText: string) => {
+export function parseAnswer(agentText: string) {
   const lines = splitLines(agentText);
   const found = findBlock(lines);
   const asProse: ParsedAnswer = {
@@ -68,4 +68,4 @@ export const parseAnswer = (agentText: string) => {
     prose: remaining.join("\n").replace(EXCESS_BLANK_LINES, "\n\n").trim(),
     walkthrough
   } satisfies ParsedAnswer;
-};
+}

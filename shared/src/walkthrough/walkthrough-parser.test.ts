@@ -13,9 +13,13 @@ const step =
   '{"file":"src/Main.kt","startLine":3,"endLine":9,"title":"Entry","explanation":"Starts **here**.",' +
   '"narration":"The app starts here."}';
 
-const answer = (block: string, fence = "```walkthrough") => `The big picture.\n\n${fence}\n${block}\n\`\`\`\n`;
+function answer(block: string, fence = "```walkthrough") {
+  return `The big picture.\n\n${fence}\n${block}\n\`\`\`\n`;
+}
 
-const stepsOf = (text: string) => parseAnswer(text).walkthrough?.steps;
+function stepsOf(text: string) {
+  return parseAnswer(text).walkthrough?.steps;
+}
 
 describe("parseAnswer", () => {
   it("parses a full walkthrough and keeps the prose without the block", () => {

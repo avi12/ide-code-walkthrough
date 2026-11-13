@@ -20,17 +20,18 @@ export interface MicrosoftCopilotState {
   readonly memory: ConversationMemory;
 }
 
-export const newMicrosoftCopilotState = (
+export function newMicrosoftCopilotState(
   source: AccessTokenSource = new MsalRuntimeTokenSource({
     clientId: COPILOT_CLIENT_ID,
     scope: COPILOT_SCOPE
   })
-) =>
-  ({
+) {
+  return {
     tokens: new CachedTokenSource(source, TOKEN_LIFETIME_MS),
     allowance: new AllowanceGate(),
     memory: new ConversationMemory()
-  }) satisfies MicrosoftCopilotState;
+  } satisfies MicrosoftCopilotState;
+}
 
 export interface MicrosoftCopilotDependencies {
   readonly projectTools: (projectRoot: string) => ProjectTools;

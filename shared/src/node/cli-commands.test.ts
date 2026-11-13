@@ -94,7 +94,9 @@ describe("cli commands", () => {
 
   it("effort reaches each CLI in its own form and never reaches Gemini", () => {
     const effort: Effort = "high";
-    const withEffort = (tool: CliTool) => argumentsOf(tool, { effort });
+    function withEffort(tool: CliTool) {
+      return argumentsOf(tool, { effort });
+    }
     const claude = withEffort("claude");
     expect(claude[claude.indexOf("--effort") + 1]).toBe("high");
     expect(withEffort("codex")).toEqual(expect.arrayContaining(["-c", "model_reasoning_effort=high"]));

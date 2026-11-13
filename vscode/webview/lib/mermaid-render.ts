@@ -6,14 +6,17 @@ import { themeColor, type ThemeKind } from "./theme.svelte.ts";
 const enqueue = createSerialQueue();
 let diagramCount = 0;
 
-const loadMermaid = () => import("mermaid").then(module => module.default);
+function loadMermaid() {
+  return import("mermaid").then(module => module.default);
+}
 
 function themeVariables() {
-  const color = (name: string, fallback: string) =>
-    themeColor({
+  function color(name: string, fallback: string) {
+    return themeColor({
       name,
       fallback
     });
+  }
   return {
     fontFamily: color("--vscode-font-family", "sans-serif"),
     background: "transparent",

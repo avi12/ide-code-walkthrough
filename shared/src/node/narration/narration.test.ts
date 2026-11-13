@@ -162,8 +162,8 @@ describe("synthesizeChunk", () => {
 });
 
 describe("createEdgeEngine", () => {
-  const speakingSocket = () =>
-    fakeSocket(handlers => {
+  function speakingSocket() {
+    return fakeSocket(handlers => {
       handlers.onBinary(binaryFrame([9, 9]));
       handlers.onText(
         metadataFrame([
@@ -176,6 +176,7 @@ describe("createEdgeEngine", () => {
       );
       handlers.onText("Path:turn.end\r\n\r\n{}");
     });
+  }
 
   it("turns the request into a clip with word timings in the original text", async () => {
     const socket = speakingSocket();

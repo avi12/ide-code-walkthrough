@@ -8,7 +8,9 @@ import type { WalkthroughHost } from "@/vscode/src/host/walkthrough-host.ts";
 import { FakeWebviewView } from "./vscode-mock.ts";
 import type { FakeContext } from "./vscode-mock.ts";
 
-export const asExtensionContext = (context: FakeContext) => context as unknown as vscode.ExtensionContext;
+export function asExtensionContext(context: FakeContext) {
+  return context as unknown as vscode.ExtensionContext;
+}
 
 const STEP_FILE = "src/app.ts";
 
@@ -55,7 +57,7 @@ export interface FakeBackend extends AgentBackend {
 }
 
 /** A backend that answers every prompt by streaming progress, a text delta and then `answer`. */
-export const fakeBackend = (answer: string, failure?: string) => {
+export function fakeBackend(answer: string, failure?: string) {
   const requests: AgentRequest[] = [];
   const cancelled = { count: 0 };
   return {
@@ -96,10 +98,10 @@ export const fakeBackend = (answer: string, failure?: string) => {
       };
     }
   } satisfies FakeBackend;
-};
+}
 
 /** A backend whose run never ends until it is cancelled. */
-export const holdingBackend = () => {
+export function holdingBackend() {
   const requests: AgentRequest[] = [];
   const cancelled = { count: 0 };
   return {
@@ -115,16 +117,17 @@ export const holdingBackend = () => {
       };
     }
   } satisfies FakeBackend;
-};
+}
 
 /** Only a non-CLI agent resolves, and always to `backend`; no CLI is installed. */
-export const registryFor = (backend: AgentBackend) =>
-  new AgentRegistry({
+export function registryFor(backend: AgentBackend) {
+  return new AgentRegistry({
     detect: () => new Map(),
     nonCliBackend: () => backend
   });
+}
 
-export const fakeNarration = () => {
+export function fakeNarration() {
   const texts: string[] = [];
   const clip: NarrationClip = {
     mimeType: "audio/mpeg",
@@ -165,11 +168,11 @@ export const fakeNarration = () => {
         }
       ])
   } satisfies NarrationService & { readonly texts: string[] };
-};
+}
 
 /** Shows the host's chat view the way VS Code does when the sidebar opens; returns the page's side of it. */
-export const attachChat = (host: WalkthroughHost) => {
+export function attachChat(host: WalkthroughHost) {
   const view = new FakeWebviewView();
   host.chat.resolveWebviewView(view as unknown as vscode.WebviewView);
   return view.webview;
-};
+}

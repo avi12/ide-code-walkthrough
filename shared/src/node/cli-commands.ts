@@ -13,7 +13,9 @@ import { ToolActivity } from "./tool-activity.ts";
 export const CLI_TOOLS = ["claude", "codex", "opencode", "copilot", "gemini"] as const satisfies readonly AgentId[];
 export type CliTool = (typeof CLI_TOOLS)[number];
 
-export const isCliTool = (agent: AgentId): agent is CliTool => (CLI_TOOLS as readonly AgentId[]).includes(agent);
+export function isCliTool(agent: AgentId): agent is CliTool {
+  return (CLI_TOOLS as readonly AgentId[]).includes(agent);
+}
 
 export const CLI_DISPLAY_NAMES: Readonly<Record<CliTool, string>> = {
   claude: "Claude Code",
@@ -24,7 +26,9 @@ export const CLI_DISPLAY_NAMES: Readonly<Record<CliTool, string>> = {
 };
 
 /** The executable name searched for; the same as the agent id for every CLI. */
-export const executableName = (tool: CliTool) => tool;
+export function executableName(tool: CliTool) {
+  return tool;
+}
 
 /** The arguments and environment for one headless, read-only CLI run; the prompt always goes to stdin. */
 export interface CliInvocation {
@@ -90,9 +94,11 @@ const GEMINI = ["--output-format", "stream-json", "--approval-mode", "default"];
 
 const COMMON_ENVIRONMENT: Readonly<Record<string, string>> = { NO_COLOR: "1" };
 
-const modelFlag = (tool: CliTool) => (tool === "codex" || tool === "gemini" ? "-m" : "--model");
+function modelFlag(tool: CliTool) {
+  return tool === "codex" || tool === "gemini" ? "-m" : "--model";
+}
 
-const effortArguments = (tool: CliTool, effort: Effort | undefined) => {
+function effortArguments(tool: CliTool, effort: Effort | undefined) {
   if (effort === undefined) {
     return [] satisfies readonly string[];
   }
@@ -108,7 +114,7 @@ const effortArguments = (tool: CliTool, effort: Effort | undefined) => {
     case "gemini":
       return [] satisfies readonly string[];
   }
-};
+}
 
 export interface InvocationOptions {
   readonly resume?: SessionId | undefined;
@@ -116,7 +122,7 @@ export interface InvocationOptions {
   readonly effort?: Effort | undefined;
 }
 
-const argumentsFor = (tool: CliTool, id: string | undefined, tuning: readonly string[]) => {
+function argumentsFor(tool: CliTool, id: string | undefined, tuning: readonly string[]) {
   switch (tool) {
     case "claude":
       return [...CLAUDE, ...tuning, ...(id === undefined ? [] : ["--resume", id])] satisfies readonly string[];
@@ -139,7 +145,7 @@ const argumentsFor = (tool: CliTool, id: string | undefined, tuning: readonly st
     case "gemini":
       return [...GEMINI, ...tuning, ...(id === undefined ? [] : ["--resume", id])] satisfies readonly string[];
   }
-};
+}
 
 export const cliInvocation = (tool: CliTool, options: InvocationOptions = {}) => {
   const model = options.model === undefined ? [] : [modelFlag(tool), options.model];
@@ -158,7 +164,7 @@ export const cliInvocation = (tool: CliTool, options: InvocationOptions = {}) =>
   } satisfies CliInvocation;
 };
 
-export const cliParser = (tool: CliTool, projectRoot: string) => {
+export function cliParser(tool: CliTool, projectRoot: string) {
   const activity = new ToolActivity(projectRoot);
   switch (tool) {
     case "claude":
@@ -172,11 +178,12 @@ export const cliParser = (tool: CliTool, projectRoot: string) => {
     case "gemini":
       return createGeminiParser(activity);
   }
-};
+}
 
 /** PATH without the WindowsApps folders that hold Store app aliases. */
-export const pathWithoutWindowsApps = (path: string, separator: string) =>
-  path
+export function pathWithoutWindowsApps(path: string, separator: string) {
+  return path
     .split(separator)
     .filter(entry => !entry.toLowerCase().includes("windowsapps"))
     .join(separator);
+}

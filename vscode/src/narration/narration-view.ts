@@ -4,11 +4,12 @@ import type { NarrationView } from "@ide-code-walkthrough/shared/protocol";
 import { milliseconds } from "@ide-code-walkthrough/shared/protocol";
 
 /** What the step page plays and shows: the audio, the text cut into words, and when each word starts. */
-export const narrationViewOf = (key: NarrationView["key"], text: string, clip: NarrationClip) =>
-  ({
+export function narrationViewOf(key: NarrationView["key"], text: string, clip: NarrationClip) {
+  return {
     key,
     mimeType: clip.mimeType,
     audio: Buffer.from(clip.audio).toString("base64"),
     spans: buildSubtitleSpans(text, clip.words),
     starts: clip.words.map(word => milliseconds(word.offsetMilliseconds))
-  }) satisfies NarrationView;
+  } satisfies NarrationView;
+}

@@ -7,10 +7,13 @@ import {
   type ModelOption
 } from "@ide-code-walkthrough/shared/protocol";
 
-export const isAuto = (option: ModelOption) => option.agent === AUTO_AGENT_ID;
+export function isAuto(option: ModelOption) {
+  return option.agent === AUTO_AGENT_ID;
+}
 
-export const isSameOption = (first: ModelOption, second: ModelOption) =>
-  first.agent === second.agent && first.model === second.model;
+export function isSameOption(first: ModelOption, second: ModelOption) {
+  return first.agent === second.agent && first.model === second.model;
+}
 
 /** The button reads "<agent> · <model>"; inside the menu the agent is the heading, so an entry is just its model. */
 export function modelButtonLabel(option: ModelOption) {
@@ -41,8 +44,9 @@ const DEFAULT_LEVEL: EffortLevel = {
 };
 
 /** Highest first, because the menu opens upward and the default then ends up beside the button. */
-export const effortMenuLevels = (effort: EffortView) =>
-  [...[...effort.levels].reverse(), DEFAULT_LEVEL] satisfies readonly EffortLevel[];
+export function effortMenuLevels(effort: EffortView) {
+  return [...[...effort.levels].reverse(), DEFAULT_LEVEL] satisfies readonly EffortLevel[];
+}
 
 export function currentEffortLevel(effort: EffortView) {
   const current = effortMenuLevels(effort).find(level => level.id === effort.current) ?? DEFAULT_LEVEL;

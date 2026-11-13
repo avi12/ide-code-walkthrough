@@ -14,14 +14,15 @@ import { areaId, OWN_AREA_ID } from "@ide-code-walkthrough/shared/protocol";
 
 import type { AgentCatalog } from "@/vscode/src/views/view-builders.ts";
 
-export const displayNameOf = (agent: AgentId) =>
-  isCliTool(agent)
+export function displayNameOf(agent: AgentId) {
+  return isCliTool(agent)
     ? CLI_DISPLAY_NAMES[agent]
     : agent === "microsoft-copilot"
       ? MICROSOFT_COPILOT_NAME
       : (apiProviderById(agent)?.displayName ?? agent);
+}
 
-const areaOf = (step: WalkthroughStep) => {
+function areaOf(step: WalkthroughStep) {
   const name = step.area ?? inferredAreaName(step.file);
   if (name === undefined) {
     return null;
@@ -32,7 +33,7 @@ const areaOf = (step: WalkthroughStep) => {
     id: known === undefined ? OWN_AREA_ID : areaId(known),
     label: known === undefined ? name : AREA_LABELS[known]
   } satisfies AreaView | null;
-};
+}
 
 export const agentCatalog: AgentCatalog = {
   displayName: displayNameOf,

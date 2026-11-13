@@ -22,7 +22,7 @@ class FakeSocket implements LiveSocket {
   }
 }
 
-const setUp = () => {
+function setUp() {
   const sockets: FakeSocket[] = [];
   const connections: LiveConnection[] = [];
   const events: ServerEvent[] = [];
@@ -46,14 +46,14 @@ const setUp = () => {
     },
     connectTimeoutMs: 1000
   });
-  const socketAt = (index: number) => {
+  function socketAt(index: number) {
     const socket = sockets[index];
     if (socket === undefined) {
       throw new Error(`no socket ${index}`);
     }
 
     return socket;
-  };
+  }
   return {
     client,
     sockets,
@@ -63,7 +63,7 @@ const setUp = () => {
     closures,
     handles
   };
-};
+}
 
 const SETUP_COMPLETE = '{"setupComplete":{}}';
 

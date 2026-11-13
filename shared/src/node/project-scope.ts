@@ -76,40 +76,42 @@ export const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
   "lock"
 ]);
 
-const isInside = (root: string, target: string) => {
+function isInside(root: string, target: string) {
   const relative = path.relative(root, target);
   const isEscaping = relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
   return !isEscaping;
-};
+}
 
-const realPathOrUndefined = (target: string) => {
+function realPathOrUndefined(target: string) {
   try {
     return realpathSync(target);
   } catch {
     return undefined;
   }
-};
+}
 
-const exists = (target: string) => {
+function exists(target: string) {
   try {
     statSync(target);
     return true;
   } catch {
     return false;
   }
-};
+}
 
-export const isDirectory = (target: string) => {
+export function isDirectory(target: string) {
   try {
     return statSync(target).isDirectory();
   } catch {
     return false;
   }
-};
+}
 
-const isBinary = (bytes: Uint8Array) => bytes.subarray(0, BINARY_SAMPLE_BYTES).includes(0);
+function isBinary(bytes: Uint8Array) {
+  return bytes.subarray(0, BINARY_SAMPLE_BYTES).includes(0);
+}
 
-const decode = (bytes: Uint8Array) => {
+function decode(bytes: Uint8Array) {
   if (isBinary(bytes)) {
     return {
       kind: "unreadable",
@@ -138,7 +140,7 @@ const decode = (bytes: Uint8Array) => {
 
     throw error;
   }
-};
+}
 
 /**
  * What the read-only tools may see of a project: only paths inside the root (by the normalized path and, when it

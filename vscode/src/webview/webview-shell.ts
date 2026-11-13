@@ -9,17 +9,22 @@ export type WebviewPage = (typeof WEBVIEW_PAGES)[number];
 
 const PAGE_TITLES: Readonly<Record<WebviewPage, string>> = { chat: "Code Walkthrough" };
 
-export const webviewRoot = (extensionUri: vscode.Uri) => vscode.Uri.joinPath(extensionUri, "out", "webview");
+export function webviewRoot(extensionUri: vscode.Uri) {
+  return vscode.Uri.joinPath(extensionUri, "out", "webview");
+}
 
-export const webviewOptions = (extensionUri: vscode.Uri) =>
-  ({
+export function webviewOptions(extensionUri: vscode.Uri) {
+  return {
     enableScripts: true,
     localResourceRoots: [webviewRoot(extensionUri)]
-  }) satisfies vscode.WebviewOptions;
+  } satisfies vscode.WebviewOptions;
+}
 
 /** The page's HTML: its bundle and stylesheet from `out/webview`, under a nonce-only script policy. */
-export const shellFor = (webview: vscode.Webview, extensionUri: vscode.Uri, page: WebviewPage) => {
-  const asUri = (file: string) => webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot(extensionUri), file)).toString();
+export function shellFor(webview: vscode.Webview, extensionUri: vscode.Uri, page: WebviewPage) {
+  function asUri(file: string) {
+    return webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot(extensionUri), file)).toString();
+  }
   return webviewHtml({
     nonce: newNonce(() => randomBytes(1)[0] ?? 0),
     cspSource: webview.cspSource,
@@ -27,4 +32,4 @@ export const shellFor = (webview: vscode.Webview, extensionUri: vscode.Uri, page
     styleUri: asUri(`${page}.css`),
     title: PAGE_TITLES[page]
   });
-};
+}

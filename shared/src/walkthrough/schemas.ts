@@ -60,18 +60,19 @@ const SUMMARY_LIMIT = 5;
 
 const VALID: SchemaResult = { kind: "valid" };
 
-const invalid = (...errors: SchemaViolation[]) =>
-  ({
+function invalid(...errors: SchemaViolation[]) {
+  return {
     kind: "invalid",
     errors
-  }) satisfies SchemaResult;
+  } satisfies SchemaResult;
+}
 
 const ajv = new Ajv2020({ allErrors: true });
 addFormats(ajv);
 
 const compiled = new Map<SchemaName, ValidateFunction>();
 
-const validator = (name: SchemaName) => {
+function validator(name: SchemaName) {
   const cached = compiled.get(name);
   if (cached !== undefined) {
     return cached;
@@ -80,9 +81,9 @@ const validator = (name: SchemaName) => {
   const created = ajv.compile(SCHEMA_DOCUMENTS[name]);
   compiled.set(name, created);
   return created;
-};
+}
 
-const distinct = (errors: readonly SchemaViolation[]) => {
+function distinct(errors: readonly SchemaViolation[]) {
   const seen = new Set<string>();
   return errors.filter(error => {
     const key = `${error.pointer}\u0000${error.message}`;
@@ -90,9 +91,9 @@ const distinct = (errors: readonly SchemaViolation[]) => {
     seen.add(key);
     return isNew;
   });
-};
+}
 
-export const validate = (name: SchemaName, value: unknown) => {
+export function validate(name: SchemaName, value: unknown) {
   const check = validator(name);
   if (check(value)) {
     return VALID;
@@ -103,9 +104,9 @@ export const validate = (name: SchemaName, value: unknown) => {
     message: error.message ?? "is invalid"
   }));
   return invalid(...distinct(errors));
-};
+}
 
-export const validateJson = (name: SchemaName, json: string) => {
+export function validateJson(name: SchemaName, json: string) {
   let value: unknown;
   try {
     value = JSON.parse(json);
@@ -120,29 +121,31 @@ export const validateJson = (name: SchemaName, json: string) => {
     throw error;
   }
   return validate(name, value);
-};
+}
 
 /** `/steps/2/file: must have required property 'file'`. */
-export const violationLine = (error: SchemaViolation) =>
-  `${error.pointer === "" ? "(root)" : error.pointer}: ${error.message}`;
+export function violationLine(error: SchemaViolation) {
+  return `${error.pointer === "" ? "(root)" : error.pointer}: ${error.message}`;
+}
 
 /** The array index right under `prefix` (`/steps` gives 2 for `/steps/2/file`); undefined when outside the array. */
-export const violationIndexUnder = (error: SchemaViolation, prefix: string) => {
+export function violationIndexUnder(error: SchemaViolation, prefix: string) {
   if (!error.pointer.startsWith(`${prefix}/`)) {
     return undefined;
   }
 
   const index = Number(error.pointer.slice(prefix.length + 1).split("/")[0]);
   return Number.isInteger(index) ? index : undefined;
-};
+}
 
 /** All violations as one log line. */
-export const violationSummary = (errors: readonly SchemaViolation[], limit: number = SUMMARY_LIMIT) => {
+export function violationSummary(errors: readonly SchemaViolation[], limit: number = SUMMARY_LIMIT) {
   const shown = errors.slice(0, limit).map(violationLine).join("; ");
   const more = errors.length - limit;
   return more > 0 ? `${shown}; and ${more} more` : shown;
-};
+}
 
 /** The reasons for the violations under item `index` of the array at `prefix`. */
-export const reasonsFor = (errors: readonly SchemaViolation[], prefix: string, index: number) =>
-  errors.filter(error => violationIndexUnder(error, prefix) === index).map(violationLine);
+export function reasonsFor(errors: readonly SchemaViolation[], prefix: string, index: number) {
+  return errors.filter(error => violationIndexUnder(error, prefix) === index).map(violationLine);
+}

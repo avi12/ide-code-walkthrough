@@ -13,7 +13,9 @@
     bindStepNav,
     renderStepNav
   } = window.Walkthrough;
-  const byId = id => document.getElementById(id);
+  function byId(id) {
+    return document.getElementById(id);
+  }
 
   const messages = byId("messages");
   const turnsElement = byId("turns");
@@ -265,7 +267,9 @@
     return `${modelIcon(model || agent)}<span>${model ? escapeHtml(model) : "Default"}</span>`;
   }
 
-  const sameOption = (first, second) => first.agent === second.agent && first.model === second.model;
+  function sameOption(first, second) {
+    return first.agent === second.agent && first.model === second.model;
+  }
 
   function menuItem({ option, isSelected, label, onChoose }) {
     const item = document.createElement("li");
@@ -297,13 +301,15 @@
 
     const { current, options } = state.model;
     menu.querySelector("summary").innerHTML = summaryLabel(current);
-    const choose = option => () => {
-      menu.open = false;
-      send("setModel", {
-        agent: option.agent,
-        model: option.model
-      });
-    };
+    function choose(option) {
+      return () => {
+        menu.open = false;
+        send("setModel", {
+          agent: option.agent,
+          model: option.model
+        });
+      };
+    }
     const items = [];
     let lastAgent = null;
     for (const option of options) {
@@ -401,10 +407,10 @@
         event.stopPropagation();
         send("deleteRecent", { id: recent.id });
       });
-      const open = () => {
+      function open() {
         menu.open = false;
         send("openRecent", { id: recent.id });
-      };
+      }
       item.addEventListener("click", open);
       item.addEventListener("keydown", event => event.key === "Enter" && open());
       item.append(text, remove);

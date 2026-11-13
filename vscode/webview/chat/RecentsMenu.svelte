@@ -7,11 +7,12 @@
   const { recents }: { recents: readonly RecentView[] } = $props();
   const now = Date.now();
 
-  const detail = (recent: RecentView) =>
-    [recent.agentName, agoText({
+  function detail(recent: RecentView) {
+    return [recent.agentName, agoText({
       time: recent.updatedAt,
       now 
     })].filter(Boolean).join(" · ");
+  }
 </script>
 
 <Menu align="end" direction="down" iconOnly label="Recent chats" title="Recent chats: pick up an earlier walkthrough where you left off, or clear them out">

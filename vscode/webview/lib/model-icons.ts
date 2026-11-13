@@ -211,5 +211,9 @@ const EFFORT_COLORS: Readonly<Record<string, string>> = {
   max: "var(--vscode-charts-red)"
 };
 
-export const effortColor = (id: string) => EFFORT_COLORS[id] ?? EFFORT_COLORS[""] ?? "currentColor";
-export const effortBars = (id: string) => EFFORT_BARS[id] ?? 0;
+export function effortColor(id: string) {
+  return EFFORT_COLORS[id] ?? EFFORT_COLORS[""] ?? "currentColor";
+}
+export function effortBars(id: string) {
+  return EFFORT_BARS[id] ?? 0;
+}

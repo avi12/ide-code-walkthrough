@@ -13,14 +13,14 @@ import {
   voiceName
 } from "./brands.ts";
 
-const path = (raw: string) => {
+function path(raw: string) {
   const value = projectPath(raw);
   if (value === undefined) {
     throw new Error(`not a project path: ${raw}`);
   }
 
   return value;
-};
+}
 
 describe("area", () => {
   it("the folders a file sits in say which part of the system it is", () => {

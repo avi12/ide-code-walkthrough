@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { fakeWalkthrough, turnOf } from "./test-support.ts";
 import { VoiceCommandRunner } from "./voice-command-runner.ts";
 
-const setUp = () => {
+function setUp() {
   const walkthrough = fakeWalkthrough();
   const reported: (StepCursor | undefined)[] = [];
   let ended = 0;
@@ -22,14 +22,15 @@ const setUp = () => {
     reported,
     ended: () => ended
   };
-};
+}
 
-const call = (name: string, args: Record<string, unknown> = {}) =>
-  ({
+function call(name: string, args: Record<string, unknown> = {}) {
+  return {
     id: toolCallId("c1"),
     name,
     args
-  }) satisfies FunctionCall;
+  } satisfies FunctionCall;
+}
 
 describe("VoiceCommandRunner", () => {
   it("asks the agent for a walkthrough", () => {

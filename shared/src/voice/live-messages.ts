@@ -40,11 +40,15 @@ export interface FunctionResponse {
 
 const MODEL_PREFIX = "models/";
 
-const message = (value: unknown) => JSON.stringify(value) as ClientMessage;
+function message(value: unknown) {
+  return JSON.stringify(value) as ClientMessage;
+}
 
-const textPart = (text: string) => ({ text });
+function textPart(text: string) {
+  return { text };
+}
 
-const declarationOf = (declaration: FunctionDeclaration) => {
+function declarationOf(declaration: FunctionDeclaration) {
   const { name, description, parameters } = declaration;
   if (parameters.length === 0) {
     return {
@@ -70,10 +74,10 @@ const declarationOf = (declaration: FunctionDeclaration) => {
       required: parameters.filter(parameter => parameter.isRequired).map(parameter => parameter.name)
     }
   };
-};
+}
 
-export const setupMessage = (options: SetupOptions) =>
-  message({
+export function setupMessage(options: SetupOptions) {
+  return message({
     setup: {
       model: `${MODEL_PREFIX}${options.model}`,
       generationConfig: {
@@ -98,10 +102,11 @@ export const setupMessage = (options: SetupOptions) =>
       sessionResumption: options.resumeHandle === undefined ? {} : { handle: options.resumeHandle }
     }
   });
+}
 
 /** Mic audio: base64 of 16-bit little-endian PCM at 16 kHz. */
-export const audioMessage = (pcmBase64: string) =>
-  message({
+export function audioMessage(pcmBase64: string) {
+  return message({
     realtimeInput: {
       audio: {
         mimeType: LIVE_DEFAULTS.micMimeType,
@@ -109,20 +114,22 @@ export const audioMessage = (pcmBase64: string) =>
       }
     }
   });
+}
 
-export const audioEndMessage = () =>
-  message({
+export function audioEndMessage() {
+  return message({
     realtimeInput: {
       audioStreamEnd: true
     }
   });
+}
 
 /**
  * A text turn from the IDE. Without `isTurnComplete` it is context Gemini keeps without answering; with it,
  * Gemini answers it out loud.
  */
-export const textMessage = (text: string, isTurnComplete: boolean) =>
-  message({
+export function textMessage(text: string, isTurnComplete: boolean) {
+  return message({
     clientContent: {
       turns: [
         {
@@ -133,9 +140,10 @@ export const textMessage = (text: string, isTurnComplete: boolean) =>
       turnComplete: isTurnComplete
     }
   });
+}
 
-export const toolResponseMessage = (responses: readonly FunctionResponse[]) =>
-  message({
+export function toolResponseMessage(responses: readonly FunctionResponse[]) {
+  return message({
     toolResponse: {
       functionResponses: responses.map(response => ({
         id: response.id,
@@ -146,3 +154,4 @@ export const toolResponseMessage = (responses: readonly FunctionResponse[]) =>
       }))
     }
   });
+}

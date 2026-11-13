@@ -16,12 +16,12 @@ export type KeyLookup =
     }
   | { readonly kind: "missing" };
 
-const keyOrUndefined = (text: string | undefined) => {
+function keyOrUndefined(text: string | undefined) {
   const trimmed = text?.trim();
   return (trimmed === undefined || trimmed === "" ? undefined : new GeminiApiKey(trimmed)) satisfies
     | GeminiApiKey
     | undefined;
-};
+}
 
 /** The Gemini Live key: `GEMINI_API_KEY` if set, otherwise the one in secret storage. Never in settings. */
 export class GeminiKeys {

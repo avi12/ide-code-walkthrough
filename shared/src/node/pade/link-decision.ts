@@ -8,10 +8,14 @@ export const RECORD_RETENTION_MS = 14 * 24 * HOUR_MS;
 /** With no sign PADE launched this editor, only a conversation PADE ran this recently counts as "the" session. */
 export const RECENT_ACTIVITY_MS = 8 * HOUR_MS;
 
-const newestBy = <T>(items: readonly T[], at: (item: T) => number) =>
-  items.reduce<T | undefined>((best, item) => (best === undefined || at(item) > at(best) ? item : best), undefined);
+function newestBy<T>(items: readonly T[], at: (item: T) => number) {
+  return items.reduce<T | undefined>(
+    (best, item) => (best === undefined || at(item) > at(best) ? item : best),
+    undefined
+  );
+}
 
-const liveBridge = (facts: DetectionFacts) => {
+function liveBridge(facts: DetectionFacts) {
   const live = newestBy(
     facts.bridges.filter(candidate => candidate.isWriterAlive),
     candidate => candidate.file.updatedAt
@@ -28,9 +32,9 @@ const liveBridge = (facts: DetectionFacts) => {
     padeSessionId: file.session,
     agent: file.agent
   } satisfies PadeLink | undefined;
-};
+}
 
-const environmentConversation = (facts: DetectionFacts) => {
+function environmentConversation(facts: DetectionFacts) {
   const id = facts.conversationFromEnvironment;
   const record = id === undefined ? undefined : facts.records.find(candidate => candidate.conversationId === id);
   return (
@@ -42,12 +46,13 @@ const environmentConversation = (facts: DetectionFacts) => {
           agent: record.agent
         }
   ) satisfies PadeLink | undefined;
-};
+}
 
-const staleBridgeConversation = (facts: DetectionFacts) => {
+function staleBridgeConversation(facts: DetectionFacts) {
   const oldest = facts.now - RECORD_RETENTION_MS;
-  const isStaleAndRecent = (candidate: BridgeCandidate) =>
-    !candidate.isWriterAlive && candidate.file.updatedAt > oldest;
+  function isStaleAndRecent(candidate: BridgeCandidate) {
+    return !candidate.isWriterAlive && candidate.file.updatedAt > oldest;
+  }
   const stale = newestBy(facts.bridges.filter(isStaleAndRecent), candidate => candidate.file.updatedAt);
   const conversationId = stale?.file.conversationId;
   const agent = stale?.file.agent;
@@ -60,9 +65,9 @@ const staleBridgeConversation = (facts: DetectionFacts) => {
           agent
         }
   ) satisfies PadeLink | undefined;
-};
+}
 
-const newestRecord = (facts: DetectionFacts) => {
+function newestRecord(facts: DetectionFacts) {
   const isLaunchedByPade = facts.launchEvidence.size > 0;
   if (!isLaunchedByPade && !facts.isPadeRunning) {
     return undefined;
@@ -82,11 +87,12 @@ const newestRecord = (facts: DetectionFacts) => {
           agent: record.agent
         }
   ) satisfies PadeLink | undefined;
-};
+}
 
 /** The one link to use, or undefined when nothing credibly ties this project to PADE. */
-export const decideLink = (facts: DetectionFacts) =>
-  (liveBridge(facts) ??
+export function decideLink(facts: DetectionFacts) {
+  return (liveBridge(facts) ??
     environmentConversation(facts) ??
     staleBridgeConversation(facts) ??
     newestRecord(facts)) satisfies PadeLink | undefined;
+}

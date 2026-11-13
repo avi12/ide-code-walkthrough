@@ -5,7 +5,7 @@ import { WebviewVoiceAudio } from "./webview-voice-audio.ts";
 
 const WORKLET = "https://x/mic-worklet.js";
 
-const setUp = (workletUri: string | undefined = WORKLET) => {
+function setUp(workletUri: string | undefined = WORKLET) {
   const posted: ChatHostMessage[] = [];
   const audio = new WebviewVoiceAudio(
     message => posted.push(message),
@@ -25,7 +25,7 @@ const setUp = (workletUri: string | undefined = WORKLET) => {
     heard,
     handlers
   };
-};
+}
 
 describe("WebviewVoiceAudio", () => {
   beforeEach(() => vi.useFakeTimers());

@@ -43,20 +43,20 @@ export interface GlicEnginePorts {
 }
 
 /** The newest agent turn in `after` that was not in `before`: an answer that just arrived. */
-export const newAgentTurn = (before: ViewSnapshot, after: ViewSnapshot) => {
+export function newAgentTurn(before: ViewSnapshot, after: ViewSnapshot) {
   const known = new Set(before.turns.map(turn => turn.id));
   return after.turns.findLast(turn => turn.role === "agent" && !known.has(turn.id));
-};
+}
 
 /** While Live is up, a growing Gemini line means Gemini is speaking; anything else means it listens. */
-const speakingState = (state: VoiceState, report: CaptionReport) => {
+function speakingState(state: VoiceState, report: CaptionReport) {
   const isLive = state === "LISTENING" || state === "SPEAKING";
   if (!isLive) {
     return state;
   }
 
   return (report.speaker === "gemini" && !report.isFinal ? "SPEAKING" : "LISTENING") satisfies VoiceState;
-};
+}
 
 /**
  * The subscription engine: Gemini Live runs in the user's own Chrome, in Gemini's web client, hosted by the Code

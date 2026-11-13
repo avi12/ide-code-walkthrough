@@ -27,13 +27,13 @@ export class StderrTail {
 }
 
 /** The environment for the child, with the Store aliases left off PATH when the CLI cannot start them. */
-export const childEnvironment = (
+export function childEnvironment(
   parent: NodeJS.ProcessEnv,
   extra: Readonly<Record<string, string>>,
   isWindowsAppsHidden: boolean,
   isWindows: boolean,
   delimiter: string
-) => {
+) {
   const environment: NodeJS.ProcessEnv = {
     ...parent,
     ...extra
@@ -45,10 +45,10 @@ export const childEnvironment = (
   const pathKey = Object.keys(environment).find(key => key.toLowerCase() === "path") ?? "PATH";
   environment[pathKey] = pathWithoutWindowsApps(environment[pathKey] ?? "", delimiter);
   return environment;
-};
+}
 
 /** Kills the child and everything it started, by pid only: never by program name. */
-const killTree = (child: ChildProcess) => {
+function killTree(child: ChildProcess) {
   const pid = child.pid;
   if (pid === undefined) {
     return;
@@ -68,7 +68,7 @@ const killTree = (child: ChildProcess) => {
   } catch {
     child.kill("SIGKILL");
   }
-};
+}
 
 interface RunContext {
   readonly tool: CliTool;
@@ -81,7 +81,9 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
   const { tool, request, onEvent } = context;
   const name = CLI_DISPLAY_NAMES[tool];
   const transcript = new RunTranscript();
-  const emit = (events: readonly AgentEvent[]) => events.forEach(onEvent);
+  function emit(events: readonly AgentEvent[]) {
+    return events.forEach(onEvent);
+  }
   const isWindows = process.platform === "win32";
   const invocation = cliInvocation(tool, {
     resume: request.resumeSessionId,
@@ -133,7 +135,7 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
   let exitCode: number | undefined;
   let isLinesClosed = false;
   let isEnded = false;
-  const finish = () => {
+  function finish() {
     const isReady = (exitCode !== undefined || launchFailure !== undefined) && isLinesClosed;
     if (isEnded || !isReady) {
       return;
@@ -154,7 +156,7 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
               stderrTail: stderr.text()
             };
     emit(transcript.end(end));
-  };
+  }
 
   child.on("error", error => {
     launchFailure = error.message;
@@ -189,8 +191,8 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
 };
 
 /** Runs one agent CLI as a child process: prompt on stdin, JSON lines on stdout. */
-export const createCliBackend = (tool: CliTool, executable: () => string | undefined) =>
-  ({
+export function createCliBackend(tool: CliTool, executable: () => string | undefined) {
+  return {
     agent: tool,
     start(request, onEvent) {
       let isCancelled = false;
@@ -221,4 +223,5 @@ export const createCliBackend = (tool: CliTool, executable: () => string | undef
         }
       } satisfies AgentRun;
     }
-  }) satisfies AgentBackend;
+  } satisfies AgentBackend;
+}

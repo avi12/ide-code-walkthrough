@@ -14,21 +14,22 @@ import { createProjectTools, DEFAULT_TOOL_LIMITS } from "./project-tools.ts";
 
 const MAX_LINE = 2_147_483_647;
 
-const projectPath = (text: string) => {
+function projectPath(text: string) {
   const result = brandProjectPath(text);
   if (result === undefined) {
     throw new Error(`Not a project path: ${text}`);
   }
 
   return result;
-};
+}
 
-const read = (file: string, start?: number, end?: number) =>
-  ({
+function read(file: string, start?: number, end?: number) {
+  return {
     kind: "read",
     path: projectPath(file),
     lines: start === undefined || end === undefined ? undefined : lineRange(start, end)
-  }) satisfies ToolCall;
+  } satisfies ToolCall;
+}
 
 describe("project tools", () => {
   let root = "";
@@ -44,7 +45,7 @@ describe("project tools", () => {
     });
   });
 
-  const tools = (limits: Partial<ToolLimits> = {}) => {
+  function tools(limits: Partial<ToolLimits> = {}) {
     mkdirSync(path.join(root, "src"), { recursive: true });
     writeFileSync(
       path.join(root, "src/Main.kt"),
@@ -60,7 +61,7 @@ describe("project tools", () => {
       ...DEFAULT_TOOL_LIMITS,
       ...limits
     });
-  };
+  }
 
   it("lists a folder without dependencies, vcs folders or binaries", () => {
     const result = tools().run({
@@ -147,7 +148,9 @@ describe("project tools", () => {
 
 describe("glob", () => {
   it("matches names, one path segment and any depth", () => {
-    const matches = (glob: string, text: string) => globToRegExp(glob)?.test(text) === true;
+    function matches(glob: string, text: string) {
+      return globToRegExp(glob)?.test(text) === true;
+    }
     expect(matches("*.kt", "Main.kt")).toBe(true);
     expect(matches("*.kt", "src/Main.kt")).toBe(false);
     expect(matches("src/*.kt", "src/Main.kt")).toBe(true);

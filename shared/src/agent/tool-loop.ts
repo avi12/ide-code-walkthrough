@@ -145,8 +145,9 @@ export class ToolLoop {
     }
 
     const sections = this.rounds.map((round, index) => `## Round ${index + 1}: ${round.request}\n${round.results}`);
-    const total = () =>
-      sections.reduce((sum, section) => sum + section.length + SEPARATOR.length, 0) + EXPLORATION_HEADER.length;
+    function total() {
+      return sections.reduce((sum, section) => sum + section.length + SEPARATOR.length, 0) + EXPLORATION_HEADER.length;
+    }
     this.rounds.forEach((round, index) => {
       if (total() > room) {
         sections[index] = `## Round ${index + 1}: ${round.request}\n(Results left out to save space.)`;

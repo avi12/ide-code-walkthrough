@@ -12,14 +12,14 @@ import {
 } from "./stream-parsers.ts";
 import { fixtureLines, replay, SMOKE_ROOT, smokeActivity } from "./test-support.ts";
 
-const sessionId = (text: string) => {
+function sessionId(text: string) {
   const id = brandSessionId(text);
   if (id === undefined) {
     throw new Error("blank session id");
   }
 
   return id;
-};
+}
 
 describe("claude parser", () => {
   const session = sessionId("119351bd-6871-4ac8-9a52-3ccd2857c39a");

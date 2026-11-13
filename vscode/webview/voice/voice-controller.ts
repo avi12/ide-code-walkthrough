@@ -9,15 +9,18 @@ export type VoiceHostMessage = Extract<
   { readonly type: "voiceOpen" | "voiceAudio" | "voiceFlush" | "voiceClose" }
 >;
 
-export const isVoiceHostMessage = (message: ChatHostMessage): message is VoiceHostMessage =>
-  message.type === "voiceOpen" ||
-  message.type === "voiceAudio" ||
-  message.type === "voiceFlush" ||
-  message.type === "voiceClose";
+export function isVoiceHostMessage(message: ChatHostMessage): message is VoiceHostMessage {
+  return (
+    message.type === "voiceOpen" ||
+    message.type === "voiceAudio" ||
+    message.type === "voiceFlush" ||
+    message.type === "voiceClose"
+  );
+}
 
 let devices: VoiceDevices | undefined;
 
-const openDevices = async (workletUri: string) => {
+async function openDevices(workletUri: string) {
   devices?.close();
   const opened = new VoiceDevices({
     onChunk: pcm =>
@@ -44,10 +47,10 @@ const openDevices = async (workletUri: string) => {
       reason: opening.reason
     });
   }
-};
+}
 
 /** What the host asks of the microphone and speakers; they live here because only a page can open them. */
-export const handleVoiceMessage = (message: VoiceHostMessage) => {
+export function handleVoiceMessage(message: VoiceHostMessage) {
   switch (message.type) {
     case "voiceOpen":
       void openDevices(message.workletUri);
@@ -63,4 +66,4 @@ export const handleVoiceMessage = (message: VoiceHostMessage) => {
       devices = undefined;
       return;
   }
-};
+}

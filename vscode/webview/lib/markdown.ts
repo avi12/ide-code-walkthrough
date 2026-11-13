@@ -57,7 +57,9 @@ export type Block =
 
 const WEB_LINK = /^https?:\/\//i;
 
-export const isWebLink = (href: string) => WEB_LINK.test(href);
+export function isWebLink(href: string) {
+  return WEB_LINK.test(href);
+}
 
 function inlines(tokens: readonly Token[] | undefined, fallback: string) {
   if (!tokens || tokens.length === 0) {
@@ -214,7 +216,9 @@ function block(token: Token) {
       ] satisfies readonly Block[];
     case "table": {
       const { header, rows } = token as Tokens.Table;
-      const cell = (value: Tokens.TableCell) => inlines(value.tokens, value.text);
+      function cell(value: Tokens.TableCell) {
+        return inlines(value.tokens, value.text);
+      }
       return [
         {
           kind: "table",

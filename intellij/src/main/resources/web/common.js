@@ -443,10 +443,10 @@ window.Walkthrough = (() => {
         submit();
       }
     });
-    const fit = () => {
+    function fit() {
       textarea.style.height = "auto";
       textarea.style.height = `${textarea.scrollHeight}px`;
-    };
+    }
     textarea.addEventListener("input", fit);
     return fit;
   }

@@ -7,13 +7,13 @@ import { GeminiApiKey, liveModel, liveVoice, resumeHandle, toolCallId } from "./
 import { parseServerMessage } from "./server-messages.ts";
 import { VOICE_TOOLS } from "./voice-tools.ts";
 
-const required = <T>(value: T | undefined) => {
+function required<T>(value: T | undefined) {
   if (value === undefined) {
     throw new Error("expected a value");
   }
 
   return value;
-};
+}
 
 const options: SetupOptions = {
   model: required(liveModel("gemini-test")),
@@ -23,13 +23,16 @@ const options: SetupOptions = {
   resumeHandle: undefined
 };
 
-const parsed = (message: ClientMessage) => JSON.parse(message);
+function parsed(message: ClientMessage) {
+  return JSON.parse(message);
+}
 
-const at = (value: unknown, ...path: readonly (string | number)[]) =>
-  path.reduce<unknown>(
+function at(value: unknown, ...path: readonly (string | number)[]) {
+  return path.reduce<unknown>(
     (current, key) => (typeof current === "object" && current !== null ? Reflect.get(current, key) : undefined),
     value
   );
+}
 
 describe("client messages", () => {
   it("setup asks for spoken audio in the chosen voice with transcripts both ways", () => {

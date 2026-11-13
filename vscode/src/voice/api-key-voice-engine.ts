@@ -171,14 +171,15 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
 
     const settings = this.#parts.settings();
     const system = instructions(settings.language);
-    const setup = (handle: ResumeHandle | undefined) =>
-      setupMessage({
+    function setup(handle: ResumeHandle | undefined) {
+      return setupMessage({
         model: settings.model,
         voice: settings.voice,
         systemInstruction: system,
         tools: VOICE_TOOLS,
         resumeHandle: handle
       });
+    }
     const client = new LiveClient({
       apiKey: lookup.key,
       setup,

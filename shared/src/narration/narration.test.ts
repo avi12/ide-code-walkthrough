@@ -18,7 +18,9 @@ import { RATE_NORMAL, toRatePercent, toVoiceName } from "./types.ts";
 import type { RatePercent } from "./types.ts";
 
 const aria = "en-US-AriaNeural" as VoiceName;
-const rate = (value: number) => value as RatePercent;
+function rate(value: number) {
+  return value as RatePercent;
+}
 
 describe("rate and voice brands", () => {
   it("accepts -50..100 and refuses the rest", () => {

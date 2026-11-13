@@ -11,21 +11,26 @@ export interface ToolUse {
   readonly targetNames: readonly string[];
 }
 
-export const toolUse = (action: ToolAction, ...targetNames: readonly string[]) =>
-  ({
+export function toolUse(action: ToolAction, ...targetNames: readonly string[]) {
+  return {
     action,
     targetNames
-  }) satisfies ToolUse;
+  } satisfies ToolUse;
+}
 
 export type ToolVocabulary = Readonly<Record<string, ToolUse>>;
 
 const MAX_LENGTH = 80;
 
-const normalize = (path: string) => path.trim().replaceAll("\\", "/");
+function normalize(path: string) {
+  return path.trim().replaceAll("\\", "/");
+}
 
-const trimTrailingSlashes = (path: string) => path.replace(/\/+$/, "");
+function trimTrailingSlashes(path: string) {
+  return path.replace(/\/+$/, "");
+}
 
-const firstString = (input: JsonObject | undefined, names: readonly string[]) => {
+function firstString(input: JsonObject | undefined, names: readonly string[]) {
   if (input === undefined) {
     return undefined;
   }
@@ -37,13 +42,13 @@ const firstString = (input: JsonObject | undefined, names: readonly string[]) =>
     }
   }
   return undefined;
-};
+}
 
-const shorten = (text: string) => {
+function shorten(text: string) {
   const singleLine = text.split(/\r\n|\n|\r/)[0] ?? "";
   const isLong = singleLine.length > MAX_LENGTH || singleLine.length < text.length;
   return isLong ? `${singleLine.slice(0, MAX_LENGTH).trimEnd()}…` : singleLine;
-};
+}
 
 /** Short progress lines for the agent's tool calls, with paths shown relative to the project. */
 export class ToolActivity {

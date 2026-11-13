@@ -14,11 +14,12 @@ const TOKEN_REFUSED =
 /** One message through the hub, as `chatOnHub` or a fake. */
 export type HubChat = (request: { token: AccessToken; prompt: string; signal: AbortSignal }) => Promise<HubOutcome>;
 
-const shortLocalTime = (epochMilliseconds: number) =>
-  new Date(epochMilliseconds).toLocaleString(undefined, {
+function shortLocalTime(epochMilliseconds: number) {
+  return new Date(epochMilliseconds).toLocaleString(undefined, {
     dateStyle: "short",
     timeStyle: "short"
   });
+}
 
 export interface CopilotTransportOptions {
   readonly chat: HubChat;

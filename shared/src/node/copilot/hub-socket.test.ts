@@ -31,14 +31,15 @@ class FakeHub {
   };
 }
 
-const chat = (hub: FakeHub, signal: AbortSignal = new AbortController().signal) =>
-  chatOnHub({
+function chat(hub: FakeHub, signal: AbortSignal = new AbortController().signal) {
+  return chatOnHub({
     token: accessToken("tok"),
     prompt: "Hello",
     signal,
     openSocket: hub.open,
     timings: TIMINGS
   });
+}
 
 afterEach(() => vi.useRealTimers());
 

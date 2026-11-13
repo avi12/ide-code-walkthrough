@@ -12,10 +12,12 @@ import { codeLinesOf } from "./code-lines.ts";
 import { GlicSubscriptionEngine, nudgeSpeaker } from "./glic-voice-engine.ts";
 import type { GlicEngineParts } from "./glic-voice-engine.ts";
 
-const range = (start: number, end: number) => ({
-  start: start as LineNumber,
-  end: end as LineNumber
-});
+function range(start: number, end: number) {
+  return {
+    start: start as LineNumber,
+    end: end as LineNumber
+  };
+}
 
 describe("codeLinesOf", () => {
   const lines = ["one", "two", "three", "four"];
@@ -49,8 +51,8 @@ describe("codeLinesOf", () => {
 });
 
 describe("nudgeSpeaker", () => {
-  const narration = (kind: "ready" | "failed") =>
-    ({
+  function narration(kind: "ready" | "failed") {
+    return {
       narrate: () =>
         Promise.resolve(
           kind === "ready"
@@ -72,7 +74,8 @@ describe("nudgeSpeaker", () => {
               }
         ),
       voices: () => Promise.resolve([])
-    }) satisfies NarrationService;
+    } satisfies NarrationService;
+  }
 
   it("speaks the MP3 when narration is on, and nothing when it is off or fails", async () => {
     expect(await nudgeSpeaker(narration("ready"), () => true)("hi", "v" as VoiceName)).toEqual(new Uint8Array([5]));
@@ -151,8 +154,8 @@ describe("GlicSubscriptionEngine, with the extension on the other end", () => {
       brief: string;
     };
     expect(pairing.brief).toContain("VS Code");
-    const report = (body: object) =>
-      fetch(new URL("/code-walkthrough/api/report", url.origin), {
+    function report(body: object) {
+      return fetch(new URL("/code-walkthrough/api/report", url.origin), {
         method: "POST",
         headers: {
           authorization: `Bearer ${pairing.token}`
@@ -162,6 +165,7 @@ describe("GlicSubscriptionEngine, with the extension on the other end", () => {
           ...body
         })
       });
+    }
     await report({
       kind: "state",
       state: "live",

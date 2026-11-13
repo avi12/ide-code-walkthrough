@@ -40,7 +40,9 @@ const fakeFiles: ProjectFiles = {
 };
 
 const tools = new ProjectTools(fakeFiles);
-const path = (text: string) => text as ProjectPath;
+function path(text: string) {
+  return text as ProjectPath;
+}
 
 describe("ProjectTools", () => {
   it("lists a folder without skipped names", async () => {

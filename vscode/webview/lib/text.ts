@@ -6,7 +6,9 @@ export function areaHue(label: string) {
   return [...label].reduce((total, character) => (total * 31 + character.charCodeAt(0)) % 360, 7);
 }
 
-export const isCommonArea = (area: AreaView) => area.id !== "";
+export function isCommonArea(area: AreaView) {
+  return area.id !== "";
+}
 
 const AGO_UNITS: readonly (readonly [Intl.RelativeTimeFormatUnit, number])[] = [
   ["day", 86_400_000],
@@ -54,5 +56,6 @@ export function streamingNote(stepsSoFar: number) {
 }
 
 /** Enter sends; Shift+Enter (and an IME composition) does not. */
-export const isSendKey = (event: { key: string; shiftKey: boolean; isComposing: boolean }) =>
-  event.key === "Enter" && !event.shiftKey && !event.isComposing;
+export function isSendKey(event: { key: string; shiftKey: boolean; isComposing: boolean }) {
+  return event.key === "Enter" && !event.shiftKey && !event.isComposing;
+}

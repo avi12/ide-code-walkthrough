@@ -86,15 +86,18 @@ const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
 const BINARY_SAMPLE_BYTES = 8000;
 const NUL_BYTE = 0;
 
-const extensionOf = (name: string) => {
+function extensionOf(name: string) {
   const dot = name.lastIndexOf(".");
   return dot < 0 ? "" : name.slice(dot + 1).toLowerCase();
-};
+}
 
-const isSkippedEntry = (entry: DirectoryEntry) =>
-  (entry.isDirectory && SKIPPED_NAMES.has(entry.name)) || SKIPPED_EXTENSIONS.has(extensionOf(entry.name));
+function isSkippedEntry(entry: DirectoryEntry) {
+  return (entry.isDirectory && SKIPPED_NAMES.has(entry.name)) || SKIPPED_EXTENSIONS.has(extensionOf(entry.name));
+}
 
-const hasSkippedSegment = (relativePath: string) => relativePath.split("/").some(segment => SKIPPED_NAMES.has(segment));
+function hasSkippedSegment(relativePath: string) {
+  return relativePath.split("/").some(segment => SKIPPED_NAMES.has(segment));
+}
 
 type FileText =
   | {
@@ -106,7 +109,7 @@ type FileText =
       readonly reason: string;
     };
 
-const decodeText = (bytes: Uint8Array, limits: ToolLimits) => {
+function decodeText(bytes: Uint8Array, limits: ToolLimits) {
   if (bytes.byteLength > limits.maxFileBytes) {
     return {
       kind: "unreadable",
@@ -134,16 +137,18 @@ const decodeText = (bytes: Uint8Array, limits: ToolLimits) => {
       reason: "not UTF-8 text"
     } satisfies FileText;
   }
-};
+}
 
 const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/g;
-const escapeRegex = (text: string) => text.replace(REGEX_SPECIALS, "\\$&");
+function escapeRegex(text: string) {
+  return text.replace(REGEX_SPECIALS, "\\$&");
+}
 
 const DOUBLE_STAR_SLASH = "\u0000";
 const DOUBLE_STAR = "\u0001";
 
 /** A glob with a slash matches the project path, one without matches the file name. */
-export const globMatcher = (glob: string) => {
+export function globMatcher(glob: string) {
   const source = escapeRegex(glob)
     .replaceAll("\\*\\*/", DOUBLE_STAR_SLASH)
     .replaceAll("\\*\\*", DOUBLE_STAR)
@@ -154,20 +159,24 @@ export const globMatcher = (glob: string) => {
   const expression = new RegExp(`^${source}$`);
   const isPathGlob = glob.includes("/");
   return (path: string) => expression.test(isPathGlob ? path : (path.split("/").at(-1) ?? path));
-};
+}
 
 /** The pattern as a regular expression, or as plain text when it is not a valid one. */
-const patternOf = (text: string) => {
+function patternOf(text: string) {
   try {
     return new RegExp(text);
   } catch {
     return new RegExp(escapeRegex(text));
   }
-};
+}
 
-const footer = (isShown: boolean, text: string) => (isShown ? `\n${text}` : "");
+function footer(isShown: boolean, text: string) {
+  return isShown ? `\n${text}` : "";
+}
 
-const join = (parent: string, name: string) => (parent === "" ? name : `${parent}/${name}`);
+function join(parent: string, name: string) {
+  return parent === "" ? name : `${parent}/${name}`;
+}
 
 type Inside =
   | {
@@ -179,7 +188,7 @@ type Inside =
       readonly reason: string;
     };
 
-const insideProject = (requested: string, display: string) => {
+function insideProject(requested: string, display: string) {
   const scope = resolveInside("", requested);
   if (scope.kind === "outside") {
     return {
@@ -199,7 +208,7 @@ const insideProject = (requested: string, display: string) => {
     kind: "inside",
     path: scope.relativePath
   } satisfies Inside;
-};
+}
 
 /** Runs the model's read-only tool calls inside the project: never outside it, never build output or binaries. */
 export class ProjectTools {

@@ -23,7 +23,7 @@ interface Harness {
   readonly narration: ReturnType<typeof fakeNarration>;
 }
 
-const startHost = () => {
+function startHost() {
   fake.reset();
   fake.setConfig("agent", "ollama");
   fake.addFile("/work/src/app.ts", APP_LINES);
@@ -40,9 +40,9 @@ const startHost = () => {
     backend,
     narration
   } satisfies Harness;
-};
+}
 
-const lastState = (chat: FakeWebview) => {
+function lastState(chat: FakeWebview) {
   const states = chat.postedOfType("state");
   const last = states.at(-1);
   if (typeof last !== "object" || last === null) {
@@ -55,47 +55,52 @@ const lastState = (chat: FakeWebview) => {
   }
 
   return Object.fromEntries(Object.entries(data));
-};
+}
 
 /** Step messages now go to the chat view; this is the chat of the host `startHost` made last. */
 let currentChat: FakeWebview | undefined;
-const stepPanel = () => {
+function stepPanel() {
   if (currentChat === undefined) {
     throw new Error("No chat was attached");
   }
 
   return { webview: currentChat };
-};
+}
 
-const stepViews = () =>
-  stepPanel()
+function stepViews() {
+  return stepPanel()
     .webview.postedOfType("step")
     .map(message => {
       const data: unknown = typeof message === "object" && message !== null ? Reflect.get(message, "data") : undefined;
       return typeof data === "object" && data !== null ? Object.fromEntries(Object.entries(data)) : {};
     });
+}
 
 /** The editor the latest step opened in. */
-const editor = () => {
+function editor() {
   const latest = fake.editors.at(-1);
   if (latest === undefined) {
     throw new Error("No editor was opened");
   }
 
   return latest;
-};
+}
 
-const isStepDecoration = (options: Readonly<Record<string, unknown>>) => options["border"] === undefined;
+function isStepDecoration(options: Readonly<Record<string, unknown>>) {
+  return options["border"] === undefined;
+}
 
-const stepRanges = (target: FakeTextEditor) =>
-  target.decorationCalls
+function stepRanges(target: FakeTextEditor) {
+  return target.decorationCalls
     .filter(call => isStepDecoration(call.options))
     .map(call => call.ranges.map(range => [range.start.line, range.end.line]));
+}
 
-const focusRanges = (target: FakeTextEditor) =>
-  target.decorationCalls
+function focusRanges(target: FakeTextEditor) {
+  return target.decorationCalls
     .filter(call => !isStepDecoration(call.options))
     .map(call => call.ranges.map(range => [range.start.line, range.end.line]));
+}
 
 describe("a question answered with a walkthrough, end to end", () => {
   let harness: Harness;

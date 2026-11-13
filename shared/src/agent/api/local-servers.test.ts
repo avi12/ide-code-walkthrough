@@ -7,10 +7,10 @@ import { isLocalServerReachable } from "./local-servers.ts";
 describe("local servers", () => {
   it("probes the address's host and port within the short timeout", async () => {
     const probes: [string, number, number][] = [];
-    const probe = async (host: string, port: number, timeout: number) => {
+    async function probe(host: string, port: number, timeout: number) {
       probes.push([host, port, timeout]);
       return true;
-    };
+    }
     expect(await isLocalServerReachable(baseUrl("http://localhost:11434/v1"), probe)).toBe(true);
     await isLocalServerReachable(baseUrl("https://example.test/v1"), probe);
     expect(probes[0]).toEqual(["localhost", 11434, 300]);

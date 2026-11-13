@@ -37,13 +37,14 @@ const walkthrough: Walkthrough = {
   summary: "How it boots",
   steps: [first, second]
 };
-const turn = (id: number, role: ChatTurn["role"], text: string, withWalkthrough?: Walkthrough) =>
-  ({
+function turn(id: number, role: ChatTurn["role"], text: string, withWalkthrough?: Walkthrough) {
+  return {
     id: id as TurnId,
     role,
     text,
     walkthrough: withWalkthrough
-  }) satisfies ChatTurn;
+  } satisfies ChatTurn;
+}
 const answered: ViewSnapshot = {
   turns: [turn(0, "user", "How does startup work?"), turn(1, "agent", "Here is the walk", walkthrough)],
   cursor: {
@@ -62,8 +63,9 @@ const code: readonly CodeLine[] = [
     text: "  start()"
   }
 ];
-const texts = (snapshot: ViewSnapshot, lines?: readonly CodeLine[]) =>
-  buildView(snapshot, lines).blocks.map(block => block.text);
+function texts(snapshot: ViewSnapshot, lines?: readonly CodeLine[]) {
+  return buildView(snapshot, lines).blocks.map(block => block.text);
+}
 
 describe("buildView", () => {
   it("says when nothing is on screen yet", () => {
@@ -132,14 +134,15 @@ describe("buildView", () => {
 });
 
 describe("applyCaptionReport", () => {
-  const report = (line: string, text: string, isFinal = false) =>
-    ({
+  function report(line: string, text: string, isFinal = false) {
+    return {
       kind: "caption",
       line: captionLineId(line) as CaptionReport["line"],
       speaker: "gemini",
       text,
       isFinal
-    }) satisfies CaptionReport;
+    } satisfies CaptionReport;
+  }
 
   it("lets a growing line replace itself and close when final", () => {
     const growing = applyCaptionReport([], report("p-0", "Showing"));

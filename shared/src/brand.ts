@@ -14,13 +14,15 @@ export type Result<T, E = string> =
       readonly error: E;
     };
 
-export const ok = <T>(value: T) =>
-  ({
+export function ok<T>(value: T) {
+  return {
     ok: true,
     value
-  }) satisfies Result<T, never>;
-export const fail = <E>(error: E) =>
-  ({
+  } satisfies Result<T, never>;
+}
+export function fail<E>(error: E) {
+  return {
     ok: false,
     error
-  }) satisfies Result<never, E>;
+  } satisfies Result<never, E>;
+}

@@ -10,13 +10,13 @@ const MAXIMUM_FIRST_LINE_CHARACTERS = 1024 * 1024;
 const READ_CHUNK_BYTES = 16 * 1024;
 const JSON_EXTENSION = ".json";
 
-const orUndefined = async <T>(read: () => Promise<T>) => {
+async function orUndefined<T>(read: () => Promise<T>) {
   try {
     return await read();
   } catch {
     return undefined;
   }
-};
+}
 
 /** Bounded, failure-tolerant reads of the small files PADE and the agents leave: an unreadable file is just absent. */
 export const nodePadeFiles: PadeFileSystem = {

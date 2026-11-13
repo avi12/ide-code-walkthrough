@@ -6,15 +6,15 @@ import { contentSecurityPolicy, newNonce, webviewHtml } from "./html.ts";
 import { routeMessage, safeLink } from "./message-router.ts";
 import type { HostActions } from "./message-router.ts";
 
-const recorder = () => {
+function recorder() {
   const calls: string[] = [];
-  const record =
-    (name: string) =>
-    (...args: unknown[]) => {
+  function record(name: string) {
+    return (...args: unknown[]) => {
       calls.push(
         [name, ...args.map(arg => (arg instanceof URL ? arg.href : (JSON.stringify(arg) ?? "undefined")))].join(" ")
       );
     };
+  }
   const actions: HostActions = {
     ready: record("ready"),
     ask: record("ask"),
@@ -39,9 +39,9 @@ const recorder = () => {
     calls,
     actions
   };
-};
+}
 
-const route = (data: unknown) => {
+function route(data: unknown) {
   const { calls, actions } = recorder();
   const message: WebviewMessage | undefined = parseWebviewMessage(data);
   if (message !== undefined) {
@@ -49,7 +49,7 @@ const route = (data: unknown) => {
   }
 
   return calls;
-};
+}
 
 describe("message validation and routing", () => {
   it("drops malformed and unknown messages before acting", () => {

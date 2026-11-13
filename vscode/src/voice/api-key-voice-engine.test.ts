@@ -16,12 +16,13 @@ const settings: LiveSettings = {
   language: "en"
 };
 
-const found = () =>
-  ({
+function found() {
+  return {
     kind: "found",
     key: new GeminiApiKey("secret"),
     source: "environment"
-  }) satisfies KeyLookup;
+  } satisfies KeyLookup;
+}
 
 class FakeSocket implements LiveSocket {
   readonly sent: string[] = [];
@@ -61,11 +62,11 @@ class FakeAudio implements VoiceAudio {
   }
 }
 
-const settle = async () => {
+async function settle() {
   await new Promise(resolve => setTimeout(resolve, 0));
-};
+}
 
-const setUp = (lookup: KeyLookup = found()) => {
+function setUp(lookup: KeyLookup = found()) {
   const walkthrough = fakeWalkthrough();
   const audio = new FakeAudio();
   const sockets: FakeSocket[] = [];
@@ -88,21 +89,21 @@ const setUp = (lookup: KeyLookup = found()) => {
     },
     warn: message => warnings.push(message)
   });
-  const socket = () => {
+  function socket() {
     const [first] = sockets;
     if (first === undefined) {
       throw new Error("no socket");
     }
 
     return first;
-  };
-  const connect = async () => {
+  }
+  async function connect() {
     engine.start();
     await settle();
     socket().handlers.onOpen();
     socket().handlers.onMessage('{"setupComplete":{}}');
     return socket();
-  };
+  }
   return {
     engine,
     walkthrough,
@@ -113,9 +114,11 @@ const setUp = (lookup: KeyLookup = found()) => {
     connect,
     changes: () => changes
   };
-};
+}
 
-const parsed = (text: string | undefined) => JSON.parse(text ?? "null");
+function parsed(text: string | undefined) {
+  return JSON.parse(text ?? "null");
+}
 
 describe("ApiKeyVoiceEngine", () => {
   it("connects, listens, and tells Gemini quietly which step is on screen", async () => {

@@ -26,7 +26,7 @@ export interface DeviceHandlers {
   readonly onSpeaking: (isSpeaking: boolean) => void;
 }
 
-const reasonOf = (error: unknown) => {
+function reasonOf(error: unknown) {
   if (error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError")) {
     return "The microphone is blocked: VS Code did not give the chat page access to it.";
   }
@@ -36,7 +36,7 @@ const reasonOf = (error: unknown) => {
   }
 
   return error instanceof Error ? `Could not open the microphone: ${error.message}` : "Could not open the microphone.";
-};
+}
 
 export class VoiceDevices {
   readonly #handlers: DeviceHandlers;

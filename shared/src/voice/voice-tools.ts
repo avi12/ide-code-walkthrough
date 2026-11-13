@@ -40,13 +40,14 @@ export interface VoiceTool extends FunctionDeclaration {
   readonly parameters: readonly FunctionParameter[];
 }
 
-const required = (name: string, type: FunctionParameter["type"], description: string) =>
-  ({
+function required(name: string, type: FunctionParameter["type"], description: string) {
+  return {
     name,
     type,
     description,
     isRequired: true
-  }) satisfies FunctionParameter;
+  } satisfies FunctionParameter;
+}
 
 /** The functions Gemini may call; `name` is what it calls them by. */
 export const VOICE_TOOLS = [
@@ -101,24 +102,26 @@ export const VOICE_TOOLS = [
 
 export type VoiceToolName = (typeof VOICE_TOOLS)[number]["name"];
 
-export const voiceToolByName = (name: string) => VOICE_TOOLS.find(tool => tool.name === name);
+export function voiceToolByName(name: string) {
+  return VOICE_TOOLS.find(tool => tool.name === name);
+}
 
 type Args = Readonly<Record<string, unknown>>;
 
-const textArg = (args: Args, name: string) => {
+function textArg(args: Args, name: string) {
   const value = args[name];
   const text = typeof value === "string" ? value.trim() : "";
   return text === "" ? undefined : text;
-};
+}
 
 /** Gemini may send a whole number as `2` or `2.0`. */
-const positiveWholeArg = (args: Args, name: string) => {
+function positiveWholeArg(args: Args, name: string) {
   const value = args[name];
   const isPositiveWhole = typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 2_147_483_647;
   return isPositiveWhole ? value : undefined;
-};
+}
 
-const commandOf = (name: VoiceToolName, args: Args) => {
+function commandOf(name: VoiceToolName, args: Args) {
   switch (name) {
     case "walk_through": {
       const question = textArg(args, "question");
@@ -163,10 +166,10 @@ const commandOf = (name: VoiceToolName, args: Args) => {
     case "end_voice_session":
       return { kind: "endVoiceSession" } satisfies VoiceCommand | undefined;
   }
-};
+}
 
 /** Reads Gemini's function calls into commands. */
-export const readToolCall = (call: FunctionCall) => {
+export function readToolCall(call: FunctionCall) {
   const tool = voiceToolByName(call.name);
   if (tool === undefined) {
     return {
@@ -188,4 +191,4 @@ export const readToolCall = (call: FunctionCall) => {
     kind: "invalid",
     reason: `${tool.name} needs ${needed.join(", ")}`
   } satisfies ToolCallReading;
-};
+}

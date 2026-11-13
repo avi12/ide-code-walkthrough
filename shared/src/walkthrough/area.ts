@@ -36,42 +36,48 @@ const FRONTEND_EXTENSIONS: ReadonlySet<string> = new Set([
 const FOLDER_PRIORITY: readonly Area[] = ["infra", "data", "frontend", "backend", "tooling", "shared"];
 const ROOT_FOLDERS: ReadonlySet<string> = new Set(["src", "source", "main", "kotlin", "java", "app", "lib", "libs"]);
 
-export const areaById = (id: string | undefined) => {
+export function areaById(id: string | undefined) {
   const wanted = id?.trim().toLowerCase();
   return AREAS.find(area => area === wanted);
-};
+}
 
-const extensionOf = (fileName: string) => fileName.slice(fileName.lastIndexOf(".") + 1 || fileName.length);
+function extensionOf(fileName: string) {
+  return fileName.slice(fileName.lastIndexOf(".") + 1 || fileName.length);
+}
 
 /** The area the path's folders and extension suggest; undefined when nothing does. */
-export const inferArea = (file: ProjectPath) => {
+export function inferArea(file: ProjectPath) {
   const segments = file.toLowerCase().split("/");
   const folders = new Set(segments.slice(0, -1));
   const byFolder = FOLDER_PRIORITY.find(area => [...folders].some(folder => FOLDER_SEGMENTS[area].has(folder)));
   const isMarkup = FRONTEND_EXTENSIONS.has(extensionOf(segments.at(-1) ?? ""));
   return (byFolder ?? (isMarkup ? "frontend" : undefined)) satisfies Area | undefined;
-};
+}
 
 /** The text trimmed and cut to 24 characters; blank is never an area name. */
-export const areaName = (text: string | undefined) => {
+export function areaName(text: string | undefined) {
   const cut = text?.trim().slice(0, MAX_AREA_NAME_LENGTH);
   return (cut === undefined || cut === "" ? undefined : (cut as AreaName)) satisfies AreaName | undefined;
-};
+}
 
 /** The common area an area name names (for its colour); undefined for a project's own part. */
-export const knownArea = (name: AreaName) => AREAS.find(area => AREA_LABELS[area].toLowerCase() === name.toLowerCase());
+export function knownArea(name: AreaName) {
+  return AREAS.find(area => AREA_LABELS[area].toLowerCase() === name.toLowerCase());
+}
 
-const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+function capitalized(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
-const folderName = (file: ProjectPath) => {
+function folderName(file: ProjectPath) {
   const folders = file.split("/").slice(0, -1);
   const folder = folders.find(candidate => !ROOT_FOLDERS.has(candidate.toLowerCase())) ?? folders.at(-1);
   const words = folder?.split(".")[0]?.replaceAll("-", " ").replaceAll("_", " ");
   return areaName(words === undefined ? undefined : capitalized(words));
-};
+}
 
 /** A common area by the path, else the folder the file lives under (past `src` and the like), else nothing. */
-export const inferredAreaName = (file: ProjectPath) => {
+export function inferredAreaName(file: ProjectPath) {
   const common = inferArea(file);
   return (common === undefined ? folderName(file) : areaName(AREA_LABELS[common])) satisfies AreaName | undefined;
-};
+}

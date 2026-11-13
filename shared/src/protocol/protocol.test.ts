@@ -6,8 +6,11 @@ import { describe, expect, it } from "vitest";
 import { onMessage, parseChatHostMessage, parseStepHostMessage, parseWebviewMessage } from "./index.ts";
 import type { MessageEventSource } from "./index.ts";
 
-const schema = (name: string) =>
-  JSON.parse(readFileSync(new URL(`../../resources/schemas/${name}.schema.json`, import.meta.url), "utf8")) as object;
+function schema(name: string) {
+  return JSON.parse(
+    readFileSync(new URL(`../../resources/schemas/${name}.schema.json`, import.meta.url), "utf8")
+  ) as object;
+}
 
 const ajv = new Ajv2020({ strict: false });
 const webviewSchema = ajv.compile(schema("webview-message"));
