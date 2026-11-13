@@ -14,12 +14,14 @@ class MicProcessor extends AudioWorkletProcessor {
     if (channel === undefined) {
       return true;
     }
+
     let offset = 0;
     while (offset < channel.length) {
       const count = Math.min(channel.length - offset, FRAME_SAMPLES - this.filled);
       this.frame.set(channel.subarray(offset, offset + count), this.filled);
       this.filled += count;
       offset += count;
+
       if (this.filled === FRAME_SAMPLES) {
         this.port.postMessage(this.frame, [this.frame.buffer]);
         this.frame = new Float32Array(FRAME_SAMPLES);

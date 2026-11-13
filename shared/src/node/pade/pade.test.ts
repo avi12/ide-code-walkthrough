@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+
 import type { AgentId } from "@/shared/src/agent-contract.ts";
 import type { SessionId } from "@/shared/src/model.ts";
 import { sessionId } from "@/shared/src/walkthrough/brands.ts";
+
 import { LineSplitter, prepareReply, runExchange } from "./bridge-exchange.ts";
 import type { BridgeConnection } from "./bridge-exchange.ts";
 import {
@@ -22,21 +24,23 @@ import type { PadeFileSystem, PadeProcessView } from "./detection.ts";
 import { decideLink, RECORD_RETENTION_MS } from "./link-decision.ts";
 import { claudeProjectName, isPadeExecutable, isSamePath } from "./paths.ts";
 import { hasPadeAncestor, isPadeAlive, isPadeRunning, parseCsvTable, parsePsTable } from "./processes.ts";
-import {
-  isClaudeProjectOf,
-  ownerOf,
-  parseCodexRollout,
-  parseCopilotWorkspaceCwd,
-  parseModelState
-} from "./records.ts";
+import { isClaudeProjectOf, ownerOf, parseCodexRollout, parseCopilotWorkspaceCwd, parseModelState } from "./records.ts";
 import { epochMillis, padeEndpoint, padeSessionId, PadeToken } from "./types.ts";
-import type { AgentStores, BridgeCandidate, BridgeLink, DetectionFacts, EpochMillis, PadeSessionRecord } from "./types.ts";
+import type {
+  AgentStores,
+  BridgeCandidate,
+  BridgeLink,
+  DetectionFacts,
+  EpochMillis,
+  PadeSessionRecord
+} from "./types.ts";
 
 const id = (text: string): SessionId => {
   const value = sessionId(text);
   if (value === undefined) {
     throw new Error("blank id");
   }
+
   return value;
 };
 const HOUR = 3_600_000;
@@ -78,7 +82,12 @@ describe("link decision", () => {
   });
 
   it("old records alone are no link", () => {
-    expect(decideLink({ ...nothing, records: [record("a", 5 * MINUTE)] })).toBeUndefined();
+    expect(
+      decideLink({
+        ...nothing,
+        records: [record("a", 5 * MINUTE)]
+      })
+    ).toBeUndefined();
   });
 
   it("the newest live bridge wins over everything", () => {
@@ -100,7 +109,11 @@ describe("link decision", () => {
       records: [record("a", 3 * DAY), record("b", MINUTE)]
     });
 
-    expect(link).toEqual({ kind: "resume", conversationId: "a", agent: "claude" });
+    expect(link).toEqual({
+      kind: "resume",
+      conversationId: "a",
+      agent: "claude"
+    });
   });
 
   it("an agent terminal of another project falls back to this project's newest record", () => {
@@ -111,19 +124,35 @@ describe("link decision", () => {
       records: [record("b", 2 * DAY)]
     });
 
-    expect(link).toEqual({ kind: "resume", conversationId: "b", agent: "claude" });
+    expect(link).toEqual({
+      kind: "resume",
+      conversationId: "b",
+      agent: "claude"
+    });
   });
 
   it("a bridge whose PADE quit resumes its conversation", () => {
-    const link = decideLink({ ...nothing, bridges: [bridge("dead", ago(HOUR), false)] });
+    const link = decideLink({
+      ...nothing,
+      bridges: [bridge("dead", ago(HOUR), false)]
+    });
 
-    expect(link).toEqual({ kind: "resume", conversationId: "conversation-dead", agent: "codex" });
+    expect(link).toEqual({
+      kind: "resume",
+      conversationId: "conversation-dead",
+      agent: "codex"
+    });
   });
 
   it("a bridge past retention is ignored", () => {
     const tooOld = ago(RECORD_RETENTION_MS + MINUTE);
 
-    expect(decideLink({ ...nothing, bridges: [bridge("dead", tooOld, false)] })).toBeUndefined();
+    expect(
+      decideLink({
+        ...nothing,
+        bridges: [bridge("dead", tooOld, false)]
+      })
+    ).toBeUndefined();
   });
 
   it("a PADE launched editor resumes the newest record within retention", () => {
@@ -133,14 +162,30 @@ describe("link decision", () => {
       records: [record("older", 3 * DAY), record("newer", DAY, "codex"), record("expired", 15 * DAY)]
     });
 
-    expect(link).toEqual({ kind: "resume", conversationId: "newer", agent: "codex" });
+    expect(link).toEqual({
+      kind: "resume",
+      conversationId: "newer",
+      agent: "codex"
+    });
   });
 
   it("a running PADE alone needs recent activity", () => {
-    const recent = decideLink({ ...nothing, isPadeRunning: true, records: [record("a", HOUR)] });
-    const stale = decideLink({ ...nothing, isPadeRunning: true, records: [record("a", 9 * HOUR)] });
+    const recent = decideLink({
+      ...nothing,
+      isPadeRunning: true,
+      records: [record("a", HOUR)]
+    });
+    const stale = decideLink({
+      ...nothing,
+      isPadeRunning: true,
+      records: [record("a", 9 * HOUR)]
+    });
 
-    expect(recent).toEqual({ kind: "resume", conversationId: "a", agent: "claude" });
+    expect(recent).toEqual({
+      kind: "resume",
+      conversationId: "a",
+      agent: "claude"
+    });
     expect(stale).toBeUndefined();
   });
 });
@@ -203,7 +248,9 @@ describe("records", () => {
   });
 
   it("an early state file has no transcript yet", () => {
-    expect(parseModelState('{"model":"claude-opus-5","modelAt":1,"effort":null,"effortAt":0}')?.transcript).toBeUndefined();
+    expect(
+      parseModelState('{"model":"claude-opus-5","modelAt":1,"effort":null,"effortAt":0}')?.transcript
+    ).toBeUndefined();
   });
 
   it("garbage is no state", () => {
@@ -231,10 +278,22 @@ describe("records", () => {
     const line = JSON.stringify({
       timestamp: "2026-11-10T09:00:47Z",
       type: "session_meta",
-      payload: { session_id: "01a1", id: "01a1", cwd: "C:\\repositories\\avi\\pade", source: "cli", base_instructions: { text: "long" } }
+      payload: {
+        session_id: "01a1",
+        id: "01a1",
+        cwd: "C:\\repositories\\avi\\pade",
+        source: "cli",
+        base_instructions: {
+          text: "long"
+        }
+      }
     });
 
-    expect(parseCodexRollout(line)).toEqual({ sessionId: "01a1", cwd: "C:\\repositories\\avi\\pade", isInteractive: true });
+    expect(parseCodexRollout(line)).toEqual({
+      sessionId: "01a1",
+      cwd: "C:\\repositories\\avi\\pade",
+      isInteractive: true
+    });
   });
 
   it("a codex exec oneshot is not interactive", () => {
@@ -257,7 +316,11 @@ describe("bridge protocol", () => {
     endpoint: "\\\\.\\pipe\\pade-ide-bridge-4d9d378c35b9499685d347f54efffcda",
     token: "d5bf6f1358c4495695e08c8a451dd9db",
     processId: 33200,
-    session: { id: "pane-7", agent: "claude", conversationId: "c71f16c2" },
+    session: {
+      id: "pane-7",
+      agent: "claude",
+      conversationId: "c71f16c2"
+    },
     updatedAt: 1794300102495
   });
 
@@ -265,14 +328,23 @@ describe("bridge protocol", () => {
     const text = helloLine(new PadeToken("secret"));
 
     expect(text.endsWith("\n") && text.split("\n").length === 2).toBe(true);
-    expect(JSON.parse(text)).toEqual({ type: "hello", protocolVersion: 1, token: "secret" });
+    expect(JSON.parse(text)).toEqual({
+      type: "hello",
+      protocolVersion: 1,
+      token: "secret"
+    });
   });
 
   it("a submit escapes the newlines of its text", () => {
     const text = submitLine(3, padeSessionId("pane-7"), "a\nb");
 
     expect(text.split("\n")).toHaveLength(2);
-    expect(JSON.parse(text)).toEqual({ type: "submit", requestId: 3, sessionId: "pane-7", text: "a\nb" });
+    expect(JSON.parse(text)).toEqual({
+      type: "submit",
+      requestId: 3,
+      sessionId: "pane-7",
+      text: "a\nb"
+    });
   });
 
   it("greetings parse into their kinds", () => {
@@ -356,20 +428,28 @@ describe("bridge exchange", () => {
   };
 
   const exchange = async (server: string) => {
-    const incoming = server.split("\n").filter((text) => text !== "").map((text) => text.replace(/\r$/, ""));
+    const incoming = server
+      .split("\n")
+      .filter(text => text !== "")
+      .map(text => text.replace(/\r$/, ""));
     const sent: string[] = [];
     const connection: BridgeConnection = {
-      write: (text) => {
+      write(text) {
         sent.push(text);
         return Promise.resolve();
       },
       readLine: () => Promise.resolve(incoming.shift())
     };
-    return { outcome: await runExchange(connection, link, "why?", 9), sent };
+    return {
+      outcome: await runExchange(connection, link, "why?", 9),
+      sent
+    };
   };
 
   it("a welcomed submit is delivered", async () => {
-    const { outcome, sent } = await exchange('{"type":"welcome","protocolVersion":1}\n{"type":"delivered","requestId":9}\n');
+    const { outcome, sent } = await exchange(
+      '{"type":"welcome","protocolVersion":1}\n{"type":"delivered","requestId":9}\n'
+    );
 
     expect(outcome).toEqual({ kind: "delivered" });
     expect(sent).toHaveLength(2);
@@ -379,7 +459,10 @@ describe("bridge exchange", () => {
   it("a closed connection after hello means the token was refused", async () => {
     const { outcome, sent } = await exchange("");
 
-    expect(outcome).toEqual({ kind: "failed", message: "PADE refused the bridge token" });
+    expect(outcome).toEqual({
+      kind: "failed",
+      message: "PADE refused the bridge token"
+    });
     expect(sent.join("")).not.toContain("submit");
   });
 
@@ -391,7 +474,9 @@ describe("bridge exchange", () => {
   });
 
   it("a gone session is reported", async () => {
-    const { outcome } = await exchange('{"type":"welcome","protocolVersion":1}\r\n{"type":"sessionGone","requestId":9}\n');
+    const { outcome } = await exchange(
+      '{"type":"welcome","protocolVersion":1}\r\n{"type":"sessionGone","requestId":9}\n'
+    );
 
     expect(outcome).toEqual({ kind: "sessionGone" });
   });
@@ -410,13 +495,31 @@ describe("bridge exchange", () => {
   it("an empty or oversize reply is refused before connecting", () => {
     expect(prepareReply(link, " \u0007 ", true).kind).toBe("refused");
     expect(prepareReply(link, "a".repeat(MAXIMUM_TEXT_BYTES + 1), true).kind).toBe("refused");
-    expect(prepareReply({ ...link, endpoint: padeEndpoint("\\\\.\\pipe\\other") }, "hi", true).kind).toBe("refused");
-    expect(prepareReply(link, "hi\r\n", true)).toEqual({ kind: "ready", text: "hi" });
+    expect(
+      prepareReply(
+        {
+          ...link,
+          endpoint: padeEndpoint("\\\\.\\pipe\\other")
+        },
+        "hi",
+        true
+      ).kind
+    ).toBe("refused");
+    expect(prepareReply(link, "hi\r\n", true)).toEqual({
+      kind: "ready",
+      text: "hi"
+    });
   });
 });
 
 describe("processes", () => {
-  const csv = ['"ProcessId","ParentProcessId","Name"', '"4","0","System"', '"10","4","pade.exe"', '"20","10","cmd.exe"', '"30","20","Code.exe"'].join("\r\n");
+  const csv = [
+    '"ProcessId","ParentProcessId","Name"',
+    '"4","0","System"',
+    '"10","4","pade.exe"',
+    '"20","10","cmd.exe"',
+    '"30","20","Code.exe"'
+  ].join("\r\n");
 
   it("a PADE executable is found among the ancestors", () => {
     const table = parseCsvTable(csv);
@@ -440,10 +543,10 @@ describe("detector", () => {
   const files = new Map<string, string>();
   const fakeFiles: PadeFileSystem = {
     join: (...parts) => parts.join("/"),
-    jsonFiles: (directory) =>
-      Promise.resolve([...files.keys()].filter((path) => path.startsWith(`${directory}/`) && path.endsWith(".json"))),
-    readSmall: (file) => Promise.resolve(files.get(file)),
-    firstLine: (file) => Promise.resolve(files.get(file)?.split("\n")[0]),
+    jsonFiles: directory =>
+      Promise.resolve([...files.keys()].filter(path => path.startsWith(`${directory}/`) && path.endsWith(".json"))),
+    readSmall: file => Promise.resolve(files.get(file)),
+    firstLine: file => Promise.resolve(files.get(file)?.split("\n")[0]),
     modifiedAt: () => Promise.resolve(ago(HOUR))
   };
   const processes = (isAlive: boolean): PadeProcessView => ({
@@ -453,7 +556,9 @@ describe("detector", () => {
   });
   const detector = (isAlive: boolean) =>
     new PadeDetector(fakeFiles, processes(isAlive), {
-      variables: { LOCALAPPDATA: "L:/data" },
+      variables: {
+        LOCALAPPDATA: "L:/data"
+      },
       home: "H:/home",
       isWindows: true,
       now: () => now
@@ -468,7 +573,10 @@ describe("detector", () => {
         endpoint: "\\\\.\\pipe\\pade-ide-bridge-abc123",
         token: "t",
         processId: 7,
-        session: { id: "pane-1", agent: "claude" },
+        session: {
+          id: "pane-1",
+          agent: "claude"
+        },
         updatedAt: now
       })
     );

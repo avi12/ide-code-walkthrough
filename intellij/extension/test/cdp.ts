@@ -20,10 +20,12 @@ export type CdpTarget = z.infer<typeof targetSchema>;
 
 const evaluateSchema = z.object({
   result: z.object({ value: z.unknown().optional() }).optional(),
-  exceptionDetails: z.object({
-    text: z.string().optional(),
-    exception: z.object({ description: z.string().optional() }).optional()
-  }).optional()
+  exceptionDetails: z
+    .object({
+      text: z.string().optional(),
+      exception: z.object({ description: z.string().optional() }).optional()
+    })
+    .optional()
 });
 
 export interface CdpEvent {
@@ -47,7 +49,10 @@ export function debugEndpoint(debugPort: number | string) {
 
 export async function listTargets(debugPort: number | string) {
   const response = await fetch(`${debugEndpoint(debugPort)}/json/list`).catch(() => null);
-  const listed = z.array(z.unknown()).catch([]).parse(await response?.json().catch(() => null));
+  const listed = z
+    .array(z.unknown())
+    .catch([])
+    .parse(await response?.json().catch(() => null));
   return listed.flatMap(item => {
     const parsed = targetSchema.safeParse(item);
     return parsed.success ? [parsed.data] : [];

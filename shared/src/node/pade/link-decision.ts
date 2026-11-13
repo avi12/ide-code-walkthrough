@@ -13,30 +13,49 @@ const newestBy = <T>(items: readonly T[], at: (item: T) => number): T | undefine
 
 const liveBridge = (facts: DetectionFacts): PadeLink | undefined => {
   const live = newestBy(
-    facts.bridges.filter((candidate) => candidate.isWriterAlive),
-    (candidate) => candidate.file.updatedAt
+    facts.bridges.filter(candidate => candidate.isWriterAlive),
+    candidate => candidate.file.updatedAt
   );
   if (live === undefined) {
     return undefined;
   }
+
   const { file } = live;
-  return { kind: "bridge", endpoint: file.endpoint, token: file.token, padeSessionId: file.session, agent: file.agent };
+  return {
+    kind: "bridge",
+    endpoint: file.endpoint,
+    token: file.token,
+    padeSessionId: file.session,
+    agent: file.agent
+  };
 };
 
 const environmentConversation = (facts: DetectionFacts): PadeLink | undefined => {
   const id = facts.conversationFromEnvironment;
-  const record = id === undefined ? undefined : facts.records.find((candidate) => candidate.conversationId === id);
-  return record === undefined ? undefined : { kind: "resume", conversationId: record.conversationId, agent: record.agent };
+  const record = id === undefined ? undefined : facts.records.find(candidate => candidate.conversationId === id);
+  return record === undefined
+    ? undefined
+    : {
+        kind: "resume",
+        conversationId: record.conversationId,
+        agent: record.agent
+      };
 };
 
 const staleBridgeConversation = (facts: DetectionFacts): PadeLink | undefined => {
   const oldest = facts.now - RECORD_RETENTION_MS;
   const isStaleAndRecent = (candidate: BridgeCandidate): boolean =>
     !candidate.isWriterAlive && candidate.file.updatedAt > oldest;
-  const stale = newestBy(facts.bridges.filter(isStaleAndRecent), (candidate) => candidate.file.updatedAt);
+  const stale = newestBy(facts.bridges.filter(isStaleAndRecent), candidate => candidate.file.updatedAt);
   const conversationId = stale?.file.conversationId;
   const agent = stale?.file.agent;
-  return conversationId === undefined || agent === undefined ? undefined : { kind: "resume", conversationId, agent };
+  return conversationId === undefined || agent === undefined
+    ? undefined
+    : {
+        kind: "resume",
+        conversationId,
+        agent
+      };
 };
 
 const newestRecord = (facts: DetectionFacts): PadeLink | undefined => {
@@ -44,12 +63,19 @@ const newestRecord = (facts: DetectionFacts): PadeLink | undefined => {
   if (!isLaunchedByPade && !facts.isPadeRunning) {
     return undefined;
   }
+
   const oldest = facts.now - (isLaunchedByPade ? RECORD_RETENTION_MS : RECENT_ACTIVITY_MS);
   const record = newestBy(
-    facts.records.filter((candidate) => candidate.lastActive > oldest),
-    (candidate) => candidate.lastActive
+    facts.records.filter(candidate => candidate.lastActive > oldest),
+    candidate => candidate.lastActive
   );
-  return record === undefined ? undefined : { kind: "resume", conversationId: record.conversationId, agent: record.agent };
+  return record === undefined
+    ? undefined
+    : {
+        kind: "resume",
+        conversationId: record.conversationId,
+        agent: record.agent
+      };
 };
 
 /** The one link to use, or undefined when nothing credibly ties this project to PADE. */

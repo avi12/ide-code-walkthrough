@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+
 import type { SessionId } from "@/shared/src/model.ts";
 import { sessionId } from "@/shared/src/walkthrough/index.ts";
+
 import { ConversationMemory } from "./conversation-memory.ts";
 
 function session(text: string): SessionId {
@@ -8,6 +10,7 @@ function session(text: string): SessionId {
   if (id === undefined) {
     throw new Error("bad test id");
   }
+
   return id;
 }
 

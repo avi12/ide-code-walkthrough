@@ -28,11 +28,17 @@ export function modelRows(options: readonly ModelOption[]): readonly ModelRow[] 
   return options.map((option, index) => {
     const previous = options[index - 1];
     const startsGroup = !isAuto(option) && previous?.agent !== option.agent;
-    return { option, heading: startsGroup ? option.agentName : undefined };
+    return {
+      option,
+      heading: startsGroup ? option.agentName : undefined
+    };
   });
 }
 
-const DEFAULT_LEVEL: EffortLevel = { id: DEFAULT_EFFORT_ID, label: "Default effort" };
+const DEFAULT_LEVEL: EffortLevel = {
+  id: DEFAULT_EFFORT_ID,
+  label: "Default effort"
+};
 
 /** Highest first, because the menu opens upward and the default then ends up beside the button. */
 export const effortMenuLevels = (effort: EffortView): readonly EffortLevel[] => [
@@ -42,5 +48,10 @@ export const effortMenuLevels = (effort: EffortView): readonly EffortLevel[] => 
 
 export function currentEffortLevel(effort: EffortView): EffortLevel {
   const current = effortMenuLevels(effort).find(level => level.id === effort.current) ?? DEFAULT_LEVEL;
-  return current.id === DEFAULT_EFFORT_ID ? current : { ...current, label: `${current.label} effort` };
+  return current.id === DEFAULT_EFFORT_ID
+    ? current
+    : {
+        ...current,
+        label: `${current.label} effort`
+      };
 }

@@ -1,7 +1,9 @@
 import { accessSync, constants, readdirSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
 import type { AgentBackend, AgentChoice, AgentId } from "@/shared/src/agent-contract.ts";
+
 import { createCliBackend } from "./cli-agent-backend.ts";
 import type { CliTool } from "./cli-commands.ts";
 import { CLI_TOOLS, executableName, isCliTool } from "./cli-commands.ts";
@@ -45,8 +47,8 @@ const isRegularFile = (file: string): boolean => {
 const subdirectories = (root: string): readonly string[] => {
   try {
     return readdirSync(root, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => path.join(root, entry.name));
+      .filter(entry => entry.isDirectory())
+      .map(entry => path.join(root, entry.name));
   } catch {
     return [];
   }
@@ -59,8 +61,8 @@ export const searchEnvironment = (
   const variable = (name: string): string | undefined => environment[name];
   const pathEntries = (variable("PATH") ?? "")
     .split(path.delimiter)
-    .map((entry) => entry.trim().replace(/^"|"$/g, ""))
-    .filter((entry) => entry.length > 0);
+    .map(entry => entry.trim().replace(/^"|"$/g, ""))
+    .filter(entry => entry.length > 0);
   const extra = extraDirectories(os.homedir(), variable, isWindows);
   return {
     isWindows,
@@ -71,13 +73,15 @@ export const searchEnvironment = (
 
 /** Probes the real file system; on POSIX a file also has to be executable. */
 export const fileSystemProbe = (isWindows: boolean = process.platform === "win32"): FileProbe => ({
-  isFile: (file) => {
+  isFile(file) {
     if (!isRegularFile(file)) {
       return false;
     }
+
     if (isWindows) {
       return true;
     }
+
     try {
       accessSync(file, constants.X_OK);
       return true;
@@ -131,6 +135,7 @@ export class AgentRegistry {
     if (!isCliTool(agent)) {
       return this.nonCliBackend(agent);
     }
+
     return createCliBackend(agent, () => this.locations().get(agent));
   }
 
@@ -150,6 +155,7 @@ export class AgentRegistry {
     if (isFresh) {
       return this.cached;
     }
+
     this.cached = this.detect();
     this.cachedAt = now;
     return this.cached;

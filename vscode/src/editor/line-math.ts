@@ -11,10 +11,14 @@ export const spanOf = (range: LineRange, lineCount: number): LineSpan | undefine
   if (lineCount <= 0) {
     return undefined;
   }
+
   const last = lineCount - 1;
   const startLine = Math.min(last, Math.max(0, range.start - 1));
   const endLine = Math.min(last, Math.max(startLine, range.end - 1));
-  return { startLine, endLine };
+  return {
+    startLine,
+    endLine
+  };
 };
 
 export const NO_SENTENCE = -1;
@@ -24,5 +28,6 @@ export const focusLines = (step: WalkthroughStep, sentence: number): LineRange =
   if (sentence === NO_SENTENCE) {
     return step.lines;
   }
+
   return step.focus[sentence] ?? step.lines;
 };

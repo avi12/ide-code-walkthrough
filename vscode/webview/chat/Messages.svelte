@@ -19,7 +19,7 @@
       </div>
     {/if}
     {#each view.turns as turn (turn.id)}
-      <TurnItem {turn} cursor={view.cursor} />
+      <TurnItem cursor={view.cursor} {turn} />
     {/each}
     {#if view.isBusy}
       <BusyPanel progress={view.progress} streamingText={view.streamingText} />
@@ -35,8 +35,8 @@
     display: flex;
     flex: 1;
     flex-direction: column-reverse;
-    min-height: 0;
     overflow-y: auto;
+    min-height: 0;
     padding: 10px;
   }
 

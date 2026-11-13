@@ -1,6 +1,7 @@
+import { fileURLToPath } from "node:url";
+
 // One IIFE bundle per page: `vite build -c webview/vite.config.ts --mode chat`.
 import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 const WEBVIEW_NAMES = ["chat"] as const;
@@ -21,7 +22,9 @@ export default defineConfig(({ mode }) => {
         "@ide-code-walkthrough/shared/voice/audio": here("../../shared/src/voice/audio.ts")
       }
     },
-    define: { "process.env.NODE_ENV": JSON.stringify("production") },
+    define: {
+      "process.env.NODE_ENV": JSON.stringify("production")
+    },
     build: {
       outDir: here("../out/webview"),
       emptyOutDir: false,
@@ -35,7 +38,11 @@ export default defineConfig(({ mode }) => {
         fileName: () => `${name}.js`,
         cssFileName: name
       },
-      rollupOptions: { output: { inlineDynamicImports: true } }
+      rollupOptions: {
+        output: {
+          inlineDynamicImports: true
+        }
+      }
     }
   };
 });

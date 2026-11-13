@@ -13,28 +13,14 @@ const WINDOWS_TAR = path.join(process.env["SystemRoot"] ?? "", "System32", "tar.
 export const PLUGIN_FOLDER_NAME = "ide-code-walkthrough";
 
 /** Runs Gradle tasks of the plugin; true when they succeeded. */
-function runGradle({ ideHome, tasks }: {
-  ideHome: string;
-  tasks: string[];
-}) {
+function runGradle({ ideHome, tasks }: { ideHome: string; tasks: string[] }) {
   const wrapper = path.join(PLUGIN_ROOT, "gradlew.bat");
-  const built = spawnSync(
-    "cmd.exe",
-    [
-      "/d",
-      "/c",
-      wrapper,
-      ...tasks,
-      "--console=plain",
-      `-PideHome=${ideHome}`
-    ],
-    {
-      cwd: PLUGIN_ROOT,
-      encoding: "utf8",
-      maxBuffer: Number.MAX_SAFE_INTEGER,
-      windowsHide: true
-    }
-  );
+  const built = spawnSync("cmd.exe", ["/d", "/c", wrapper, ...tasks, "--console=plain", `-PideHome=${ideHome}`], {
+    cwd: PLUGIN_ROOT,
+    encoding: "utf8",
+    maxBuffer: Number.MAX_SAFE_INTEGER,
+    windowsHide: true
+  });
   const isBuilt = built.status === 0;
   if (!isBuilt) {
     console.error(built.stdout, built.stderr);
@@ -44,10 +30,7 @@ function runGradle({ ideHome, tasks }: {
 }
 
 /** Builds the plugin's zip from a clean distributions folder; true when the tasks succeeded. */
-export function buildPlugin({ ideHome, tasks }: {
-  ideHome: string;
-  tasks: string[];
-}) {
+export function buildPlugin({ ideHome, tasks }: { ideHome: string; tasks: string[] }) {
   rmSync(DISTRIBUTIONS, {
     recursive: true,
     force: true
@@ -65,7 +48,11 @@ export function builtZip() {
 }
 
 /** Replaces the plugin's folder in `pluginsFolder` with the zip's contents. */
-export function installPlugin({ zipPath, folderName, pluginsFolder }: {
+export function installPlugin({
+  zipPath,
+  folderName,
+  pluginsFolder
+}: {
   zipPath: string;
   folderName: string;
   pluginsFolder: string;

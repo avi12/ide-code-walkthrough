@@ -19,6 +19,7 @@ export function baseUrlOrUndefined(text: string | undefined): BaseUrl | undefine
   if (trimmed === undefined || !URL.canParse(trimmed)) {
     return undefined;
   }
+
   const url = new URL(trimmed);
   const isWebAddress = (url.protocol === "http:" || url.protocol === "https:") && url.hostname !== "";
   return isWebAddress ? (trimmed as BaseUrl) : undefined;
@@ -29,6 +30,7 @@ export function baseUrl(text: string): BaseUrl {
   if (parsed === undefined) {
     throw new Error(`Not an http(s) address: ${text}`);
   }
+
   return parsed;
 }
 
@@ -89,6 +91,7 @@ function requiredModel(text: string): ModelId {
   if (model === undefined) {
     throw new Error("A default model cannot be blank");
   }
+
   return model;
 }
 
@@ -197,7 +200,7 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
   }
 ];
 
-const BY_ID: ReadonlyMap<string, ApiProvider> = new Map(API_PROVIDERS.map((provider) => [provider.id, provider]));
+const BY_ID: ReadonlyMap<string, ApiProvider> = new Map(API_PROVIDERS.map(provider => [provider.id, provider]));
 
 export function apiProviderById(id: string): ApiProvider | undefined {
   return BY_ID.get(id);
@@ -208,6 +211,7 @@ export function requireApiProvider(id: ApiProviderId): ApiProvider {
   if (provider === undefined) {
     throw new Error(`No API provider ${id}`);
   }
+
   return provider;
 }
 

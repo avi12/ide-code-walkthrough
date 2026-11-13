@@ -30,7 +30,10 @@ export class ConversationMemory {
 
   /** `request` is the whole prompt; its end, where the question sits, is what is kept. */
   remember(id: SessionId, request: string, answer: string): void {
-    const exchange: Exchange = { request: request.slice(-REQUEST_TAIL), answer: answer.slice(0, ANSWER_HEAD) };
+    const exchange: Exchange = {
+      request: request.slice(-REQUEST_TAIL),
+      answer: answer.slice(0, ANSWER_HEAD)
+    };
     const earlier = this.conversations.get(id) ?? [];
     this.conversations.delete(id);
     this.conversations.set(id, [...earlier, exchange]);
@@ -39,6 +42,7 @@ export class ConversationMemory {
       if (eldest.done === true) {
         return;
       }
+
       this.conversations.delete(eldest.value);
     }
   }
@@ -46,11 +50,14 @@ export class ConversationMemory {
   /** `prompt` with the conversation's earlier turns in front, newest last; just `prompt` for a new conversation. */
   withHistory(id: SessionId | undefined, prompt: string): string {
     const exchanges = id === undefined ? [] : this.touch(id);
-    const turns = exchanges.map((exchange) => `### You were asked\n${exchange.request}\n\n### You answered\n${exchange.answer}`);
+    const turns = exchanges.map(
+      exchange => `### You were asked\n${exchange.request}\n\n### You answered\n${exchange.answer}`
+    );
     let joined = "";
     let history: string | undefined;
     for (const turn of turns.toReversed()) {
       joined = joined === "" ? turn : `${turn}\n\n${joined}`;
+
       if (joined.length <= this.maxHistoryLength) {
         history = joined;
       }
@@ -63,6 +70,7 @@ export class ConversationMemory {
     if (exchanges === undefined) {
       return [];
     }
+
     this.conversations.delete(id);
     this.conversations.set(id, exchanges);
     return exchanges;

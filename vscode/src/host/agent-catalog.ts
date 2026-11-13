@@ -1,8 +1,8 @@
 import type { AgentId, WalkthroughStep } from "@ide-code-walkthrough/shared";
 import {
+  apiProviderById,
   AREA_LABELS,
   EFFORT_LABELS,
-  apiProviderById,
   inferredAreaName,
   knownArea,
   modelSuggestions,
@@ -11,24 +11,33 @@ import {
 import { CLI_DISPLAY_NAMES, isCliTool, MICROSOFT_COPILOT_NAME } from "@ide-code-walkthrough/shared/node";
 import type { AreaView } from "@ide-code-walkthrough/shared/protocol";
 import { areaId, OWN_AREA_ID } from "@ide-code-walkthrough/shared/protocol";
+
 import type { AgentCatalog } from "@/vscode/src/views/view-builders.ts";
 
 export const displayNameOf = (agent: AgentId): string =>
-  isCliTool(agent) ? CLI_DISPLAY_NAMES[agent] : (agent === "microsoft-copilot" ? MICROSOFT_COPILOT_NAME : (apiProviderById(agent)?.displayName ?? agent));
+  isCliTool(agent)
+    ? CLI_DISPLAY_NAMES[agent]
+    : agent === "microsoft-copilot"
+      ? MICROSOFT_COPILOT_NAME
+      : (apiProviderById(agent)?.displayName ?? agent);
 
 const areaOf = (step: WalkthroughStep): AreaView | null => {
   const name = step.area ?? inferredAreaName(step.file);
   if (name === undefined) {
     return null;
   }
+
   const known = knownArea(name);
-  return { id: known === undefined ? OWN_AREA_ID : areaId(known), label: known === undefined ? name : AREA_LABELS[known] };
+  return {
+    id: known === undefined ? OWN_AREA_ID : areaId(known),
+    label: known === undefined ? name : AREA_LABELS[known]
+  };
 };
 
 export const agentCatalog: AgentCatalog = {
   displayName: displayNameOf,
-  modelSuggestions: (agent) => modelSuggestions(agent, () => undefined),
+  modelSuggestions: agent => modelSuggestions(agent, () => undefined),
   supportedEfforts,
-  effortLabel: (effort) => EFFORT_LABELS[effort],
+  effortLabel: effort => EFFORT_LABELS[effort],
   areaOf
 };

@@ -16,7 +16,11 @@ export const HTTP_TIMEOUTS_MS = {
 } as const;
 
 export type HttpOutcome =
-  | { readonly kind: "response"; readonly status: number; readonly body: string }
+  | {
+      readonly kind: "response";
+      readonly status: number;
+      readonly body: string;
+    }
   | { readonly kind: "timeout" }
   | { readonly kind: "cancelled" }
   | { readonly kind: "unreachable" };
@@ -34,13 +38,30 @@ export async function send(spec: HttpRequestSpec): Promise<HttpOutcome> {
   const timeout = AbortSignal.timeout(spec.timeoutMs);
   const signal = spec.signal === undefined ? timeout : AbortSignal.any([spec.signal, timeout]);
   try {
-    const init: RequestInit = { method: spec.method, headers: spec.headers, signal };
-    const response = await fetch(spec.url, spec.body === undefined ? init : { ...init, body: spec.body });
-    return { kind: "response", status: response.status, body: await response.text() };
+    const init: RequestInit = {
+      method: spec.method,
+      headers: spec.headers,
+      signal
+    };
+    const response = await fetch(
+      spec.url,
+      spec.body === undefined
+        ? init
+        : {
+            ...init,
+            body: spec.body
+          }
+    );
+    return {
+      kind: "response",
+      status: response.status,
+      body: await response.text()
+    };
   } catch {
     if (spec.signal?.aborted === true) {
       return { kind: "cancelled" };
     }
+
     return timeout.aborted ? { kind: "timeout" } : { kind: "unreachable" };
   }
 }

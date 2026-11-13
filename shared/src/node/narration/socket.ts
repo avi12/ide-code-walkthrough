@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
+
+import type { VoiceName } from "@/shared/src/model.ts";
 import {
   buildSsml,
   configMessage,
-  frameTimestamp,
   FramePath,
+  frameTimestamp,
   parseBinaryFrame,
   parseTextFrame,
   parseWordMetadata,
@@ -11,7 +13,7 @@ import {
 } from "@/shared/src/narration/index.ts";
 import type { SpokenWord } from "@/shared/src/narration/index.ts";
 import type { RatePercent } from "@/shared/src/narration/index.ts";
-import type { VoiceName } from "@/shared/src/model.ts";
+
 import { EDGE_USER_AGENT, SEC_MS_GEC_VERSION, secMsGec, SYNTHESIZE_URL, TRUSTED_CLIENT_TOKEN } from "./constants.ts";
 
 export interface SocketHandlers {
@@ -32,8 +34,15 @@ export type OpenSocket = (url: string, handlers: SocketHandlers) => SpeechSocket
 
 /** What one synthesis request came back with. */
 export type ChunkOutcome =
-  | { readonly kind: "spoken"; readonly audio: Uint8Array; readonly words: readonly SpokenWord[] }
-  | { readonly kind: "failed"; readonly reason: string };
+  | {
+      readonly kind: "spoken";
+      readonly audio: Uint8Array;
+      readonly words: readonly SpokenWord[];
+    }
+  | {
+      readonly kind: "failed";
+      readonly reason: string;
+    };
 
 const NORMAL_CLOSURE_CODE = 1000;
 
@@ -42,7 +51,10 @@ export function createId(): string {
 }
 
 /** The three credentials ride the query string, which the gateway reads as readily as headers. */
-export function synthesizeUrl({ nowMilliseconds, connectionId }: {
+export function synthesizeUrl({
+  nowMilliseconds,
+  connectionId
+}: {
   nowMilliseconds: number;
   connectionId: string;
 }): string {
@@ -57,7 +69,11 @@ export function synthesizeUrl({ nowMilliseconds, connectionId }: {
 
 /** Node's global (undici) WebSocket, which alone takes the headers the gateway insists on. */
 export const openEdgeSocket: OpenSocket = (url, handlers) => {
-  const socket = new WebSocket(url, { headers: { "User-Agent": EDGE_USER_AGENT } });
+  const socket = new WebSocket(url, {
+    headers: {
+      "User-Agent": EDGE_USER_AGENT
+    }
+  });
   socket.binaryType = "arraybuffer";
   socket.onopen = () => handlers.onOpen();
   socket.onmessage = event => {
@@ -77,7 +93,14 @@ export const openEdgeSocket: OpenSocket = (url, handlers) => {
 };
 
 /** One socket per request, as Edge opens it: speech.config, then the SSML, then frames until turn.end. */
-export function synthesizeChunk({ text, voice, rate, openSocket = openEdgeSocket, now = () => new Date(), signal }: {
+export function synthesizeChunk({
+  text,
+  voice,
+  rate,
+  openSocket = openEdgeSocket,
+  now = () => new Date(),
+  signal
+}: {
   text: string;
   voice: VoiceName;
   rate: RatePercent;
@@ -95,6 +118,7 @@ export function synthesizeChunk({ text, voice, rate, openSocket = openEdgeSocket
       if (isFinished) {
         return;
       }
+
       isFinished = true;
       signal?.removeEventListener("abort", onAbort);
       socket?.close();
@@ -102,7 +126,10 @@ export function synthesizeChunk({ text, voice, rate, openSocket = openEdgeSocket
     }
 
     function onAbort(): void {
-      finish({ kind: "failed", reason: "The narration was cancelled" });
+      finish({
+        kind: "failed",
+        reason: "The narration was cancelled"
+      });
     }
 
     function concatenated(): Uint8Array {
@@ -119,31 +146,48 @@ export function synthesizeChunk({ text, voice, rate, openSocket = openEdgeSocket
       onAbort();
       return;
     }
+
     signal?.addEventListener("abort", onAbort);
 
     const handlers: SocketHandlers = {
       onOpen() {
         socket?.send(configMessage({ timestamp: frameTimestamp(now()) }));
-        socket?.send(ssmlMessage({
-          requestId: createId(),
-          ssml: buildSsml({ text, voice, rate }),
-          timestamp: frameTimestamp(now())
-        }));
+        socket?.send(
+          ssmlMessage({
+            requestId: createId(),
+            ssml: buildSsml({
+              text,
+              voice,
+              rate
+            }),
+            timestamp: frameTimestamp(now())
+          })
+        );
       },
       onText(data) {
         const frame = parseTextFrame(data);
         if (frame.path === FramePath.TurnEnd) {
-          finish({ kind: "spoken", audio: concatenated(), words });
+          finish({
+            kind: "spoken",
+            audio: concatenated(),
+            words
+          });
           return;
         }
+
         if (frame.path !== FramePath.AudioMetadata) {
           return;
         }
+
         const metadata = parseWordMetadata(frame.body);
         if (!metadata.ok) {
-          finish({ kind: "failed", reason: `Unreadable word timings: ${metadata.error}` });
+          finish({
+            kind: "failed",
+            reason: `Unreadable word timings: ${metadata.error}`
+          });
           return;
         }
+
         words.push(...metadata.value);
       },
       onBinary(data) {
@@ -153,12 +197,24 @@ export function synthesizeChunk({ text, voice, rate, openSocket = openEdgeSocket
         }
       },
       onError(reason) {
-        finish({ kind: "failed", reason });
+        finish({
+          kind: "failed",
+          reason
+        });
       },
       onClose(code) {
-        finish({ kind: "failed", reason: `Connection dropped before the audio finished (${code})` });
+        finish({
+          kind: "failed",
+          reason: `Connection dropped before the audio finished (${code})`
+        });
       }
     };
-    socket = openSocket(synthesizeUrl({ nowMilliseconds: now().getTime(), connectionId: createId() }), handlers);
+    socket = openSocket(
+      synthesizeUrl({
+        nowMilliseconds: now().getTime(),
+        connectionId: createId()
+      }),
+      handlers
+    );
   });
 }

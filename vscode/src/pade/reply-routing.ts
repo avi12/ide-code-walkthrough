@@ -8,9 +8,17 @@ export interface ReplyRouting {
   readonly effective: ReplyTarget;
 }
 
-export const NO_PADE_ROUTING: ReplyRouting = { chosen: "CHAT", canReplyToPade: false, effective: "CHAT" };
+export const NO_PADE_ROUTING: ReplyRouting = {
+  chosen: "CHAT",
+  canReplyToPade: false,
+  effective: "CHAT"
+};
 
 export const routingOf = (chosen: ReplyTarget, hasLink: boolean, isPadeReplyEnabled: boolean): ReplyRouting => {
   const canReplyToPade = hasLink && isPadeReplyEnabled;
-  return { chosen, canReplyToPade, effective: canReplyToPade ? chosen : "CHAT" };
+  return {
+    chosen,
+    canReplyToPade,
+    effective: canReplyToPade ? chosen : "CHAT"
+  };
 };

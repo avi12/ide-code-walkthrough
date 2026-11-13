@@ -7,6 +7,7 @@ import {
   pcm16ToFloat,
   toMicFormat
 } from "@ide-code-walkthrough/shared/voice/audio";
+
 import { PlaybackState } from "./playback-state.ts";
 
 const MIC_SAMPLE_RATE = 16_000;
@@ -14,7 +15,10 @@ const SPEAKER_SAMPLE_RATE = 24_000;
 
 export type DevicesOpening =
   | { readonly kind: "opened" }
-  | { readonly kind: "unavailable"; readonly reason: string };
+  | {
+      readonly kind: "unavailable";
+      readonly reason: string;
+    };
 
 export interface DeviceHandlers {
   /** Base64 of 16-bit little-endian PCM at 16 kHz. */
@@ -26,9 +30,11 @@ const reasonOf = (error: unknown): string => {
   if (error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError")) {
     return "The microphone is blocked: VS Code did not give the chat page access to it.";
   }
+
   if (error instanceof DOMException && error.name === "NotFoundError") {
     return "No microphone found.";
   }
+
   return error instanceof Error ? `Could not open the microphone: ${error.message}` : "Could not open the microphone.";
 };
 
@@ -48,13 +54,21 @@ export class VoiceDevices {
   async open(workletUri: string): Promise<DevicesOpening> {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
       });
       this.#stream = stream;
       const capture = new AudioContext({ sampleRate: MIC_SAMPLE_RATE });
       this.#capture = capture;
       await capture.audioWorklet.addModule(workletUri);
-      const node = new AudioWorkletNode(capture, "mic-processor", { numberOfInputs: 1, numberOfOutputs: 0 });
+      const node = new AudioWorkletNode(capture, "mic-processor", {
+        numberOfInputs: 1,
+        numberOfOutputs: 0
+      });
       node.port.onmessage = (event: MessageEvent<unknown>) => {
         if (event.data instanceof Float32Array) {
           const bytes = toMicFormat(pcm16Bytes(floatToPcm16(event.data)), capture.sampleRate);
@@ -67,7 +81,10 @@ export class VoiceDevices {
       return { kind: "opened" };
     } catch (error) {
       this.close();
-      return { kind: "unavailable", reason: reasonOf(error) };
+      return {
+        kind: "unavailable",
+        reason: reasonOf(error)
+      };
     }
   }
 
@@ -76,6 +93,7 @@ export class VoiceDevices {
     if (speaker === undefined) {
       return;
     }
+
     const samples = pcm16ToFloat(base64ToBytes(pcm));
     const buffer = speaker.createBuffer(1, Math.max(1, samples.length), SPEAKER_SAMPLE_RATE);
     buffer.copyToChannel(Float32Array.from(samples), 0);
@@ -85,9 +103,11 @@ export class VoiceDevices {
     const start = Math.max(speaker.currentTime, this.#nextStart);
     this.#nextStart = start + buffer.duration;
     this.#playing.add(source);
+
     if (this.#playback.chunkQueued()) {
       this.#handlers.onSpeaking(true);
     }
+
     source.onended = () => {
       const isStillOwed = this.#playing.delete(source);
       if (isStillOwed && this.#playback.chunkEnded()) {
@@ -102,10 +122,11 @@ export class VoiceDevices {
     const sources = [...this.#playing];
     this.#playing.clear();
     this.#nextStart = 0;
-    sources.forEach((source) => {
+    sources.forEach(source => {
       source.onended = null;
       source.stop();
     });
+
     if (this.#playback.cleared()) {
       this.#handlers.onSpeaking(false);
     }
@@ -113,7 +134,7 @@ export class VoiceDevices {
 
   close(): void {
     this.flush();
-    this.#stream?.getTracks().forEach((track) => track.stop());
+    this.#stream?.getTracks().forEach(track => track.stop());
     this.#stream = undefined;
     void this.#capture?.close();
     void this.#speaker?.close();

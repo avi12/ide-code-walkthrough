@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
 import type { ProjectPath } from "@ide-code-walkthrough/shared";
-import { ProjectTools, globMatcher } from "./project-tools.ts";
+import { describe, expect, it } from "vitest";
+
+import { globMatcher, ProjectTools } from "./project-tools.ts";
 import type { ProjectFiles } from "./project-tools.ts";
 
 const FILES: Readonly<Record<string, string | Uint8Array>> = {
@@ -13,7 +14,7 @@ const FILES: Readonly<Record<string, string | Uint8Array>> = {
 };
 
 const fakeFiles: ProjectFiles = {
-  list: (path) => {
+  list(path) {
     const prefix = path === "" ? "" : `${path}/`;
     const children = new Map<string, boolean>();
     for (const file of Object.keys(FILES)) {
@@ -24,10 +25,15 @@ const fakeFiles: ProjectFiles = {
       }
     }
     return Promise.resolve(
-      children.size === 0 ? undefined : [...children].map(([name, isDirectory]) => ({ name, isDirectory }))
+      children.size === 0
+        ? undefined
+        : [...children].map(([name, isDirectory]) => ({
+            name,
+            isDirectory
+          }))
     );
   },
-  read: (path) => {
+  read(path) {
     const content = FILES[path];
     return Promise.resolve(typeof content === "string" ? new TextEncoder().encode(content) : content);
   }
@@ -38,33 +44,80 @@ const path = (text: string): ProjectPath => text as ProjectPath;
 
 describe("ProjectTools", () => {
   it("lists a folder without skipped names", async () => {
-    const result = await tools.run({ kind: "list", directory: undefined });
+    const result = await tools.run({
+      kind: "list",
+      directory: undefined
+    });
     expect(result.text).toBe("README.md\nbin.dat\nsrc/");
   });
 
   it("reads numbered lines", async () => {
-    const result = await tools.run({ kind: "read", path: path("src/main.ts"), lines: undefined });
+    const result = await tools.run({
+      kind: "read",
+      path: path("src/main.ts"),
+      lines: undefined
+    });
     expect(result.text).toBe("src/main.ts lines 1-2 of 2\n1| const a = 1;\n2| function main() {}");
   });
 
   it("refuses paths outside the project and inside skipped folders", async () => {
-    expect((await tools.run({ kind: "read", path: path("../secret"), lines: undefined })).text).toContain("outside");
-    const skipped = await tools.run({ kind: "read", path: path("node_modules/dep/index.js"), lines: undefined });
+    expect(
+      (
+        await tools.run({
+          kind: "read",
+          path: path("../secret"),
+          lines: undefined
+        })
+      ).text
+    ).toContain("outside");
+    const skipped = await tools.run({
+      kind: "read",
+      path: path("node_modules/dep/index.js"),
+      lines: undefined
+    });
     expect(skipped.text).toContain("skip");
   });
 
   it("says why a binary file is not shown", async () => {
-    expect((await tools.run({ kind: "read", path: path("bin.dat"), lines: undefined })).text).toContain("binary");
+    expect(
+      (
+        await tools.run({
+          kind: "read",
+          path: path("bin.dat"),
+          lines: undefined
+        })
+      ).text
+    ).toContain("binary");
   });
 
   it("searches by regex and glob", async () => {
-    const found = await tools.run({ kind: "search", pattern: "const \\w = \\d", glob: "*.ts" });
+    const found = await tools.run({
+      kind: "search",
+      pattern: "const \\w = \\d",
+      glob: "*.ts"
+    });
     expect(found.text).toBe("src/main.ts:1: const a = 1;\nsrc/util.ts:1: export const b = 2;");
-    expect((await tools.run({ kind: "search", pattern: "zzz", glob: undefined })).text).toBe("No matches for zzz");
+    expect(
+      (
+        await tools.run({
+          kind: "search",
+          pattern: "zzz",
+          glob: undefined
+        })
+      ).text
+    ).toBe("No matches for zzz");
   });
 
   it("takes an invalid regex as plain text", async () => {
-    expect((await tools.run({ kind: "search", pattern: "main(", glob: undefined })).text).toContain("function main()");
+    expect(
+      (
+        await tools.run({
+          kind: "search",
+          pattern: "main(",
+          glob: undefined
+        })
+      ).text
+    ).toContain("function main()");
   });
 });
 

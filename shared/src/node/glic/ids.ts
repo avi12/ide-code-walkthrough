@@ -1,4 +1,5 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
+
 import type { Brand } from "@/shared/src/brand.ts";
 
 /** The per-run secret the extension sends with every call. It lives in memory only. */
@@ -24,12 +25,15 @@ export const newBridgeToken = (): BridgeToken => urlSafe(TOKEN_BYTES) as BridgeT
 export const newPairingCode = (): PairingCode => urlSafe(CODE_BYTES) as PairingCode;
 export const newRunId = (): RunId => urlSafe(RUN_BYTES) as RunId;
 
-export const bridgeToken = (value: string): BridgeToken | undefined => (value.trim() === "" ? undefined : (value as BridgeToken));
+export const bridgeToken = (value: string): BridgeToken | undefined =>
+  value.trim() === "" ? undefined : (value as BridgeToken);
 export const runId = (value: string): RunId | undefined => (value === "" ? undefined : (value as RunId));
-export const captionLineId = (value: string): CaptionLineId | undefined => (value === "" ? undefined : (value as CaptionLineId));
+export const captionLineId = (value: string): CaptionLineId | undefined =>
+  value === "" ? undefined : (value as CaptionLineId);
 export const bridgePort = (value: number): BridgePort | undefined =>
   Number.isInteger(value) && value >= 1 && value <= MAX_PORT ? (value as BridgePort) : undefined;
-export const pairingCode = (value: string): PairingCode | undefined => (value === "" ? undefined : (value as PairingCode));
+export const pairingCode = (value: string): PairingCode | undefined =>
+  value === "" ? undefined : (value as PairingCode);
 
 /** Compares in constant time, so a guess learns nothing from how long the answer took. */
 export const isSameSecret = (known: string, given: string): boolean => {
@@ -43,6 +47,7 @@ export const isAuthorized = (token: BridgeToken, authorization: string | undefin
   if (authorization === undefined || !authorization.startsWith(BEARER)) {
     return false;
   }
+
   return isSameSecret(token, authorization.slice(BEARER.length));
 };
 

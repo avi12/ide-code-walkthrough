@@ -1,18 +1,27 @@
 import type { ChatTurn, VoiceName, WalkthroughStep } from "@/shared/src/model.ts";
+
+import type { GlicBridge, GlicClient, PairingDetails } from "./bridge.ts";
 import { briefFor, nudgeText } from "./brief.ts";
 import type { BriefBase } from "./brief.ts";
-import type { GlicBridge, GlicClient, PairingDetails } from "./bridge.ts";
 import { codePicture } from "./code-image.ts";
 import { newRunId } from "./ids.ts";
 import type { RunId } from "./ids.ts";
-import type { BridgeReport, CaptionReport, ClipEvent, Announcement, GlicView, Picture, SessionState } from "./protocol.ts";
+import type {
+  Announcement,
+  BridgeReport,
+  CaptionReport,
+  ClipEvent,
+  GlicView,
+  Picture,
+  SessionState
+} from "./protocol.ts";
 import { applyCaptionReport } from "./scraped-captions.ts";
 import type { LineCaption } from "./scraped-captions.ts";
+import { buildView, stepOnScreen, viewTitle } from "./view.ts";
+import type { CodeLine, ViewSnapshot } from "./view.ts";
 import { IDLE_VOICE, isVoiceActive } from "./vocabulary.ts";
 import type { LiveLanguage, VoiceCommand, VoiceState, VoiceStatus } from "./vocabulary.ts";
 import { parseCues } from "./voice-cues.ts";
-import { buildView, stepOnScreen, viewTitle } from "./view.ts";
-import type { CodeLine, ViewSnapshot } from "./view.ts";
 
 const WAITING_FOR_EXTENSION =
   "Waiting for the Chrome extension. The page that opened in your browser shows how to install it.";
@@ -43,8 +52,8 @@ export interface GlicEnginePorts {
 
 /** The newest agent turn in `after` that was not in `before`: an answer that just arrived. */
 export const newAgentTurn = (before: ViewSnapshot, after: ViewSnapshot): ChatTurn | undefined => {
-  const known = new Set(before.turns.map((turn) => turn.id));
-  return after.turns.findLast((turn) => turn.role === "agent" && !known.has(turn.id));
+  const known = new Set(before.turns.map(turn => turn.id));
+  return after.turns.findLast(turn => turn.role === "agent" && !known.has(turn.id));
 };
 
 /** While Live is up, a growing Gemini line means Gemini is speaking; anything else means it listens. */
@@ -53,6 +62,7 @@ const speakingState = (state: VoiceState, report: CaptionReport): VoiceState => 
   if (!isLive) {
     return state;
   }
+
   return report.speaker === "gemini" && !report.isFinal ? "SPEAKING" : "LISTENING";
 };
 
@@ -78,7 +88,7 @@ export class GlicVoiceEngine implements GlicClient {
   constructor(ports: GlicEnginePorts) {
     this.#ports = ports;
     this.#previous = ports.snapshot();
-    this.#unsubscribe = ports.subscribe((snapshot) => {
+    this.#unsubscribe = ports.subscribe(snapshot => {
       this.#onSnapshot(snapshot);
     });
   }
@@ -97,6 +107,7 @@ export class GlicVoiceEngine implements GlicClient {
     if (isVoiceActive(this.#status.state)) {
       return;
     }
+
     const run = newRunId();
     this.#run = run;
     this.#isPaired = false;
@@ -104,12 +115,17 @@ export class GlicVoiceEngine implements GlicClient {
     this.#handledLines.clear();
     this.#announcement = undefined;
     this.#previous = this.#ports.snapshot();
-    this.#set({ state: "CONNECTING", captions: [], error: null });
+    this.#set({
+      state: "CONNECTING",
+      captions: [],
+      error: null
+    });
     const started = await this.#ports.bridge.attach(this, run);
     if (started.kind === "failed") {
       this.#fail(run, started.reason);
       return;
     }
+
     try {
       await this.#ports.openExternal(started.url);
     } catch (error) {
@@ -117,12 +133,23 @@ export class GlicVoiceEngine implements GlicClient {
       return;
     }
     this.#hint = setTimeout(() => {
-      this.#changeIfCurrent(run, (status) => (this.#isPaired ? status : { ...status, error: WAITING_FOR_EXTENSION }));
+      this.#changeIfCurrent(run, status =>
+        this.#isPaired
+          ? status
+          : {
+              ...status,
+              error: WAITING_FOR_EXTENSION
+            }
+      );
     }, this.#ports.hintDelayMs ?? PAIRING_HINT_MS);
   }
 
   stop(): void {
-    this.#end({ ...this.#status, state: "IDLE", error: null });
+    this.#end({
+      ...this.#status,
+      state: "IDLE",
+      error: null
+    });
   }
 
   dispose(): void {
@@ -134,18 +161,29 @@ export class GlicVoiceEngine implements GlicClient {
   }
 
   pairingFor(run: RunId): PairingDetails | undefined {
-    const isCurrent = this.#changeIfCurrent(run, (status) => {
+    const isCurrent = this.#changeIfCurrent(run, status => {
       this.#isPaired = true;
-      return { ...status, error: null };
+      return {
+        ...status,
+        error: null
+      };
     });
     return isCurrent
-      ? { title: viewTitle(this.#ports.snapshot()), brief: briefFor(this.#ports.language(), this.#ports.briefBase) }
+      ? {
+          title: viewTitle(this.#ports.snapshot()),
+          brief: briefFor(this.#ports.language(), this.#ports.briefBase)
+        }
       : undefined;
   }
 
   async session(): Promise<SessionState> {
     const view = await this.view();
-    return { isWanted: true, viewId: view.id, title: view.title, announcement: this.#announcement };
+    return {
+      isWanted: true,
+      viewId: view.id,
+      title: view.title,
+      announcement: this.#announcement
+    };
   }
 
   async view(): Promise<GlicView> {
@@ -166,6 +204,7 @@ export class GlicVoiceEngine implements GlicClient {
     if (audio === undefined) {
       this.#ports.log("The spoken nudge for Gemini could not be made");
     }
+
     return audio;
   }
 
@@ -178,9 +217,15 @@ export class GlicVoiceEngine implements GlicClient {
         this.#onCaption(run, report);
         return;
       case "closed":
-        if (this.#changeIfCurrent(run, (status) => ({ ...status, state: "IDLE" }))) {
+        if (
+          this.#changeIfCurrent(run, status => ({
+            ...status,
+            state: "IDLE"
+          }))
+        ) {
           this.#end(this.#status);
         }
+
         return;
     }
   }
@@ -188,7 +233,11 @@ export class GlicVoiceEngine implements GlicClient {
   detached(): void {
     this.#clearHint();
     this.#run = undefined;
-    this.#set({ ...this.#status, state: "IDLE", error: TAKEN_OVER });
+    this.#set({
+      ...this.#status,
+      state: "IDLE",
+      error: TAKEN_OVER
+    });
   }
 
   #end(status: VoiceStatus): void {
@@ -202,40 +251,59 @@ export class GlicVoiceEngine implements GlicClient {
     if (this.#run !== run) {
       return;
     }
-    this.#end({ ...this.#status, state: "ERROR", error: reason });
+
+    this.#end({
+      ...this.#status,
+      state: "ERROR",
+      error: reason
+    });
     this.#ports.warn(`Voice session: ${reason}`);
   }
 
   #onState(run: RunId, report: Extract<BridgeReport, { kind: "state" }>): void {
-    this.#changeIfCurrent(run, (status) => {
+    this.#changeIfCurrent(run, status => {
       switch (report.state) {
         case "live":
-          return { ...status, state: status.state === "SPEAKING" ? "SPEAKING" : "LISTENING", error: null };
+          return {
+            ...status,
+            state: status.state === "SPEAKING" ? "SPEAKING" : "LISTENING",
+            error: null
+          };
         case "failed":
-          return { ...status, state: "ERROR", error: report.detail === "" ? LIVE_FAILED : report.detail };
+          return {
+            ...status,
+            state: "ERROR",
+            error: report.detail === "" ? LIVE_FAILED : report.detail
+          };
         case "opening":
         case "briefing":
         case "paused":
         case "reconnecting":
-          return { ...status, state: "CONNECTING", error: null };
+          return {
+            ...status,
+            state: "CONNECTING",
+            error: null
+          };
       }
     });
   }
 
   /** Gemini's and the user's caption lines: shown in the chat, and Gemini's final lines read for cues. */
   #onCaption(run: RunId, report: CaptionReport): void {
-    const isCurrent = this.#changeIfCurrent(run, (status) => {
+    const isCurrent = this.#changeIfCurrent(run, status => {
       this.#lines = applyCaptionReport(this.#lines, report);
       return {
         ...status,
         state: speakingState(status.state, report),
-        captions: this.#lines.map((line) => line.caption)
+        captions: this.#lines.map(line => line.caption)
       };
     });
-    const isNewFinalLine = isCurrent && report.speaker === "gemini" && report.isFinal && !this.#handledLines.has(report.line);
+    const isNewFinalLine =
+      isCurrent && report.speaker === "gemini" && report.isFinal && !this.#handledLines.has(report.line);
     if (!isNewFinalLine) {
       return;
     }
+
     this.#handledLines.add(report.line);
     void this.#runAll(run, parseCues(report.text));
   }
@@ -245,10 +313,12 @@ export class GlicVoiceEngine implements GlicClient {
       if (this.#run !== run) {
         return;
       }
+
       if (command.kind === "endVoiceSession") {
         this.stop();
         return;
       }
+
       try {
         this.#ports.log(`Gemini's cue: ${JSON.stringify(await this.#ports.runCommand(command))}`);
       } catch (error) {
@@ -261,13 +331,16 @@ export class GlicVoiceEngine implements GlicClient {
   #onSnapshot(snapshot: ViewSnapshot): void {
     const before = this.#previous;
     this.#previous = snapshot;
+
     if (this.#run === undefined) {
       return;
     }
+
     const arrived = newAgentTurn(before, snapshot);
     if (arrived === undefined) {
       return;
     }
+
     this.#announcement = {
       id: (this.#announcement?.id ?? 0) + 1,
       event: arrived.walkthrough === undefined ? "answer" : "walkthrough"
@@ -279,17 +352,21 @@ export class GlicVoiceEngine implements GlicClient {
     if (this.#run !== run) {
       return false;
     }
+
     this.#set(change(this.#status));
     return true;
   }
 
   #set(status: VoiceStatus): void {
     const previous = this.#status;
-    const isSame = previous.state === status.state && previous.error === status.error && previous.captions === status.captions;
+    const isSame =
+      previous.state === status.state && previous.error === status.error && previous.captions === status.captions;
     this.#status = status;
+
     if (isSame) {
       return;
     }
+
     for (const listener of this.#listeners) {
       listener(status);
     }

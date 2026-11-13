@@ -14,13 +14,14 @@ import type {
   ModelOption,
   ModelView,
   RecentView,
-  VoiceView,
   StepLinkView,
   StepView,
   TurnView,
+  VoiceView,
   WalkthroughView
 } from "@ide-code-walkthrough/shared/protocol";
-import { AUTO_AGENT_ID, DEFAULT_EFFORT_ID, agentId, effortId, stepKey } from "@ide-code-walkthrough/shared/protocol";
+import { agentId, AUTO_AGENT_ID, DEFAULT_EFFORT_ID, effortId, stepKey } from "@ide-code-walkthrough/shared/protocol";
+
 import { NO_PADE_ROUTING } from "@/vscode/src/pade/reply-routing.ts";
 import type { ReplyRouting } from "@/vscode/src/pade/reply-routing.ts";
 import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
@@ -55,7 +56,11 @@ export interface ChatChoices {
 }
 
 const NO_MODEL = "" as const;
-const AUTO_OPTION: ModelOption = { agent: AUTO_AGENT_ID, agentName: "Auto", model: NO_MODEL };
+const AUTO_OPTION: ModelOption = {
+  agent: AUTO_AGENT_ID,
+  agentName: "Auto",
+  model: NO_MODEL
+};
 
 export const locationOf = (step: WalkthroughStep): string => `${step.file}:${step.lines.start}-${step.lines.end}`;
 
@@ -64,12 +69,15 @@ const modelViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, catalog: A
   if (resolved === undefined) {
     return null;
   }
+
   const options = [
     AUTO_OPTION,
-    ...snapshot.offeredAgents.flatMap((agent) =>
-      [NO_MODEL, ...catalog.modelSuggestions(agent)].map(
-        (model): ModelOption => ({ agent: agentId(agent), agentName: catalog.displayName(agent), model })
-      )
+    ...snapshot.offeredAgents.flatMap(agent =>
+      [NO_MODEL, ...catalog.modelSuggestions(agent)].map((model): ModelOption => ({
+        agent: agentId(agent),
+        agentName: catalog.displayName(agent),
+        model
+      }))
     )
   ];
   const current: ModelOption =
@@ -80,18 +88,29 @@ const modelViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, catalog: A
           agentName: catalog.displayName(resolved),
           model: choices.modelOf(resolved) ?? NO_MODEL
         };
-  const isListed = options.some((option) => option.agent === current.agent && option.model === current.model);
-  return { current, options: isListed ? options : [...options, current] };
+  const isListed = options.some(option => option.agent === current.agent && option.model === current.model);
+  return {
+    current,
+    options: isListed ? options : [...options, current]
+  };
 };
 
-const effortViewOf = (agent: AgentId | undefined, chosen: Effort | undefined, catalog: AgentCatalog): EffortView | null => {
+const effortViewOf = (
+  agent: AgentId | undefined,
+  chosen: Effort | undefined,
+  catalog: AgentCatalog
+): EffortView | null => {
   const levels = agent === undefined ? [] : catalog.supportedEfforts(agent);
   if (levels.length === 0) {
     return null;
   }
+
   return {
     current: chosen === undefined ? DEFAULT_EFFORT_ID : effortId(chosen),
-    levels: levels.map((level) => ({ id: effortId(level), label: catalog.effortLabel(level) }))
+    levels: levels.map(level => ({
+      id: effortId(level),
+      label: catalog.effortLabel(level)
+    }))
   };
 };
 
@@ -104,7 +123,7 @@ const stepLinkOf = (step: WalkthroughStep, catalog: AgentCatalog): StepLinkView 
 const walkthroughViewOf = (walkthrough: Walkthrough, catalog: AgentCatalog): WalkthroughView => ({
   title: walkthrough.title,
   summary: walkthrough.summary,
-  steps: walkthrough.steps.map((step) => stepLinkOf(step, catalog))
+  steps: walkthrough.steps.map(step => stepLinkOf(step, catalog))
 });
 
 const turnViewOf = (turn: ChatTurn, catalog: AgentCatalog): TurnView => ({
@@ -115,7 +134,7 @@ const turnViewOf = (turn: ChatTurn, catalog: AgentCatalog): TurnView => ({
 });
 
 export const chatViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, catalog: AgentCatalog): ChatView => ({
-  turns: snapshot.turns.map((turn) => turnViewOf(turn, catalog)),
+  turns: snapshot.turns.map(turn => turnViewOf(turn, catalog)),
   cursor: snapshot.cursor ?? null,
   stepCount: stepCount(snapshot),
   currentStepTitle: currentStep(snapshot)?.title ?? null,
@@ -124,8 +143,12 @@ export const chatViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, cata
   streamingText: snapshot.streamingText,
   agentName: snapshot.agent === undefined ? null : catalog.displayName(snapshot.agent),
   model: modelViewOf(snapshot, choices, catalog),
-  effort: effortViewOf(snapshot.agent, snapshot.agent === undefined ? undefined : choices.effortOf(snapshot.agent), catalog),
-  recents: choices.recents.map((recent) => ({
+  effort: effortViewOf(
+    snapshot.agent,
+    snapshot.agent === undefined ? undefined : choices.effortOf(snapshot.agent),
+    catalog
+  ),
+  recents: choices.recents.map(recent => ({
     id: recent.id,
     title: recent.title,
     updatedAt: recent.updatedAt as RecentView["updatedAt"],
@@ -134,7 +157,12 @@ export const chatViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, cata
   canReplyToPade: (choices.reply ?? NO_PADE_ROUTING).canReplyToPade,
   replyTarget: (choices.reply ?? NO_PADE_ROUTING).chosen,
   isMicEnabled: choices.isMicEnabled,
-  voice: choices.voice ?? { isLive: false, state: "IDLE", captions: [], error: null }
+  voice: choices.voice ?? {
+    isLive: false,
+    state: "IDLE",
+    captions: [],
+    error: null
+  }
 });
 
 export interface NarrationOptions {
@@ -149,6 +177,7 @@ export const stepKeyOf = (snapshot: SessionSnapshot): StepView["key"] | undefine
   if (cursor === undefined || step === undefined) {
     return undefined;
   }
+
   return stepKey(`${cursor.turn}:${cursor.stepIndex}:${locationOf(step)}`);
 };
 
@@ -163,6 +192,7 @@ export const stepViewOf = (
   if (step === undefined || key === undefined || snapshot.cursor === undefined) {
     return undefined;
   }
+
   return {
     key,
     title: step.title,

@@ -10,8 +10,9 @@ const EDGE_MAJOR_VERSION = "155";
 export const SEC_MS_GEC_VERSION = `1-${EDGE_VERSION}`;
 
 /** The gateway turns down any handshake whose User-Agent does not say `Edg/`. */
-export const EDGE_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-  + `(KHTML, like Gecko) Chrome/${EDGE_MAJOR_VERSION}.0.0.0 Safari/537.36 Edg/${EDGE_MAJOR_VERSION}.0.0.0`;
+export const EDGE_USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+  `(KHTML, like Gecko) Chrome/${EDGE_MAJOR_VERSION}.0.0.0 Safari/537.36 Edg/${EDGE_MAJOR_VERSION}.0.0.0`;
 
 const TICKS_PER_SECOND = 10_000_000n;
 const WINDOWS_EPOCH_OFFSET_SECONDS = 11_644_473_600n;

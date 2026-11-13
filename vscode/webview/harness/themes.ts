@@ -114,7 +114,10 @@ const VARIABLES: Readonly<Record<HarnessTheme, Readonly<Record<string, string>>>
 
 export function applyTheme(theme: HarnessTheme): void {
   const root = document.documentElement;
-  for (const [name, value] of Object.entries({ ...COMMON, ...VARIABLES[theme] })) {
+  for (const [name, value] of Object.entries({
+    ...COMMON,
+    ...VARIABLES[theme]
+  })) {
     root.style.setProperty(name, value);
   }
   document.body.className = BODY_CLASS[theme];

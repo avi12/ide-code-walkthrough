@@ -21,19 +21,15 @@ export interface FileProbe {
 export const WINDOWS_EXTENSIONS = [".exe", ".cmd", ".bat", ".ps1"] as const;
 
 const fileNames = (name: string, isWindows: boolean): readonly string[] =>
-  isWindows ? WINDOWS_EXTENSIONS.map((extension) => name + extension) : [name];
+  isWindows ? WINDOWS_EXTENSIONS.map(extension => name + extension) : [name];
 
 /** Finds an executable by name, Windows shims (.exe, .cmd, .bat, .ps1) included. */
-export const findExecutable = (
-  name: string,
-  environment: SearchEnvironment,
-  probe: FileProbe
-): string | undefined => {
+export const findExecutable = (name: string, environment: SearchEnvironment, probe: FileProbe): string | undefined => {
   const flavor = pathFlavor(environment.isWindows);
   const candidates = fileNames(name, environment.isWindows);
   const lowered = name.toLowerCase();
-  const packageDirectories = environment.packageRoots.flatMap((root) =>
-    probe.children(root).filter((child) => flavor.basename(child).toLowerCase().includes(lowered))
+  const packageDirectories = environment.packageRoots.flatMap(root =>
+    probe.children(root).filter(child => flavor.basename(child).toLowerCase().includes(lowered))
   );
   for (const directory of [...environment.directories, ...packageDirectories]) {
     for (const candidate of candidates) {
@@ -73,6 +69,7 @@ export const extraDirectories = (
   if (!isWindows) {
     return [...common, "/opt/homebrew/bin", "/usr/local/bin", flavor.join(home, ".npm-global/bin")];
   }
+
   const localAppData = environmentVariable("LOCALAPPDATA");
   const appData = environmentVariable("APPDATA");
   return [
@@ -93,6 +90,7 @@ export const packageRoots = (
   if (!isWindows || localAppData === undefined) {
     return [];
   }
+
   return [path.win32.join(localAppData, "Microsoft/WinGet/Packages")];
 };
 
@@ -116,12 +114,22 @@ export const spawnPlan = (
   const isShim = isWindows && /\.(cmd|bat)$/i.test(executable);
   if (!isShim) {
     const [command = executable, ...rest] = launchCommand(executable, args);
-    return { command, args: rest, isVerbatim: false };
+    return {
+      command,
+      args: rest,
+      isVerbatim: false
+    };
   }
-  const unsafe = [executable, ...args].find((part) => CMD_UNSAFE.test(part));
+
+  const unsafe = [executable, ...args].find(part => CMD_UNSAFE.test(part));
   if (unsafe !== undefined) {
     return { error: `Cannot pass ${JSON.stringify(unsafe)} to a .cmd shim safely` };
   }
+
   const line = [executable, ...args].map(quoteForCmd).join(" ");
-  return { command: "cmd.exe", args: ["/d", "/s", "/c", `"${line}"`], isVerbatim: true };
+  return {
+    command: "cmd.exe",
+    args: ["/d", "/s", "/c", `"${line}"`],
+    isVerbatim: true
+  };
 };

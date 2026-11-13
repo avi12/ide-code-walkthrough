@@ -1,27 +1,29 @@
-import { describe, expect, it } from "vitest";
 import { VOICE_TOOLS } from "@ide-code-walkthrough/shared/voice";
-import { EMPTY_SNAPSHOT } from "@/vscode/src/session/snapshot.ts";
-import { answer, answered, asked, at, movedBy, question, turnOf, walkthrough } from "./test-support.ts";
-import {
-  BriefingTracker,
-  IDE_PREFIX,
-  instructions,
-  replySent,
-  stepContext,
-  stepMoved
-} from "./voice-brief.ts";
 import { liveLanguageById } from "@ide-code-walkthrough/shared/voice";
+import { describe, expect, it } from "vitest";
+
+import { EMPTY_SNAPSHOT } from "@/vscode/src/session/snapshot.ts";
+
+import { answer, answered, asked, at, movedBy, question, turnOf, walkthrough } from "./test-support.ts";
+import { BriefingTracker, IDE_PREFIX, instructions, replySent, stepContext, stepMoved } from "./voice-brief.ts";
 
 describe("VoiceBrief", () => {
   it("the instructions name the tools and the language", () => {
     const text = instructions("he");
-    VOICE_TOOLS.forEach((tool) => expect(text).toContain(tool.name));
+    VOICE_TOOLS.forEach(tool => expect(text).toContain(tool.name));
     expect(text).toContain(IDE_PREFIX);
     expect(text.endsWith(liveLanguageById("he").rule)).toBe(true);
   });
 
   it("the step context says where the step is and what it explains", () => {
-    expect(stepContext(at(answered, { turn: turnOf(1), stepIndex: 1 }))).toBe(
+    expect(
+      stepContext(
+        at(answered, {
+          turn: turnOf(1),
+          stepIndex: 1
+        })
+      )
+    ).toBe(
       'Walkthrough "Startup".\n' +
         'Step 2 of 2: "Router", in src/App.ts, line 30.\n' +
         "Explanation: Starts **here**\n" +
@@ -38,13 +40,26 @@ describe("VoiceBrief", () => {
     expect(briefing?.text.startsWith(IDE_PREFIX)).toBe(true);
     expect(briefing?.text).toContain('"Startup", 2 steps');
     expect(briefing?.text).toContain("Step 1 of 2");
-    expect(tracker.observe({ ...answered, progress: "idle" })).toBeUndefined();
+    expect(
+      tracker.observe({
+        ...answered,
+        progress: "idle"
+      })
+    ).toBeUndefined();
   });
 
   it("an answer without a walkthrough is spoken too", () => {
     const tracker = new BriefingTracker(asked);
-    const note = { id: turnOf(1), role: "agent" as const, text: "No agent CLI found", walkthrough: undefined };
-    const briefing = tracker.observe({ ...asked, turns: [question, note] });
+    const note = {
+      id: turnOf(1),
+      role: "agent" as const,
+      text: "No agent CLI found",
+      walkthrough: undefined
+    };
+    const briefing = tracker.observe({
+      ...asked,
+      turns: [question, note]
+    });
     expect(briefing?.kind).toBe("spoken");
     expect(briefing?.text).toContain("No agent CLI found");
   });

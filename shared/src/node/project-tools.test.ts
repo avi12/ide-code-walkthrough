@@ -1,13 +1,16 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
 import type { ToolCall } from "@/shared/src/agent/tool-protocol.ts";
 import type { ProjectPath } from "@/shared/src/model.ts";
-import { lineRange, projectPath as brandProjectPath } from "@/shared/src/walkthrough/brands.ts";
+import { projectPath as brandProjectPath, lineRange } from "@/shared/src/walkthrough/brands.ts";
+
 import { globToRegExp } from "./glob.ts";
 import type { ToolLimits } from "./project-tools.ts";
-import { DEFAULT_TOOL_LIMITS, createProjectTools } from "./project-tools.ts";
+import { createProjectTools, DEFAULT_TOOL_LIMITS } from "./project-tools.ts";
 
 const MAX_LINE = 2_147_483_647;
 
@@ -16,6 +19,7 @@ const projectPath = (text: string): ProjectPath => {
   if (result === undefined) {
     throw new Error(`Not a project path: ${text}`);
   }
+
   return result;
 };
 
@@ -33,7 +37,10 @@ describe("project tools", () => {
   });
 
   afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
+    rmSync(root, {
+      recursive: true,
+      force: true
+    });
   });
 
   const tools = (limits: Partial<ToolLimits> = {}) => {
@@ -48,11 +55,17 @@ describe("project tools", () => {
     mkdirSync(path.join(root, ".git"), { recursive: true });
     writeFileSync(path.join(root, "logo.png"), Uint8Array.of(1, 0, 2));
     writeFileSync(path.join(root, "data.txt"), Uint8Array.of(65, 0, 66));
-    return createProjectTools(root, { ...DEFAULT_TOOL_LIMITS, ...limits });
+    return createProjectTools(root, {
+      ...DEFAULT_TOOL_LIMITS,
+      ...limits
+    });
   };
 
   it("lists a folder without dependencies, vcs folders or binaries", () => {
-    const result = tools().run({ kind: "list", directory: undefined });
+    const result = tools().run({
+      kind: "list",
+      directory: undefined
+    });
     expect(result.text).toBe("data.txt\nsrc/");
     expect(result.progress).toBe("Listing the project");
   });
@@ -77,7 +90,11 @@ describe("project tools", () => {
     writeFileSync(outside, "secret");
     try {
       const escaping = path.relative(root, outside).replaceAll("\\", "/");
-      const refusal = project.run({ kind: "read", path: escaping as ProjectPath, lines: undefined });
+      const refusal = project.run({
+        kind: "read",
+        path: escaping as ProjectPath,
+        lines: undefined
+      });
       expect(refusal.text).toContain("outside the project");
     } finally {
       rmSync(outside, { force: true });
@@ -89,15 +106,35 @@ describe("project tools", () => {
 
   it("searches contents, skipping dependencies, narrowed by a glob", () => {
     const project = tools();
-    const result = project.run({ kind: "search", pattern: "fetch\\(", glob: undefined });
+    const result = project.run({
+      kind: "search",
+      pattern: "fetch\\(",
+      glob: undefined
+    });
     expect(result.text).toBe("src/Api.kt:1: fun call() = fetch()");
     expect(result.progress).toBe("Searching for fetch\\(");
-    expect(project.run({ kind: "search", pattern: "line", glob: "*.js" }).text).toBe("No matches for line");
-    expect(project.run({ kind: "search", pattern: "line", glob: "src/*.kt" }).text).toContain("src/Main.kt:1: line 1");
+    expect(
+      project.run({
+        kind: "search",
+        pattern: "line",
+        glob: "*.js"
+      }).text
+    ).toBe("No matches for line");
+    expect(
+      project.run({
+        kind: "search",
+        pattern: "line",
+        glob: "src/*.kt"
+      }).text
+    ).toContain("src/Main.kt:1: line 1");
   });
 
   it("an invalid regular expression is searched as plain text", () => {
-    const result = tools().run({ kind: "search", pattern: "fetch(", glob: undefined });
+    const result = tools().run({
+      kind: "search",
+      pattern: "fetch(",
+      glob: undefined
+    });
     expect(result.text.startsWith("No matches")).toBe(false);
   });
 

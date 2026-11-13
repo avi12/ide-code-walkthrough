@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { accessToken } from "./access.ts";
 import type { HubOutcome } from "./hub-protocol.ts";
 import { HANDSHAKE, PING, RECORD_END } from "./hub-protocol.ts";
 import type { HubSocketHandlers, HubTimings, OpenHubSocket } from "./hub-socket.ts";
 import { chatOnHub } from "./hub-socket.ts";
 
-const TIMINGS: HubTimings = { timeoutMs: 1_000, answerTimeoutMs: 5_000, pingIntervalMs: 1_000 };
+const TIMINGS: HubTimings = {
+  timeoutMs: 1_000,
+  answerTimeoutMs: 5_000,
+  pingIntervalMs: 1_000
+};
 
 const answerRecord =
   '{"type":2,"item":{"conversationId":"c","messages":[{"author":"bot","text":"Hi"}],"result":{"value":"Success"}}}' +
@@ -20,12 +25,21 @@ class FakeHub {
   readonly open: OpenHubSocket = (url, handlers) => {
     this.url = url;
     this.handlers = handlers;
-    return { send: (text) => this.sent.push(text), close: () => (this.isClosed = true) };
+    return {
+      send: text => this.sent.push(text),
+      close: () => (this.isClosed = true)
+    };
   };
 }
 
 const chat = (hub: FakeHub, signal: AbortSignal = new AbortController().signal): Promise<HubOutcome> =>
-  chatOnHub({ token: accessToken("tok"), prompt: "Hello", signal, openSocket: hub.open, timings: TIMINGS });
+  chatOnHub({
+    token: accessToken("tok"),
+    prompt: "Hello",
+    signal,
+    openSocket: hub.open,
+    timings: TIMINGS
+  });
 
 afterEach(() => vi.useRealTimers());
 
@@ -40,7 +54,10 @@ describe("chatOnHub", () => {
     expect(hub.sent[1]).toContain('"target":"chat"');
     expect(hub.url).toContain("access_token=tok");
     hub.handlers?.onText(answerRecord);
-    expect(await outcome).toMatchObject({ kind: "answered", text: "Hi" });
+    expect(await outcome).toMatchObject({
+      kind: "answered",
+      text: "Hi"
+    });
     expect(hub.isClosed).toBe(true);
   });
 
@@ -56,7 +73,10 @@ describe("chatOnHub", () => {
     const outcome = chat(hub);
     hub.handlers?.onOpen();
     hub.handlers?.onClose(1006, "gone");
-    expect(await outcome).toEqual({ kind: "failed", reason: "The Copilot hub closed the connection (1006 gone)" });
+    expect(await outcome).toEqual({
+      kind: "failed",
+      reason: "The Copilot hub closed the connection (1006 gone)"
+    });
   });
 
   it("is cancelled by the signal", async () => {
@@ -76,9 +96,12 @@ describe("chatOnHub", () => {
     hub.handlers?.onOpen();
     hub.handlers?.onText(`{}${RECORD_END}`);
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(hub.sent.filter((text) => text === PING)).toHaveLength(2);
+    expect(hub.sent.filter(text => text === PING)).toHaveLength(2);
     await vi.advanceTimersByTimeAsync(3_000);
-    expect(await outcome).toEqual({ kind: "failed", reason: "Microsoft Copilot did not answer within 0 min" });
+    expect(await outcome).toEqual({
+      kind: "failed",
+      reason: "Microsoft Copilot did not answer within 0 min"
+    });
   });
 
   it("fails when the handshake is never answered", async () => {
@@ -87,6 +110,9 @@ describe("chatOnHub", () => {
     const outcome = chat(hub);
     hub.handlers?.onOpen();
     await vi.advanceTimersByTimeAsync(1_000);
-    expect(await outcome).toEqual({ kind: "failed", reason: "The Copilot hub did not answer within 1 s" });
+    expect(await outcome).toEqual({
+      kind: "failed",
+      reason: "The Copilot hub did not answer within 1 s"
+    });
   });
 });

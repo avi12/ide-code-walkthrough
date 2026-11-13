@@ -14,7 +14,7 @@
     bindStepNav,
     renderStepNav
   } = window.Walkthrough;
-  const byId = (id) => document.getElementById(id);
+  const byId = id => document.getElementById(id);
 
   const card = byId("card");
   const replyText = byId("reply-text");
@@ -25,7 +25,7 @@
   let stepKey = null;
   let isNarrationRequested = false;
 
-  const narration = new Narration(subtitles, renderPlayButton, (sentence) => send("narrationFocus", { sentence }));
+  const narration = new Narration(subtitles, renderPlayButton, sentence => send("narrationFocus", { sentence }));
   const fitReply = bindComposer(replyText, submitReply);
   bindReplyTarget(replyTarget);
 
@@ -39,7 +39,7 @@
 
   // The IDE's editor would show its text cursor over the whole card, so the page says what cursor it wants
   let lastCursor = null;
-  document.addEventListener("pointermove", (event) => {
+  document.addEventListener("pointermove", event => {
     const cursor = getComputedStyle(event.target).cursor;
     if (cursor !== lastCursor) {
       lastCursor = cursor;
@@ -51,7 +51,7 @@
   });
 
   bindStepNav(byId("previous"), byId("next"));
-  byId("reply").addEventListener("submit", (event) => {
+  byId("reply").addEventListener("submit", event => {
     event.preventDefault();
     submitReply();
   });
@@ -62,10 +62,12 @@
       narration.pause();
       return;
     }
+
     if (narration.isLoaded) {
       narration.play();
       return;
     }
+
     requestNarration();
   });
 
@@ -74,6 +76,7 @@
     if (!text) {
       return;
     }
+
     send("stepReply", { text });
     replyText.value = "";
     fitReply();
@@ -83,6 +86,7 @@
     if (isNarrationRequested) {
       return;
     }
+
     isNarrationRequested = true;
     showStatus("Preparing the voice...");
     send("narrate");
@@ -104,7 +108,7 @@
     }
   }
 
-  on("step", (step) => {
+  on("step", step => {
     const isNewStep = step.key !== stepKey;
     if (isNewStep) {
       stepKey = step.key;
@@ -116,30 +120,37 @@
       byId("location").textContent = step.location;
       const area = byId("area");
       area.hidden = !step.area;
+
       if (step.area) {
         paintAreaChip(area, step.area);
       }
+
       renderMarkdown(byId("explanation"), step.explanation);
       const diagram = byId("diagram");
       diagram.replaceChildren();
+
       if (step.mermaid) {
         renderMarkdown(diagram, "```mermaid\n" + step.mermaid + "\n```");
       }
     }
+
     byId("position").textContent = `${step.index + 1} of ${step.count}`;
     renderStepNav(byId("previous"), byId("next"), step.index, step.count);
     playButton.hidden = !step.isNarrationEnabled;
     renderReplyTarget(replyTarget, byId("send"), step, "Reply");
+
     if (isNewStep && step.isAutoPlay && step.isNarrationEnabled) {
       requestNarration();
     }
+
     reportHeight();
   });
 
-  on("narration", async (clip) => {
+  on("narration", async clip => {
     if (clip.key !== stepKey) {
       return;
     }
+
     showStatus(null);
     narration.load(clip);
     subtitles.hidden = false;
@@ -153,13 +164,14 @@
     if (key !== stepKey) {
       return;
     }
+
     isNarrationRequested = false;
     showStatus(message);
   });
 
   on("focusReply", () => replyText.focus());
 
-  card.addEventListener("keydown", (event) => {
+  card.addEventListener("keydown", event => {
     const isEscape = event.key === "Escape" && event.target === replyText;
     if (isEscape) {
       replyText.blur();

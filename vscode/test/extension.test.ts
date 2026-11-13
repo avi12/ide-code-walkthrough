@@ -1,12 +1,23 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import { activate, deactivate } from "@/vscode/src/extension.ts";
-import { secretNameOf } from "@/vscode/src/secrets/api-keys.ts";
+import { chooseNarrationVoice, VOICES_UNAVAILABLE } from "@/vscode/src/host/voice-command.ts";
 import type { HostOptions } from "@/vscode/src/host/walkthrough-host.ts";
-import { VOICES_UNAVAILABLE, chooseNarrationVoice } from "@/vscode/src/host/voice-command.ts";
-import { APP_LINES, asExtensionContext, fakeBackend, fakeNarration, holdingBackend, WALKTHROUGH_ANSWER, registryFor } from "./support.ts";
-import { FakeContext, FakeDocument, FakeTextEditor, Position, Uri, commands, fake } from "./vscode-mock.ts";
+import { secretNameOf } from "@/vscode/src/secrets/api-keys.ts";
+
+import {
+  APP_LINES,
+  asExtensionContext,
+  fakeBackend,
+  fakeNarration,
+  holdingBackend,
+  registryFor,
+  WALKTHROUGH_ANSWER
+} from "./support.ts";
+import { commands, fake, FakeContext, FakeDocument, FakeTextEditor, Position, Uri } from "./vscode-mock.ts";
 import type { FakeWebview } from "./vscode-mock.ts";
 
 interface Manifest {
@@ -17,14 +28,21 @@ interface Manifest {
   };
 }
 
-const manifest = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")) as Manifest;
+const manifest = JSON.parse(
+  readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")
+) as Manifest;
 
 const CHAT_VIEW = "codeWalkthrough.chat";
 
 const stateMessages = (page: FakeWebview): Record<string, unknown>[] =>
-  page.postedOfType("state").map((message) => Reflect.get(message as object, "data") as Record<string, unknown>);
+  page.postedOfType("state").map(message => Reflect.get(message as object, "data") as Record<string, unknown>);
 
-const activated = (options: HostOptions = { registry: registryFor(holdingBackend()), narration: fakeNarration() }) => {
+const activated = (
+  options: HostOptions = {
+    registry: registryFor(holdingBackend()),
+    narration: fakeNarration()
+  }
+) => {
   const context = new FakeContext();
   activate(asExtensionContext(context), options);
   return context;
@@ -39,13 +57,13 @@ beforeEach(() => {
 describe("activation", () => {
   it("registers every command the manifest declares, and only those", () => {
     activated();
-    const declared = manifest.contributes.commands.map((entry) => entry.command).sort();
+    const declared = manifest.contributes.commands.map(entry => entry.command).sort();
     const registered = [...fake.commands.keys()].sort();
     expect(registered).toEqual(declared);
   });
 
   it("binds keys only to commands that exist", () => {
-    const declared = new Set(manifest.contributes.commands.map((entry) => entry.command));
+    const declared = new Set(manifest.contributes.commands.map(entry => entry.command));
     expect(manifest.contributes.keybindings.length).toBeGreaterThan(0);
     for (const binding of manifest.contributes.keybindings) {
       expect(declared.has(binding.command)).toBe(true);
@@ -77,9 +95,20 @@ describe("activation", () => {
   });
 
   it("declares a setting for every key the code reads", () => {
-    const keys = Object.keys(manifest.contributes.configuration.properties).map((key) => key.replace("codeWalkthrough.", ""));
+    const keys = Object.keys(manifest.contributes.configuration.properties).map(key =>
+      key.replace("codeWalkthrough.", "")
+    );
     expect(keys).toEqual(
-      expect.arrayContaining(["agent", "models", "efforts", "baseUrls", "narration.enabled", "narration.autoPlay", "narration.voice", "narration.rate"])
+      expect.arrayContaining([
+        "agent",
+        "models",
+        "efforts",
+        "baseUrls",
+        "narration.enabled",
+        "narration.autoPlay",
+        "narration.voice",
+        "narration.rate"
+      ])
     );
   });
 });
@@ -100,7 +129,12 @@ describe("the chat page", () => {
     const page = fake.resolveChatView().webview;
     page.receive({ type: "ready" });
     await vi.waitFor(() => expect(stateMessages(page).length).toBeGreaterThan(0));
-    expect(stateMessages(page).at(-1)).toMatchObject({ turns: [], isBusy: false, isMicEnabled: true, stepCount: 0 });
+    expect(stateMessages(page).at(-1)).toMatchObject({
+      turns: [],
+      isBusy: false,
+      isMicEnabled: true,
+      stepCount: 0
+    });
     const before = stateMessages(page).length;
     fake.setConfig("micMode", "off");
     expect(stateMessages(page).length).toBeGreaterThan(before);
@@ -122,7 +156,19 @@ describe("the chat page", () => {
     activated();
     const page = fake.resolveChatView().webview;
     const before = page.posted.length;
-    for (const bad of [{ type: "launchMissiles" }, { type: "ask" }, { type: "goTo", turn: 1, stepIndex: -1 }, "ask", null, 42, { type: "openLink" }]) {
+    for (const bad of [
+      { type: "launchMissiles" },
+      { type: "ask" },
+      {
+        type: "goTo",
+        turn: 1,
+        stepIndex: -1
+      },
+      "ask",
+      null,
+      42,
+      { type: "openLink" }
+    ]) {
       page.receive(bad);
     }
     expect(page.posted).toHaveLength(before);
@@ -133,19 +179,36 @@ describe("the chat page", () => {
   it("opens web links the page asks for, and nothing else", () => {
     activated();
     const page = fake.resolveChatView().webview;
-    page.receive({ type: "openLink", url: "https://example.com/docs" });
-    page.receive({ type: "openLink", url: "javascript:alert(1)" });
-    page.receive({ type: "openLink", url: "file:///etc/passwd" });
+    page.receive({
+      type: "openLink",
+      url: "https://example.com/docs"
+    });
+    page.receive({
+      type: "openLink",
+      url: "javascript:alert(1)"
+    });
+    page.receive({
+      type: "openLink",
+      url: "file:///etc/passwd"
+    });
     expect(fake.externalOpened).toEqual(["https://example.com/docs"]);
   });
 
   it("stores the model and the effort the page picks, per agent", async () => {
     activated();
     const page = fake.resolveChatView().webview;
-    page.receive({ type: "setModel", agent: "claude", model: "sonnet" });
+    page.receive({
+      type: "setModel",
+      agent: "claude",
+      model: "sonnet"
+    });
     await vi.waitFor(() => expect(fake.config.get("models")).toEqual({ claude: "sonnet" }));
     expect(fake.config.get("agent")).toBe("claude");
-    page.receive({ type: "setModel", agent: "auto", model: "" });
+    page.receive({
+      type: "setModel",
+      agent: "auto",
+      model: ""
+    });
     await vi.waitFor(() => expect(fake.config.get("agent")).toBe("auto"));
   });
 
@@ -172,7 +235,9 @@ describe("commands", () => {
     const page = fake.resolveChatView().webview;
     expect(page.postedOfType("focusPrompt").at(-1)).toEqual({
       type: "focusPrompt",
-      data: { text: "How does this work? (src/app.ts, lines 3-5)" }
+      data: {
+        text: "How does this work? (src/app.ts, lines 3-5)"
+      }
     });
   });
 
@@ -180,7 +245,12 @@ describe("commands", () => {
     activated();
     await run("ask");
     const page = fake.resolveChatView().webview;
-    expect(page.postedOfType("focusPrompt").at(-1)).toEqual({ type: "focusPrompt", data: { text: null } });
+    expect(page.postedOfType("focusPrompt").at(-1)).toEqual({
+      type: "focusPrompt",
+      data: {
+        text: null
+      }
+    });
     const before = page.postedOfType("focusPrompt").length;
     page.receive({ type: "ready" });
     expect(page.postedOfType("focusPrompt")).toHaveLength(before + 1);
@@ -190,7 +260,16 @@ describe("commands", () => {
 
   it("next, previous, cancel, reset and the like run safely with no walkthrough", async () => {
     activated();
-    for (const name of ["next", "previous", "cancel", "reset", "clearRecents", "refreshAgents", "narrate", "showStep"]) {
+    for (const name of [
+      "next",
+      "previous",
+      "cancel",
+      "reset",
+      "clearRecents",
+      "refreshAgents",
+      "narrate",
+      "showStep"
+    ]) {
       await expect(run(name)).resolves.toBeUndefined();
     }
     expect(fake.panels).toEqual([]);
@@ -214,13 +293,13 @@ describe("commands", () => {
 
   it("stores an API key in secret storage, never in settings, and clears it again", async () => {
     const context = activated();
-    fake.quickPickAnswers.push((items) => items.find((item) => Reflect.get(item as object, "id") === "openai-api"));
+    fake.quickPickAnswers.push(items => items.find(item => Reflect.get(item as object, "id") === "openai-api"));
     fake.inputAnswers.push("sk-secret");
     await run("setApiKey");
     expect(await context.secrets.get(secretNameOf("openai-api"))).toBe("sk-secret");
     expect(JSON.stringify([...fake.config])).not.toContain("sk-secret");
     expect(fake.recorded.info.at(-1)).toContain("key saved");
-    fake.quickPickAnswers.push((items) => items.find((item) => Reflect.get(item as object, "id") === "openai-api"));
+    fake.quickPickAnswers.push(items => items.find(item => Reflect.get(item as object, "id") === "openai-api"));
     await run("clearApiKey");
     expect(await context.secrets.get(secretNameOf("openai-api"))).toBeUndefined();
     expect(fake.recorded.info.at(-1)).toContain("key cleared");
@@ -228,7 +307,7 @@ describe("commands", () => {
 
   it("keeps the key when the box is cancelled", async () => {
     const context = activated();
-    fake.quickPickAnswers.push((items) => items[0]);
+    fake.quickPickAnswers.push(items => items[0]);
     fake.inputAnswers.push(undefined);
     await run("setApiKey");
     expect(await context.secrets.get(secretNameOf("anthropic-api"))).toBeUndefined();
@@ -237,13 +316,16 @@ describe("commands", () => {
   it("chooseVoice picks a language, then a voice, and saves the voice", async () => {
     activated({ narration: fakeNarration() });
     fake.quickPickAnswers.push(
-      (items) => items.find((item) => Reflect.get(item as object, "locale") === "fr-FR"),
-      (items) => items[0]
+      items => items.find(item => Reflect.get(item as object, "locale") === "fr-FR"),
+      items => items[0]
     );
     await run("chooseVoice");
     expect(fake.config.get("narration.voice")).toBe("fr-FR-DeniseNeural");
     const [languagePick, voicePick] = fake.recorded.quickPicks;
-    expect(languagePick?.items.map((item) => Reflect.get(item as object, "label"))).toEqual(["English (United States)", "French (France)"]);
+    expect(languagePick?.items.map(item => Reflect.get(item as object, "label"))).toEqual([
+      "English (United States)",
+      "French (France)"
+    ]);
     expect(Reflect.get(voicePick?.items[0] as object, "label")).toBe("Denise · Female");
   });
 });
@@ -253,7 +335,14 @@ describe("the voice picker", () => {
     const saved: string[] = [];
     return {
       saved,
-      ports: { voices: () => voices, current: () => "en-US-AriaNeural" as never, save: (voice: string) => { saved.push(voice); return Promise.resolve(); } }
+      ports: {
+        voices: () => voices,
+        current: () => "en-US-AriaNeural" as never,
+        save(voice: string) {
+          saved.push(voice);
+          return Promise.resolve();
+        }
+      }
     };
   };
 
@@ -267,7 +356,7 @@ describe("the voice picker", () => {
   it("saves nothing when either list is dismissed", async () => {
     const { ports: picker, saved } = ports();
     expect(await chooseNarrationVoice(picker)).toBeUndefined();
-    fake.quickPickAnswers.push((items) => items[0]);
+    fake.quickPickAnswers.push(items => items[0]);
     expect(await chooseNarrationVoice(picker)).toBeUndefined();
     expect(saved).toEqual([]);
   });
@@ -284,9 +373,15 @@ describe("a walkthrough through the activated extension", () => {
     fake.setConfig("agent", "ollama");
     fake.addFile("/work/src/app.ts", APP_LINES);
     const backend = fakeBackend(WALKTHROUGH_ANSWER);
-    activated({ registry: registryFor(backend), narration: fakeNarration() });
+    activated({
+      registry: registryFor(backend),
+      narration: fakeNarration()
+    });
     const page = fake.resolveChatView().webview;
-    page.receive({ type: "ask", text: "How does login work?" });
+    page.receive({
+      type: "ask",
+      text: "How does login work?"
+    });
     await vi.waitFor(() => expect(page.postedOfType("step").length).toBeGreaterThan(0));
     await run("next");
     await vi.waitFor(() => expect(fake.recorded.contexts.get("codeWalkthrough.canPrevious")).toBe(true));

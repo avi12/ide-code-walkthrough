@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { effortBars, effortColor, modelIconFor } from "./model-icons.ts";
 
 describe("modelIconFor", () => {

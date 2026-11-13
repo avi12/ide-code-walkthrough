@@ -9,5 +9,5 @@ export const narrationViewOf = (key: NarrationView["key"], text: string, clip: N
   mimeType: clip.mimeType,
   audio: Buffer.from(clip.audio).toString("base64"),
   spans: buildSubtitleSpans(text, clip.words),
-  starts: clip.words.map((word) => milliseconds(word.offsetMilliseconds))
+  starts: clip.words.map(word => milliseconds(word.offsetMilliseconds))
 });

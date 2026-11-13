@@ -11,13 +11,25 @@ import {
   validate,
   violationIndexUnder
 } from "@/shared/src/walkthrough/index.ts";
+
 import { lenientFirstJson } from "./json.ts";
 
 /** A read-only request a chat model makes of the project. */
 export type ToolCall =
-  | { readonly kind: "list"; readonly directory: ProjectPath | undefined }
-  | { readonly kind: "read"; readonly path: ProjectPath; readonly lines: LineRange | undefined }
-  | { readonly kind: "search"; readonly pattern: string; readonly glob: string | undefined };
+  | {
+      readonly kind: "list";
+      readonly directory: ProjectPath | undefined;
+    }
+  | {
+      readonly kind: "read";
+      readonly path: ProjectPath;
+      readonly lines: LineRange | undefined;
+    }
+  | {
+      readonly kind: "search";
+      readonly pattern: string;
+      readonly glob: string | undefined;
+    };
 
 /** What a tool call showed the model, and the progress line for the chat. */
 export interface ToolResult {
@@ -34,7 +46,10 @@ export type ToolRequest =
       readonly rejected: readonly string[];
       readonly prose: string;
     }
-  | { readonly kind: "answer"; readonly text: string };
+  | {
+      readonly kind: "answer";
+      readonly text: string;
+    };
 
 /** An open-ended read runs to the end of the file; the reader caps the length. */
 export const OPEN_END_LINE = 2_147_483_647;
@@ -84,6 +99,7 @@ function entries(content: string): unknown[] {
   if (Array.isArray(value)) {
     return value;
   }
+
   return isRecord(value) ? [value] : [];
 }
 
@@ -92,18 +108,28 @@ function rejectedIndexes(items: readonly unknown[]): Set<number> {
   if (result.kind === "valid") {
     return new Set();
   }
-  const indexes = result.errors.map((error) => violationIndexUnder(error, ""));
-  return new Set(indexes.flatMap((index) => index ?? []));
+
+  const indexes = result.errors.map(error => violationIndexUnder(error, ""));
+  return new Set(indexes.flatMap(index => index ?? []));
 }
 
 /** The root for no path or `.`; undefined when the path is not one the project may show. */
 function listing(path: string | undefined): ToolCall | undefined {
   const trimmed = path?.trim() ?? "";
   if (ROOT_NAMES.includes(trimmed)) {
-    return { kind: "list", directory: undefined };
+    return {
+      kind: "list",
+      directory: undefined
+    };
   }
+
   const directory = projectPath(trimmed.replace(/\/+$/, ""));
-  return directory === undefined ? undefined : { kind: "list", directory };
+  return directory === undefined
+    ? undefined
+    : {
+        kind: "list",
+        directory
+      };
 }
 
 /** Undefined when neither end is given; an open end runs to the end of the file (the reader caps the length). */
@@ -113,6 +139,7 @@ function lineRange(json: JsonObject): LineRange | undefined {
   if (start === undefined && end === undefined) {
     return undefined;
   }
+
   const first = Math.max(1, start ?? 1);
   return lineRangeOrUndefined(first, Math.max(first, end ?? OPEN_END_LINE));
 }
@@ -124,12 +151,24 @@ function toCall(json: JsonObject): ToolCall | undefined {
       return listing(path);
     case "read": {
       const readPath = path === undefined ? undefined : projectPath(path);
-      return readPath === undefined ? undefined : { kind: "read", path: readPath, lines: lineRange(json) };
+      return readPath === undefined
+        ? undefined
+        : {
+            kind: "read",
+            path: readPath,
+            lines: lineRange(json)
+          };
     }
     case "grep": {
       const pattern = stringField(json, "pattern");
       const glob = stringField(json, "glob")?.trim();
-      return pattern === undefined ? undefined : { kind: "search", pattern, glob: glob === "" ? undefined : glob };
+      return pattern === undefined
+        ? undefined
+        : {
+            kind: "search",
+            pattern,
+            glob: glob === "" ? undefined : glob
+          };
     }
     default:
       return undefined;
@@ -140,12 +179,16 @@ function toCall(json: JsonObject): ToolCall | undefined {
 export function readToolRequest(reply: string): ToolRequest {
   const lines = splitLines(reply);
   const blocks = findFencedBlocks(lines);
-  const isWalkthrough = blocks.some((block) => block.tag.toLowerCase() === WALKTHROUGH_BLOCK_TAG);
-  const toolBlocks = blocks.filter((block) => block.tag.toLowerCase() === TOOLS_BLOCK_TAG);
+  const isWalkthrough = blocks.some(block => block.tag.toLowerCase() === WALKTHROUGH_BLOCK_TAG);
+  const toolBlocks = blocks.filter(block => block.tag.toLowerCase() === TOOLS_BLOCK_TAG);
   if (isWalkthrough || toolBlocks.length === 0) {
-    return { kind: "answer", text: reply };
+    return {
+      kind: "answer",
+      text: reply
+    };
   }
-  const items = toolBlocks.flatMap((block) => entries(block.content));
+
+  const items = toolBlocks.flatMap(block => entries(block.content));
   const schemaRejected = rejectedIndexes(items);
   const parsed = items.map((item, index) => ({
     item,
@@ -154,8 +197,13 @@ export function readToolRequest(reply: string): ToolRequest {
   const calls = parsed.flatMap(({ call }) => (call === undefined ? [] : [call]));
   const rejected = parsed.filter(({ call }) => call === undefined).map(({ item }) => JSON.stringify(item));
   const prose = lines
-    .filter((_, index) => !toolBlocks.some((block) => index >= block.firstLine && index < block.endLine))
+    .filter((_, index) => !toolBlocks.some(block => index >= block.firstLine && index < block.endLine))
     .join("\n")
     .trim();
-  return { kind: "calls", calls, rejected, prose };
+  return {
+    kind: "calls",
+    calls,
+    rejected,
+    prose
+  };
 }

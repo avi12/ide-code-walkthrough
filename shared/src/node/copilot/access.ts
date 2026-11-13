@@ -6,8 +6,14 @@ export type AccessToken = Brand<string, "AccessToken">;
 export const accessToken = (value: string): AccessToken => value as AccessToken;
 
 export type TokenResult =
-  | { readonly kind: "acquired"; readonly token: AccessToken }
-  | { readonly kind: "unavailable"; readonly reason: string };
+  | {
+      readonly kind: "acquired";
+      readonly token: AccessToken;
+    }
+  | {
+      readonly kind: "unavailable";
+      readonly reason: string;
+    };
 
 export interface AccessTokenSource {
   acquire(signal: AbortSignal): Promise<TokenResult>;
@@ -32,8 +38,12 @@ export class CachedTokenSource implements AccessTokenSource {
   async acquire(signal: AbortSignal): Promise<TokenResult> {
     const now = this.now();
     if (this.minted !== undefined && now - this.minted.at < this.lifetimeMs) {
-      return { kind: "acquired", token: this.minted.token };
+      return {
+        kind: "acquired",
+        token: this.minted.token
+      };
     }
+
     this.pending ??= this.mint(signal, now);
     return this.pending;
   }
@@ -45,7 +55,13 @@ export class CachedTokenSource implements AccessTokenSource {
   private async mint(signal: AbortSignal, at: number): Promise<TokenResult> {
     try {
       const result = await this.source.acquire(signal);
-      this.minted = result.kind === "acquired" ? { token: result.token, at } : undefined;
+      this.minted =
+        result.kind === "acquired"
+          ? {
+              token: result.token,
+              at
+            }
+          : undefined;
       return result;
     } finally {
       this.pending = undefined;

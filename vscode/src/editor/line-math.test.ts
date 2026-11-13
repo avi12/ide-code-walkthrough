@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
 import type { LineNumber, LineRange, ProjectPath, WalkthroughStep } from "@ide-code-walkthrough/shared";
-import { NO_SENTENCE, focusLines, spanOf } from "./line-math.ts";
+import { describe, expect, it } from "vitest";
 
-const range = (start: number, end: number): LineRange => ({ start: start as LineNumber, end: end as LineNumber });
+import { focusLines, NO_SENTENCE, spanOf } from "./line-math.ts";
+
+const range = (start: number, end: number): LineRange => ({
+  start: start as LineNumber,
+  end: end as LineNumber
+});
 
 const step: WalkthroughStep = {
   file: "a.ts" as ProjectPath,
@@ -17,12 +21,21 @@ const step: WalkthroughStep = {
 
 describe("spanOf", () => {
   it("turns 1-based inclusive lines into 0-based ones", () => {
-    expect(spanOf(range(3, 5), 100)).toEqual({ startLine: 2, endLine: 4 });
+    expect(spanOf(range(3, 5), 100)).toEqual({
+      startLine: 2,
+      endLine: 4
+    });
   });
 
   it("clamps to the document", () => {
-    expect(spanOf(range(90, 200), 100)).toEqual({ startLine: 89, endLine: 99 });
-    expect(spanOf(range(500, 600), 100)).toEqual({ startLine: 99, endLine: 99 });
+    expect(spanOf(range(90, 200), 100)).toEqual({
+      startLine: 89,
+      endLine: 99
+    });
+    expect(spanOf(range(500, 600), 100)).toEqual({
+      startLine: 99,
+      endLine: 99
+    });
   });
 
   it("has no span in an empty document", () => {

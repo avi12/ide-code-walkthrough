@@ -1,8 +1,8 @@
 import { codeMatches, newBridgeToken, newPairingCode } from "./ids.ts";
 import type { BridgeToken, PairingCode, RunId } from "./ids.ts";
-import { BridgeRouter } from "./router.ts";
 import { pairPageUrl } from "./protocol.ts";
 import type { BridgeHandler, BridgeReport, ClipEvent, GlicView, Pairing, Picture, SessionState } from "./protocol.ts";
+import { BridgeRouter } from "./router.ts";
 import { startBridgeServer } from "./server.ts";
 import type { BridgeServer } from "./server.ts";
 import { BASE_TITLE, buildView, EMPTY_VIEW_SNAPSHOT } from "./view.ts";
@@ -28,8 +28,14 @@ export interface GlicClient {
 
 export type BridgeStart =
   /** Open `url` in the browser: the extension pairs from there. */
-  | { readonly kind: "ready"; readonly url: string }
-  | { readonly kind: "failed"; readonly reason: string };
+  | {
+      readonly kind: "ready";
+      readonly url: string;
+    }
+  | {
+      readonly kind: "failed";
+      readonly reason: string;
+    };
 
 interface Attachment {
   readonly client: GlicClient;
@@ -37,7 +43,12 @@ interface Attachment {
   code: PairingCode | undefined;
 }
 
-const NOT_WANTED: SessionState = { isWanted: false, viewId: "", title: BASE_TITLE, announcement: undefined };
+const NOT_WANTED: SessionState = {
+  isWanted: false,
+  viewId: "",
+  title: BASE_TITLE,
+  announcement: undefined
+};
 
 /**
  * The one localhost endpoint of this extension host, started on the first voice session; only one session is
@@ -62,15 +73,27 @@ export class GlicBridge {
       this.#server = undefined;
       this.#onError(error);
       const reason = error instanceof Error ? error.message : String(error);
-      return { kind: "failed", reason: `Could not listen on 127.0.0.1: ${reason}` };
+      return {
+        kind: "failed",
+        reason: `Could not listen on 127.0.0.1: ${reason}`
+      };
     }
     const code = newPairingCode();
     const previous = this.#attached;
-    this.#attached = { client, run, code };
+    this.#attached = {
+      client,
+      run,
+      code
+    };
+
     if (previous !== undefined && previous.client !== client) {
       previous.client.detached();
     }
-    return { kind: "ready", url: pairPageUrl(server.port, code) };
+
+    return {
+      kind: "ready",
+      url: pairPageUrl(server.port, code)
+    };
   }
 
   detach(client: GlicClient): void {
@@ -88,7 +111,13 @@ export class GlicBridge {
 
   #running(): Promise<BridgeServer> {
     this.#server ??= startBridgeServer({
-      routerFor: (port) => new BridgeRouter({ port, token: this.#token, handler: this.#handler, onInvalid: this.#onError }),
+      routerFor: port =>
+        new BridgeRouter({
+          port,
+          token: this.#token,
+          handler: this.#handler,
+          onInvalid: this.#onError
+        }),
       onError: this.#onError
     });
     return this.#server;
@@ -99,21 +128,28 @@ export class GlicBridge {
   }
 
   readonly #handler: BridgeHandler = {
-    pair: (code) => {
+    pair: code => {
       const current = this.#attached;
       if (current?.code === undefined || !codeMatches(current.code, code)) {
         return Promise.resolve(undefined);
       }
+
       current.code = undefined;
       const details = current.client.pairingFor(current.run);
       const pairing: Pairing | undefined =
-        details === undefined ? undefined : { token: this.#token, run: current.run, ...details };
+        details === undefined
+          ? undefined
+          : {
+              token: this.#token,
+              run: current.run,
+              ...details
+            };
       return Promise.resolve(pairing);
     },
-    session: (run) => this.#clientOf(run)?.session() ?? Promise.resolve(NOT_WANTED),
+    session: run => this.#clientOf(run)?.session() ?? Promise.resolve(NOT_WANTED),
     view: () => this.#attached?.client.view() ?? Promise.resolve(buildView(EMPTY_VIEW_SNAPSHOT, undefined)),
     picture: () => this.#attached?.client.picture() ?? Promise.resolve(undefined),
-    nudge: (event) => this.#attached?.client.nudge(event) ?? Promise.resolve(undefined),
+    nudge: event => this.#attached?.client.nudge(event) ?? Promise.resolve(undefined),
     report: (run, report) => {
       this.#clientOf(run)?.report(run, report);
     }

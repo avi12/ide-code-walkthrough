@@ -10,12 +10,14 @@ function chunkEnd({ text, start, maxLength }: { text: string; start: number; max
   if (isLastChunk) {
     return limit;
   }
+
   const candidate = text.slice(start, limit);
   const sentenceEnd = Math.max(...SENTENCE_ENDS.map(end => candidate.lastIndexOf(end)));
   const isSentenceEndLateEnough = sentenceEnd > maxLength * MIN_SENTENCE_CUT_RATIO;
   if (isSentenceEndLateEnough) {
     return start + sentenceEnd + 1;
   }
+
   const space = candidate.lastIndexOf(" ");
   return space > 0 ? start + space : limit;
 }
@@ -25,11 +27,19 @@ export function splitIntoChunks(text: string, maxLength = MAX_CHUNK_LENGTH): rea
   const chunks: TextChunk[] = [];
   let start = 0;
   while (start < text.length) {
-    const end = chunkEnd({ text, start, maxLength });
+    const end = chunkEnd({
+      text,
+      start,
+      maxLength
+    });
     const chunk = text.slice(start, end);
     if (chunk.trim() !== "") {
-      chunks.push({ text: chunk, start });
+      chunks.push({
+        text: chunk,
+        start
+      });
     }
+
     start = end;
   }
   return chunks;
@@ -43,6 +53,7 @@ export function createWordLocator(text: string, start = 0): (word: string) => nu
     if (index < 0) {
       return undefined;
     }
+
     cursor = index + word.length;
     return index;
   };

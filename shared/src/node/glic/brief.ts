@@ -43,7 +43,7 @@ const usage = (cue: VoiceCue): string => {
   }
 };
 
-const CUES = [CUES_INTRO, ...VOICE_CUES.map((cue) => `- "${cue.phrase}" ${usage(cue)}`)].join("\n");
+const CUES = [CUES_INTRO, ...VOICE_CUES.map(cue => `- "${cue.phrase}" ${usage(cue)}`)].join("\n");
 
 const SEEING = [
   "What you see: the shared tab is the user's IDE. Its page content is an exact text copy of the walkthrough on screen: the step the user is looking at, with its code and line numbers, and what every step explains. The pictures show the editor around that step. Trust the page content for every file name, line and fact about the code, and read the newest page content again before every answer about it; it changes as the user moves through the steps.",

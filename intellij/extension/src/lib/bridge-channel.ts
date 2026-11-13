@@ -1,7 +1,8 @@
+import { defineCustomEventMessaging } from "@webext-core/messaging/page";
+
 import type { Activation, GlicCommandMap, GlicReportMap } from "./bridge-vocab.ts";
 import type { Frame } from "./frame.ts";
 import type { ClipEvent, SessionState, View } from "./plugin-api.ts";
-import { defineCustomEventMessaging } from "@webext-core/messaging/page";
 
 /** The session as the bridge polls it: the plugin's state and, when it changed, the view's text. */
 export interface BridgeSession extends Omit<SessionState, "isWanted"> {

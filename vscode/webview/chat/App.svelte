@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { onMessage, parseChatHostMessage, type ChatView } from "@ide-code-walkthrough/shared/protocol";
+  import { type ChatView, onMessage, parseChatHostMessage } from "@ide-code-walkthrough/shared/protocol";
   import { send } from "@/vscode/webview/lib/host.ts";
   import { handleVoiceMessage, isVoiceHostMessage } from "@/vscode/webview/voice/voice-controller.ts";
   import Header from "./Header.svelte";
@@ -19,14 +19,17 @@
         handleVoiceMessage(message);
         return;
       }
+
       if (message.type === "state") {
         view = message.data;
         return;
       }
+
       const { text } = message.data;
       if (text) {
         prompt = text;
       }
+
       promptElement?.focus();
     });
     send({ type: "ready" });
@@ -43,6 +46,7 @@
     if (!view || hasModifier || event.defaultPrevented) {
       return;
     }
+
     if (event.key === "Escape" && view.isBusy) {
       send({ type: "cancel" });
     } else if (!isTyping(event.target) && view.cursor && event.key === "ArrowLeft") {
@@ -61,7 +65,7 @@
     <Messages {view} />
     {#if view.cursor && view.stepCount > 0}
       <StepCard />
-      <StepNav {view} cursor={view.cursor} />
+      <StepNav cursor={view.cursor} {view} />
     {/if}
     <ChatComposer {view} bind:prompt bind:promptElement />
   </div>
@@ -70,6 +74,7 @@
 <style>
   .page {
     --surface: var(--vscode-sideBar-background, var(--vscode-editor-background));
+
     display: flex;
     flex-direction: column;
     height: 100vh;

@@ -2,8 +2,8 @@
 
 Two pages, one IIFE bundle each, built into `vscode/out/webview/`:
 
-| Page | Script | Stylesheet |
-| --- | --- | --- |
+| Page                | Script    | Stylesheet |
+| ------------------- | --------- | ---------- |
 | Chat (sidebar view) | `chat.js` | `chat.css` |
 | Step (editor panel) | `step.js` | `step.css` |
 

@@ -23,12 +23,16 @@
   let currentKey: StepKey | undefined;
   let reply = $state<ReturnType<typeof ReplyBox>>();
 
-  const player = new NarrationPlayer(sentence => send({ type: "narrationFocus", sentence }));
+  const player = new NarrationPlayer(sentence => send({
+     type: "narrationFocus",
+     sentence 
+  }));
 
   function requestNarration(): void {
     if (isRequested) {
       return;
     }
+
     isRequested = true;
     status = "Preparing the voice...";
     send({ type: "narrate" });
@@ -57,16 +61,20 @@
             spans = undefined;
             status = undefined;
           }
+
           step = next;
+
           if (isNewStep && next.isAutoPlay && next.isNarrationEnabled) {
             requestNarration();
           }
+
           return;
         }
         case "narration": {
           if (message.data.key !== currentKey) {
             return;
           }
+
           status = undefined;
           player.load(message.data);
           spans = message.data.spans;
@@ -81,6 +89,7 @@
           if (message.data.key !== currentKey) {
             return;
           }
+
           isRequested = false;
           status = message.data.message;
           return;
@@ -120,18 +129,20 @@
       <div class="heading">
         <h2>{step.title}</h2>
         <span class="where">
-          {#if step.area}<AreaChip area={step.area} />{/if}
+          {#if step.area}
+            <AreaChip area={step.area} />
+          {/if}
           <span class="location mono muted">{step.location}</span>
         </span>
       </div>
-      <Controls {step} {player} onplay={togglePlay} />
+      <Controls onplay={togglePlay} {player} {step} />
     </header>
 
     {#if status}
       <div class="status muted">{status}</div>
     {/if}
     {#if spans}
-      <Subtitles {spans} currentWord={player.currentWord} />
+      <Subtitles currentWord={player.currentWord} {spans} />
     {/if}
 
     <div class="explanation"><Markdown source={step.explanation} /></div>
@@ -146,8 +157,8 @@
 <style>
   .card {
     flex: 0 1 auto;
-    min-height: 0;
     overflow-y: auto;
+    min-height: 0;
     margin: 0 10px 8px;
     padding: 8px 12px 10px;
     border: 1px solid var(--divider);
@@ -158,9 +169,9 @@
 
   header {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
     gap: var(--gap);
+    justify-content: space-between;
+    align-items: flex-start;
     margin-bottom: 6px;
   }
 
@@ -171,15 +182,15 @@
 
   h2 {
     margin: 0;
-    font-size: 1.05em;
     font-weight: 600;
+    font-size: 1.05em;
   }
 
   .where {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 6px;
+    align-items: center;
   }
 
   .location {

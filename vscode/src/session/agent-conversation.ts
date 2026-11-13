@@ -1,6 +1,8 @@
 import type { AgentBackend, AgentChoice, AgentEvent, AgentId, AgentRun, SessionId } from "@ide-code-walkthrough/shared";
+
 import type { AgentDirectory, AnswerParser } from "@/vscode/src/ports/agent-ports.ts";
 import type { WalkthroughSettings } from "@/vscode/src/settings/settings-model.ts";
+
 import type { SessionStore } from "./session-store.ts";
 import type { SessionSnapshot } from "./snapshot.ts";
 
@@ -41,16 +43,30 @@ export class AgentConversation {
       store.addTurn("agent", NO_FOLDER_MESSAGE);
       return;
     }
+
     const current = settings();
-    const backend = await this.#resolve(target === undefined ? current.agent : { kind: "fixed", agent: target.agent });
+    const backend = await this.#resolve(
+      target === undefined
+        ? current.agent
+        : {
+            kind: "fixed",
+            agent: target.agent
+          }
+    );
     if (backend === undefined) {
       store.addTurn("agent", NO_AGENT_MESSAGE);
       return;
     }
+
     this.cancel();
     this.#generation += 1;
     const runGeneration = this.#generation;
-    store.update((snapshot) => ({ ...snapshot, isBusy: true, progress: `Asking ${backend.agent}`, streamingText: "" }));
+    store.update(snapshot => ({
+      ...snapshot,
+      isBusy: true,
+      progress: `Asking ${backend.agent}`,
+      streamingText: ""
+    }));
     this.#run = backend.start(
       {
         projectRoot,
@@ -59,7 +75,7 @@ export class AgentConversation {
         model: current.model(backend.agent),
         effort: current.effort(backend.agent)
       },
-      (event) => {
+      event => {
         this.#onEvent(event, runGeneration, target === undefined);
       }
     );
@@ -92,7 +108,11 @@ export class AgentConversation {
   async #resolve(choice: AgentChoice): Promise<AgentBackend | undefined> {
     const { directory, store } = this.#deps;
     const [backend, offeredAgents] = await Promise.all([directory.resolve(choice), directory.offered()]);
-    store.update((snapshot) => ({ ...snapshot, agent: backend?.agent, offeredAgents }));
+    store.update(snapshot => ({
+      ...snapshot,
+      agent: backend?.agent,
+      offeredAgents
+    }));
     return backend;
   }
 
@@ -101,18 +121,26 @@ export class AgentConversation {
     if (isStale) {
       return;
     }
+
     const { store } = this.#deps;
     switch (event.type) {
       case "session":
         if (isOwn) {
           this.#ownSessionId = event.sessionId;
         }
+
         return;
       case "progress":
-        store.update((snapshot) => ({ ...snapshot, progress: event.text }));
+        store.update(snapshot => ({
+          ...snapshot,
+          progress: event.text
+        }));
         return;
       case "delta":
-        store.update((snapshot) => ({ ...snapshot, streamingText: snapshot.streamingText + event.text }));
+        store.update(snapshot => ({
+          ...snapshot,
+          streamingText: snapshot.streamingText + event.text
+        }));
         return;
       case "failed":
         this.#finish(`The agent failed: ${event.message}`);
@@ -121,6 +149,7 @@ export class AgentConversation {
         if (isOwn && event.sessionId !== undefined) {
           this.#ownSessionId = event.sessionId;
         }
+
         this.#finish(event.text);
         return;
     }
@@ -129,13 +158,25 @@ export class AgentConversation {
   #finish(agentText: string): void {
     const { store, parser, onAnswered } = this.#deps;
     this.#run = undefined;
-    store.update((snapshot) => ({ ...snapshot, isBusy: false, progress: undefined, streamingText: "" }));
+    store.update(snapshot => ({
+      ...snapshot,
+      isBusy: false,
+      progress: undefined,
+      streamingText: ""
+    }));
     const answer = parser.parse(agentText);
     const turn = store.addTurn("agent", answer.prose, answer.walkthrough);
     const hasSteps = (answer.walkthrough?.steps.length ?? 0) > 0;
     if (hasSteps) {
-      store.update((snapshot) => ({ ...snapshot, cursor: { turn: turn.id, stepIndex: 0 } }));
+      store.update(snapshot => ({
+        ...snapshot,
+        cursor: {
+          turn: turn.id,
+          stepIndex: 0
+        }
+      }));
     }
+
     onAnswered(store.current, this.#ownSessionId);
   }
 }

@@ -1,9 +1,9 @@
 {
   "name": "@ide-code-walkthrough/shared",
-  "private": true,
-  "type": "module",
   "version": "0.1.0",
+  "private": true,
   "description": "The walkthrough model, parser, prompt, agent loop, narration and wire protocol shared by the VS Code extension (a TypeScript port of the Kotlin core)",
+  "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./node": "./src/node/index.ts",

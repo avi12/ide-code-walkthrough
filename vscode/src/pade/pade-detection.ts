@@ -1,6 +1,8 @@
 import os from "node:os";
+
 import { epochMillis, PadeDetector } from "@ide-code-walkthrough/shared/node";
 import type { PadeLink } from "@ide-code-walkthrough/shared/node";
+
 import { nodePadeFiles } from "./node-pade-files.ts";
 import { processViewOf, readProcessTable } from "./process-view.ts";
 

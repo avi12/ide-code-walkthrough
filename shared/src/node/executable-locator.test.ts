@@ -1,5 +1,7 @@
 import path from "node:path";
+
 import { describe, expect, it } from "vitest";
+
 import { extraDirectories, findExecutable, launchCommand, packageRoots, spawnPlan } from "./executable-locator.ts";
 
 const win = path.win32;
@@ -11,10 +13,14 @@ const copilotPackage = win.join(packages, "GitHub.Copilot_Microsoft.Winget.Sourc
 const locate = (name: string, files: readonly string[]): string | undefined =>
   findExecutable(
     name,
-    { isWindows: true, directories: [links, npm], packageRoots: [packages] },
     {
-      isFile: (file) => files.includes(file),
-      children: (folder) => (folder === packages ? [copilotPackage, win.join(packages, "Other.Tool")] : [])
+      isWindows: true,
+      directories: [links, npm],
+      packageRoots: [packages]
+    },
+    {
+      isFile: file => files.includes(file),
+      children: folder => (folder === packages ? [copilotPackage, win.join(packages, "Other.Tool")] : [])
     }
   );
 
@@ -44,8 +50,15 @@ describe("executable locator", () => {
     const bare = path.posix.join("/usr/local/bin", "codex");
     const found = findExecutable(
       "codex",
-      { isWindows: false, directories: ["/usr/local/bin"], packageRoots: [] },
-      { isFile: (file) => file === bare, children: () => [] }
+      {
+        isWindows: false,
+        directories: ["/usr/local/bin"],
+        packageRoots: []
+      },
+      {
+        isFile: file => file === bare,
+        children: () => []
+      }
     );
     expect(found).toBe(bare);
     expect(locate("codex", [win.join(links, "codex")])).toBeUndefined();
@@ -62,7 +75,10 @@ describe("executable locator", () => {
   });
 
   it("windows extra folders include winget links and npm", () => {
-    const variables: Record<string, string> = { LOCALAPPDATA: "C:/L", APPDATA: "C:/R" };
+    const variables: Record<string, string> = {
+      LOCALAPPDATA: "C:/L",
+      APPDATA: "C:/R"
+    };
     const lookup = (name: string): string | undefined => variables[name];
     const folders = extraDirectories("C:/home", lookup, true);
     expect(folders).toContain(win.join("C:/L/Microsoft/WinGet/Links"));

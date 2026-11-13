@@ -5,14 +5,38 @@ import type { VoiceCommand } from "./vocabulary.ts";
  * phrases whenever it wants the IDE to act, and {@link parseCues} finds them in Gemini's captions. The one list both use.
  */
 export const VOICE_CUES = [
-  { id: "walkThrough", phrase: "Starting a walkthrough" },
-  { id: "nextStep", phrase: "Showing the next step" },
-  { id: "previousStep", phrase: "Showing the previous step" },
-  { id: "goToStep", phrase: "Showing step" },
-  { id: "askAgent", phrase: "Asking the coding agent" },
-  { id: "sendToPade", phrase: "Sending to PADE" },
-  { id: "stop", phrase: "Stopping the walkthrough" },
-  { id: "endVoiceSession", phrase: "Ending the voice session" }
+  {
+    id: "walkThrough",
+    phrase: "Starting a walkthrough"
+  },
+  {
+    id: "nextStep",
+    phrase: "Showing the next step"
+  },
+  {
+    id: "previousStep",
+    phrase: "Showing the previous step"
+  },
+  {
+    id: "goToStep",
+    phrase: "Showing step"
+  },
+  {
+    id: "askAgent",
+    phrase: "Asking the coding agent"
+  },
+  {
+    id: "sendToPade",
+    phrase: "Sending to PADE"
+  },
+  {
+    id: "stop",
+    phrase: "Stopping the walkthrough"
+  },
+  {
+    id: "endVoiceSession",
+    phrase: "Ending the voice session"
+  }
 ] as const;
 
 export type VoiceCue = (typeof VOICE_CUES)[number];
@@ -23,11 +47,11 @@ const escapeRegex = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\
 
 /** Case and spacing do not matter, and captions may write "walkthrough" as "walk-through" or "walk through". */
 const patternOf = (cue: VoiceCue): RegExp => {
-  const words = cue.phrase.split(" ").map((word) => WORD_VARIANTS[word.toLowerCase()] ?? escapeRegex(word));
+  const words = cue.phrase.split(" ").map(word => WORD_VARIANTS[word.toLowerCase()] ?? escapeRegex(word));
   return new RegExp(String.raw`\b${words.join(String.raw`\s+`)}\b`, "gi");
 };
 
-const PATTERNS: readonly (readonly [VoiceCue, RegExp])[] = VOICE_CUES.map((cue) => [cue, patternOf(cue)] as const);
+const PATTERNS: readonly (readonly [VoiceCue, RegExp])[] = VOICE_CUES.map(cue => [cue, patternOf(cue)] as const);
 
 const LEAD = /^[\s:,;\-–—]+/;
 const LEADING_PREPOSITION = /^(about|on|for|of)\s+/i;
@@ -36,8 +60,26 @@ const TRAILING_FULL_STOP = /[.!]+$/;
 const NUMBER = /^\s*(?:number\s+)?(\d+|[a-z]+)\b/i;
 const NUMBER_WORDS: ReadonlyMap<string, number> = new Map(
   [
-    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-    "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty"
   ].map((word, index) => [word, index + 1] as const)
 );
 const MAX_TEXT_CHARS = 600;
@@ -63,6 +105,7 @@ const stepNumber = (after: string): number | undefined => {
   if (word === undefined) {
     return undefined;
   }
+
   const number = /^\d+$/.test(word) ? Number(word) : NUMBER_WORDS.get(word);
   return number !== undefined && number >= 1 ? number : undefined;
 };
@@ -71,7 +114,12 @@ const commandOf = (cue: VoiceCue, after: string): VoiceCommand | undefined => {
   switch (cue.id) {
     case "walkThrough": {
       const question = sentence(after);
-      return question === undefined ? undefined : { kind: "walkThrough", question };
+      return question === undefined
+        ? undefined
+        : {
+            kind: "walkThrough",
+            question
+          };
     }
     case "nextStep":
       return { kind: "nextStep" };
@@ -79,15 +127,32 @@ const commandOf = (cue: VoiceCue, after: string): VoiceCommand | undefined => {
       return { kind: "previousStep" };
     case "goToStep": {
       const number = stepNumber(after);
-      return number === undefined ? undefined : { kind: "goToStep", stepIndex: number - 1 };
+      return number === undefined
+        ? undefined
+        : {
+            kind: "goToStep",
+            stepIndex: number - 1
+          };
     }
     case "askAgent": {
       const text = sentence(after);
-      return text === undefined ? undefined : { kind: "reply", text, isToPade: false };
+      return text === undefined
+        ? undefined
+        : {
+            kind: "reply",
+            text,
+            isToPade: false
+          };
     }
     case "sendToPade": {
       const text = sentence(after);
-      return text === undefined ? undefined : { kind: "reply", text, isToPade: true };
+      return text === undefined
+        ? undefined
+        : {
+            kind: "reply",
+            text,
+            isToPade: true
+          };
     }
     case "stop":
       return { kind: "stop" };
@@ -100,7 +165,11 @@ const commandOf = (cue: VoiceCue, after: string): VoiceCommand | undefined => {
 export const parseCues = (line: string): readonly VoiceCommand[] => {
   const text = line.replaceAll(CURLY_APOSTROPHE, "'").replaceAll(/\s+/g, " ");
   const found: Found[] = PATTERNS.flatMap(([cue, pattern]) =>
-    [...text.matchAll(pattern)].map((match) => ({ cue, start: match.index, end: match.index + match[0].length }))
+    [...text.matchAll(pattern)].map(match => ({
+      cue,
+      start: match.index,
+      end: match.index + match[0].length
+    }))
   ).toSorted((first, second) => first.start - second.start);
   return found.flatMap((cue, index) => {
     const nextStart = found[index + 1]?.start ?? text.length;

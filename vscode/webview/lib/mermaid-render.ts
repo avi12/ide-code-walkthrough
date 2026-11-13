@@ -9,7 +9,11 @@ let diagramCount = 0;
 const loadMermaid = () => import("mermaid").then(module => module.default);
 
 function themeVariables(): Record<string, string> {
-  const color = (name: string, fallback: string): string => themeColor({ name, fallback });
+  const color = (name: string, fallback: string): string =>
+    themeColor({
+      name,
+      fallback
+    });
   return {
     fontFamily: color("--vscode-font-family", "sans-serif"),
     background: "transparent",

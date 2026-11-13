@@ -1,5 +1,6 @@
 import { agentId, effortId, type EffortView, type ModelOption } from "@ide-code-walkthrough/shared/protocol";
 import { describe, expect, it } from "vitest";
+
 import { currentEffortLevel, effortMenuLevels, modelButtonLabel, modelRows } from "./pickers.ts";
 
 const option = (agent: string, agentName: string, model = ""): ModelOption => ({
@@ -10,7 +11,12 @@ const option = (agent: string, agentName: string, model = ""): ModelOption => ({
 
 describe("modelRows", () => {
   it("puts a heading before each agent's first entry and none before Auto", () => {
-    const rows = modelRows([option("auto", "Auto"), option("claude", "Claude"), option("claude", "Claude", "opus"), option("codex", "Codex")]);
+    const rows = modelRows([
+      option("auto", "Auto"),
+      option("claude", "Claude"),
+      option("claude", "Claude", "opus"),
+      option("codex", "Codex")
+    ]);
     expect(rows.map(row => row.heading)).toEqual([undefined, "Claude", undefined, "Codex"]);
   });
 });
@@ -27,8 +33,14 @@ describe("effort", () => {
   const effort: EffortView = {
     current: effortId("high"),
     levels: [
-      { id: effortId("low"), label: "Low" },
-      { id: effortId("high"), label: "High" }
+      {
+        id: effortId("low"),
+        label: "Low"
+      },
+      {
+        id: effortId("high"),
+        label: "High"
+      }
     ]
   };
 
@@ -38,6 +50,11 @@ describe("effort", () => {
 
   it("words the current level, or the default", () => {
     expect(currentEffortLevel(effort).label).toBe("High effort");
-    expect(currentEffortLevel({ ...effort, current: effortId("") }).label).toBe("Default effort");
+    expect(
+      currentEffortLevel({
+        ...effort,
+        current: effortId("")
+      }).label
+    ).toBe("Default effort");
   });
 });

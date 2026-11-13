@@ -1,8 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { WalkthroughHost } from "@/vscode/src/host/walkthrough-host.ts";
-import { APP_LINES, WALKTHROUGH_ANSWER, asExtensionContext, attachChat, fakeBackend, fakeNarration, holdingBackend, registryFor } from "./support.ts";
+
+import {
+  APP_LINES,
+  asExtensionContext,
+  attachChat,
+  fakeBackend,
+  fakeNarration,
+  holdingBackend,
+  registryFor,
+  WALKTHROUGH_ANSWER
+} from "./support.ts";
 import type { FakeBackend } from "./support.ts";
-import { FakeContext, fake } from "./vscode-mock.ts";
+import { fake, FakeContext } from "./vscode-mock.ts";
 import type { FakeTextEditor, FakeWebview } from "./vscode-mock.ts";
 
 interface Harness {
@@ -18,9 +29,17 @@ const startHost = (): Harness => {
   fake.addFile("/work/src/app.ts", APP_LINES);
   const backend = fakeBackend(WALKTHROUGH_ANSWER);
   const narration = fakeNarration();
-  const host = new WalkthroughHost(asExtensionContext(new FakeContext()), { registry: registryFor(backend), narration });
+  const host = new WalkthroughHost(asExtensionContext(new FakeContext()), {
+    registry: registryFor(backend),
+    narration
+  });
   currentChat = attachChat(host);
-  return { host, chat: currentChat, backend, narration };
+  return {
+    host,
+    chat: currentChat,
+    backend,
+    narration
+  };
 };
 
 const lastState = (chat: FakeWebview): Record<string, unknown> => {
@@ -29,10 +48,12 @@ const lastState = (chat: FakeWebview): Record<string, unknown> => {
   if (typeof last !== "object" || last === null) {
     throw new Error("The chat got no state");
   }
+
   const data: unknown = Reflect.get(last, "data");
   if (typeof data !== "object" || data === null) {
     throw new Error("The state has no data");
   }
+
   return Object.fromEntries(Object.entries(data));
 };
 
@@ -42,13 +63,14 @@ const stepPanel = () => {
   if (currentChat === undefined) {
     throw new Error("No chat was attached");
   }
+
   return { webview: currentChat };
 };
 
 const stepViews = (): Record<string, unknown>[] =>
   stepPanel()
     .webview.postedOfType("step")
-    .map((message) => {
+    .map(message => {
       const data: unknown = typeof message === "object" && message !== null ? Reflect.get(message, "data") : undefined;
       return typeof data === "object" && data !== null ? Object.fromEntries(Object.entries(data)) : {};
     });
@@ -59,16 +81,21 @@ const editor = (): FakeTextEditor => {
   if (latest === undefined) {
     throw new Error("No editor was opened");
   }
+
   return latest;
 };
 
 const isStepDecoration = (options: Readonly<Record<string, unknown>>): boolean => options["border"] === undefined;
 
 const stepRanges = (target: FakeTextEditor) =>
-  target.decorationCalls.filter((call) => isStepDecoration(call.options)).map((call) => call.ranges.map((range) => [range.start.line, range.end.line]));
+  target.decorationCalls
+    .filter(call => isStepDecoration(call.options))
+    .map(call => call.ranges.map(range => [range.start.line, range.end.line]));
 
 const focusRanges = (target: FakeTextEditor) =>
-  target.decorationCalls.filter((call) => !isStepDecoration(call.options)).map((call) => call.ranges.map((range) => [range.start.line, range.end.line]));
+  target.decorationCalls
+    .filter(call => !isStepDecoration(call.options))
+    .map(call => call.ranges.map(range => [range.start.line, range.end.line]));
 
 describe("a question answered with a walkthrough, end to end", () => {
   let harness: Harness;
@@ -76,7 +103,10 @@ describe("a question answered with a walkthrough, end to end", () => {
   beforeEach(async () => {
     harness = startHost();
     harness.chat.receive({ type: "ready" });
-    harness.chat.receive({ type: "ask", text: "How does login work?" });
+    harness.chat.receive({
+      type: "ask",
+      text: "How does login work?"
+    });
     await vi.waitFor(() => expect(lastState(harness.chat)["stepCount"]).toBe(2));
   });
 
@@ -95,21 +125,37 @@ describe("a question answered with a walkthrough, end to end", () => {
   it("publishes the snapshot: the turns, the first step as current, the agent resolved", () => {
     const state = lastState(harness.chat);
     expect(state["isBusy"]).toBe(false);
-    expect(state["cursor"]).toEqual({ turn: 1, stepIndex: 0 });
+    expect(state["cursor"]).toEqual({
+      turn: 1,
+      stepIndex: 0
+    });
     expect(state["currentStepTitle"]).toBe("Entry");
     expect(state["agentName"]).toBe("Ollama (local)");
     const turns = state["turns"];
     expect(turns).toMatchObject([
-      { role: "user", text: "How does login work?", walkthrough: null },
-      { role: "agent", text: "Here is the picture.", walkthrough: { title: "How login works", steps: [{ title: "Entry" }, { title: "Then" }] } }
+      {
+        role: "user",
+        text: "How does login work?",
+        walkthrough: null
+      },
+      {
+        role: "agent",
+        text: "Here is the picture.",
+        walkthrough: {
+          title: "How login works",
+          steps: [{ title: "Entry" }, { title: "Then" }]
+        }
+      }
     ]);
   });
 
   it("shows busy progress while the agent works", () => {
-    const busy = harness.chat.postedOfType("state").map((message) => Reflect.get(message as object, "data") as Record<string, unknown>);
-    expect(busy.find((state) => state["isBusy"] === true)?.["progress"]).toBe("Asking ollama");
-    expect(busy.some((state) => state["progress"] === "Reading the code")).toBe(true);
-    expect(busy.some((state) => state["streamingText"] === "Here is")).toBe(true);
+    const busy = harness.chat
+      .postedOfType("state")
+      .map(message => Reflect.get(message as object, "data") as Record<string, unknown>);
+    expect(busy.find(state => state["isBusy"] === true)?.["progress"]).toBe("Asking ollama");
+    expect(busy.some(state => state["progress"] === "Reading the code")).toBe(true);
+    expect(busy.some(state => state["streamingText"] === "Here is")).toBe(true);
   });
 
   it("opens the step's file, lights its lines and posts the step to the chat", async () => {
@@ -137,16 +183,26 @@ describe("a question answered with a walkthrough, end to end", () => {
     await vi.waitFor(() => expect(stepRanges(editor()).at(-1)).toEqual([[9, 11]]));
     expect(fake.recorded.contexts.get("codeWalkthrough.canNext")).toBe(false);
     expect(fake.recorded.contexts.get("codeWalkthrough.canPrevious")).toBe(true);
-    harness.chat.receive({ type: "goTo", turn: 1, stepIndex: 0 });
+    harness.chat.receive({
+      type: "goTo",
+      turn: 1,
+      stepIndex: 0
+    });
     await vi.waitFor(() => expect(stepViews().at(-1)?.["index"]).toBe(0));
   });
 
   it("lights the sentence being spoken, and reveals it", async () => {
     await vi.waitFor(() => expect(editor().decorationCalls.length).toBeGreaterThan(0));
-    stepPanel().webview.receive({ type: "narrationFocus", sentence: 1 });
+    stepPanel().webview.receive({
+      type: "narrationFocus",
+      sentence: 1
+    });
     expect(focusRanges(editor()).at(-1)).toEqual([[4, 5]]);
     expect(editor().revealed.at(-1)?.start.line).toBe(4);
-    stepPanel().webview.receive({ type: "narrationFocus", sentence: -1 });
+    stepPanel().webview.receive({
+      type: "narrationFocus",
+      sentence: -1
+    });
     expect(focusRanges(editor()).at(-1)).toEqual([]);
   });
 
@@ -157,13 +213,20 @@ describe("a question answered with a walkthrough, end to end", () => {
     expect(harness.narration.texts).toEqual(["First sentence. Second sentence."]);
     expect(stepPanel().webview.postedOfType("narration")[0]).toMatchObject({
       type: "narration",
-      data: { key: stepViews().at(-1)?.["key"], mimeType: "audio/mpeg", audio: "AQID" }
+      data: {
+        key: stepViews().at(-1)?.["key"],
+        mimeType: "audio/mpeg",
+        audio: "AQID"
+      }
     });
   });
 
   it("asks the agent again, resuming the same conversation, on a step reply", async () => {
     await vi.waitFor(() => expect(stepViews().length).toBeGreaterThan(0));
-    stepPanel().webview.receive({ type: "stepReply", text: "Why here?" });
+    stepPanel().webview.receive({
+      type: "stepReply",
+      text: "Why here?"
+    });
     await vi.waitFor(() => expect(harness.backend.requests).toHaveLength(2));
     expect(harness.backend.requests[1]?.prompt).toContain("Why here?");
     expect(harness.backend.requests[1]?.prompt).toContain("src/app.ts");
@@ -171,13 +234,22 @@ describe("a question answered with a walkthrough, end to end", () => {
 
   it("keeps the finished chat in recents, opens it again and deletes it", async () => {
     await vi.waitFor(() => expect(lastState(harness.chat)["recents"]).toHaveLength(1));
-    const recents = lastState(harness.chat)["recents"] as { id: string; title: string }[];
+    const recents = lastState(harness.chat)["recents"] as {
+      id: string;
+      title: string;
+    }[];
     expect(recents[0]?.title).toBe("How does login work?");
     harness.chat.receive({ type: "reset" });
     await vi.waitFor(() => expect(lastState(harness.chat)["turns"]).toEqual([]));
-    harness.chat.receive({ type: "openRecent", id: recents[0]?.id });
+    harness.chat.receive({
+      type: "openRecent",
+      id: recents[0]?.id
+    });
     await vi.waitFor(() => expect(lastState(harness.chat)["stepCount"]).toBe(2));
-    harness.chat.receive({ type: "deleteRecent", id: recents[0]?.id });
+    harness.chat.receive({
+      type: "deleteRecent",
+      id: recents[0]?.id
+    });
     await vi.waitFor(() => expect(lastState(harness.chat)["recents"]).toEqual([]));
   });
 
@@ -208,9 +280,15 @@ describe("failures and edge cases", () => {
     fake.reset();
     fake.setConfig("agent", "ollama");
     const failing = fakeBackend("", "boom");
-    const host = new WalkthroughHost(asExtensionContext(new FakeContext()), { registry: registryFor(failing), narration: fakeNarration() });
+    const host = new WalkthroughHost(asExtensionContext(new FakeContext()), {
+      registry: registryFor(failing),
+      narration: fakeNarration()
+    });
     const chat = attachChat(host);
-    chat.receive({ type: "ask", text: "q" });
+    chat.receive({
+      type: "ask",
+      text: "q"
+    });
     await vi.waitFor(() => expect(lastState(chat)["isBusy"]).toBe(false));
     await vi.waitFor(() => expect(JSON.stringify(lastState(chat)["turns"])).toContain("The agent failed: boom"));
     host.dispose();
@@ -219,7 +297,10 @@ describe("failures and edge cases", () => {
   it("warns when a step's file is not in the workspace", async () => {
     const { host, chat } = startHost();
     fake.files.clear();
-    chat.receive({ type: "ask", text: "q" });
+    chat.receive({
+      type: "ask",
+      text: "q"
+    });
     await vi.waitFor(() => expect(fake.recorded.warnings).toContain("Walkthrough step file not found: src/app.ts"));
     host.dispose();
   });
@@ -228,9 +309,15 @@ describe("failures and edge cases", () => {
     fake.reset();
     fake.setConfig("agent", "ollama");
     const backend = holdingBackend();
-    const host = new WalkthroughHost(asExtensionContext(new FakeContext()), { registry: registryFor(backend), narration: fakeNarration() });
+    const host = new WalkthroughHost(asExtensionContext(new FakeContext()), {
+      registry: registryFor(backend),
+      narration: fakeNarration()
+    });
     const chat = attachChat(host);
-    chat.receive({ type: "ask", text: "q" });
+    chat.receive({
+      type: "ask",
+      text: "q"
+    });
     await vi.waitFor(() => expect(lastState(chat)["isBusy"]).toBe(true));
     chat.receive({ type: "cancel" });
     expect(backend.cancelled.count).toBe(1);
@@ -241,7 +328,10 @@ describe("failures and edge cases", () => {
   it("tells the user narration is off instead of doing nothing", async () => {
     const { host, chat } = startHost();
     fake.setConfig("narration.enabled", false);
-    chat.receive({ type: "ask", text: "q" });
+    chat.receive({
+      type: "ask",
+      text: "q"
+    });
     await vi.waitFor(() => expect(lastState(chat)["stepCount"]).toBe(2));
     await host.narrateCurrentStep();
     expect(fake.recorded.info.at(-1)).toContain("Narration is turned off");

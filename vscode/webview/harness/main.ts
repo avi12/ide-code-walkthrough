@@ -7,7 +7,11 @@ applyTheme(themeFromQuery(query.get("theme")));
 
 await import("@/vscode/webview/chat/main.ts");
 
-const states = { default: chatView, busy: busyView, empty: emptyView };
+const states = {
+  default: chatView,
+  busy: busyView,
+  empty: emptyView
+};
 const state = query.get("state");
 const chatState = state === "busy" || state === "empty" ? states[state] : states.default;
 window.postMessage(chatMessages(chatState), "*");

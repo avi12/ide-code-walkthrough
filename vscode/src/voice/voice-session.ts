@@ -1,6 +1,8 @@
 import { IDLE_VOICE, isVoiceActive } from "@ide-code-walkthrough/shared/voice";
 import type { VoiceStatus } from "@ide-code-walkthrough/shared/voice";
+
 import type { VoiceEngineKind } from "@/vscode/src/settings/settings-model.ts";
+
 import type { VoiceEngine } from "./voice-engine.ts";
 
 export type VoiceEngines = Readonly<Partial<Record<VoiceEngineKind, VoiceEngine>>>;
@@ -30,6 +32,7 @@ export class VoiceSession {
     if (this.#notice !== undefined) {
       return this.#notice;
     }
+
     const kind = this.#lastKind;
     return (kind === undefined ? undefined : this.#engines[kind]?.current) ?? IDLE_VOICE;
   }
@@ -47,6 +50,7 @@ export class VoiceSession {
     if (this.#lastKind !== undefined && this.#lastKind !== kind) {
       this.#engines[this.#lastKind]?.stop();
     }
+
     this.#lastKind = kind;
     const engine = this.#engines[kind];
     if (engine === undefined) {
@@ -54,19 +58,22 @@ export class VoiceSession {
       this.#onChange();
       return;
     }
+
     this.#notice = undefined;
     engine.start();
   }
 
   stop(): void {
     this.#notice = undefined;
+
     if (this.#lastKind !== undefined) {
       this.#engines[this.#lastKind]?.stop();
     }
+
     this.#onChange();
   }
 
   dispose(): void {
-    Object.values(this.#engines).forEach((engine) => engine?.dispose());
+    Object.values(this.#engines).forEach(engine => engine?.dispose());
   }
 }

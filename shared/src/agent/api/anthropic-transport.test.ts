@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+
 import type { ChatReply } from "@/shared/src/agent-contract.ts";
 import { EFFORTS } from "@/shared/src/agent-contract.ts";
+
 import { AnthropicTransport } from "./anthropic-transport.ts";
 import { anthropicRequestBody, anthropicRequestProblem, thinkingBudget } from "./anthropic-wire.ts";
 import type { ApiConfig } from "./api-types.ts";
@@ -26,11 +28,12 @@ function failureOf(reply: ChatReply): string {
   if (reply.type !== "failed") {
     throw new Error("Expected a failure");
   }
+
   return reply.message;
 }
 
 async function failure(canned: Canned): Promise<string> {
-  return withServer({ [MESSAGES]: canned }, async (server) =>
+  return withServer({ [MESSAGES]: canned }, async server =>
     failureOf(await new AnthropicTransport(configFor(server)).ask("hi", new AbortController().signal))
   );
 }
@@ -43,34 +46,74 @@ describe("AnthropicTransport", () => {
   it("joins only the text blocks and sends key, version and path", async () => {
     const body = {
       content: [
-        { type: "thinking", thinking: "hmm" },
-        { type: "text", text: "Hello " },
-        { type: "text", text: "world" }
+        {
+          type: "thinking",
+          thinking: "hmm"
+        },
+        {
+          type: "text",
+          text: "Hello "
+        },
+        {
+          type: "text",
+          text: "world"
+        }
       ]
     };
-    await withServer({ [MESSAGES]: { status: 200, body: JSON.stringify(body) } }, async (server) => {
-      const reply = await new AnthropicTransport(configFor(server)).ask("question", new AbortController().signal);
-      expect(reply).toEqual({ type: "answered", text: "Hello world", conversation: undefined });
-      const seen = server.seen[0];
-      expect(seen?.headers["x-api-key"]).toBe(KEY);
-      expect(seen?.headers["anthropic-version"]).toBe("2023-06-01");
-      expect(seen?.path).toBe(MESSAGES);
-      const sent = parsedBody(seen?.body);
-      expect(sent["model"]).toBe("claude-sonnet-5-5");
-      expect(sent).not.toHaveProperty("thinking");
-      expect(sent["messages"]).toEqual([{ role: "user", content: "question" }]);
-    });
+    await withServer(
+      {
+        [MESSAGES]: {
+          status: 200,
+          body: JSON.stringify(body)
+        }
+      },
+      async server => {
+        const reply = await new AnthropicTransport(configFor(server)).ask("question", new AbortController().signal);
+        expect(reply).toEqual({
+          type: "answered",
+          text: "Hello world",
+          conversation: undefined
+        });
+        const seen = server.seen[0];
+        expect(seen?.headers["x-api-key"]).toBe(KEY);
+        expect(seen?.headers["anthropic-version"]).toBe("2023-06-01");
+        expect(seen?.path).toBe(MESSAGES);
+        const sent = parsedBody(seen?.body);
+        expect(sent["model"]).toBe("claude-sonnet-5-5");
+        expect(sent).not.toHaveProperty("thinking");
+        expect(sent["messages"]).toEqual([
+          {
+            role: "user",
+            content: "question"
+          }
+        ]);
+      }
+    );
   });
 
   it("turns effort into a thinking budget below max tokens", async () => {
-    const ok = { status: 200, body: '{"content":[{"type":"text","text":"ok"}]}' };
-    await withServer({ [MESSAGES]: ok }, async (server) => {
-      const expected = { low: 2048, medium: 8192, high: 16384, max: 32000 } as const;
+    const ok = {
+      status: 200,
+      body: '{"content":[{"type":"text","text":"ok"}]}'
+    };
+    await withServer({ [MESSAGES]: ok }, async server => {
+      const expected = {
+        low: 2048,
+        medium: 8192,
+        high: 16384,
+        max: 32000
+      } as const;
       for (const [effort, budget] of Object.entries(expected) as [keyof typeof expected, number][]) {
-        const config = configFor(server, { effort, model: testModel("claude-opus") });
+        const config = configFor(server, {
+          effort,
+          model: testModel("claude-opus")
+        });
         await new AnthropicTransport(config).ask("q", new AbortController().signal);
         const sent = parsedBody(server.seen.at(-1)?.body);
-        expect(sent["thinking"]).toEqual({ type: "enabled", budget_tokens: budget });
+        expect(sent["thinking"]).toEqual({
+          type: "enabled",
+          budget_tokens: budget
+        });
         expect(Number(sent["max_tokens"])).toBeGreaterThan(budget);
         expect(sent["model"]).toBe("claude-opus");
       }
@@ -80,26 +123,47 @@ describe("AnthropicTransport", () => {
 
   it("never echoes the key on a bad key status", async () => {
     for (const status of [401, 403]) {
-      const message = await failure({ status, body: `{"error":{"message":"invalid key ${KEY}"}}` });
+      const message = await failure({
+        status,
+        body: `{"error":{"message":"invalid key ${KEY}"}}`
+      });
       expect(message).toContain("API key");
       expect(message).not.toContain(KEY);
     }
   });
 
   it("names rate limit and overload", async () => {
-    expect(await failure({ status: 429, body: "{}" })).toContain("rate limit");
-    expect(await failure({ status: 529, body: "{}" })).toContain("overloaded");
+    expect(
+      await failure({
+        status: 429,
+        body: "{}"
+      })
+    ).toContain("rate limit");
+    expect(
+      await failure({
+        status: 529,
+        body: "{}"
+      })
+    ).toContain("overloaded");
   });
 
   it("carries other error messages with the key scrubbed", async () => {
-    const message = await failure({ status: 400, body: `{"error":{"message":"bad model, key ${KEY}"}}` });
+    const message = await failure({
+      status: 400,
+      body: `{"error":{"message":"bad model, key ${KEY}"}}`
+    });
     expect(message).toContain("bad model");
     expect(message).not.toContain(KEY);
-    expect(await failure({ status: 503, body: "not json" })).toContain("503");
+    expect(
+      await failure({
+        status: 503,
+        body: "not json"
+      })
+    ).toContain("503");
   });
 
   it("fails fast on an invalid request without sending it", async () => {
-    await withServer({}, async (server) => {
+    await withServer({}, async server => {
       const reply = await new AnthropicTransport(configFor(server)).ask("", new AbortController().signal);
       expect(failureOf(reply)).toContain("invalid");
       expect(server.seen).toEqual([]);
@@ -107,8 +171,11 @@ describe("AnthropicTransport", () => {
   });
 
   it("needs a key", async () => {
-    await withServer({}, async (server) => {
-      const reply = await new AnthropicTransport(configFor(server, { key: undefined })).ask("q", new AbortController().signal);
+    await withServer({}, async server => {
+      const reply = await new AnthropicTransport(configFor(server, { key: undefined })).ask(
+        "q",
+        new AbortController().signal
+      );
       expect(failureOf(reply)).toContain("needs an API key");
     });
   });
@@ -121,16 +188,35 @@ describe("AnthropicTransport", () => {
     const small = {
       model: "m",
       max_tokens: 1024,
-      thinking: { type: "enabled", budget_tokens: 1024 },
-      messages: [{ role: "user", content: "q" }]
+      thinking: {
+        type: "enabled",
+        budget_tokens: 1024
+      },
+      messages: [
+        {
+          role: "user",
+          content: "q"
+        }
+      ]
     } as const;
     expect(anthropicRequestProblem(small)).toContain("below");
-    const tiny = { ...small, thinking: { type: "enabled", budget_tokens: 10 } } as const;
+    const tiny = {
+      ...small,
+      thinking: {
+        type: "enabled",
+        budget_tokens: 10
+      }
+    } as const;
     expect(anthropicRequestProblem(tiny)).toContain("budget_tokens");
   });
 
   it("fails on a reply of the wrong shape", async () => {
-    expect(await failure({ status: 200, body: '{"nope":1}' })).toContain("unexpected");
+    expect(
+      await failure({
+        status: 200,
+        body: '{"nope":1}'
+      })
+    ).toContain("unexpected");
   });
 
   it("fails on an unreachable server without the key", async () => {
@@ -147,11 +233,19 @@ describe("AnthropicTransport", () => {
   });
 
   it("reports a cancelled request", async () => {
-    await withServer({ [MESSAGES]: { status: 200, body: "{}" } }, async (server) => {
-      const controller = new AbortController();
-      controller.abort();
-      const reply = await new AnthropicTransport(configFor(server)).ask("q", controller.signal);
-      expect(failureOf(reply)).toContain("cancelled");
-    });
+    await withServer(
+      {
+        [MESSAGES]: {
+          status: 200,
+          body: "{}"
+        }
+      },
+      async server => {
+        const controller = new AbortController();
+        controller.abort();
+        const reply = await new AnthropicTransport(configFor(server)).ask("q", controller.signal);
+        expect(failureOf(reply)).toContain("cancelled");
+      }
+    );
   });
 });

@@ -1,15 +1,28 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
-import { splitLines } from "@/shared/src/walkthrough/fenced-blocks.ts";
+
 import type { ProjectPath } from "@/shared/src/model.ts";
+import { splitLines } from "@/shared/src/walkthrough/fenced-blocks.ts";
 
 export type Resolved =
-  | { readonly kind: "inside"; readonly path: string }
-  | { readonly kind: "refused"; readonly reason: string };
+  | {
+      readonly kind: "inside";
+      readonly path: string;
+    }
+  | {
+      readonly kind: "refused";
+      readonly reason: string;
+    };
 
 export type FileText =
-  | { readonly kind: "lines"; readonly lines: readonly string[] }
-  | { readonly kind: "unreadable"; readonly reason: string };
+  | {
+      readonly kind: "lines";
+      readonly lines: readonly string[];
+    }
+  | {
+      readonly kind: "unreadable";
+      readonly reason: string;
+    };
 
 const BINARY_SAMPLE_BYTES = 8000;
 
@@ -98,17 +111,31 @@ const isBinary = (bytes: Uint8Array): boolean => bytes.subarray(0, BINARY_SAMPLE
 
 const decode = (bytes: Uint8Array): FileText => {
   if (isBinary(bytes)) {
-    return { kind: "unreadable", reason: "a binary file" };
+    return {
+      kind: "unreadable",
+      reason: "a binary file"
+    };
   }
+
   try {
-    const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    const text = new TextDecoder("utf-8", {
+      fatal: true,
+      ignoreBOM: true
+    }).decode(bytes);
     const lines = splitLines(text);
     const hasFinalNewline = lines.at(-1) === "";
-    return { kind: "lines", lines: hasFinalNewline ? lines.slice(0, -1) : lines };
+    return {
+      kind: "lines",
+      lines: hasFinalNewline ? lines.slice(0, -1) : lines
+    };
   } catch (error) {
     if (error instanceof TypeError) {
-      return { kind: "unreadable", reason: "not UTF-8 text (invalid bytes)" };
+      return {
+        kind: "unreadable",
+        reason: "not UTF-8 text (invalid bytes)"
+      };
     }
+
     throw error;
   }
 };
@@ -137,26 +164,42 @@ export class ProjectScope {
     const target = projectPath === undefined ? this.root : path.resolve(this.root, projectPath);
     const shown = this.display(projectPath);
     if (!isInside(this.root, target)) {
-      return { kind: "refused", reason: `${shown} is outside the project` };
+      return {
+        kind: "refused",
+        reason: `${shown} is outside the project`
+      };
     }
+
     if (!exists(target)) {
-      return { kind: "refused", reason: `${shown} does not exist` };
+      return {
+        kind: "refused",
+        reason: `${shown} does not exist`
+      };
     }
+
     const real = realPathOrUndefined(target);
     if (real === undefined || !isInside(this.realRoot, real)) {
-      return { kind: "refused", reason: `${shown} is outside the project` };
+      return {
+        kind: "refused",
+        reason: `${shown} is outside the project`
+      };
     }
+
     const isHidden = path
       .relative(this.root, target)
       .split(path.sep)
-      .some((segment) => SKIPPED_NAMES.has(segment));
+      .some(segment => SKIPPED_NAMES.has(segment));
     if (isHidden) {
       return {
         kind: "refused",
         reason: `${shown} is in a folder the tools skip (build output, dependencies or VCS)`
       };
     }
-    return { kind: "inside", path: target };
+
+    return {
+      kind: "inside",
+      path: target
+    };
   }
 
   /** A folder the tools never enter, or a file kind they never show. */
@@ -180,16 +223,28 @@ export class ProjectScope {
     try {
       const stats = statSync(file);
       if (!stats.isFile()) {
-        return { kind: "unreadable", reason: "not a file" };
+        return {
+          kind: "unreadable",
+          reason: "not a file"
+        };
       }
+
       if (stats.size > this.maxFileBytes) {
-        return { kind: "unreadable", reason: `too large to show (${stats.size} bytes)` };
+        return {
+          kind: "unreadable",
+          reason: `too large to show (${stats.size} bytes)`
+        };
       }
+
       return decode(readFileSync(file));
     } catch (error) {
       if (error instanceof Error && "code" in error) {
-        return { kind: "unreadable", reason: `could not be read (${error.message})` };
+        return {
+          kind: "unreadable",
+          reason: `could not be read (${error.message})`
+        };
       }
+
       throw error;
     }
   }

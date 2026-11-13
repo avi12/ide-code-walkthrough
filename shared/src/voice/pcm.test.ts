@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { BYTES_PER_SAMPLE, downsample, floatToPcm16, level, pcm16Bytes, pcm16ToFloat, toMicFormat } from "./pcm.ts";
 
 describe("pcm", () => {
@@ -30,7 +31,7 @@ describe("pcm", () => {
     const capture = pcm16Bytes(new Int16Array(480).fill(1000));
     const mic = toMicFormat(capture, 48_000);
     expect(mic).toHaveLength(160 * BYTES_PER_SAMPLE);
-    expect(pcm16ToFloat(mic).every((sample) => sample === Math.fround(1000 / 32767))).toBe(true);
+    expect(pcm16ToFloat(mic).every(sample => sample === Math.fround(1000 / 32767))).toBe(true);
     expect(toMicFormat(capture, 16_000)).toBe(capture);
   });
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { baseUrl } from "./api-types.ts";
 import { closedBaseUrl, withServer } from "./fake-server.ts";
 import { isLocalServerReachable } from "./local-servers.ts";
@@ -21,7 +22,7 @@ describe("local servers", () => {
   });
 
   it("finds a listening port and not a closed one", async () => {
-    await withServer({}, async (server) => {
+    await withServer({}, async server => {
       expect(await isLocalServerReachable(server.baseUrl)).toBe(true);
     });
     expect(await isLocalServerReachable(await closedBaseUrl())).toBe(false);

@@ -1,24 +1,32 @@
 import { describe, expect, it } from "vitest";
+
+import { VOICE_STATES } from "@/shared/src/protocol/views.ts";
+import type { CaptionView } from "@/shared/src/protocol/views.ts";
+
 import { appendCaption, closeCaptions, MAX_CAPTIONS } from "./captions.ts";
 import { toolCallId } from "./live-types.ts";
 import type { FunctionCall } from "./server-messages.ts";
 import { isVoiceActive } from "./voice-status.ts";
-import { VOICE_TOOLS, readToolCall, voiceToolByName } from "./voice-tools.ts";
+import { readToolCall, VOICE_TOOLS, voiceToolByName } from "./voice-tools.ts";
 import type { VoiceCommand } from "./voice-tools.ts";
-import { VOICE_STATES } from "@/shared/src/protocol/views.ts";
-import type { CaptionView } from "@/shared/src/protocol/views.ts";
 
 describe("captions", () => {
   const say = (captions: readonly CaptionView[], speaker: CaptionView["speaker"], parts: readonly string[]) =>
     parts.reduce((result, text) => appendCaption(result, speaker, text), captions);
 
   it("joins the fragments of one speaker into one line", () => {
-    expect(say([], "GEMINI", [" Hello", " there"])).toEqual([{ speaker: "GEMINI", text: "Hello there", isOpen: true }]);
+    expect(say([], "GEMINI", [" Hello", " there"])).toEqual([
+      {
+        speaker: "GEMINI",
+        text: "Hello there",
+        isOpen: true
+      }
+    ]);
   });
 
   it("starts a new line when the other one speaks", () => {
     const both = say(say([], "GEMINI", ["Hi"]), "USER", ["Hey"]);
-    expect(both.map((caption) => caption.text)).toEqual(["Hi", "Hey"]);
+    expect(both.map(caption => caption.text)).toEqual(["Hi", "Hey"]);
     expect(both[0]?.isOpen).toBe(false);
   });
 
@@ -33,13 +41,18 @@ describe("captions", () => {
 });
 
 describe("voice tools", () => {
-  const call = (name: string, args: Record<string, unknown> = {}): FunctionCall => ({ id: toolCallId("c"), name, args });
+  const call = (name: string, args: Record<string, unknown> = {}): FunctionCall => ({
+    id: toolCallId("c"),
+    name,
+    args
+  });
 
   const command = (functionCall: FunctionCall): VoiceCommand => {
     const reading = readToolCall(functionCall);
     if (reading.kind !== "command") {
       throw new Error(`Expected a command, got ${JSON.stringify(reading)}`);
     }
+
     return reading.command;
   };
 
@@ -55,16 +68,33 @@ describe("voice tools", () => {
   });
 
   it("go to step counts from one for the user and from zero for the cursor", () => {
-    expect(command(call("go_to_step", { step_number: 3 }))).toEqual({ kind: "goToStep", stepIndex: 2 });
-    expect(command(call("go_to_step", { step_number: 1.0 }))).toEqual({ kind: "goToStep", stepIndex: 0 });
+    expect(command(call("go_to_step", { step_number: 3 }))).toEqual({
+      kind: "goToStep",
+      stepIndex: 2
+    });
+    expect(command(call("go_to_step", { step_number: 1.0 }))).toEqual({
+      kind: "goToStep",
+      stepIndex: 0
+    });
     for (const bad of [0, 2.5, "two"]) {
       expect(readToolCall(call("go_to_step", { step_number: bad })).kind).toBe("invalid");
     }
   });
 
   it("reply goes to PADE only when Gemini says so", () => {
-    expect(command(call("reply", { text: "Why?" }))).toEqual({ kind: "reply", text: "Why?", isToPade: false });
-    expect(command(call("reply", { text: "Why?", to_pade: true }))).toEqual({
+    expect(command(call("reply", { text: "Why?" }))).toEqual({
+      kind: "reply",
+      text: "Why?",
+      isToPade: false
+    });
+    expect(
+      command(
+        call("reply", {
+          text: "Why?",
+          to_pade: true
+        })
+      )
+    ).toEqual({
       kind: "reply",
       text: "Why?",
       isToPade: true
@@ -72,7 +102,10 @@ describe("voice tools", () => {
   });
 
   it("explains a call it cannot run", () => {
-    expect(readToolCall(call("format_disk"))).toMatchObject({ kind: "invalid", reason: expect.stringContaining("format_disk") });
+    expect(readToolCall(call("format_disk"))).toMatchObject({
+      kind: "invalid",
+      reason: expect.stringContaining("format_disk")
+    });
     expect(readToolCall(call("walk_through", { question: "  " }))).toMatchObject({
       kind: "invalid",
       reason: expect.stringContaining("question")
@@ -80,9 +113,9 @@ describe("voice tools", () => {
   });
 
   it("declares one function per tool", () => {
-    expect(new Set(VOICE_TOOLS.map((tool) => tool.name)).size).toBe(VOICE_TOOLS.length);
-    expect(VOICE_TOOLS.every((tool) => voiceToolByName(tool.name) === tool)).toBe(true);
-    expect(VOICE_TOOLS.every((tool) => tool.description.trim() !== "")).toBe(true);
+    expect(new Set(VOICE_TOOLS.map(tool => tool.name)).size).toBe(VOICE_TOOLS.length);
+    expect(VOICE_TOOLS.every(tool => voiceToolByName(tool.name) === tool)).toBe(true);
+    expect(VOICE_TOOLS.every(tool => tool.description.trim() !== "")).toBe(true);
   });
 
   it("the voice states that are a running conversation", () => {

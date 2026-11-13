@@ -1,4 +1,4 @@
-import { postMessage, type MessagePoster, type WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
+import { type MessagePoster, postMessage, type WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
 
 interface VsCodeApi {
   postMessage(message: unknown): void;

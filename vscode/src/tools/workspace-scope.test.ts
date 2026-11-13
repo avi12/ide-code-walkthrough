@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { resolveInside } from "./workspace-scope.ts";
 
 describe("resolveInside", () => {
@@ -11,7 +12,10 @@ describe("resolveInside", () => {
   });
 
   it("treats blank and dot as the root", () => {
-    expect(resolveInside("/repo", ".")).toMatchObject({ kind: "inside", relativePath: "" });
+    expect(resolveInside("/repo", ".")).toMatchObject({
+      kind: "inside",
+      relativePath: ""
+    });
   });
 
   it("refuses escapes and absolute paths", () => {
@@ -22,6 +26,9 @@ describe("resolveInside", () => {
   });
 
   it("allows a dot-dot that stays inside", () => {
-    expect(resolveInside("/repo", "a/../b")).toMatchObject({ kind: "inside", relativePath: "b" });
+    expect(resolveInside("/repo", "a/../b")).toMatchObject({
+      kind: "inside",
+      relativePath: "b"
+    });
   });
 });

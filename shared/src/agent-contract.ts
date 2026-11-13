@@ -28,7 +28,12 @@ export const AGENT_IDS = [
 export type AgentId = (typeof AGENT_IDS)[number];
 
 /** The agent the user picked: one agent, or whichever installed CLI comes first. */
-export type AgentChoice = { readonly kind: "auto" } | { readonly kind: "fixed"; readonly agent: AgentId };
+export type AgentChoice =
+  | { readonly kind: "auto" }
+  | {
+      readonly kind: "fixed";
+      readonly agent: AgentId;
+    };
 
 /** One headless invocation. `resumeSessionId` continues an earlier conversation of the same agent. */
 export interface AgentRequest {
@@ -40,11 +45,27 @@ export interface AgentRequest {
 }
 
 export type AgentEvent =
-  | { readonly type: "session"; readonly sessionId: SessionId }
-  | { readonly type: "progress"; readonly text: string }
-  | { readonly type: "delta"; readonly text: string }
-  | { readonly type: "finished"; readonly text: string; readonly sessionId: SessionId | undefined }
-  | { readonly type: "failed"; readonly message: string };
+  | {
+      readonly type: "session";
+      readonly sessionId: SessionId;
+    }
+  | {
+      readonly type: "progress";
+      readonly text: string;
+    }
+  | {
+      readonly type: "delta";
+      readonly text: string;
+    }
+  | {
+      readonly type: "finished";
+      readonly text: string;
+      readonly sessionId: SessionId | undefined;
+    }
+  | {
+      readonly type: "failed";
+      readonly message: string;
+    };
 
 /** One run; exactly one `finished` or `failed` event ends it. */
 export interface AgentRun {
@@ -58,8 +79,15 @@ export interface AgentBackend {
 
 /** One message to a chat service that cannot read files (an API): whole prompt in, whole reply out. */
 export type ChatReply =
-  | { readonly type: "answered"; readonly text: string; readonly conversation: SessionId | undefined }
-  | { readonly type: "failed"; readonly message: string };
+  | {
+      readonly type: "answered";
+      readonly text: string;
+      readonly conversation: SessionId | undefined;
+    }
+  | {
+      readonly type: "failed";
+      readonly message: string;
+    };
 
 export interface ChatTransport {
   ask(prompt: string, signal: AbortSignal): Promise<ChatReply>;

@@ -1,9 +1,11 @@
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+
 import type { AgentBackend, AgentEvent, AgentRequest, AgentRun } from "@/shared/src/agent-contract.ts";
 import type { ProcessEnd } from "@/shared/src/agent/run-transcript.ts";
 import { RunTranscript } from "@/shared/src/agent/run-transcript.ts";
+
 import type { CliTool } from "./cli-commands.ts";
 import { CLI_DISPLAY_NAMES, cliInvocation, cliParser, executableName, pathWithoutWindowsApps } from "./cli-commands.ts";
 import { spawnPlan } from "./executable-locator.ts";
@@ -32,11 +34,15 @@ export const childEnvironment = (
   isWindows: boolean,
   delimiter: string
 ): NodeJS.ProcessEnv => {
-  const environment: NodeJS.ProcessEnv = { ...parent, ...extra };
+  const environment: NodeJS.ProcessEnv = {
+    ...parent,
+    ...extra
+  };
   if (!isWindowsAppsHidden || !isWindows) {
     return environment;
   }
-  const pathKey = Object.keys(environment).find((key) => key.toLowerCase() === "path") ?? "PATH";
+
+  const pathKey = Object.keys(environment).find(key => key.toLowerCase() === "path") ?? "PATH";
   environment[pathKey] = pathWithoutWindowsApps(environment[pathKey] ?? "", delimiter);
   return environment;
 };
@@ -47,11 +53,16 @@ const killTree = (child: ChildProcess): void => {
   if (pid === undefined) {
     return;
   }
+
   if (process.platform === "win32") {
-    const killer = spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+    const killer = spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
+      stdio: "ignore",
+      windowsHide: true
+    });
     killer.on("error", () => child.kill());
     return;
   }
+
   try {
     process.kill(-pid, "SIGKILL");
   } catch {
@@ -79,7 +90,12 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
   });
   const plan = spawnPlan(context.executable ?? executableName(tool), invocation.arguments, isWindows);
   if ("error" in plan) {
-    emit(transcript.end({ kind: "launch-failed", message: `Could not start ${name}: ${plan.error}` }));
+    emit(
+      transcript.end({
+        kind: "launch-failed",
+        message: `Could not start ${name}: ${plan.error}`
+      })
+    );
     return;
   }
 
@@ -103,7 +119,12 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
     });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    emit(transcript.end({ kind: "launch-failed", message: `Could not start ${name}: ${reason}` }));
+    emit(
+      transcript.end({
+        kind: "launch-failed",
+        message: `Could not start ${name}: ${reason}`
+      })
+    );
     return;
   }
   adopt(child);
@@ -117,22 +138,30 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
     if (isEnded || !isReady) {
       return;
     }
+
     isEnded = true;
     const end: ProcessEnd =
       launchFailure !== undefined
-        ? { kind: "launch-failed", message: `Could not start ${name}: ${launchFailure}` }
+        ? {
+            kind: "launch-failed",
+            message: `Could not start ${name}: ${launchFailure}`
+          }
         : isCancelled()
           ? { kind: "cancelled" }
-          : { kind: "exited", code: exitCode ?? -1, stderrTail: stderr.text() };
+          : {
+              kind: "exited",
+              code: exitCode ?? -1,
+              stderrTail: stderr.text()
+            };
     emit(transcript.end(end));
   };
 
-  child.on("error", (error) => {
+  child.on("error", error => {
     launchFailure = error.message;
     isLinesClosed = true;
     finish();
   });
-  child.on("close", (code) => {
+  child.on("close", code => {
     exitCode = code ?? -1;
     finish();
   });
@@ -146,9 +175,13 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
     isLinesClosed = true;
     return;
   }
+
   child.stdout.setEncoding("utf8");
-  const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
-  lines.on("line", (line) => emit(parser.parse(line).flatMap((signal) => transcript.accept(signal))));
+  const lines = createInterface({
+    input: child.stdout,
+    crlfDelay: Infinity
+  });
+  lines.on("line", line => emit(parser.parse(line).flatMap(signal => transcript.accept(signal))));
   lines.on("close", () => {
     isLinesClosed = true;
     finish();
@@ -162,10 +195,16 @@ export const createCliBackend = (tool: CliTool, executable: () => string | undef
     let isCancelled = false;
     let current: ChildProcess | undefined;
     execute(
-      { tool, executable: executable(), request, onEvent },
+      {
+        tool,
+        executable: executable(),
+        request,
+        onEvent
+      },
       () => isCancelled,
-      (child) => {
+      child => {
         current = child;
+
         if (isCancelled) {
           killTree(child);
         }
@@ -174,6 +213,7 @@ export const createCliBackend = (tool: CliTool, executable: () => string | undef
     return {
       cancel() {
         isCancelled = true;
+
         if (current !== undefined) {
           killTree(current);
         }

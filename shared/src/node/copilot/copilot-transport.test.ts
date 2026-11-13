@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import type { TokenResult } from "./access.ts";
 import { accessToken, AllowanceGate, CachedTokenSource } from "./access.ts";
 import type { HubChat } from "./copilot-transport.ts";
@@ -9,7 +10,13 @@ import { isWindows10OrLater, msalRuntimePath, tokenOfHelperRun } from "./msal-to
 const signal = new AbortController().signal;
 const NOW = Date.parse("2026-11-10T10:00:00Z");
 
-const setup = (outcomes: readonly HubOutcome[], tokenResult: TokenResult = { kind: "acquired", token: accessToken("t") }) => {
+const setup = (
+  outcomes: readonly HubOutcome[],
+  tokenResult: TokenResult = {
+    kind: "acquired",
+    token: accessToken("t")
+  }
+) => {
   const prompts: string[] = [];
   const used: string[] = [];
   let mints = 0;
@@ -18,40 +25,83 @@ const setup = (outcomes: readonly HubOutcome[], tokenResult: TokenResult = { kin
     used.push(token);
     prompts.push(prompt);
     const next = queue.shift();
-    return Promise.resolve(next ?? { kind: "failed", reason: "no more outcomes" });
+    return Promise.resolve(
+      next ?? {
+        kind: "failed",
+        reason: "no more outcomes"
+      }
+    );
   };
   const tokens = new CachedTokenSource(
     {
-      acquire: () => {
+      acquire() {
         mints += 1;
-        return Promise.resolve(tokenResult.kind === "acquired" ? { kind: "acquired" as const, token: accessToken(`t${mints}`) } : tokenResult);
+        return Promise.resolve(
+          tokenResult.kind === "acquired"
+            ? {
+                kind: "acquired" as const,
+                token: accessToken(`t${mints}`)
+              }
+            : tokenResult
+        );
       }
     },
     1_000_000,
     () => NOW
   );
   const allowance = new AllowanceGate(3_600_000, () => NOW);
-  const transport = new MicrosoftCopilotTransport({ chat, tokens, allowance, formatTime: (ms) => new Date(ms).toISOString() });
-  return { transport, allowance, used, prompts, mints: () => mints };
+  const transport = new MicrosoftCopilotTransport({
+    chat,
+    tokens,
+    allowance,
+    formatTime: ms => new Date(ms).toISOString()
+  });
+  return {
+    transport,
+    allowance,
+    used,
+    prompts,
+    mints: () => mints
+  };
 };
 
-const answered: HubOutcome = { kind: "answered", text: "ok", conversation: undefined, remainingAllowance: 10 };
+const answered: HubOutcome = {
+  kind: "answered",
+  text: "ok",
+  conversation: undefined,
+  remainingAllowance: 10
+};
 
 describe("MicrosoftCopilotTransport", () => {
   it("answers and carries the conversation", async () => {
     const { transport } = setup([answered]);
-    expect(await transport.ask("hi", signal)).toEqual({ type: "answered", text: "ok", conversation: undefined });
+    expect(await transport.ask("hi", signal)).toEqual({
+      type: "answered",
+      text: "ok",
+      conversation: undefined
+    });
   });
 
   it("parks the gate when the last free message was used", async () => {
-    const { transport, allowance } = setup([{ ...answered, remainingAllowance: 0 }]);
+    const { transport, allowance } = setup([
+      {
+        ...answered,
+        remainingAllowance: 0
+      }
+    ]);
     await transport.ask("hi", signal);
     expect(allowance.spentUntil()).toBe(NOW + 3_600_000);
   });
 
   it("sends nothing while the allowance is spent, and says when it resets", async () => {
     const reset = Date.parse("2026-11-11T00:00:00Z");
-    const { transport, prompts } = setup([{ kind: "allowance-spent", resetAt: reset }, answered]);
+    const { transport, prompts } = setup([
+      {
+        kind: "allowance-spent",
+        resetAt: reset
+      },
+      answered
+    ]);
     const first = await transport.ask("hi", signal);
     expect(first).toEqual({
       type: "failed",
@@ -73,30 +123,50 @@ describe("MicrosoftCopilotTransport", () => {
   });
 
   it("explains a missing account", async () => {
-    const { transport } = setup([], { kind: "unavailable", reason: "no token" });
+    const { transport } = setup([], {
+      kind: "unavailable",
+      reason: "no token"
+    });
     expect(await transport.ask("hi", signal)).toEqual({
       type: "failed",
-      message: "Microsoft Copilot needs the personal Microsoft account Windows is signed in to, and Git for Windows: no token"
+      message:
+        "Microsoft Copilot needs the personal Microsoft account Windows is signed in to, and Git for Windows: no token"
     });
   });
 
   it("reports a cancelled run", async () => {
     const { transport } = setup([{ kind: "cancelled" }]);
-    expect(await transport.ask("hi", signal)).toEqual({ type: "failed", message: "Cancelled" });
+    expect(await transport.ask("hi", signal)).toEqual({
+      type: "failed",
+      message: "Cancelled"
+    });
   });
 });
 
 describe("the MSAL helper", () => {
   it("takes the token from stdout of a clean run and the reason from stderr otherwise", () => {
-    expect(tokenOfHelperRun(0, " tok\n", "")).toEqual({ kind: "acquired", token: "tok" });
-    expect(tokenOfHelperRun(1, "", "no token\n")).toEqual({ kind: "unavailable", reason: "no token" });
-    expect(tokenOfHelperRun(0, "", "")).toEqual({ kind: "unavailable", reason: "The MSAL helper printed no token" });
+    expect(tokenOfHelperRun(0, " tok\n", "")).toEqual({
+      kind: "acquired",
+      token: "tok"
+    });
+    expect(tokenOfHelperRun(1, "", "no token\n")).toEqual({
+      kind: "unavailable",
+      reason: "no token"
+    });
+    expect(tokenOfHelperRun(0, "", "")).toEqual({
+      kind: "unavailable",
+      reason: "The MSAL helper printed no token"
+    });
   });
 
   it("finds the dll from the environment variable, else Git for Windows", () => {
     expect(msalRuntimePath({ PADE_MSALRUNTIME: "C:\\x\\msalruntime.dll" })).toBe("C:\\x\\msalruntime.dll");
-    const found = msalRuntimePath({ ProgramFiles: "C:\\Program Files", LOCALAPPDATA: "C:\\Users\\a\\AppData\\Local" }, (file) =>
-      file.startsWith("C:\\Users")
+    const found = msalRuntimePath(
+      {
+        ProgramFiles: "C:\\Program Files",
+        LOCALAPPDATA: "C:\\Users\\a\\AppData\\Local"
+      },
+      file => file.startsWith("C:\\Users")
     );
     expect(found).toBe("C:\\Users\\a\\AppData\\Local\\Programs\\Git\\mingw64\\bin\\msalruntime.dll");
     expect(msalRuntimePath({}, () => false)).toBeUndefined();

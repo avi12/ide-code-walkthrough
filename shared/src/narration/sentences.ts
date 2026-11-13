@@ -20,6 +20,7 @@ function locateWord({ text, word, from }: { text: string; word: WordBoundary; fr
   if (word.text === "") {
     return -1;
   }
+
   const isAtOffset = word.textOffset >= from && text.startsWith(word.text, word.textOffset);
   return isAtOffset ? word.textOffset : text.indexOf(word.text, from);
 }
@@ -32,20 +33,37 @@ export function buildSubtitleSpans(text: string, words: readonly WordBoundary[])
   const spans: SubtitleSpan[] = [];
   let position = 0;
   words.forEach((word, index) => {
-    const start = locateWord({ text, word, from: position });
+    const start = locateWord({
+      text,
+      word,
+      from: position
+    });
     if (start < 0) {
       return;
     }
+
     if (start > position) {
-      spans.push({ text: text.slice(position, start), word: NOT_A_WORD });
+      spans.push({
+        text: text.slice(position, start),
+        word: NOT_A_WORD
+      });
     }
+
     const end = start + word.text.length;
-    spans.push({ text: text.slice(start, end), word: index });
+    spans.push({
+      text: text.slice(start, end),
+      word: index
+    });
     position = end;
   });
+
   if (position < text.length) {
-    spans.push({ text: text.slice(position), word: NOT_A_WORD });
+    spans.push({
+      text: text.slice(position),
+      word: NOT_A_WORD
+    });
   }
+
   return spans;
 }
 
@@ -58,6 +76,7 @@ export function sentenceStartWords(spans: readonly SubtitleSpan[]): readonly num
       if (isSentenceStart) {
         words.push(span.word);
       }
+
       isSentenceStart = SENTENCE_END.test(span.text.trim());
     } else if (SENTENCE_BREAK.test(span.text)) {
       isSentenceStart = true;
@@ -90,13 +109,13 @@ export interface SentenceTimeline {
 }
 
 /** Sentences whose first word has no timing are left out, so both lists stay the same length. */
-export function buildSentenceTimeline(
-  spans: readonly SubtitleSpan[],
-  wordStarts: readonly number[]
-): SentenceTimeline {
+export function buildSentenceTimeline(spans: readonly SubtitleSpan[], wordStarts: readonly number[]): SentenceTimeline {
   const sentenceWords = sentenceStartWords(spans).filter(word => wordStarts[word] !== undefined);
   const sentenceStarts = sentenceWords.map(word => wordStarts[word] ?? 0);
-  return { sentenceWords, sentenceStarts };
+  return {
+    sentenceWords,
+    sentenceStarts
+  };
 }
 
 /** The sentence a word belongs to (its index into `sentenceWords`), or -1 before the first or with no word. */
@@ -104,16 +123,25 @@ export function sentenceIndexOfWord(sentenceWords: readonly number[], wordIndex:
   if (wordIndex < 0) {
     return -1;
   }
+
   return sentenceWords.findLastIndex(word => word <= wordIndex);
 }
 
 /** The sentence being spoken at a playback time, or -1 before the first. */
-export function sentenceIndexAt(timeline: SentenceTimeline, wordStarts: readonly number[], milliseconds: number): number {
+export function sentenceIndexAt(
+  timeline: SentenceTimeline,
+  wordStarts: readonly number[],
+  milliseconds: number
+): number {
   return sentenceIndexOfWord(timeline.sentenceWords, wordIndexAt(wordStarts, milliseconds));
 }
 
 /** The time to jump to: forwards the next sentence start; backwards this sentence's start, or the previous one. */
-export function skipTarget({ sentenceStarts, now, direction }: {
+export function skipTarget({
+  sentenceStarts,
+  now,
+  direction
+}: {
   sentenceStarts: readonly number[];
   now: number;
   direction: 1 | -1;
@@ -121,6 +149,7 @@ export function skipTarget({ sentenceStarts, now, direction }: {
   if (direction > 0) {
     return sentenceStarts.find(start => start > now + 1) ?? sentenceStarts.at(-1) ?? 0;
   }
+
   const index = sentenceStarts.findLastIndex(start => start <= now);
   const current = sentenceStarts[index] ?? 0;
   const isEarly = index >= 0 && now - current < SENTENCE_RESTART_MILLISECONDS;

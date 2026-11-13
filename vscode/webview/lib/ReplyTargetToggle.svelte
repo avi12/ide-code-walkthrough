@@ -8,16 +8,19 @@
     CHAT: "Ask the plugin's agent",
     PADE: "Send to the PADE session this IDE was opened from"
   };
-  const LABELS: Readonly<Record<ReplyTarget, string>> = { CHAT: "Chat", PADE: "PADE" };
+  const LABELS: Readonly<Record<ReplyTarget, string>> = {
+     CHAT: "Chat",
+     PADE: "PADE" 
+  };
 </script>
 
-<div class="segmented" role="group" aria-label="Send to">
+<div class="segmented" aria-label="Send to" role="group">
   {#each REPLY_TARGETS as target (target)}
     <button
-      type="button"
-      title={TITLES[target]}
       aria-pressed={target === current}
-      onclick={() => send({ type: "setTarget", target })}>{LABELS[target]}</button
+      onclick={() => send({ type: "setTarget", target })}
+      title={TITLES[target]}
+      type="button">{LABELS[target]}</button
     >
   {/each}
 </div>
@@ -25,17 +28,17 @@
 <style>
   .segmented {
     display: inline-flex;
+    overflow: hidden;
     border: 1px solid var(--input-border);
     border-radius: var(--radius);
-    overflow: hidden;
   }
 
   button {
     /* The frame adds 2px, so the segmented control matches a plain button */
     min-height: calc(var(--control-height) - 2px);
+    padding: 0 8px;
     border: 0;
     border-radius: 0;
-    padding: 0 8px;
     font-size: 0.92em;
   }
 

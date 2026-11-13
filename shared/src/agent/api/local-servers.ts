@@ -9,7 +9,12 @@ export type PortProbe = (host: string, port: number, timeoutMs: number) => Promi
  * `fetch` has no raw TCP connect, so this also runs where only `fetch` exists.
  */
 export const httpPortProbe: PortProbe = async (host, port, timeoutMs) => {
-  const outcome = await send({ url: `http://${host}:${port}/`, method: "GET", headers: {}, timeoutMs });
+  const outcome = await send({
+    url: `http://${host}:${port}/`,
+    method: "GET",
+    headers: {},
+    timeoutMs
+  });
   return outcome.kind === "response";
 };
 

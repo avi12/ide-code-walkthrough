@@ -1,5 +1,6 @@
 import type { AgentEvent, ChatReply, ChatTransport } from "@/shared/src/agent-contract.ts";
 import type { SessionId } from "@/shared/src/model.ts";
+
 import type { ProcessEnd, StreamSignal } from "./run-transcript.ts";
 import { RunTranscript } from "./run-transcript.ts";
 import type { ExploreStep, LoopStep } from "./tool-loop.ts";
@@ -37,16 +38,24 @@ export class TextToolAgent {
   ): Promise<void> {
     const transcript = new RunTranscript();
     const accept = (next: StreamSignal): void => emit(transcript.accept(next));
-    const loop = new ToolLoop({ task, maxRounds: this.maxRounds });
+    const loop = new ToolLoop({
+      task,
+      maxRounds: this.maxRounds
+    });
     let isSessionKnown = session !== undefined;
     if (session !== undefined) {
-      accept({ kind: "session", id: session });
+      accept({
+        kind: "session",
+        id: session
+      });
     }
+
     for (;;) {
       if (signal.aborted) {
         emit(transcript.end(CANCELLED));
         return;
       }
+
       accept({
         kind: "progress",
         text: `Asking ${this.options.serviceName} (message ${loop.round} of ${this.maxRounds})`
@@ -56,14 +65,23 @@ export class TextToolAgent {
         emit(transcript.end(CANCELLED));
         return;
       }
+
       if (reply.type === "failed") {
-        accept({ kind: "failure", message: reply.message });
+        accept({
+          kind: "failure",
+          message: reply.message
+        });
         return;
       }
+
       if (reply.conversation !== undefined && !isSessionKnown) {
         isSessionKnown = true;
-        accept({ kind: "session", id: reply.conversation });
+        accept({
+          kind: "session",
+          id: reply.conversation
+        });
       }
+
       const isDone = await this.step(loop, reply, accept);
       if (isDone) {
         return;
@@ -76,7 +94,10 @@ export class TextToolAgent {
     const step: LoopStep = loop.read(reply.text);
     switch (step.kind) {
       case "answer":
-        accept({ kind: "result", text: step.text });
+        accept({
+          kind: "result",
+          text: step.text
+        });
         return true;
       case "out-of-rounds":
         accept({
@@ -92,12 +113,19 @@ export class TextToolAgent {
 
   private async explore(loop: ToolLoop, step: ExploreStep, accept: (signal: StreamSignal) => void): Promise<void> {
     if (step.prose.trim() !== "") {
-      accept({ kind: "text-block", text: step.prose });
+      accept({
+        kind: "text-block",
+        text: step.prose
+      });
     }
+
     const results: ToolResult[] = [];
     for (const call of step.calls) {
       const result = await this.options.tools(call);
-      accept({ kind: "progress", text: result.progress });
+      accept({
+        kind: "progress",
+        text: result.progress
+      });
       results.push(result);
     }
     loop.record(step, results);

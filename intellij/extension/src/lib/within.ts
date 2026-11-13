@@ -1,5 +1,9 @@
 /** Settles with [promise]'s value, or with [fallback] when it rejects or takes longer than [timeoutMs]. */
-export function within<T, TFallback>({ timeoutMs, promise, fallback }: {
+export function within<T, TFallback>({
+  timeoutMs,
+  promise,
+  fallback
+}: {
   timeoutMs: number;
   promise: Promise<T>;
   fallback: TFallback;

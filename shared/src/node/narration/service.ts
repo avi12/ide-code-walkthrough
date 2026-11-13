@@ -1,9 +1,4 @@
-import {
-  assembleClip,
-  parseVoiceList,
-  splitIntoChunks,
-  voiceFor
-} from "@/shared/src/narration/index.ts";
+import { assembleClip, parseVoiceList, splitIntoChunks, voiceFor } from "@/shared/src/narration/index.ts";
 import type {
   NarrationRequest,
   SpokenChunk,
@@ -11,6 +6,7 @@ import type {
   Voice,
   VoiceListResult
 } from "@/shared/src/narration/index.ts";
+
 import { EDGE_USER_AGENT, TRUSTED_CLIENT_TOKEN, VOICES_URL } from "./constants.ts";
 import { openEdgeSocket, synthesizeChunk } from "./socket.ts";
 import type { OpenSocket } from "./socket.ts";
@@ -18,11 +14,24 @@ import type { OpenSocket } from "./socket.ts";
 const MAX_CACHED_CLIPS = 64;
 const HTTP_OK = 200;
 
-export type FetchText = (url: string, userAgent: string) => Promise<{ status: number; body: string }>;
+export type FetchText = (
+  url: string,
+  userAgent: string
+) => Promise<{
+  status: number;
+  body: string;
+}>;
 
 const fetchText: FetchText = async (url, userAgent) => {
-  const response = await fetch(url, { headers: { "User-Agent": userAgent } });
-  return { status: response.status, body: await response.text() };
+  const response = await fetch(url, {
+    headers: {
+      "User-Agent": userAgent
+    }
+  });
+  return {
+    status: response.status,
+    body: await response.text()
+  };
 };
 
 export interface NarrationEngine {
@@ -35,7 +44,11 @@ export interface NarrationEngine {
  * MSAL sign-in fallback is not ported: it needs Windows, a PowerShell helper and `msalruntime.dll`, and no Read
  * Aloud scope is known to accept an account token.
  */
-export function createEdgeEngine({ openSocket = openEdgeSocket, fetchVoiceText = fetchText, now = () => new Date() }: {
+export function createEdgeEngine({
+  openSocket = openEdgeSocket,
+  fetchVoiceText = fetchText,
+  now = () => new Date()
+}: {
   openSocket?: OpenSocket;
   fetchVoiceText?: FetchText;
   now?: () => Date;
@@ -44,18 +57,37 @@ export function createEdgeEngine({ openSocket = openEdgeSocket, fetchVoiceText =
 
   async function fetchVoiceList(): Promise<VoiceListResult> {
     const query = new URLSearchParams({ trustedclienttoken: TRUSTED_CLIENT_TOKEN });
-    let response: { status: number; body: string };
+    let response: {
+      status: number;
+      body: string;
+    };
     try {
       response = await fetchVoiceText(`${VOICES_URL}?${query}`, EDGE_USER_AGENT);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      return { kind: "failed", reason: `Couldn't get the voice list: ${reason}` };
+      return {
+        kind: "failed",
+        reason: `Couldn't get the voice list: ${reason}`
+      };
     }
+
     if (response.status !== HTTP_OK) {
-      return { kind: "failed", reason: `Couldn't get the voice list (${response.status})` };
+      return {
+        kind: "failed",
+        reason: `Couldn't get the voice list (${response.status})`
+      };
     }
+
     const parsed = parseVoiceList(response.body);
-    return parsed.ok ? { kind: "voices", voices: parsed.value } : { kind: "failed", reason: parsed.error };
+    return parsed.ok
+      ? {
+          kind: "voices",
+          voices: parsed.value
+        }
+      : {
+          kind: "failed",
+          reason: parsed.error
+        };
   }
 
   /** Kept once fetched, fetched again after a failure. */
@@ -63,6 +95,7 @@ export function createEdgeEngine({ openSocket = openEdgeSocket, fetchVoiceText =
     if (cachedVoices?.kind === "voices") {
       return cachedVoices;
     }
+
     cachedVoices = await fetchVoiceList();
     return cachedVoices;
   }
@@ -75,9 +108,17 @@ export function createEdgeEngine({ openSocket = openEdgeSocket, fetchVoiceText =
   async function speak(request: NarrationRequest, signal?: AbortSignal): Promise<SynthesisOutcome> {
     const chunks = splitIntoChunks(request.text);
     if (chunks.length === 0) {
-      return { kind: "failed", reason: "There is no text to read aloud" };
+      return {
+        kind: "failed",
+        reason: "There is no text to read aloud"
+      };
     }
-    const voice = await voiceFor({ text: request.text, requested: request.voice, voices: voicesOrUndefined });
+
+    const voice = await voiceFor({
+      text: request.text,
+      requested: request.voice,
+      voices: voicesOrUndefined
+    });
     const spoken: SpokenChunk[] = [];
     for (const chunk of chunks) {
       const outcome = await synthesizeChunk({
@@ -91,21 +132,43 @@ export function createEdgeEngine({ openSocket = openEdgeSocket, fetchVoiceText =
       if (outcome.kind === "failed") {
         return outcome;
       }
-      spoken.push({ chunk, audio: outcome.audio, words: outcome.words });
+
+      spoken.push({
+        chunk,
+        audio: outcome.audio,
+        words: outcome.words
+      });
     }
     const clip = assembleClip(request.text, spoken);
     if (clip.audio.byteLength === 0) {
-      return { kind: "failed", reason: `The Read Aloud service sent no audio for voice ${voice}` };
+      return {
+        kind: "failed",
+        reason: `The Read Aloud service sent no audio for voice ${voice}`
+      };
     }
-    return { kind: "spoken", clip, voice };
+
+    return {
+      kind: "spoken",
+      clip,
+      voice
+    };
   }
 
-  return { speak, voiceList };
+  return {
+    speak,
+    voiceList
+  };
 }
 
 export type NarrationOutcome =
-  | { readonly kind: "ready"; readonly outcome: Extract<SynthesisOutcome, { kind: "spoken" }> }
-  | { readonly kind: "failed"; readonly message: string };
+  | {
+      readonly kind: "ready";
+      readonly outcome: Extract<SynthesisOutcome, { kind: "spoken" }>;
+    }
+  | {
+      readonly kind: "failed";
+      readonly message: string;
+    };
 
 export interface NarrationService {
   /** Failures are values, never exceptions; identical requests (text, voice, rate) share one synthesis. */
@@ -124,9 +187,20 @@ export function createNarrationService(engine: NarrationEngine = createEdgeEngin
   async function synthesize(request: NarrationRequest): Promise<NarrationOutcome> {
     try {
       const outcome = await engine.speak(request);
-      return outcome.kind === "spoken" ? { kind: "ready", outcome } : { kind: "failed", message: outcome.reason };
+      return outcome.kind === "spoken"
+        ? {
+            kind: "ready",
+            outcome
+          }
+        : {
+            kind: "failed",
+            message: outcome.reason
+          };
     } catch (error) {
-      return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
+      return {
+        kind: "failed",
+        message: error instanceof Error ? error.message : String(error)
+      };
     }
   }
 
@@ -136,6 +210,7 @@ export function createNarrationService(engine: NarrationEngine = createEdgeEngin
     if (cached !== undefined) {
       return cached;
     }
+
     const pending = synthesize(request);
     clips.set(key, pending);
     void pending.then(outcome => {
@@ -147,6 +222,7 @@ export function createNarrationService(engine: NarrationEngine = createEdgeEngin
     if (clips.size > MAX_CACHED_CLIPS && oldest !== undefined) {
       clips.delete(oldest);
     }
+
     return pending;
   }
 
@@ -155,5 +231,8 @@ export function createNarrationService(engine: NarrationEngine = createEdgeEngin
     return result.kind === "voices" ? result.voices : [];
   }
 
-  return { narrate, voices };
+  return {
+    narrate,
+    voices
+  };
 }

@@ -1,4 +1,5 @@
 import type { ChatHostMessage, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
+
 import type { AudioHandlers, DeviceOpening, VoiceAudio } from "./voice-engine.ts";
 
 const OPEN_TIMEOUT_MS = 10_000;
@@ -23,21 +24,40 @@ export class WebviewVoiceAudio implements VoiceAudio {
   open(handlers: AudioHandlers): Promise<DeviceOpening> {
     const workletUri = this.#workletUri();
     if (workletUri === undefined) {
-      return Promise.resolve({ kind: "unavailable", reason: "Open the Code Walkthrough chat to start a voice conversation." });
+      return Promise.resolve({
+        kind: "unavailable",
+        reason: "Open the Code Walkthrough chat to start a voice conversation."
+      });
     }
-    this.#settle({ kind: "unavailable", reason: "The voice session was restarted." });
+
+    this.#settle({
+      kind: "unavailable",
+      reason: "The voice session was restarted."
+    });
     this.#handlers = handlers;
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       const timer = setTimeout(() => {
-        this.#settle({ kind: "unavailable", reason: "The chat page did not open the microphone in time." });
+        this.#settle({
+          kind: "unavailable",
+          reason: "The chat page did not open the microphone in time."
+        });
       }, OPEN_TIMEOUT_MS);
-      this.#opening = { resolve, timer };
-      this.#post({ type: "voiceOpen", workletUri });
+      this.#opening = {
+        resolve,
+        timer
+      };
+      this.#post({
+        type: "voiceOpen",
+        workletUri
+      });
     });
   }
 
   play(pcm: string): void {
-    this.#post({ type: "voiceAudio", pcm });
+    this.#post({
+      type: "voiceAudio",
+      pcm
+    });
   }
 
   flush(): void {
@@ -46,7 +66,10 @@ export class WebviewVoiceAudio implements VoiceAudio {
 
   close(): void {
     this.#handlers = undefined;
-    this.#settle({ kind: "unavailable", reason: "The voice session was stopped." });
+    this.#settle({
+      kind: "unavailable",
+      reason: "The voice session was stopped."
+    });
     this.#post({ type: "voiceClose" });
   }
 
@@ -57,7 +80,10 @@ export class WebviewVoiceAudio implements VoiceAudio {
         this.#settle({ kind: "opened" });
         return true;
       case "voiceDevicesFailed":
-        this.#settle({ kind: "unavailable", reason: message.reason });
+        this.#settle({
+          kind: "unavailable",
+          reason: message.reason
+        });
         return true;
       case "voiceMic":
         this.#handlers?.onMicrophone(message.pcm);
@@ -73,6 +99,7 @@ export class WebviewVoiceAudio implements VoiceAudio {
   #settle(opening: DeviceOpening): void {
     const pending = this.#opening;
     this.#opening = undefined;
+
     if (pending !== undefined) {
       clearTimeout(pending.timer);
       pending.resolve(opening);

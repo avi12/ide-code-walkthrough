@@ -1,13 +1,11 @@
+import { describe, expect, it } from "vitest";
+
 import { annotatedPageContent } from "./page-content.ts";
 import { BlockKind } from "./plugin-api.ts";
-import { describe, expect, it } from "vitest";
 
 type Fields = Map<number, (number | Uint8Array)[]>;
 
-function readVarint({ bytes, offset }: {
-  bytes: Uint8Array;
-  offset: number;
-}) {
+function readVarint({ bytes, offset }: { bytes: Uint8Array; offset: number }) {
   let value = 0;
   let scale = 1;
   let position = offset;
@@ -46,10 +44,7 @@ function decode(bytes: Uint8Array): Fields {
   return fields;
 }
 
-function bytesOf({ fields, field }: {
-  fields: Fields;
-  field: number;
-}) {
+function bytesOf({ fields, field }: { fields: Fields; field: number }) {
   return (fields.get(field) ?? []).filter(value => value instanceof Uint8Array);
 }
 

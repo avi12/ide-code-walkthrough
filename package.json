@@ -2,7 +2,6 @@
   "name": "ide-code-walkthrough",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.18.0",
   "scripts": {
     "install:plugin": "node --disable-warning=ExperimentalWarning intellij/scripts/install-plugin.ts",
     "build:extension": "pnpm --filter @ide-code-walkthrough/extension build",
@@ -30,5 +29,6 @@
     "stylelint-config-avi12": "github:avi12/lint-config#v0.4.8&path:/packages/stylelint-config",
     "svelte-eslint-parser": "^1.10.1",
     "typescript": "^5.9.3"
-  }
+  },
+  "packageManager": "pnpm@12.18.0"
 }

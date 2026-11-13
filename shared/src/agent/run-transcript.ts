@@ -3,24 +3,52 @@ import type { SessionId } from "@/shared/src/model.ts";
 
 /** What one line of an agent's stream means, before it becomes an `AgentEvent`. */
 export type StreamSignal =
-  | { readonly kind: "session"; readonly id: SessionId }
-  | { readonly kind: "progress"; readonly text: string }
+  | {
+      readonly kind: "session";
+      readonly id: SessionId;
+    }
+  | {
+      readonly kind: "progress";
+      readonly text: string;
+    }
   /** A piece of an assistant message that is still streaming. */
-  | { readonly kind: "text-delta"; readonly text: string }
+  | {
+      readonly kind: "text-delta";
+      readonly text: string;
+    }
   /** A whole assistant message that was not streamed piece by piece. */
-  | { readonly kind: "text-block"; readonly text: string }
+  | {
+      readonly kind: "text-block";
+      readonly text: string;
+    }
   /** The streamed message is complete; the next text starts a new message. */
   | { readonly kind: "block-end" }
   /** The run succeeded; `text` is the agent's own final answer when it reports one. */
-  | { readonly kind: "result"; readonly text: string | undefined }
+  | {
+      readonly kind: "result";
+      readonly text: string | undefined;
+    }
   /** A problem the agent may recover from; reported only if the process then fails. */
-  | { readonly kind: "warning"; readonly message: string }
-  | { readonly kind: "failure"; readonly message: string };
+  | {
+      readonly kind: "warning";
+      readonly message: string;
+    }
+  | {
+      readonly kind: "failure";
+      readonly message: string;
+    };
 
 export type ProcessEnd =
-  | { readonly kind: "exited"; readonly code: number; readonly stderrTail: string }
+  | {
+      readonly kind: "exited";
+      readonly code: number;
+      readonly stderrTail: string;
+    }
   | { readonly kind: "cancelled" }
-  | { readonly kind: "launch-failed"; readonly message: string };
+  | {
+      readonly kind: "launch-failed";
+      readonly message: string;
+    };
 
 export const CANCELLED_MESSAGE = "Cancelled";
 
@@ -44,11 +72,17 @@ export class RunTranscript {
     if (this.isEnded) {
       return [];
     }
+
     switch (signal.kind) {
       case "session":
         return this.session(signal.id);
       case "progress":
-        return [{ type: "progress", text: signal.text }];
+        return [
+          {
+            type: "progress",
+            text: signal.text
+          }
+        ];
       case "text-delta":
         return this.appendDelta(signal.text);
       case "text-block":
@@ -60,7 +94,12 @@ export class RunTranscript {
         return [this.finished(signal.text)];
       case "warning":
         this.lastWarning = signal.message;
-        return [{ type: "progress", text: signal.message }];
+        return [
+          {
+            type: "progress",
+            text: signal.message
+          }
+        ];
       case "failure":
         return [this.failed(signal.message)];
     }
@@ -70,6 +109,7 @@ export class RunTranscript {
     if (this.isEnded) {
       return [];
     }
+
     switch (end.kind) {
       case "cancelled":
         return [this.failed(CANCELLED_MESSAGE)];
@@ -84,6 +124,7 @@ export class RunTranscript {
     if (end.code === 0) {
       return this.finished(undefined);
     }
+
     const tail = end.stderrTail.trim().slice(-MAX_ERROR_LENGTH);
     const reason = this.lastWarning ?? (tail === "" ? undefined : tail);
     return this.failed(reason ?? `The agent exited with code ${end.code}`);
@@ -93,22 +134,33 @@ export class RunTranscript {
     if (id === this.sessionId) {
       return [];
     }
+
     this.sessionId = id;
-    return [{ type: "session", sessionId: id }];
+    return [
+      {
+        type: "session",
+        sessionId: id
+      }
+    ];
   }
 
   private appendDelta(delta: string): AgentEvent[] {
     if (delta === "") {
       return [];
     }
+
     const events: AgentEvent[] = [];
     if (!this.isBlockOpen) {
       events.push(...this.startBlock());
       this.isBlockOpen = true;
     }
+
     this.text += delta;
     this.lastBlock += delta;
-    events.push({ type: "delta", text: delta });
+    events.push({
+      type: "delta",
+      text: delta
+    });
     return events;
   }
 
@@ -116,29 +168,51 @@ export class RunTranscript {
     if (block.trim() === "") {
       return [];
     }
+
     const events = this.startBlock();
     this.text += block;
     this.lastBlock += block;
     this.isBlockOpen = false;
-    return [...events, { type: "delta", text: block }];
+    return [
+      ...events,
+      {
+        type: "delta",
+        text: block
+      }
+    ];
   }
 
   private startBlock(): AgentEvent[] {
     this.lastBlock = "";
+
     if (this.text === "") {
       return [];
     }
+
     this.text += BLOCK_BREAK;
-    return [{ type: "delta", text: BLOCK_BREAK }];
+    return [
+      {
+        type: "delta",
+        text: BLOCK_BREAK
+      }
+    ];
   }
 
   private finished(reported: string | undefined): AgentEvent {
     this.isEnded = true;
     const answer = this.finalAnswer(reported);
     if (answer.trim() === "") {
-      return { type: "failed", message: this.lastWarning ?? "The agent returned no answer" };
+      return {
+        type: "failed",
+        message: this.lastWarning ?? "The agent returned no answer"
+      };
     }
-    return { type: "finished", text: answer, sessionId: this.sessionId };
+
+    return {
+      type: "finished",
+      text: answer,
+      sessionId: this.sessionId
+    };
   }
 
   /** The last message is the answer; earlier ones are narration such as "Let me read X", unless they hold the block. */
@@ -150,6 +224,9 @@ export class RunTranscript {
 
   private failed(message: string): AgentEvent {
     this.isEnded = true;
-    return { type: "failed", message };
+    return {
+      type: "failed",
+      message
+    };
   }
 }

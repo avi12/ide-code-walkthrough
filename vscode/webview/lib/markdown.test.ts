@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { parseMarkdown } from "./markdown.ts";
 
 describe("parseMarkdown", () => {
@@ -6,7 +7,12 @@ describe("parseMarkdown", () => {
     const [block] = parseMarkdown("<img src=x onerror=alert(1)>");
     expect(block).toEqual({
       kind: "paragraph",
-      children: [{ kind: "text", text: expect.stringContaining("<img") }]
+      children: [
+        {
+          kind: "text",
+          text: expect.stringContaining("<img")
+        }
+      ]
     });
   });
 
@@ -15,9 +21,24 @@ describe("parseMarkdown", () => {
     expect(block).toMatchObject({
       kind: "paragraph",
       children: [
-        { kind: "link", href: "https://a.dev", children: [{ kind: "text", text: "ok" }] },
-        { kind: "text", text: " " },
-        { kind: "text", text: "bad" }
+        {
+          kind: "link",
+          href: "https://a.dev",
+          children: [
+            {
+              kind: "text",
+              text: "ok"
+            }
+          ]
+        },
+        {
+          kind: "text",
+          text: " "
+        },
+        {
+          kind: "text",
+          text: "bad"
+        }
       ]
     });
   });
@@ -25,14 +46,23 @@ describe("parseMarkdown", () => {
   it("finds mermaid fences and plain code fences", () => {
     const blocks = parseMarkdown("```mermaid\ngraph TD\nA-->B\n```\n\n```ts\nconst a = 1;\n```");
     expect(blocks).toEqual([
-      { kind: "mermaid", source: "graph TD\nA-->B" },
-      { kind: "code", text: "const a = 1;" }
+      {
+        kind: "mermaid",
+        source: "graph TD\nA-->B"
+      },
+      {
+        kind: "code",
+        text: "const a = 1;"
+      }
     ]);
   });
 
   it("reads lists, tables and emphasis", () => {
     const blocks = parseMarkdown("1. **one**\n2. two\n\n| a | b |\n|---|---|\n| 1 | 2 |");
-    expect(blocks[0]).toMatchObject({ kind: "list", start: 1 });
+    expect(blocks[0]).toMatchObject({
+      kind: "list",
+      start: 1
+    });
     expect(blocks[1]).toMatchObject({ kind: "table" });
   });
 

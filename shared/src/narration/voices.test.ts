@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+
 import type { VoiceName } from "@/shared/src/model.ts";
+
 import type { Voice } from "./types.ts";
 import {
   createVoiceCatalog,
@@ -38,10 +40,7 @@ describe("VoiceCatalog", () => {
       "English (United States)",
       "Hebrew (Israel)"
     ]);
-    expect(catalog.voicesIn("en-US").map(item => item.label)).toEqual([
-      "Andrew Multilingual · Male",
-      "Aria · Female"
-    ]);
+    expect(catalog.voicesIn("en-US").map(item => item.label)).toEqual(["Andrew Multilingual · Male", "Aria · Female"]);
     expect(catalog.localeOf(name("en-GB-SoniaNeural"))).toBe("en-GB");
     expect(catalog.localeOf(name("xx-XX-NobodyNeural"))).toBeUndefined();
   });
@@ -59,7 +58,12 @@ describe("voice language", () => {
     voice("fr-FR-DeniseNeural", "fr-FR", "Female")
   ];
   const aria = name("en-US-AriaNeural");
-  const pick = (locale: string, preferredVoice = aria) => pickVoice({ voices, locale, preferredVoice });
+  const pick = (locale: string, preferredVoice = aria) =>
+    pickVoice({
+      voices,
+      locale,
+      preferredVoice
+    });
 
   it("names the language of a non-Latin script", () => {
     expect(detectScriptLanguage("שלום, מה שלומך?")?.code).toBe("he");
@@ -67,8 +71,7 @@ describe("voice language", () => {
   });
 
   it("goes with the script most letters are in", () => {
-    expect(detectScriptLanguage("הקוד רץ ב-Node עם WebSocket ומחזיר")?.code)
-      .toBe("he");
+    expect(detectScriptLanguage("הקוד רץ ב-Node עם WebSocket ומחזיר")?.code).toBe("he");
     expect(detectScriptLanguage("The word שלום means peace")).toBeUndefined();
   });
 
@@ -101,10 +104,20 @@ describe("voice language", () => {
 
   it("picks a voice for text in another script", async () => {
     const hebrew = "שלום עולם";
-    expect(await voiceFor({ text: hebrew, requested: aria, voices: () => Promise.resolve(voices) }))
-      .toBe("he-IL-HilaNeural");
-    expect(await voiceFor({ text: hebrew, requested: aria, voices: () => Promise.resolve(undefined) }))
-      .toBe("en-US-AriaNeural");
+    expect(
+      await voiceFor({
+        text: hebrew,
+        requested: aria,
+        voices: () => Promise.resolve(voices)
+      })
+    ).toBe("he-IL-HilaNeural");
+    expect(
+      await voiceFor({
+        text: hebrew,
+        requested: aria,
+        voices: () => Promise.resolve(undefined)
+      })
+    ).toBe("en-US-AriaNeural");
   });
 
   it("never asks for the voice list for Latin text", async () => {
@@ -117,8 +130,11 @@ describe("voice language", () => {
   });
 
   it("parses the voice list", () => {
-    const body = "[{\"ShortName\":\"en-US-AriaNeural\",\"Locale\":\"en-US\",\"Gender\":\"Female\",\"FriendlyName\":\"Aria\"},{\"x\":1}]";
-    expect(parseVoiceList(body)).toEqual({ ok: true, value: [voice("en-US-AriaNeural", "en-US", "Female")] });
+    const body = '[{"ShortName":"en-US-AriaNeural","Locale":"en-US","Gender":"Female","FriendlyName":"Aria"},{"x":1}]';
+    expect(parseVoiceList(body)).toEqual({
+      ok: true,
+      value: [voice("en-US-AriaNeural", "en-US", "Female")]
+    });
     expect(parseVoiceList("{}").ok).toBe(false);
   });
 });

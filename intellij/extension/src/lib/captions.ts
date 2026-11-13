@@ -41,14 +41,22 @@ export class CaptionTracker<K extends object> {
   private readonly lines = new Map<K, Tracked>();
   private nextLine = 0;
 
-  constructor(private readonly options: {
-    page: string;
-    quietMs: number;
-  }) {}
+  constructor(
+    private readonly options: {
+      page: string;
+      quietMs: number;
+    }
+  ) {}
 
   /** The lines to report now, given every caption line on the page in order and the time. */
-  update({ seen, now }: {
-    seen: { key: K; raw: string }[];
+  update({
+    seen,
+    now
+  }: {
+    seen: {
+      key: K;
+      raw: string;
+    }[];
     now: number;
   }) {
     const reports: CaptionLine[] = [];
@@ -80,7 +88,13 @@ export class CaptionTracker<K extends object> {
     return reports;
   }
 
-  private observe({ key, speaker, text, isFollowed, now }: {
+  private observe({
+    key,
+    speaker,
+    text,
+    isFollowed,
+    now
+  }: {
     key: K;
     speaker: CaptionSpeaker;
     text: string;
@@ -107,6 +121,7 @@ export class CaptionTracker<K extends object> {
     const isQuiet = now - tracked.changedAt >= this.options.quietMs;
     tracked.isFinal = isFollowed || isQuiet;
     this.lines.set(key, tracked);
+
     if (!hasChanged && !tracked.isFinal) {
       return null;
     }

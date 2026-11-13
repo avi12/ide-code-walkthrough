@@ -1,7 +1,8 @@
-import { ExtensionMessage, extensionMessenger } from "@/lib/extension-channel.ts";
-import { INSTALLED_ATTRIBUTE, PAIR_CODE_PARAMETER, PLUGIN_HOST, PluginPath, parsePairUrl } from "@/lib/plugin-api.ts";
 import { browser } from "wxt/browser";
+
 import { defineContentScript } from "#imports";
+import { ExtensionMessage, extensionMessenger } from "@/lib/extension-channel.ts";
+import { INSTALLED_ATTRIBUTE, PAIR_CODE_PARAMETER, parsePairUrl, PLUGIN_HOST, PluginPath } from "@/lib/plugin-api.ts";
 
 /*
  * On the pairing page the plugin opens in the default browser: tells the page the extension is
@@ -45,7 +46,11 @@ export default defineContentScript({
     const result = await extensionMessenger.sendMessage(ExtensionMessage.PAIR, pairing).catch(() => null);
     whenReady(() => {
       root.setAttribute(RESULT_ATTRIBUTE, result?.isStarted ? "started" : "refused");
-      showStatus(result?.isStarted ? "Gemini is opening in its own window. This tab closes by itself." : result?.detail ?? "The extension did not answer");
+      showStatus(
+        result?.isStarted
+          ? "Gemini is opening in its own window. This tab closes by itself."
+          : (result?.detail ?? "The extension did not answer")
+      );
     });
   }
 });

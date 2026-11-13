@@ -1,5 +1,6 @@
-import { oneLine } from "./text.ts";
 import { browser } from "wxt/browser";
+
+import { oneLine } from "./text.ts";
 
 const DEBUGGER_PROTOCOL_VERSION = "1.3";
 const KEY_EVENT = "Input.dispatchKeyEvent";
@@ -8,10 +9,7 @@ const KEY_EVENT = "Input.dispatchKeyEvent";
  * Types [text] into the focused element of [tabId] with trusted key events, through the debugger: Gemini's text
  * box keeps Send disabled for anything a script dispatches.
  */
-export async function typeText({ tabId, text }: {
-  tabId: number;
-  text: string;
-}) {
+export async function typeText({ tabId, text }: { tabId: number; text: string }) {
   const target = { tabId };
   await browser.debugger.attach(target, DEBUGGER_PROTOCOL_VERSION);
   try {

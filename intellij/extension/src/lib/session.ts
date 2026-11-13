@@ -1,5 +1,6 @@
-import { isLiveTab, parseSession, type Session } from "./session-schema.ts";
 import { storage } from "#imports";
+
+import { isLiveTab, parseSession, type Session } from "./session-schema.ts";
 
 const sessionItem = storage.defineItem<unknown>("local:session", { fallback: null });
 
@@ -13,7 +14,9 @@ export async function loadTabSession(tab: { id?: number } | undefined) {
   return isLiveTab({
     session,
     tabId: tab?.id
-  }) ? session : null;
+  })
+    ? session
+    : null;
 }
 
 let writes: Promise<unknown> = Promise.resolve();

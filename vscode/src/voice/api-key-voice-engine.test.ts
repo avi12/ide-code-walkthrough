@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
 import { GeminiApiKey, liveModel, liveVoice } from "@ide-code-walkthrough/shared/voice";
 import type { LiveSocket, SocketHandlers } from "@ide-code-walkthrough/shared/voice";
+import { describe, expect, it } from "vitest";
+
 import type { LiveSettings } from "@/vscode/src/settings/settings-model.ts";
+
 import { ApiKeyVoiceEngine, MISSING_KEY } from "./api-key-voice-engine.ts";
 import type { KeyLookup } from "./gemini-keys.ts";
 import { fakeWalkthrough, turnOf } from "./test-support.ts";
@@ -14,7 +16,11 @@ const settings: LiveSettings = {
   language: "en"
 };
 
-const found = (): KeyLookup => ({ kind: "found", key: new GeminiApiKey("secret"), source: "environment" });
+const found = (): KeyLookup => ({
+  kind: "found",
+  key: new GeminiApiKey("secret"),
+  source: "environment"
+});
 
 class FakeSocket implements LiveSocket {
   readonly sent: string[] = [];
@@ -55,7 +61,7 @@ class FakeAudio implements VoiceAudio {
 }
 
 const settle = async (): Promise<void> => {
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise(resolve => setTimeout(resolve, 0));
 };
 
 const setUp = (lookup: KeyLookup = found()) => {
@@ -65,25 +71,28 @@ const setUp = (lookup: KeyLookup = found()) => {
   const warnings: string[] = [];
   let changes = 0;
   const engine = new ApiKeyVoiceEngine({
-    keys: { lookup: () => Promise.resolve(lookup) },
+    keys: {
+      lookup: () => Promise.resolve(lookup)
+    },
     settings: () => settings,
     walkthrough,
     audio,
-    openSocket: (url, handlers) => {
+    openSocket(url, handlers) {
       const socket = new FakeSocket(url, handlers);
       sockets.push(socket);
       return socket;
     },
-    onChange: () => {
+    onChange() {
       changes += 1;
     },
-    warn: (message) => warnings.push(message)
+    warn: message => warnings.push(message)
   });
   const socket = (): FakeSocket => {
     const [first] = sockets;
     if (first === undefined) {
       throw new Error("no socket");
     }
+
     return first;
   };
   const connect = async (): Promise<FakeSocket> => {
@@ -93,7 +102,16 @@ const setUp = (lookup: KeyLookup = found()) => {
     socket().handlers.onMessage('{"setupComplete":{}}');
     return socket();
   };
-  return { engine, walkthrough, audio, sockets, warnings, socket, connect, changes: () => changes };
+  return {
+    engine,
+    walkthrough,
+    audio,
+    sockets,
+    warnings,
+    socket,
+    connect,
+    changes: () => changes
+  };
 };
 
 const parsed = (text: string | undefined): unknown => JSON.parse(text ?? "null");
@@ -107,7 +125,11 @@ describe("ApiKeyVoiceEngine", () => {
     expect(engine.current.state).toBe("LISTENING");
     const [setup, brief] = socket.sent.map(parsed);
     expect(setup).toHaveProperty("setup.model", "models/gemini-test");
-    expect(brief).toMatchObject({ clientContent: { turnComplete: false } });
+    expect(brief).toMatchObject({
+      clientContent: {
+        turnComplete: false
+      }
+    });
     expect(socket.url).toContain("key=secret");
   });
 
@@ -115,17 +137,26 @@ describe("ApiKeyVoiceEngine", () => {
     const { engine, warnings, sockets } = setUp({ kind: "missing" });
     engine.start();
     await settle();
-    expect(engine.current).toMatchObject({ state: "ERROR", error: MISSING_KEY });
+    expect(engine.current).toMatchObject({
+      state: "ERROR",
+      error: MISSING_KEY
+    });
     expect(warnings).toEqual([`Voice session: ${MISSING_KEY}`]);
     expect(sockets).toHaveLength(0);
   });
 
   it("fails when the devices cannot open, before it connects", async () => {
     const { engine, audio, sockets } = setUp();
-    audio.opening = { kind: "unavailable", reason: "No microphone found." };
+    audio.opening = {
+      kind: "unavailable",
+      reason: "No microphone found."
+    };
     engine.start();
     await settle();
-    expect(engine.current).toMatchObject({ state: "ERROR", error: "No microphone found." });
+    expect(engine.current).toMatchObject({
+      state: "ERROR",
+      error: "No microphone found."
+    });
     expect(sockets).toHaveLength(0);
   });
 
@@ -133,9 +164,27 @@ describe("ApiKeyVoiceEngine", () => {
     const { audio, connect } = setUp();
     const socket = await connect();
     audio.handlers?.onMicrophone("AAA=");
-    expect(parsed(socket.sent.at(-1))).toMatchObject({ realtimeInput: { audio: { data: "AAA=" } } });
+    expect(parsed(socket.sent.at(-1))).toMatchObject({
+      realtimeInput: {
+        audio: {
+          data: "AAA="
+        }
+      }
+    });
     socket.handlers.onMessage(
-      JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data: "BBB=" } }] } } })
+      JSON.stringify({
+        serverContent: {
+          modelTurn: {
+            parts: [
+              {
+                inlineData: {
+                  data: "BBB="
+                }
+              }
+            ]
+          }
+        }
+      })
     );
     expect(audio.played).toEqual(["BBB="]);
     socket.handlers.onMessage('{"serverContent":{"interrupted":true}}');
@@ -148,8 +197,16 @@ describe("ApiKeyVoiceEngine", () => {
     socket.handlers.onMessage('{"serverContent":{"inputTranscription":{"text":"hi"}}}');
     socket.handlers.onMessage('{"serverContent":{"outputTranscription":{"text":"hello"},"turnComplete":true}}');
     expect(engine.current.captions).toEqual([
-      { speaker: "USER", text: "hi", isOpen: false },
-      { speaker: "GEMINI", text: "hello", isOpen: false }
+      {
+        speaker: "USER",
+        text: "hi",
+        isOpen: false
+      },
+      {
+        speaker: "GEMINI",
+        text: "hello",
+        isOpen: false
+      }
     ]);
     audio.handlers?.onSpeaking(true);
     expect(engine.current.state).toBe("SPEAKING");
@@ -166,7 +223,11 @@ describe("ApiKeyVoiceEngine", () => {
     expect(walkthrough.current.cursor?.stepIndex).toBe(1);
     expect(walkthrough.asked).toEqual(["How?"]);
     const response = parsed(socket.sent.at(-1));
-    expect(response).toMatchObject({ toolResponse: { functionResponses: [{ id: "c1" }, { id: "c2" }] } });
+    expect(response).toMatchObject({
+      toolResponse: {
+        functionResponses: [{ id: "c1" }, { id: "c2" }]
+      }
+    });
   });
 
   it("briefs a step the user clicks to quietly, but not one a tool call already described", async () => {
@@ -174,7 +235,11 @@ describe("ApiKeyVoiceEngine", () => {
     const socket = await connect();
     const before = socket.sent.length;
     walkthrough.next();
-    expect(parsed(socket.sent[before])).toMatchObject({ clientContent: { turnComplete: false } });
+    expect(parsed(socket.sent[before])).toMatchObject({
+      clientContent: {
+        turnComplete: false
+      }
+    });
     socket.handlers.onMessage('{"toolCall":{"functionCalls":[{"id":"c1","name":"previous_step"}]}}');
     expect(socket.sent).toHaveLength(before + 2);
   });
@@ -182,11 +247,23 @@ describe("ApiKeyVoiceEngine", () => {
   it("says a new walkthrough out loud", async () => {
     const { walkthrough, connect } = setUp();
     const socket = await connect();
-    walkthrough.store.update((snapshot) => ({
+    walkthrough.store.update(snapshot => ({
       ...snapshot,
-      turns: [...snapshot.turns, { id: turnOf(2), role: "agent", text: "No walkthrough for that", walkthrough: undefined }]
+      turns: [
+        ...snapshot.turns,
+        {
+          id: turnOf(2),
+          role: "agent",
+          text: "No walkthrough for that",
+          walkthrough: undefined
+        }
+      ]
     }));
-    expect(parsed(socket.sent.at(-1))).toMatchObject({ clientContent: { turnComplete: true } });
+    expect(parsed(socket.sent.at(-1))).toMatchObject({
+      clientContent: {
+        turnComplete: true
+      }
+    });
   });
 
   it("ends after the goodbye has been spoken", async () => {
@@ -215,7 +292,7 @@ describe("ApiKeyVoiceEngine", () => {
   it("a stop while the devices open closes them when they arrive", async () => {
     const { engine, audio, sockets } = setUp();
     let release = (): void => undefined;
-    audio.hold = new Promise((resolve) => {
+    audio.hold = new Promise(resolve => {
       release = resolve;
     });
     engine.start();

@@ -1,8 +1,9 @@
+import addFormats from "ajv-formats";
 // Validates JSON against the schema files in `resources/schemas/` (draft 2020-12). The files are the one place a
 // wire shape is written down; this registry is the one place their names are listed.
 import { Ajv2020 } from "ajv/dist/2020.js";
 import type { ValidateFunction } from "ajv/dist/2020.js";
-import addFormats from "ajv-formats";
+
 import anthropicMessageRequest from "@/shared/resources/schemas/anthropic-message-request.schema.json" with { type: "json" };
 import anthropicMessageResponse from "@/shared/resources/schemas/anthropic-message-response.schema.json" with { type: "json" };
 import bridgePairRequest from "@/shared/resources/schemas/bridge-pair-request.schema.json" with { type: "json" };
@@ -50,13 +51,19 @@ export interface SchemaViolation {
 
 export type SchemaResult =
   | { readonly kind: "valid" }
-  | { readonly kind: "invalid"; readonly errors: readonly SchemaViolation[] };
+  | {
+      readonly kind: "invalid";
+      readonly errors: readonly SchemaViolation[];
+    };
 
 const SUMMARY_LIMIT = 5;
 
 const VALID: SchemaResult = { kind: "valid" };
 
-const invalid = (...errors: SchemaViolation[]): SchemaResult => ({ kind: "invalid", errors });
+const invalid = (...errors: SchemaViolation[]): SchemaResult => ({
+  kind: "invalid",
+  errors
+});
 
 const ajv = new Ajv2020({ allErrors: true });
 addFormats(ajv);
@@ -68,6 +75,7 @@ const validator = (name: SchemaName): ValidateFunction => {
   if (cached !== undefined) {
     return cached;
   }
+
   const created = ajv.compile(SCHEMA_DOCUMENTS[name]);
   compiled.set(name, created);
   return created;
@@ -75,7 +83,7 @@ const validator = (name: SchemaName): ValidateFunction => {
 
 const distinct = (errors: readonly SchemaViolation[]): SchemaViolation[] => {
   const seen = new Set<string>();
-  return errors.filter((error) => {
+  return errors.filter(error => {
     const key = `${error.pointer}\u0000${error.message}`;
     const isNew = !seen.has(key);
     seen.add(key);
@@ -88,7 +96,8 @@ export const validate = (name: SchemaName, value: unknown): SchemaResult => {
   if (check(value)) {
     return VALID;
   }
-  const errors = (check.errors ?? []).map((error) => ({
+
+  const errors = (check.errors ?? []).map(error => ({
     pointer: error.instancePath,
     message: error.message ?? "is invalid"
   }));
@@ -101,8 +110,12 @@ export const validateJson = (name: SchemaName, json: string): SchemaResult => {
     value = JSON.parse(json);
   } catch (error) {
     if (error instanceof SyntaxError) {
-      return invalid({ pointer: "", message: `not JSON: ${error.message}` });
+      return invalid({
+        pointer: "",
+        message: `not JSON: ${error.message}`
+      });
     }
+
     throw error;
   }
   return validate(name, value);
@@ -117,6 +130,7 @@ export const violationIndexUnder = (error: SchemaViolation, prefix: string): num
   if (!error.pointer.startsWith(`${prefix}/`)) {
     return undefined;
   }
+
   const index = Number(error.pointer.slice(prefix.length + 1).split("/")[0]);
   return Number.isInteger(index) ? index : undefined;
 };
@@ -130,4 +144,4 @@ export const violationSummary = (errors: readonly SchemaViolation[], limit: numb
 
 /** The reasons for the violations under item `index` of the array at `prefix`. */
 export const reasonsFor = (errors: readonly SchemaViolation[], prefix: string, index: number): string[] =>
-  errors.filter((error) => violationIndexUnder(error, prefix) === index).map(violationLine);
+  errors.filter(error => violationIndexUnder(error, prefix) === index).map(violationLine);

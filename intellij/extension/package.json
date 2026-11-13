@@ -1,9 +1,9 @@
 {
   "name": "@ide-code-walkthrough/extension",
-  "private": true,
-  "type": "module",
   "version": "0.1.0",
+  "private": true,
   "description": "Chrome extension: hosts Gemini Live (gemini.google.com/glic) for the Code Walkthrough JetBrains plugin",
+  "type": "module",
   "scripts": {
     "build": "wxt build",
     "compile": "wxt prepare && tsc --noEmit",

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+
 import type { ChatTurn, LineNumber, ProjectPath, TurnId, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
+
 import { captionLineId } from "./ids.ts";
 import type { CaptionReport } from "./protocol.ts";
 import { applyCaptionReport } from "./scraped-captions.ts";
@@ -10,7 +12,10 @@ import { MAX_CAPTIONS } from "./vocabulary.ts";
 
 const first: WalkthroughStep = {
   file: "src/App.kt" as ProjectPath,
-  lines: { start: 10 as LineNumber, end: 11 as LineNumber },
+  lines: {
+    start: 10 as LineNumber,
+    end: 11 as LineNumber
+  },
   title: "Entry point",
   explanation: "Starts here",
   mermaid: undefined,
@@ -21,10 +26,17 @@ const first: WalkthroughStep = {
 const second: WalkthroughStep = {
   ...first,
   title: "Router",
-  lines: { start: 30 as LineNumber, end: 30 as LineNumber },
+  lines: {
+    start: 30 as LineNumber,
+    end: 30 as LineNumber
+  },
   explanation: "Routes the call"
 };
-const walkthrough: Walkthrough = { title: "Startup", summary: "How it boots", steps: [first, second] };
+const walkthrough: Walkthrough = {
+  title: "Startup",
+  summary: "How it boots",
+  steps: [first, second]
+};
 const turn = (id: number, role: ChatTurn["role"], text: string, withWalkthrough?: Walkthrough): ChatTurn => ({
   id: id as TurnId,
   role,
@@ -33,15 +45,24 @@ const turn = (id: number, role: ChatTurn["role"], text: string, withWalkthrough?
 });
 const answered: ViewSnapshot = {
   turns: [turn(0, "user", "How does startup work?"), turn(1, "agent", "Here is the walk", walkthrough)],
-  cursor: { turn: 1 as TurnId, stepIndex: 0 },
+  cursor: {
+    turn: 1 as TurnId,
+    stepIndex: 0
+  },
   isBusy: false
 };
 const code: readonly CodeLine[] = [
-  { number: 10, text: "fun main() {" },
-  { number: 11, text: "  start()" }
+  {
+    number: 10,
+    text: "fun main() {"
+  },
+  {
+    number: 11,
+    text: "  start()"
+  }
 ];
 const texts = (snapshot: ViewSnapshot, lines?: readonly CodeLine[]): string[] =>
-  buildView(snapshot, lines).blocks.map((block) => block.text);
+  buildView(snapshot, lines).blocks.map(block => block.text);
 
 describe("buildView", () => {
   it("says when nothing is on screen yet", () => {
@@ -60,15 +81,42 @@ describe("buildView", () => {
     expect(text).toContain("Explanation: Starts here");
     expect(text).toContain("Spoken version: It starts here.");
     expect(text).toContain("Step 2: Router, in src/App.kt, line 30. Routes the call");
-    expect(view.blocks.find((block) => block.text.startsWith("On screen"))?.kind).toBe("heading");
+    expect(view.blocks.find(block => block.text.startsWith("On screen"))?.kind).toBe("heading");
   });
 
   it("changes the id with what is shown and only then", () => {
     const onFirst = buildView(answered, code);
     expect(buildView({ ...answered }, code).id).toBe(onFirst.id);
-    expect(buildView({ ...answered, cursor: { turn: 1 as TurnId, stepIndex: 1 } }, undefined).id).not.toBe(onFirst.id);
-    expect(buildView(answered, [...code, { number: 12, text: "}" }]).id).not.toBe(onFirst.id);
-    expect(buildView({ ...answered, isBusy: true }, code).id).not.toBe(onFirst.id);
+    expect(
+      buildView(
+        {
+          ...answered,
+          cursor: {
+            turn: 1 as TurnId,
+            stepIndex: 1
+          }
+        },
+        undefined
+      ).id
+    ).not.toBe(onFirst.id);
+    expect(
+      buildView(answered, [
+        ...code,
+        {
+          number: 12,
+          text: "}"
+        }
+      ]).id
+    ).not.toBe(onFirst.id);
+    expect(
+      buildView(
+        {
+          ...answered,
+          isBusy: true
+        },
+        code
+      ).id
+    ).not.toBe(onFirst.id);
   });
 
   it("carries an answer that came without a walkthrough", () => {
@@ -94,7 +142,13 @@ describe("applyCaptionReport", () => {
   it("lets a growing line replace itself and close when final", () => {
     const growing = applyCaptionReport([], report("p-0", "Showing"));
     const done = applyCaptionReport(growing, report("p-0", "Showing the next step.", true));
-    expect(done.map((line) => line.caption)).toEqual([{ speaker: "GEMINI", text: "Showing the next step.", isOpen: false }]);
+    expect(done.map(line => line.caption)).toEqual([
+      {
+        speaker: "GEMINI",
+        text: "Showing the next step.",
+        isOpen: false
+      }
+    ]);
   });
 
   it("adds new lines and keeps only the latest", () => {

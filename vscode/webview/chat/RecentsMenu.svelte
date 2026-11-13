@@ -8,12 +8,15 @@
   const now = Date.now();
 
   const detail = (recent: RecentView): string =>
-    [recent.agentName, agoText({ time: recent.updatedAt, now })].filter(Boolean).join(" · ");
+    [recent.agentName, agoText({
+       time: recent.updatedAt,
+       now 
+    })].filter(Boolean).join(" · ");
 </script>
 
-<Menu label="Recent chats" title="Recent chats: pick up an earlier walkthrough where you left off, or clear them out" direction="down" align="end" iconOnly>
+<Menu align="end" direction="down" iconOnly label="Recent chats" title="Recent chats: pick up an earlier walkthrough where you left off, or clear them out">
   {#snippet trigger()}
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" viewBox="0 0 16 16" width="16">
       <path d="M2.5 8a5.5 5.5 0 1 0 1.7-4M2.5 2.5v2.8h2.8" />
       <path d="M8 5v3.2l2 1.2" />
     </svg>
@@ -24,13 +27,13 @@
         <div class="row">
           <button
             class="item open"
-            type="button"
-            role="option"
             aria-selected="false"
             onclick={() => {
               close();
               send({ type: "openRecent", id: recent.id });
             }}
+            role="option"
+            type="button"
           >
             <span class="text">
               <span class="title">{recent.title}</span>
@@ -39,10 +42,10 @@
           </button>
           <button
             class="icon ghost delete"
-            type="button"
-            title="Delete this chat"
             aria-label="Delete this chat"
-            onclick={() => send({ type: "deleteRecent", id: recent.id })}>&times;</button
+            onclick={() => send({ type: "deleteRecent", id: recent.id })}
+            title="Delete this chat"
+            type="button">&times;</button
           >
         </div>
       {:else}
@@ -50,7 +53,7 @@
       {/each}
       {#if recents.length > 0}
         <div class="rule"></div>
-        <button class="clear" type="button" onclick={() => send({ type: "clearRecents" })}>Delete all</button>
+        <button class="clear" onclick={() => send({ type: "clearRecents" })} type="button">Delete all</button>
       {/if}
     </div>
   {/snippet}
@@ -64,8 +67,8 @@
 
   .row {
     display: flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
   }
 
   .open {

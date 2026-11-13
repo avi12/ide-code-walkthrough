@@ -13,16 +13,22 @@ const MAXIMUM_ANCESTORS = 16;
 const PS_LINE = /^\s*(\d+)\s+(\d+)\s+(.+?)\s*$/;
 const CSV_LINE = /^"(\d+)","(\d+)","(.*)"$/;
 
-const tableOf = (entries: readonly ProcessEntry[]): ProcessTable => new Map(entries.map((entry) => [entry.pid, entry]));
+const tableOf = (entries: readonly ProcessEntry[]): ProcessTable => new Map(entries.map(entry => [entry.pid, entry]));
 
 const parseLines = (text: string, pattern: RegExp): ProcessTable =>
   tableOf(
-    text.split(/\r?\n/).flatMap((row) => {
+    text.split(/\r?\n/).flatMap(row => {
       const match = pattern.exec(row);
       const [, pid, parentPid, name] = match ?? [];
       return pid === undefined || parentPid === undefined || name === undefined
         ? []
-        : [{ pid: Number(pid), parentPid: Number(parentPid), name }];
+        : [
+            {
+              pid: Number(pid),
+              parentPid: Number(parentPid),
+              name
+            }
+          ];
     })
   );
 
@@ -52,9 +58,11 @@ export const hasPadeAncestor = (table: ProcessTable, pid: number): boolean => {
     if (entry === undefined) {
       return false;
     }
+
     if (isPade(entry)) {
       return true;
     }
+
     current = entry.parentPid;
   }
   return false;

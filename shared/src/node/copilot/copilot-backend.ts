@@ -1,7 +1,8 @@
 import type { AgentBackend, AgentEvent, AgentRequest, AgentRun } from "@/shared/src/agent-contract.ts";
-import { ConversationMemory } from "@/shared/src/agent/conversation-memory.ts";
 import type { ProjectTools } from "@/shared/src/agent/api-agent-backend.ts";
+import { ConversationMemory } from "@/shared/src/agent/conversation-memory.ts";
 import { TextToolAgent } from "@/shared/src/agent/text-tool-agent.ts";
+
 import { AllowanceGate, CachedTokenSource } from "./access.ts";
 import type { AccessTokenSource } from "./access.ts";
 import type { HubChat } from "./copilot-transport.ts";
@@ -20,7 +21,10 @@ export interface MicrosoftCopilotState {
 }
 
 export const newMicrosoftCopilotState = (
-  source: AccessTokenSource = new MsalRuntimeTokenSource({ clientId: COPILOT_CLIENT_ID, scope: COPILOT_SCOPE })
+  source: AccessTokenSource = new MsalRuntimeTokenSource({
+    clientId: COPILOT_CLIENT_ID,
+    scope: COPILOT_SCOPE
+  })
 ): MicrosoftCopilotState => ({
   tokens: new CachedTokenSource(source, TOKEN_LIFETIME_MS),
   allowance: new AllowanceGate(),
@@ -54,27 +58,41 @@ export class MicrosoftCopilotBackend implements AgentBackend {
       if (isEnded) {
         return;
       }
+
       isEnded = event.type === "finished" || event.type === "failed";
+
       if (event.type === "finished" && event.sessionId !== undefined) {
         this.state.memory.remember(event.sessionId, request.prompt, event.text);
       }
+
       onEvent(event);
     };
     void this.execute(request, deliver, controller.signal).catch((error: unknown) => {
-      deliver({ type: "failed", message: error instanceof Error ? error.message : "The agent failed" });
+      deliver({
+        type: "failed",
+        message: error instanceof Error ? error.message : "The agent failed"
+      });
     });
     return { cancel: () => controller.abort() };
   }
 
-  private async execute(request: AgentRequest, deliver: (event: AgentEvent) => void, signal: AbortSignal): Promise<void> {
+  private async execute(
+    request: AgentRequest,
+    deliver: (event: AgentEvent) => void,
+    signal: AbortSignal
+  ): Promise<void> {
     const { tokens, allowance, memory } = this.state;
     const tools = this.dependencies.projectTools(request.projectRoot);
     const agent = new TextToolAgent({
       serviceName: MICROSOFT_COPILOT_NAME,
-      transport: new MicrosoftCopilotTransport({ chat: this.dependencies.chat ?? chatOnHub, tokens, allowance }),
-      tools: (call) => tools.run(call)
+      transport: new MicrosoftCopilotTransport({
+        chat: this.dependencies.chat ?? chatOnHub,
+        tokens,
+        allowance
+      }),
+      tools: call => tools.run(call)
     });
     const task = memory.withHistory(request.resumeSessionId, request.prompt);
-    await agent.run(task, request.resumeSessionId, (events) => events.forEach(deliver), signal);
+    await agent.run(task, request.resumeSessionId, events => events.forEach(deliver), signal);
   }
 }

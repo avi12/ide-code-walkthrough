@@ -1,5 +1,6 @@
-import { readdir, readFile, stat, open } from "node:fs/promises";
+import { open, readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
+
 import { epochMillis } from "@ide-code-walkthrough/shared/node";
 import type { EpochMillis, PadeFileSystem } from "@ide-code-walkthrough/shared/node";
 
@@ -20,21 +21,18 @@ const orUndefined = async <T>(read: () => Promise<T>): Promise<T | undefined> =>
 /** Bounded, failure-tolerant reads of the small files PADE and the agents leave: an unreadable file is just absent. */
 export const nodePadeFiles: PadeFileSystem = {
   join: (...parts) => path.join(...parts),
-
-  jsonFiles: async (directory) => {
+  async jsonFiles(directory) {
     const entries = await orUndefined(() => readdir(directory, { withFileTypes: true }));
     return (entries ?? [])
-      .filter((entry) => entry.isFile() && entry.name.endsWith(JSON_EXTENSION))
-      .map((entry) => path.join(directory, entry.name));
+      .filter(entry => entry.isFile() && entry.name.endsWith(JSON_EXTENSION))
+      .map(entry => path.join(directory, entry.name));
   },
-
-  readSmall: async (file) => {
+  async readSmall(file) {
     const info = await orUndefined(() => stat(file));
     const isSmall = info !== undefined && info.isFile() && info.size <= MAXIMUM_SMALL_FILE_BYTES;
     return isSmall ? orUndefined(() => readFile(file, "utf8")) : undefined;
   },
-
-  firstLine: async (file) => {
+  async firstLine(file) {
     const handle = await orUndefined(() => open(file, "r"));
     if (handle === undefined) {
       return undefined;
@@ -62,8 +60,7 @@ export const nodePadeFiles: PadeFileSystem = {
       await handle.close();
     }
   },
-
-  modifiedAt: async (file): Promise<EpochMillis> => {
+  async modifiedAt(file): Promise<EpochMillis> {
     const info = await orUndefined(() => stat(file));
     return epochMillis(info === undefined ? 0 : info.mtimeMs);
   }

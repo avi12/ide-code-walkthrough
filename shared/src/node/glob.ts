@@ -25,7 +25,11 @@ export const globToRegExp = (glob: string): RegExp | undefined => {
       if (close < 0) {
         return undefined;
       }
-      const body = glob.slice(index + 1, close).replace(/^!/, "^").replaceAll("\\", "\\\\");
+
+      const body = glob
+        .slice(index + 1, close)
+        .replace(/^!/, "^")
+        .replaceAll("\\", "\\\\");
       source += `[${body}]`;
       index = close;
     } else if (char === "\\" && index + 1 < glob.length) {
@@ -35,15 +39,18 @@ export const globToRegExp = (glob: string): RegExp | undefined => {
       source += escapeRegExp(char);
     }
   }
+
   if (braceDepth !== 0) {
     return undefined;
   }
+
   try {
     return new RegExp(`^${source}$`, process.platform === "win32" ? "i" : "");
   } catch (error) {
     if (error instanceof SyntaxError) {
       return undefined;
     }
+
     throw error;
   }
 };

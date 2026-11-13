@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
+
 import { sessionId } from "@/shared/src/walkthrough/index.ts";
+
 import { accessToken } from "./access.ts";
 import type { HubFrame, HubOutcome } from "./hub-protocol.ts";
 import { chatCall, chatUrl, HANDSHAKE, hubFrames, outcomeOfResult, PING, RECORD_END } from "./hub-protocol.ts";
 
-const ids = { session: "abc", conversation: "conv" };
+const ids = {
+  session: "abc",
+  conversation: "conv"
+};
 
 const resultRecord = (item: string): string => `{"type":2,"invocationId":"0","item":${item}}${RECORD_END}`;
 
@@ -13,6 +18,7 @@ const outcomeOf = (item: string): HubOutcome => {
   if (frame?.kind !== "result") {
     throw new Error(`Expected a result, got ${JSON.stringify(frame)}`);
   }
+
   return frame.outcome;
 };
 
@@ -34,7 +40,11 @@ describe("the Copilot hub protocol", () => {
     const call = JSON.parse(record.slice(0, -1)) as {
       target: string;
       type: number;
-      arguments: { message: { text: string }; plugins: unknown[]; isStartOfSession: boolean }[];
+      arguments: {
+        message: { text: string };
+        plugins: unknown[];
+        isStartOfSession: boolean;
+      }[];
     };
     expect(call.target).toBe("chat");
     expect(call.type).toBe(4);
@@ -72,7 +82,10 @@ describe("the Copilot hub protocol", () => {
       '{"messages":[{"author":"bot","text":"You have reached your daily limit."}],' +
       '"result":{"value":"OutOfCredits","meteringInformation":[{"meterError":"Limit","hasAccess":false,' +
       '"remainingAllowance":0,"resetAt":"2026-11-11T00:00:00+00:00"}]}}';
-    expect(outcomeOf(item)).toEqual({ kind: "allowance-spent", resetAt: Date.parse("2026-11-11T00:00:00Z") });
+    expect(outcomeOf(item)).toEqual({
+      kind: "allowance-spent",
+      resetAt: Date.parse("2026-11-11T00:00:00Z")
+    });
   });
 
   it("keeps the hub's reason for a refused message", () => {
@@ -84,7 +97,15 @@ describe("the Copilot hub protocol", () => {
   });
 
   it("ends the call on a close without a result", () => {
-    expect(hubFrames('{"type":7,"error":"Server timeout"}\u001E')).toEqual([{ kind: "ended", reason: "Server timeout" }]);
-    expect(outcomeOfResult({})).toEqual({ kind: "failed", reason: "The hub's result had no item" });
+    expect(hubFrames('{"type":7,"error":"Server timeout"}\u001E')).toEqual([
+      {
+        kind: "ended",
+        reason: "Server timeout"
+      }
+    ]);
+    expect(outcomeOfResult({})).toEqual({
+      kind: "failed",
+      reason: "The hub's result had no item"
+    });
   });
 });

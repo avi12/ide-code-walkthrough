@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { AgentRegistry, CACHE_LIFETIME_MS, chooseAgent } from "./agent-registry.ts";
 import type { CliTool } from "./cli-commands.ts";
 import { CLI_TOOLS } from "./cli-commands.ts";
@@ -13,9 +14,36 @@ describe("agent registry", () => {
   });
 
   it("an api agent is reachable when picked, a missing cli is not", () => {
-    expect(chooseAgent({ kind: "fixed", agent: "ollama" }, undefined, [])).toBe("ollama");
-    expect(chooseAgent({ kind: "fixed", agent: "claude" }, undefined, [])).toBeUndefined();
-    expect(chooseAgent({ kind: "fixed", agent: "claude" }, undefined, ["claude"])).toBe("claude");
+    expect(
+      chooseAgent(
+        {
+          kind: "fixed",
+          agent: "ollama"
+        },
+        undefined,
+        []
+      )
+    ).toBe("ollama");
+    expect(
+      chooseAgent(
+        {
+          kind: "fixed",
+          agent: "claude"
+        },
+        undefined,
+        []
+      )
+    ).toBeUndefined();
+    expect(
+      chooseAgent(
+        {
+          kind: "fixed",
+          agent: "claude"
+        },
+        undefined,
+        ["claude"]
+      )
+    ).toBe("claude");
   });
 
   it("every cli tool is an agent id with its own backend", () => {
@@ -31,7 +59,7 @@ describe("agent registry", () => {
     let detections = 0;
     const registry = new AgentRegistry({
       now: () => clock,
-      detect: () => {
+      detect() {
         detections += 1;
         return new Map<CliTool, string>([["codex", "/bin/codex"]]);
       }
@@ -51,6 +79,14 @@ describe("agent registry", () => {
   it("resolve returns the chosen backend or nothing", () => {
     const registry = new AgentRegistry({ detect: () => new Map<CliTool, string>([["gemini", "/bin/gemini"]]) });
     expect(registry.resolve({ kind: "auto" }, "claude")?.agent).toBe("gemini");
-    expect(registry.resolve({ kind: "fixed", agent: "claude" }, undefined)).toBeUndefined();
+    expect(
+      registry.resolve(
+        {
+          kind: "fixed",
+          agent: "claude"
+        },
+        undefined
+      )
+    ).toBeUndefined();
   });
 });

@@ -24,13 +24,14 @@ export const EMPTY_SNAPSHOT: SessionSnapshot = {
 };
 
 const stepsOf = (snapshot: SessionSnapshot, turn: TurnId): readonly WalkthroughStep[] =>
-  snapshot.turns.find((candidate) => candidate.id === turn)?.walkthrough?.steps ?? [];
+  snapshot.turns.find(candidate => candidate.id === turn)?.walkthrough?.steps ?? [];
 
 export const currentStep = (snapshot: SessionSnapshot): WalkthroughStep | undefined => {
   const { cursor } = snapshot;
   if (cursor === undefined) {
     return undefined;
   }
+
   return stepsOf(snapshot, cursor.turn)[cursor.stepIndex];
 };
 
@@ -39,8 +40,16 @@ export const stepCount = (snapshot: SessionSnapshot): number =>
 
 /** The snapshot reading `target`, or unchanged when `target` names no step. */
 export const moveTo = (snapshot: SessionSnapshot, target: StepCursor): SessionSnapshot => {
-  const isInRange = Number.isInteger(target.stepIndex) && target.stepIndex >= 0 && target.stepIndex < stepsOf(snapshot, target.turn).length;
-  return isInRange ? { ...snapshot, cursor: target } : snapshot;
+  const isInRange =
+    Number.isInteger(target.stepIndex) &&
+    target.stepIndex >= 0 &&
+    target.stepIndex < stepsOf(snapshot, target.turn).length;
+  return isInRange
+    ? {
+        ...snapshot,
+        cursor: target
+      }
+    : snapshot;
 };
 
 export const moveBy = (snapshot: SessionSnapshot, delta: number): SessionSnapshot => {
@@ -48,7 +57,11 @@ export const moveBy = (snapshot: SessionSnapshot, delta: number): SessionSnapsho
   if (cursor === undefined) {
     return snapshot;
   }
-  return moveTo(snapshot, { turn: cursor.turn, stepIndex: cursor.stepIndex + delta });
+
+  return moveTo(snapshot, {
+    turn: cursor.turn,
+    stepIndex: cursor.stepIndex + delta
+  });
 };
 
 export const withTurn = (snapshot: SessionSnapshot, turn: ChatTurn, fallbackChatId: ChatId): SessionSnapshot => ({
@@ -59,11 +72,17 @@ export const withTurn = (snapshot: SessionSnapshot, turn: ChatTurn, fallbackChat
 
 /** An earlier chat: its turns, at the first step of its last walkthrough. */
 export const loaded = (snapshot: SessionSnapshot, id: ChatId, turns: readonly ChatTurn[]): SessionSnapshot => {
-  const last = turns.findLast((turn) => turn.walkthrough !== undefined);
+  const last = turns.findLast(turn => turn.walkthrough !== undefined);
   return {
     ...snapshot,
     turns,
-    cursor: last === undefined ? undefined : { turn: last.id, stepIndex: 0 },
+    cursor:
+      last === undefined
+        ? undefined
+        : {
+            turn: last.id,
+            stepIndex: 0
+          },
     isBusy: false,
     progress: undefined,
     streamingText: "",

@@ -96,8 +96,18 @@ export const ReportKind = {
 } as const;
 
 export type Report =
-  | { kind: typeof ReportKind.STATE; state: LiveState; detail: string }
-  | { kind: typeof ReportKind.CAPTION; line: string; speaker: string; text: string; isFinal: boolean }
+  | {
+      kind: typeof ReportKind.STATE;
+      state: LiveState;
+      detail: string;
+    }
+  | {
+      kind: typeof ReportKind.CAPTION;
+      line: string;
+      speaker: string;
+      text: string;
+      isFinal: boolean;
+    }
   | { kind: typeof ReportKind.CLOSED };
 
 /** Where the plugin listens and the token it hands out at pairing. */
@@ -133,7 +143,11 @@ export function isPluginOrigin(origin: string) {
   return url?.protocol === "http:" && url.hostname === PLUGIN_HOST && url.origin === origin;
 }
 
-export function pluginUrl({ endpoint, path, query = {} }: {
+export function pluginUrl({
+  endpoint,
+  path,
+  query = {}
+}: {
   endpoint: { origin: string };
   path: string;
   query?: Record<string, string>;

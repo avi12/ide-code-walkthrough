@@ -16,7 +16,10 @@
   function submit(): void {
     const reply = text.trim();
     if (reply) {
-      send({ type: "stepReply", text: reply });
+      send({
+         type: "stepReply",
+         text: reply 
+      });
       text = "";
     }
   }
@@ -29,12 +32,12 @@
   }}
 >
   <Composer
-    placeholder="Ask about this step"
     label="Reply"
+    onescape={() => element?.blur()}
+    onsubmit={submit}
+    placeholder="Ask about this step"
     bind:value={text}
     bind:element
-    onsubmit={submit}
-    onescape={() => element?.blur()}
   />
   {#if step.canReplyToPade}
     <ReplyTargetToggle current={step.replyTarget} />
@@ -45,8 +48,8 @@
 <style>
   form {
     display: flex;
-    align-items: flex-end;
     gap: var(--gap);
+    align-items: flex-end;
     margin: 8px 0 0;
   }
 

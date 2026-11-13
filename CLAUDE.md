@@ -10,6 +10,7 @@ code, with narration. One repo, one folder per host:
   JSON schemas that every boundary is checked against
 
 # Rules for all of it
+
 - Strong types: ids, names from a closed vocabulary and bounded numbers are branded types or unions, never a bare
   `string`/`number` across a module boundary; results that can fail are discriminated unions
 - JSON schemas for every request and response; the schema files are the single source of truth
@@ -17,5 +18,6 @@ code, with narration. One repo, one folder per host:
 - `main` branch, digestible commits, one logical change each
 
 # Checks
+
 - `shared/` and `vscode/`: `pnpm check:shared`, `pnpm check:vscode` (tsc, oxlint, vitest, svelte-check), `pnpm build:vscode`
 - `intellij/`: see its CLAUDE.md

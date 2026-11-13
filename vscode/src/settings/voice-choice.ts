@@ -27,22 +27,38 @@ export const voiceChoices = (voices: readonly Voice[]): VoiceChoices => {
   const localeOf = (voice: VoiceName): string | undefined => catalog.localeOf(voice);
   return {
     localeOf,
-    languages: (current) => {
+    languages(current) {
       const currentLocale = localeOf(current);
-      const items = catalog.languages.map(
-        (language): LanguageChoice =>
-          language.locale === currentLocale
-            ? { label: language.label, locale: language.locale, description: CURRENT_MARK }
-            : { label: language.label, locale: language.locale }
+      const items = catalog.languages.map((language): LanguageChoice =>
+        language.locale === currentLocale
+          ? {
+              label: language.label,
+              locale: language.locale,
+              description: CURRENT_MARK
+            }
+          : {
+              label: language.label,
+              locale: language.locale
+            }
       );
-      return [...items.filter((item) => item.locale === currentLocale), ...items.filter((item) => item.locale !== currentLocale)];
+      return [
+        ...items.filter(item => item.locale === currentLocale),
+        ...items.filter(item => item.locale !== currentLocale)
+      ];
     },
     voicesIn: (locale, current) =>
-      catalog.voicesIn(locale).map(
-        (item): VoiceChoice =>
-          item.name === current
-            ? { label: item.label, voice: item.name, description: `${CURRENT_MARK} · ${item.name}` }
-            : { label: item.label, voice: item.name, description: item.name }
+      catalog.voicesIn(locale).map((item): VoiceChoice =>
+        item.name === current
+          ? {
+              label: item.label,
+              voice: item.name,
+              description: `${CURRENT_MARK} · ${item.name}`
+            }
+          : {
+              label: item.label,
+              voice: item.name,
+              description: item.name
+            }
       )
   };
 };

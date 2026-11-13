@@ -1,18 +1,22 @@
-import * as vscode from "vscode";
 import { API_PROVIDERS, apiProviderById } from "@ide-code-walkthrough/shared";
 import type { ApiProvider } from "@ide-code-walkthrough/shared";
+import * as vscode from "vscode";
+
 import { selectedLines, selectionQuestion } from "./editor/ask-prefill.ts";
+import { chooseNarrationVoice } from "./host/voice-command.ts";
 import { WalkthroughHost } from "./host/walkthrough-host.ts";
 import type { HostOptions } from "./host/walkthrough-host.ts";
-import { chooseNarrationVoice } from "./host/voice-command.ts";
 import { CHAT_VIEW_ID } from "./webview/chat-view-provider.ts";
 
 const COMMAND_PREFIX = "codeWalkthrough";
 
 const pickProvider = async (placeHolder: string): Promise<ApiProvider | undefined> => {
   const picked = await vscode.window.showQuickPick(
-    API_PROVIDERS.filter((provider) => provider.access === "key-required" || provider.id === "openai-compatible").map(
-      (provider) => ({ label: provider.displayName, id: provider.id })
+    API_PROVIDERS.filter(provider => provider.access === "key-required" || provider.id === "openai-compatible").map(
+      provider => ({
+        label: provider.displayName,
+        id: provider.id
+      })
     ),
     { placeHolder }
   );
@@ -24,6 +28,7 @@ const setApiKey = async (host: WalkthroughHost): Promise<void> => {
   if (provider === undefined) {
     return;
   }
+
   const key = await vscode.window.showInputBox({
     prompt: `${provider.displayName} API key (kept in VS Code's secret storage; an environment variable overrides it)`,
     password: true,
@@ -32,6 +37,7 @@ const setApiKey = async (host: WalkthroughHost): Promise<void> => {
   if (key === undefined || key.trim() === "") {
     return;
   }
+
   await host.apiKeys.set(provider, key);
   await host.refreshAgents();
   void vscode.window.showInformationMessage(`${provider.displayName} key saved.`);
@@ -46,6 +52,7 @@ const setGeminiKey = async (host: WalkthroughHost): Promise<void> => {
   if (key === undefined || key.trim() === "") {
     return;
   }
+
   await host.geminiKeys.set(key);
   void vscode.window.showInformationMessage("Gemini API key saved.");
 };
@@ -60,6 +67,7 @@ const clearApiKey = async (host: WalkthroughHost): Promise<void> => {
   if (provider === undefined) {
     return;
   }
+
   await host.apiKeys.clear(provider);
   await host.refreshAgents();
   void vscode.window.showInformationMessage(`${provider.displayName} key cleared.`);
@@ -85,7 +93,10 @@ const askFromEditor = async (host: WalkthroughHost): Promise<void> => {
 };
 
 const replyFromPalette = async (host: WalkthroughHost): Promise<void> => {
-  const reply = await vscode.window.showInputBox({ prompt: "Reply about this step", ignoreFocusOut: true });
+  const reply = await vscode.window.showInputBox({
+    prompt: "Reply about this step",
+    ignoreFocusOut: true
+  });
   if (reply !== undefined && reply.trim() !== "") {
     await host.session.reply(reply);
   }
@@ -98,7 +109,11 @@ export function activate(context: vscode.ExtensionContext, options: HostOptions 
     vscode.commands.registerCommand(`${COMMAND_PREFIX}.${name}`, run);
   context.subscriptions.push(
     host,
-    vscode.window.registerWebviewViewProvider(CHAT_VIEW_ID, host.chat, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.window.registerWebviewViewProvider(CHAT_VIEW_ID, host.chat, {
+      webviewOptions: {
+        retainContextWhenHidden: true
+      }
+    }),
     command("ask", () => askFromEditor(host)),
     command("replyToStep", () => replyFromPalette(host)),
     command("next", () => {
@@ -121,7 +136,7 @@ export function activate(context: vscode.ExtensionContext, options: HostOptions 
       chooseNarrationVoice({
         voices: () => host.narrationVoices(),
         current: () => host.settings().narration.voice,
-        save: (voice) => host.chooseVoice(voice)
+        save: voice => host.chooseVoice(voice)
       })
     ),
     command("refreshAgents", () => host.refreshAgents()),
@@ -135,7 +150,9 @@ export function activate(context: vscode.ExtensionContext, options: HostOptions 
     command("clearRecents", () => {
       host.clearRecents();
     }),
-    command("openSettings", () => vscode.commands.executeCommand("workbench.action.openSettings", "@ext:Avi.code-walkthrough-vscode"))
+    command("openSettings", () =>
+      vscode.commands.executeCommand("workbench.action.openSettings", "@ext:Avi.code-walkthrough-vscode")
+    )
   );
 }
 

@@ -52,7 +52,7 @@
         return element;
       };
 
-      const reply = (text) => {
+      const reply = text => {
         const box = document.createElement("div");
         box.className = "presented-response-container";
         box.append(document.createTextNode(text));
@@ -60,7 +60,7 @@
         document.body.append(box);
       };
 
-      const probe = async (shot) => {
+      const probe = async shot => {
         const bitmap = await createImageBitmap(new Blob([shot.data], { type: shot.mimeType }));
         const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
         context.drawImage(bitmap, 0, 0);
@@ -68,7 +68,7 @@
         return { topLeft: at(8, 8), bottomRight: at(bitmap.width - 8, bitmap.height - 8) };
       };
 
-      const readText = async (stream) => {
+      const readText = async stream => {
         const reader = stream.getReader();
         const chunks = [];
         for (;;) {
@@ -129,7 +129,11 @@
 
         if (mode === "live") {
           scroller = document.createElement("captions-scroller");
-          ui.append(button("Pause live mode", () => {}), button("Switch to text mode", () => go("text")), scroller);
+          ui.append(
+            button("Pause live mode", () => {}),
+            button("Switch to text mode", () => go("text")),
+            scroller
+          );
           frameTimer = setInterval(pull, 1000);
           void openMic();
           return;
@@ -150,13 +154,17 @@
           },
           true
         );
-        editor.addEventListener("keydown", (event) => {
+        editor.addEventListener("keydown", event => {
           if (event.isTrusted) submit.disabled = false;
         });
-        ui.append(editor, submit, button("Go Live", () => go("live")));
+        ui.append(
+          editor,
+          submit,
+          button("Go Live", () => go("live"))
+        );
       };
 
-      const go = (next) => {
+      const go = next => {
         mode = next;
         window.__log.push("mode:" + next);
         render();
@@ -175,7 +183,7 @@
         }
       };
 
-      window.addEventListener("message", (event) => {
+      window.addEventListener("message", event => {
         if (event.origin !== "chrome://glic" || event.source === null || event.data?.type !== "glic-bootstrap") return;
         window.internalAutoGlicBoot(event.source).registerWebClient(client);
       });

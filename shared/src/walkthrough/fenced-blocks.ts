@@ -34,10 +34,16 @@ export const findFencedBlocks = (lines: readonly string[]): FencedBlock[] => {
       index++;
       continue;
     }
+
     const closing = closingLine(lines, index + 1, fence);
     const content = lines.slice(index + 1, closing ?? lines.length).join("\n");
     const endLine = closing === undefined ? lines.length : closing + 1;
-    blocks.push({ tag: opening[2] ?? "", firstLine: index, endLine, content });
+    blocks.push({
+      tag: opening[2] ?? "",
+      firstLine: index,
+      endLine,
+      content
+    });
     index = endLine;
   }
   return blocks;
@@ -59,6 +65,7 @@ const objectEnd = (text: string, start: number): number | undefined => {
       inString = char !== '"' || wasEscaped;
       continue;
     }
+
     if (char === '"') {
       inString = true;
       isEscaped = false;
@@ -66,6 +73,7 @@ const objectEnd = (text: string, start: number): number | undefined => {
       depth++;
     } else if (char === "}") {
       depth--;
+
       if (depth === 0) {
         return index + 1;
       }
@@ -74,7 +82,11 @@ const objectEnd = (text: string, start: number): number | undefined => {
   return undefined;
 };
 
-const CONTROL_ESCAPES: Readonly<Record<string, string>> = { "\n": "\\n", "\r": "\\r", "\t": "\\t" };
+const CONTROL_ESCAPES: Readonly<Record<string, string>> = {
+  "\n": "\\n",
+  "\r": "\\r",
+  "\t": "\\t"
+};
 
 /** Raw line breaks and tabs inside strings, which an agent often writes, escaped so strict JSON accepts them. */
 const escapeControlsInStrings = (json: string): string => {
@@ -103,6 +115,7 @@ export const firstJsonObject = (content: string): JsonObject | undefined => {
   if (end === undefined) {
     return undefined;
   }
+
   try {
     const value: unknown = JSON.parse(escapeControlsInStrings(content.slice(start, end)));
     return isRecord(value) ? value : undefined;
@@ -110,6 +123,7 @@ export const firstJsonObject = (content: string): JsonObject | undefined => {
     if (error instanceof SyntaxError) {
       return undefined;
     }
+
     throw error;
   }
 };

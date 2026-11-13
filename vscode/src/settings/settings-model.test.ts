@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CONFIG_KEYS, agentChoiceById, agentChoiceId, clampRate, readSettings, withEntry } from "./settings-model.ts";
+
+import { agentChoiceById, agentChoiceId, clampRate, CONFIG_KEYS, readSettings, withEntry } from "./settings-model.ts";
 import type { ConfigKey } from "./settings-model.ts";
 
 const readerOf = (values: Partial<Record<ConfigKey, unknown>>) => ({ get: (key: ConfigKey) => values[key] });
@@ -19,11 +20,20 @@ describe("readSettings", () => {
     const settings = readSettings(
       readerOf({
         [CONFIG_KEYS.agent]: "claude",
-        [CONFIG_KEYS.models]: { claude: " sonnet ", codex: "" },
-        [CONFIG_KEYS.efforts]: { claude: "high", opencode: "low" }
+        [CONFIG_KEYS.models]: {
+          claude: " sonnet ",
+          codex: ""
+        },
+        [CONFIG_KEYS.efforts]: {
+          claude: "high",
+          opencode: "low"
+        }
       })
     );
-    expect(settings.agent).toEqual({ kind: "fixed", agent: "claude" });
+    expect(settings.agent).toEqual({
+      kind: "fixed",
+      agent: "claude"
+    });
     expect(settings.model("claude")).toBe("sonnet");
     expect(settings.model("codex")).toBeUndefined();
     expect(settings.effort("claude")).toBe("high");
@@ -35,7 +45,10 @@ describe("readSettings", () => {
       readerOf({
         [CONFIG_KEYS.agent]: "nope",
         [CONFIG_KEYS.models]: "not a map",
-        [CONFIG_KEYS.baseUrls]: { ollama: "not a url", "lm-studio": "http://localhost:1234" },
+        [CONFIG_KEYS.baseUrls]: {
+          ollama: "not a url",
+          "lm-studio": "http://localhost:1234"
+        },
         [CONFIG_KEYS.micMode]: "shout"
       })
     );
@@ -65,9 +78,21 @@ describe("clampRate", () => {
 
 describe("withEntry", () => {
   it("sets, replaces and removes one agent entry without touching the rest", () => {
-    expect(withEntry({ claude: "opus" }, "codex", "gpt-5")).toEqual({ claude: "opus", codex: "gpt-5" });
+    expect(withEntry({ claude: "opus" }, "codex", "gpt-5")).toEqual({
+      claude: "opus",
+      codex: "gpt-5"
+    });
     expect(withEntry({ claude: "opus" }, "claude", "haiku")).toEqual({ claude: "haiku" });
-    expect(withEntry({ claude: "opus", codex: "x" }, "claude", undefined)).toEqual({ codex: "x" });
+    expect(
+      withEntry(
+        {
+          claude: "opus",
+          codex: "x"
+        },
+        "claude",
+        undefined
+      )
+    ).toEqual({ codex: "x" });
     expect(withEntry(undefined, "claude", "opus")).toEqual({ claude: "opus" });
   });
 });

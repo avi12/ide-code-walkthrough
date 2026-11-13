@@ -1,5 +1,6 @@
 // Validates the walkthrough JSON into the strong model types; a step that does not validate is dropped.
 import type { LineRange, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
+
 import { areaName, inferredAreaName } from "./area.ts";
 import { lineRange, projectPath } from "./brands.ts";
 import { isRecord } from "./fenced-blocks.ts";
@@ -40,10 +41,19 @@ const focusRanges = (json: JsonObject, lines: LineRange): LineRange[] => {
 };
 
 type StepOutcome =
-  | { readonly kind: "kept"; readonly step: WalkthroughStep }
-  | { readonly kind: "dropped"; readonly reason: string };
+  | {
+      readonly kind: "kept";
+      readonly step: WalkthroughStep;
+    }
+  | {
+      readonly kind: "dropped";
+      readonly reason: string;
+    };
 
-const dropped = (reason: string): StepOutcome => ({ kind: "dropped", reason });
+const dropped = (reason: string): StepOutcome => ({
+  kind: "dropped",
+  reason
+});
 
 const toStep = (json: JsonObject): StepOutcome => {
   const rawFile = typeof json["file"] === "string" ? json["file"] : "";
@@ -51,18 +61,22 @@ const toStep = (json: JsonObject): StepOutcome => {
   if (file === undefined) {
     return dropped(`/file: '${rawFile}' is not a path inside the project`);
   }
+
   const lines = rangeOf(json);
   if (lines === undefined) {
     return dropped("/endLine: ends before the step starts");
   }
+
   const title = text(json, "title");
   if (title === undefined) {
     return dropped("/title: is blank");
   }
+
   const explanation = text(json, "explanation");
   if (explanation === undefined) {
     return dropped("/explanation: is blank");
   }
+
   const mermaid = text(json, "mermaid");
   return {
     kind: "kept",
@@ -87,22 +101,29 @@ const toStep = (json: JsonObject): StepOutcome => {
 export const toWalkthrough = (json: JsonObject): Walkthrough | undefined => {
   const result = validate("walkthrough", json);
   const errors = result.kind === "invalid" ? result.errors : [];
-  const isBlockInvalid = errors.some((error) => violationIndexUnder(error, STEPS_POINTER) === undefined);
+  const isBlockInvalid = errors.some(error => violationIndexUnder(error, STEPS_POINTER) === undefined);
   const rawSteps = json["steps"];
   if (isBlockInvalid || !Array.isArray(rawSteps)) {
     return undefined;
   }
+
   const items: readonly unknown[] = rawSteps;
   const steps = items.flatMap((item, index): WalkthroughStep[] => {
     const hasViolations = reasonsFor(errors, STEPS_POINTER, index).length > 0;
     if (hasViolations || !isRecord(item)) {
       return [];
     }
+
     const outcome = toStep(item);
     return outcome.kind === "kept" ? [outcome.step] : [];
   });
   if (steps.length === 0) {
     return undefined;
   }
-  return { title: text(json, "title") ?? DEFAULT_TITLE, summary: text(json, "summary") ?? "", steps };
+
+  return {
+    title: text(json, "title") ?? DEFAULT_TITLE,
+    summary: text(json, "summary") ?? "",
+    steps
+  };
 };

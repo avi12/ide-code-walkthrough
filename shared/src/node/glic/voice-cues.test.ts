@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { briefFor, nudgeText } from "./brief.ts";
 import type { BriefBase } from "./brief.ts";
 import { CLIP_EVENTS } from "./protocol.ts";
@@ -6,18 +7,33 @@ import { ENGLISH, LIVE_LANGUAGES } from "./vocabulary.ts";
 import type { VoiceCommand } from "./vocabulary.ts";
 import { parseCues, VOICE_CUES } from "./voice-cues.ts";
 
-const BASE: BriefBase = { role: "You are the voice.", style: "How you talk: briefly." };
+const BASE: BriefBase = {
+  role: "You are the voice.",
+  style: "How you talk: briefly."
+};
 
-const reply = (text: string, isToPade: boolean): VoiceCommand => ({ kind: "reply", text, isToPade });
+const reply = (text: string, isToPade: boolean): VoiceCommand => ({
+  kind: "reply",
+  text,
+  isToPade
+});
 
 describe("parseCues", () => {
   it("reads every cue the brief teaches", () => {
     expect(parseCues("Starting a walkthrough: How does login work? It takes a minute or two.")).toEqual([
-      { kind: "walkThrough", question: "How does login work?" }
+      {
+        kind: "walkThrough",
+        question: "How does login work?"
+      }
     ]);
     expect(parseCues("Showing the next step. Here we parse the token.")).toEqual([{ kind: "nextStep" }]);
     expect(parseCues("Sure. Showing the previous step.")).toEqual([{ kind: "previousStep" }]);
-    expect(parseCues("Showing step 3. This one routes.")).toEqual([{ kind: "goToStep", stepIndex: 2 }]);
+    expect(parseCues("Showing step 3. This one routes.")).toEqual([
+      {
+        kind: "goToStep",
+        stepIndex: 2
+      }
+    ]);
     expect(parseCues("Asking the coding agent: Why is the cache keyed by user?")).toEqual([
       reply("Why is the cache keyed by user?", false)
     ]);
@@ -28,14 +44,32 @@ describe("parseCues", () => {
 
   it("forgives case, spacing and how captions spell walkthrough", () => {
     expect(parseCues("starting a  walk-through on how the cache works.")).toEqual([
-      { kind: "walkThrough", question: "how the cache works" }
+      {
+        kind: "walkThrough",
+        question: "how the cache works"
+      }
     ]);
-    expect(parseCues("STARTING A WALK THROUGH: auth")).toEqual([{ kind: "walkThrough", question: "auth" }]);
+    expect(parseCues("STARTING A WALK THROUGH: auth")).toEqual([
+      {
+        kind: "walkThrough",
+        question: "auth"
+      }
+    ]);
   });
 
   it("reads a step number said as a word and refuses step zero", () => {
-    expect(parseCues("Showing step four.")).toEqual([{ kind: "goToStep", stepIndex: 3 }]);
-    expect(parseCues("Showing step number 12")).toEqual([{ kind: "goToStep", stepIndex: 11 }]);
+    expect(parseCues("Showing step four.")).toEqual([
+      {
+        kind: "goToStep",
+        stepIndex: 3
+      }
+    ]);
+    expect(parseCues("Showing step number 12")).toEqual([
+      {
+        kind: "goToStep",
+        stepIndex: 11
+      }
+    ]);
     expect(parseCues("Showing step zero.")).toEqual([]);
     expect(parseCues("Showing step.")).toEqual([]);
   });
@@ -43,7 +77,10 @@ describe("parseCues", () => {
   it("finds several cues in the order they were said", () => {
     expect(parseCues("Stopping the walkthrough. Starting a walkthrough: How is the database opened?")).toEqual([
       { kind: "stop" },
-      { kind: "walkThrough", question: "How is the database opened?" }
+      {
+        kind: "walkThrough",
+        question: "How is the database opened?"
+      }
     ]);
   });
 
@@ -54,9 +91,7 @@ describe("parseCues", () => {
   });
 
   it("counts a cue inside Hebrew speech", () => {
-    expect(parseCues("בסדר. Showing the next step. כאן אנחנו")).toEqual([
-      { kind: "nextStep" }
-    ]);
+    expect(parseCues("בסדר. Showing the next step. כאן אנחנו")).toEqual([{ kind: "nextStep" }]);
   });
 });
 
@@ -74,7 +109,12 @@ describe("the brief", () => {
 
   it("gives an example cue the parser reads", () => {
     const example = /as in "([^"]+)"/.exec(briefFor(ENGLISH, BASE))?.[1] ?? "";
-    expect(parseCues(example)).toEqual([{ kind: "goToStep", stepIndex: 2 }]);
+    expect(parseCues(example)).toEqual([
+      {
+        kind: "goToStep",
+        stepIndex: 2
+      }
+    ]);
   });
 
   it("has a spoken nudge for every event in every language", () => {

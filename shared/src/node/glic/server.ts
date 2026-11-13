@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+
 import { bridgePort } from "./ids.ts";
 import type { BridgePort } from "./ids.ts";
 import { BRIDGE_HOST, HttpStatus, MAX_BODY_BYTES } from "./protocol.ts";
@@ -12,7 +13,12 @@ import type { BridgeRouter } from "./router.ts";
 const DROP_FACTOR = 8;
 const INTERNAL_ERROR = 500;
 
-type BodyRead = { readonly kind: "body"; readonly text: string } | { readonly kind: "too-large" };
+type BodyRead =
+  | {
+      readonly kind: "body";
+      readonly text: string;
+    }
+  | { readonly kind: "too-large" };
 
 const readBody = (incoming: IncomingMessage): Promise<BodyRead> =>
   new Promise((resolve, reject) => {
@@ -20,6 +26,7 @@ const readBody = (incoming: IncomingMessage): Promise<BodyRead> =>
     let size = 0;
     incoming.on("data", (chunk: Buffer) => {
       size += chunk.length;
+
       if (size <= MAX_BODY_BYTES) {
         chunks.push(chunk);
       } else if (size > MAX_BODY_BYTES * DROP_FACTOR) {
@@ -27,7 +34,14 @@ const readBody = (incoming: IncomingMessage): Promise<BodyRead> =>
       }
     });
     incoming.on("end", () => {
-      resolve(size > MAX_BODY_BYTES ? { kind: "too-large" } : { kind: "body", text: Buffer.concat(chunks).toString("utf8") });
+      resolve(
+        size > MAX_BODY_BYTES
+          ? { kind: "too-large" }
+          : {
+              kind: "body",
+              text: Buffer.concat(chunks).toString("utf8")
+            }
+      );
     });
     incoming.on("error", reject);
     incoming.on("close", () => {
@@ -49,10 +63,14 @@ const requestOf = (incoming: IncomingMessage, body: string): BridgeRequest => {
 };
 
 const write = (outgoing: ServerResponse, response: BridgeResponse): void => {
-  const headers: Record<string, string | number> = { ...response.headers, "Content-Length": response.body.length };
+  const headers: Record<string, string | number> = {
+    ...response.headers,
+    "Content-Length": response.body.length
+  };
   if (response.contentType !== undefined) {
     headers["Content-Type"] = response.contentType;
   }
+
   outgoing.writeHead(response.status, headers);
   outgoing.end(response.body);
 };
@@ -75,12 +93,17 @@ export const startBridgeServer = async (options: {
         const read = await readBody(incoming);
         const active = router;
         if (active === undefined || read.kind === "too-large") {
-          write(outgoing, statusResponse(read.kind === "too-large" ? HttpStatus.PAYLOAD_TOO_LARGE : HttpStatus.UNAVAILABLE));
+          write(
+            outgoing,
+            statusResponse(read.kind === "too-large" ? HttpStatus.PAYLOAD_TOO_LARGE : HttpStatus.UNAVAILABLE)
+          );
           return;
         }
+
         write(outgoing, await active.route(requestOf(incoming, read.text)));
       } catch (error) {
         onError(error);
+
         if (!outgoing.headersSent) {
           write(outgoing, statusResponse(INTERNAL_ERROR));
         }
@@ -89,10 +112,16 @@ export const startBridgeServer = async (options: {
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
-    server.listen({ host: BRIDGE_HOST, port: 0 }, () => {
-      server.off("error", reject);
-      resolve();
-    });
+    server.listen(
+      {
+        host: BRIDGE_HOST,
+        port: 0
+      },
+      () => {
+        server.off("error", reject);
+        resolve();
+      }
+    );
   });
   const address: AddressInfo | string | null = server.address();
   const port = typeof address === "object" && address !== null ? bridgePort(address.port) : undefined;
@@ -100,11 +129,12 @@ export const startBridgeServer = async (options: {
     server.close();
     throw new Error("The bridge server did not get a port");
   }
+
   router = options.routerFor(port);
   return {
     port,
     stop: () =>
-      new Promise<void>((resolve) => {
+      new Promise<void>(resolve => {
         server.close(() => {
           resolve();
         });

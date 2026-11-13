@@ -15,12 +15,9 @@
 
 <!-- Enter sends, Shift+Enter starts a new line; the box grows with its text through CSS `field-sizing` -->
 <textarea
-  class="field"
-  rows="1"
-  {placeholder}
-  aria-label={label}
-  bind:value
   bind:this={element}
+  class="field"
+  aria-label={label}
   onkeydown={event => {
     if (isSendKey(event)) {
       event.preventDefault();
@@ -29,4 +26,7 @@
       onescape?.();
     }
   }}
+  {placeholder}
+  rows="1"
+  bind:value
 ></textarea>

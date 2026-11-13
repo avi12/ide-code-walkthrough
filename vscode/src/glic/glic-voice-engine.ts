@@ -6,11 +6,13 @@ import { GlicBridge, GlicVoiceEngine } from "@ide-code-walkthrough/shared/node";
 import type { GlicEnginePorts, NarrationService } from "@ide-code-walkthrough/shared/node";
 import { liveLanguageById } from "@ide-code-walkthrough/shared/voice";
 import type { VoiceStatus } from "@ide-code-walkthrough/shared/voice";
+
 import type { LiveSettings } from "@/vscode/src/settings/settings-model.ts";
+import type { ObservableWalkthrough } from "@/vscode/src/voice/api-key-voice-engine.ts";
 import { VOICE_ROLE, VOICE_STYLE } from "@/vscode/src/voice/voice-brief.ts";
 import { VoiceCommandRunner } from "@/vscode/src/voice/voice-command-runner.ts";
-import type { ObservableWalkthrough } from "@/vscode/src/voice/api-key-voice-engine.ts";
 import type { VoiceEngine } from "@/vscode/src/voice/voice-engine.ts";
+
 import { codeLinesOf } from "./code-lines.ts";
 
 export interface GlicEngineParts {
@@ -32,23 +34,31 @@ export class GlicSubscriptionEngine implements VoiceEngine {
   readonly #unsubscribe: () => void;
 
   constructor(parts: GlicEngineParts) {
-    const commands = new VoiceCommandRunner(parts.walkthrough, { onStepReported: () => undefined, onEndRequested: () => undefined });
-    this.#bridge = new GlicBridge((error) => parts.log?.(`Gemini bridge: ${error instanceof Error ? error.message : String(error)}`));
+    const commands = new VoiceCommandRunner(parts.walkthrough, {
+      onStepReported: () => undefined,
+      onEndRequested: () => undefined
+    });
+    this.#bridge = new GlicBridge(error =>
+      parts.log?.(`Gemini bridge: ${error instanceof Error ? error.message : String(error)}`)
+    );
     const ports: GlicEnginePorts = {
       bridge: this.#bridge,
       snapshot: () => parts.walkthrough.current,
-      subscribe: (listener) => parts.walkthrough.subscribe(listener),
-      stepCode: async (step) => {
+      subscribe: listener => parts.walkthrough.subscribe(listener),
+      async stepCode(step) {
         const lines = await parts.readLines(step.file);
         return lines === undefined ? undefined : codeLinesOf(lines, step.lines);
       },
       speak: parts.speak,
       language: () => liveLanguageById(parts.settings().language),
-      briefBase: { role: VOICE_ROLE, style: VOICE_STYLE },
-      runCommand: (command) => Promise.resolve(commands.run(command)),
+      briefBase: {
+        role: VOICE_ROLE,
+        style: VOICE_STYLE
+      },
+      runCommand: command => Promise.resolve(commands.run(command)),
       openExternal: parts.openExternal,
       warn: parts.warn,
-      log: (message) => parts.log?.(message)
+      log: message => parts.log?.(message)
     };
     this.#engine = new GlicVoiceEngine(ports);
     this.#unsubscribe = this.#engine.onChange(parts.onChange);
@@ -80,6 +90,11 @@ export const nudgeSpeaker =
     if (!isEnabled()) {
       return undefined;
     }
-    const result = await narration.narrate({ text, voice, rate: NORMAL_RATE });
+
+    const result = await narration.narrate({
+      text,
+      voice,
+      rate: NORMAL_RATE
+    });
     return result.kind === "ready" ? result.outcome.clip.audio : undefined;
   };

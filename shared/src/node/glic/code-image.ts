@@ -1,4 +1,5 @@
 import { deflateSync } from "node:zlib";
+
 import type { Picture } from "./protocol.ts";
 import type { CodeLine } from "./view.ts";
 
@@ -10,18 +11,101 @@ import type { CodeLine } from "./view.ts";
 
 /** Each glyph is 5 column bytes, bit 0 on top; ASCII 32 to 126. */
 const GLYPHS: readonly string[] = [
-  "0000000000", "00005f0000", "0007000700", "147f147f14", "242a7f2a12", "2313086462", "3649562050", "0005030000",
-  "001c224100", "0041221c00", "2a1c7f1c2a", "08083e0808", "0050300000", "0808080808", "0060600000", "2010080402",
-  "3e5149453e", "00427f4000", "4261514946", "2141454b31", "1814127f10", "2745454539", "3c4a494930", "0171090503",
-  "3649494936", "064949291e", "0036360000", "0056360000", "0814224100", "1414141414", "0041221408", "0201510906",
-  "324979413e", "7e1111117e", "7f49494936", "3e41414122", "7f4141221c", "7f49494941", "7f09090901", "3e4149497a",
-  "7f0808087f", "00417f4100", "2040413f01", "7f08142241", "7f40404040", "7f020c027f", "7f0408107f", "3e4141413e",
-  "7f09090906", "3e4151215e", "7f09192946", "4649494931", "01017f0101", "3f4040403f", "1f2040201f", "3f4038403f",
-  "6314081463", "0708700807", "6151494543", "007f414100", "0204081020", "0041417f00", "0402010204", "4040404040",
-  "0001020400", "2054545478", "7f48444438", "3844444420", "384444487f", "3854545418", "087e090102", "0c5252523e",
-  "7f08040478", "00447d4000", "2040443d00", "7f10284400", "00417f4000", "7c04180478", "7c08040478", "3844444438",
-  "7c14141408", "081414187c", "7c08040408", "4854545420", "043f444020", "3c4040207c", "1c2040201c", "3c4030403c",
-  "4428102844", "0c5050503c", "4464544c44", "0008364100", "00007f0000", "0041360800", "1008081008"
+  "0000000000",
+  "00005f0000",
+  "0007000700",
+  "147f147f14",
+  "242a7f2a12",
+  "2313086462",
+  "3649562050",
+  "0005030000",
+  "001c224100",
+  "0041221c00",
+  "2a1c7f1c2a",
+  "08083e0808",
+  "0050300000",
+  "0808080808",
+  "0060600000",
+  "2010080402",
+  "3e5149453e",
+  "00427f4000",
+  "4261514946",
+  "2141454b31",
+  "1814127f10",
+  "2745454539",
+  "3c4a494930",
+  "0171090503",
+  "3649494936",
+  "064949291e",
+  "0036360000",
+  "0056360000",
+  "0814224100",
+  "1414141414",
+  "0041221408",
+  "0201510906",
+  "324979413e",
+  "7e1111117e",
+  "7f49494936",
+  "3e41414122",
+  "7f4141221c",
+  "7f49494941",
+  "7f09090901",
+  "3e4149497a",
+  "7f0808087f",
+  "00417f4100",
+  "2040413f01",
+  "7f08142241",
+  "7f40404040",
+  "7f020c027f",
+  "7f0408107f",
+  "3e4141413e",
+  "7f09090906",
+  "3e4151215e",
+  "7f09192946",
+  "4649494931",
+  "01017f0101",
+  "3f4040403f",
+  "1f2040201f",
+  "3f4038403f",
+  "6314081463",
+  "0708700807",
+  "6151494543",
+  "007f414100",
+  "0204081020",
+  "0041417f00",
+  "0402010204",
+  "4040404040",
+  "0001020400",
+  "2054545478",
+  "7f48444438",
+  "3844444420",
+  "384444487f",
+  "3854545418",
+  "087e090102",
+  "0c5252523e",
+  "7f08040478",
+  "00447d4000",
+  "2040443d00",
+  "7f10284400",
+  "00417f4000",
+  "7c04180478",
+  "7c08040478",
+  "3844444438",
+  "7c14141408",
+  "081414187c",
+  "7c08040408",
+  "4854545420",
+  "043f444020",
+  "3c4040207c",
+  "1c2040201c",
+  "3c4030403c",
+  "4428102844",
+  "0c5050503c",
+  "4464544c44",
+  "0008364100",
+  "00007f0000",
+  "0041360800",
+  "1008081008"
 ];
 
 const GLYPH_COLUMNS = 5;
@@ -53,10 +137,16 @@ export interface Raster {
 const glyphColumns = (character: string): readonly number[] => {
   const code = character.codePointAt(0) ?? 0;
   const hex = GLYPHS[code - FIRST_GLYPH] ?? UNKNOWN_GLYPH;
-  return Array.from({ length: GLYPH_COLUMNS }, (_, column) => Number.parseInt(hex.slice(column * 2, column * 2 + 2), 16));
+  return Array.from({ length: GLYPH_COLUMNS }, (_, column) =>
+    Number.parseInt(hex.slice(column * 2, column * 2 + 2), 16)
+  );
 };
 
-const fillRect = (raster: Raster, rect: { left: number; top: number; width: number; height: number }, color: Rgb): void => {
+const fillRect = (
+  raster: Raster,
+  rect: { left: number; top: number; width: number; height: number },
+  color: Rgb
+): void => {
   for (let row = Math.max(0, rect.top); row < Math.min(raster.height, rect.top + rect.height); row += 1) {
     for (let column = Math.max(0, rect.left); column < Math.min(raster.width, rect.left + rect.width); column += 1) {
       raster.pixels.set(color, (row * raster.width + column) * 3);
@@ -71,7 +161,16 @@ const drawText = (raster: Raster, text: string, origin: { left: number; top: num
       for (let row = 0; row < GLYPH_ROWS; row += 1) {
         const isLit = (bits >> row) % 2 === 1;
         if (isLit) {
-          fillRect(raster, { left: left + column * SCALE, top: origin.top + row * SCALE, width: SCALE, height: SCALE }, color);
+          fillRect(
+            raster,
+            {
+              left: left + column * SCALE,
+              top: origin.top + row * SCALE,
+              width: SCALE,
+              height: SCALE
+            },
+            color
+          );
         }
       }
     });
@@ -79,27 +178,73 @@ const drawText = (raster: Raster, text: string, origin: { left: number; top: num
 };
 
 /** The code with `highlighted` (1-based, inclusive) on a band; undefined when there is no code. */
-export const renderCode = (code: readonly CodeLine[], highlighted: { readonly start: number; readonly end: number }): Raster | undefined => {
+export const renderCode = (
+  code: readonly CodeLine[],
+  highlighted: { readonly start: number; readonly end: number }
+): Raster | undefined => {
   const shown = code.slice(0, MAX_LINES);
   if (shown.length === 0) {
     return undefined;
   }
-  const numberWidth = Math.max(...shown.map((line) => String(line.number).length));
+
+  const numberWidth = Math.max(...shown.map(line => String(line.number).length));
   const gutterColumns = numberWidth + NUMBER_GAP;
-  const lines = shown.map((line) => ({ number: line.number, text: line.text.replaceAll("\t", TAB) }));
-  const longest = Math.max(...lines.map((line) => [...line.text].length)) + gutterColumns;
+  const lines = shown.map(line => ({
+    number: line.number,
+    text: line.text.replaceAll("\t", TAB)
+  }));
+  const longest = Math.max(...lines.map(line => [...line.text].length)) + gutterColumns;
   const width = Math.min(MAX_WIDTH, PADDING * 2 + longest * CELL_WIDTH);
   const height = PADDING * 2 + shown.length * LINE_HEIGHT;
-  const raster: Raster = { width, height, pixels: new Uint8Array(width * height * 3) };
-  fillRect(raster, { left: 0, top: 0, width, height }, BACKGROUND);
+  const raster: Raster = {
+    width,
+    height,
+    pixels: new Uint8Array(width * height * 3)
+  };
+  fillRect(
+    raster,
+    {
+      left: 0,
+      top: 0,
+      width,
+      height
+    },
+    BACKGROUND
+  );
   const glyphTop = (LINE_HEIGHT - GLYPH_ROWS * SCALE) / 2;
   lines.forEach((line, index) => {
     const top = PADDING + index * LINE_HEIGHT;
     if (line.number >= highlighted.start && line.number <= highlighted.end) {
-      fillRect(raster, { left: 0, top, width, height: LINE_HEIGHT }, HIGHLIGHT);
+      fillRect(
+        raster,
+        {
+          left: 0,
+          top,
+          width,
+          height: LINE_HEIGHT
+        },
+        HIGHLIGHT
+      );
     }
-    drawText(raster, String(line.number).padStart(numberWidth), { left: PADDING, top: top + glyphTop }, NUMBERS);
-    drawText(raster, line.text, { left: PADDING + gutterColumns * CELL_WIDTH, top: top + glyphTop }, TEXT);
+
+    drawText(
+      raster,
+      String(line.number).padStart(numberWidth),
+      {
+        left: PADDING,
+        top: top + glyphTop
+      },
+      NUMBERS
+    );
+    drawText(
+      raster,
+      line.text,
+      {
+        left: PADDING + gutterColumns * CELL_WIDTH,
+        top: top + glyphTop
+      },
+      TEXT
+    );
   });
   return raster;
 };
@@ -151,11 +296,19 @@ export const encodePng = (raster: Raster): Picture => {
     chunk("IDAT", deflateSync(filtered)),
     chunk("IEND", new Uint8Array(0))
   ]);
-  return { bytes, mimeType: "image/png", width: raster.width, height: raster.height };
+  return {
+    bytes,
+    mimeType: "image/png",
+    width: raster.width,
+    height: raster.height
+  };
 };
 
 /** The picture of a step's code, or undefined when there is none. */
-export const codePicture = (code: readonly CodeLine[], highlighted: { readonly start: number; readonly end: number }): Picture | undefined => {
+export const codePicture = (
+  code: readonly CodeLine[],
+  highlighted: { readonly start: number; readonly end: number }
+): Picture | undefined => {
   const raster = renderCode(code, highlighted);
   return raster === undefined ? undefined : encodePng(raster);
 };

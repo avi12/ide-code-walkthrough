@@ -1,5 +1,6 @@
-import * as vscode from "vscode";
 import type { Voice, VoiceName } from "@ide-code-walkthrough/shared";
+import * as vscode from "vscode";
+
 import { voiceChoices } from "@/vscode/src/settings/voice-choice.ts";
 import type { LanguageChoice, VoiceChoice } from "@/vscode/src/settings/voice-choice.ts";
 
@@ -18,6 +19,7 @@ export const chooseNarrationVoice = async (ports: VoicePickerPorts): Promise<Voi
     void vscode.window.showWarningMessage(VOICES_UNAVAILABLE);
     return undefined;
   }
+
   const choices = voiceChoices(voices);
   const current = ports.current();
   const language = await vscode.window.showQuickPick<LanguageChoice>(choices.languages(current), {
@@ -28,6 +30,7 @@ export const chooseNarrationVoice = async (ports: VoicePickerPorts): Promise<Voi
   if (language === undefined) {
     return undefined;
   }
+
   const voice = await vscode.window.showQuickPick<VoiceChoice>(choices.voicesIn(language.locale, current), {
     title: `Narration voice (2 of 2): ${language.label}`,
     placeHolder: "Type to find a voice",
@@ -36,6 +39,7 @@ export const chooseNarrationVoice = async (ports: VoicePickerPorts): Promise<Voi
   if (voice === undefined) {
     return undefined;
   }
+
   await ports.save(voice.voice);
   return voice.voice;
 };

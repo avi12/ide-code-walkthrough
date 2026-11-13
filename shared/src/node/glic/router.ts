@@ -1,15 +1,16 @@
 import { validateJson, violationSummary } from "@/shared/src/walkthrough/schemas.ts";
 import type { SchemaName } from "@/shared/src/walkthrough/schemas.ts";
+
 import { captionLineId, isAuthorized, runId } from "./ids.ts";
 import type { BridgePort, BridgeToken, RunId } from "./ids.ts";
 import { pairPageHtml } from "./pair-page.ts";
 import {
   BRIDGE_HOST,
   BridgePath,
+  clipEventOf,
   HttpStatus,
   IMAGE_HEIGHT_HEADER,
   IMAGE_WIDTH_HEADER,
-  clipEventOf,
   liveStateOf,
   speakerOf
 } from "./protocol.ts";
@@ -24,7 +25,10 @@ import type {
 } from "./protocol.ts";
 
 const MAX_TEXT_CHARS = 4000;
-const NO_STORE: Readonly<Record<string, string>> = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+const NO_STORE: Readonly<Record<string, string>> = {
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff"
+};
 
 /** The pairing page loads nothing and sends no referrer, so its address (with the code) goes nowhere. */
 const PAGE_HEADERS: Readonly<Record<string, string>> = {
@@ -68,13 +72,22 @@ export const sessionJson = (state: SessionState) => ({
   isWanted: state.isWanted,
   viewId: state.viewId,
   title: state.title,
-  announcement: state.announcement === undefined ? null : { id: state.announcement.id, event: state.announcement.event }
+  announcement:
+    state.announcement === undefined
+      ? null
+      : {
+          id: state.announcement.id,
+          event: state.announcement.event
+        }
 });
 
 export const viewJson = (view: GlicView) => ({
   viewId: view.id,
   title: view.title,
-  blocks: view.blocks.map((block) => ({ kind: block.kind, text: block.text }))
+  blocks: view.blocks.map(block => ({
+    kind: block.kind,
+    text: block.text
+  }))
 });
 
 /** `a=1&b=x%20y` as a map; the first value of a repeated name wins and a malformed escape such as `%zz` skips the part. */
@@ -84,6 +97,7 @@ export const parseQuery = (raw: string | undefined): ReadonlyMap<string, string>
     if (part === "") {
       continue;
     }
+
     const separator = part.indexOf("=");
     const rawName = separator === -1 ? part : part.slice(0, separator);
     const rawValue = separator === -1 ? "" : part.slice(separator + 1);
@@ -116,6 +130,7 @@ const validObject = (
     onInvalid(`${name}: ${violationSummary(result.errors)}`);
     return undefined;
   }
+
   return asObject(JSON.parse(body));
 };
 
@@ -125,18 +140,31 @@ const text = (value: unknown): string => (typeof value === "string" ? value : ""
 export const parseReport = (
   body: string,
   onInvalid: (reason: string) => void = () => undefined
-): { readonly run: RunId; readonly report: BridgeReport } | undefined => {
+):
+  | {
+      readonly run: RunId;
+      readonly report: BridgeReport;
+    }
+  | undefined => {
   const json = validObject("bridge-report-request", body, onInvalid);
   const run = runId(text(json?.["run"]));
   if (json === undefined || run === undefined) {
     return undefined;
   }
+
   switch (json["kind"]) {
     case "state": {
       const state = liveStateOf(text(json["state"]));
       return state === undefined
         ? undefined
-        : { run, report: { kind: "state", state, detail: text(json["detail"]).slice(0, MAX_TEXT_CHARS) } };
+        : {
+            run,
+            report: {
+              kind: "state",
+              state,
+              detail: text(json["detail"]).slice(0, MAX_TEXT_CHARS)
+            }
+          };
     }
     case "caption": {
       const line = captionLineId(text(json["line"]));
@@ -144,6 +172,7 @@ export const parseReport = (
       if (line === undefined || speaker === undefined) {
         return undefined;
       }
+
       const report: BridgeReport = {
         kind: "caption",
         line,
@@ -151,10 +180,18 @@ export const parseReport = (
         text: text(json["text"]).slice(0, MAX_TEXT_CHARS),
         isFinal: json["isFinal"] === true
       };
-      return { run, report };
+      return {
+        run,
+        report
+      };
     }
     default:
-      return { run, report: { kind: "closed" } };
+      return {
+        run,
+        report: {
+          kind: "closed"
+        }
+      };
   }
 };
 
@@ -183,6 +220,7 @@ export class BridgeRouter {
     if (request.host !== this.#expectedHost) {
       return statusResponse(HttpStatus.FORBIDDEN);
     }
+
     switch (request.path) {
       case BridgePath.PAIR_PAGE:
         return this.#onlyFor(request, "GET", () => htmlResponse(pairPageHtml()));
@@ -205,9 +243,11 @@ export class BridgeRouter {
     if (route === undefined) {
       return statusResponse(HttpStatus.NOT_FOUND);
     }
+
     if (!isAuthorized(this.#token, request.authorization)) {
       return statusResponse(HttpStatus.UNAUTHORIZED);
     }
+
     return this.#onlyFor(request, route[0], route[1]);
   }
 
@@ -221,13 +261,16 @@ export class BridgeRouter {
     if (typeof code !== "string") {
       return statusResponse(HttpStatus.BAD_REQUEST);
     }
+
     const pairing = await this.#handler.pair(code);
     return pairing === undefined ? statusResponse(HttpStatus.FORBIDDEN) : jsonResponse(pairingJson(pairing));
   }
 
   async #session(request: BridgeRequest): Promise<BridgeResponse> {
     const run = runId(request.query.get("run") ?? "");
-    return run === undefined ? statusResponse(HttpStatus.BAD_REQUEST) : jsonResponse(sessionJson(await this.#handler.session(run)));
+    return run === undefined
+      ? statusResponse(HttpStatus.BAD_REQUEST)
+      : jsonResponse(sessionJson(await this.#handler.session(run)));
   }
 
   async #picture(): Promise<BridgeResponse> {
@@ -235,11 +278,16 @@ export class BridgeRouter {
     if (picture === undefined) {
       return statusResponse(HttpStatus.NO_CONTENT);
     }
+
     return {
       status: HttpStatus.OK,
       contentType: picture.mimeType,
       body: picture.bytes,
-      headers: { ...NO_STORE, [IMAGE_WIDTH_HEADER]: String(picture.width), [IMAGE_HEIGHT_HEADER]: String(picture.height) }
+      headers: {
+        ...NO_STORE,
+        [IMAGE_WIDTH_HEADER]: String(picture.width),
+        [IMAGE_HEIGHT_HEADER]: String(picture.height)
+      }
     };
   }
 
@@ -248,10 +296,16 @@ export class BridgeRouter {
     if (event === undefined) {
       return statusResponse(HttpStatus.BAD_REQUEST);
     }
+
     const audio = await this.#handler.nudge(event);
     return audio === undefined
       ? statusResponse(HttpStatus.UNAVAILABLE)
-      : { status: HttpStatus.OK, contentType: "audio/mpeg", body: audio, headers: NO_STORE };
+      : {
+          status: HttpStatus.OK,
+          contentType: "audio/mpeg",
+          body: audio,
+          headers: NO_STORE
+        };
   }
 
   #report(body: string): BridgeResponse {
@@ -259,6 +313,7 @@ export class BridgeRouter {
     if (parsed === undefined) {
       return statusResponse(HttpStatus.BAD_REQUEST);
     }
+
     this.#handler.report(parsed.run, parsed.report);
     return statusResponse(HttpStatus.NO_CONTENT);
   }

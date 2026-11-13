@@ -19,26 +19,26 @@
 
 <!-- A native popover: the browser handles light dismiss, Escape and the top layer; CSS anchors it to its button -->
 <button
+  style:anchor-name={`--menu-${id}`}
   class="trigger"
   class:icon={iconOnly}
-  type="button"
-  popovertarget={id}
   aria-label={label}
+  popovertarget={id}
   {title}
-  style:anchor-name={`--menu-${id}`}
+  type="button"
 >
   {@render trigger()}
 </button>
 <div
-  {id}
   bind:this={popover}
-  popover="auto"
-  class="menu"
-  class:up={direction === "up"}
-  class:end={align === "end"}
+  {id}
   style:position-anchor={`--menu-${id}`}
-  role="listbox"
+  class="menu"
+  class:end={align === "end"}
+  class:up={direction === "up"}
   aria-label={label}
+  popover="auto"
+  role="listbox"
 >
   {@render children(close)}
 </div>
@@ -63,18 +63,18 @@
     inset: auto;
     top: calc(anchor(bottom) + 4px);
     left: anchor(left);
+    overflow-y: auto;
     min-width: max(14em, anchor-size(width));
     max-width: min(24em, calc(100vw - 16px));
     max-height: min(60vh, 28em);
     margin: 0;
     padding: 4px;
-    overflow-y: auto;
     border: 1px solid var(--menu-border);
     border-radius: var(--radius);
     background: var(--menu-bg);
     color: var(--menu-fg);
-    box-shadow: 0 2px 8px var(--menu-shadow);
     white-space: nowrap;
+    box-shadow: 0 2px 8px var(--menu-shadow);
     position-try-fallbacks: flip-block, flip-inline;
   }
 
@@ -84,8 +84,8 @@
   }
 
   .menu.end {
-    left: auto;
     right: anchor(right);
+    left: auto;
   }
 
   .menu:popover-open {
@@ -101,9 +101,9 @@
 
   .menu :global(.item) {
     display: flex;
-    align-items: center;
-    justify-content: flex-start;
     gap: 8px;
+    justify-content: flex-start;
+    align-items: center;
     width: 100%;
     min-height: 26px;
     padding: 3px 8px;
@@ -126,13 +126,13 @@
 
   .menu :global(.group) {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     margin-top: 6px;
     padding: 4px 8px;
     color: var(--muted);
-    font-size: 0.85em;
     font-weight: 600;
+    font-size: 0.85em;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
@@ -142,8 +142,8 @@
   }
 
   .menu :global(.indent) {
-    margin-left: 14px;
     width: calc(100% - 14px);
+    margin-left: 14px;
   }
 
   .menu :global(.rule) {

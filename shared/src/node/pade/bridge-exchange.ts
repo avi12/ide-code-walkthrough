@@ -33,15 +33,20 @@ export class LineSplitter {
       data = data.subarray(end + 1);
       end = data.indexOf(LINE_FEED);
     }
+
     if (data.length >= MAXIMUM_LINE_BYTES) {
       throw new Error(`PADE sent a line past ${MAXIMUM_LINE_BYTES} bytes`);
     }
+
     this.#pending = data;
     return lines;
   }
 }
 
-const failed = (message: string): PadeReplyOutcome => ({ kind: "failed", message });
+const failed = (message: string): PadeReplyOutcome => ({
+  kind: "failed",
+  message
+});
 
 export const runExchange = async (
   connection: BridgeConnection,
@@ -54,36 +59,61 @@ export const runExchange = async (
   if (greetingLine === undefined) {
     return failed("PADE refused the bridge token");
   }
+
   const greeting = parseGreeting(greetingLine);
   if (greeting.kind === "versionMismatch") {
     return failed(`PADE speaks bridge protocol ${greeting.protocolVersion}, this extension ${PROTOCOL_VERSION}`);
   }
+
   if (greeting.kind === "unreadable") {
     return failed("PADE sent an unreadable greeting");
   }
+
   await connection.write(submitLine(requestId, link.padeSessionId, text));
   const replyLine = await connection.readLine();
   if (replyLine === undefined) {
     return failed("PADE closed the connection before answering");
   }
+
   return parseSubmitReply(replyLine, requestId);
 };
 
 export type PreparedReply =
-  | { readonly kind: "ready"; readonly text: string }
-  | { readonly kind: "refused"; readonly outcome: PadeReplyOutcome };
+  | {
+      readonly kind: "ready";
+      readonly text: string;
+    }
+  | {
+      readonly kind: "refused";
+      readonly outcome: PadeReplyOutcome;
+    };
 
 /** The text PADE accepts for `text`, or why it will not be sent. */
 export const prepareReply = (link: BridgeLink, text: string, isWindows: boolean): PreparedReply => {
   const sanitized = sanitize(text);
   if (sanitized === "") {
-    return { kind: "refused", outcome: failed("The reply is empty") };
+    return {
+      kind: "refused",
+      outcome: failed("The reply is empty")
+    };
   }
+
   if (!isWithinSizeLimit(sanitized)) {
-    return { kind: "refused", outcome: failed("The reply is longer than PADE accepts") };
+    return {
+      kind: "refused",
+      outcome: failed("The reply is longer than PADE accepts")
+    };
   }
+
   if (!isBridgeEndpoint(link.endpoint, isWindows)) {
-    return { kind: "refused", outcome: failed("The PADE bridge endpoint is not one PADE creates") };
+    return {
+      kind: "refused",
+      outcome: failed("The PADE bridge endpoint is not one PADE creates")
+    };
   }
-  return { kind: "ready", text: sanitized };
+
+  return {
+    kind: "ready",
+    text: sanitized
+  };
 };

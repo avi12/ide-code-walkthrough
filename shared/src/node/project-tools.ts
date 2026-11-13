@@ -1,10 +1,12 @@
 import type { Dirent } from "node:fs";
 import { readdirSync } from "node:fs";
 import path from "node:path";
+
 import type { ToolCall, ToolResult } from "@/shared/src/agent/tool-protocol.ts";
 import type { ProjectPath } from "@/shared/src/model.ts";
+
 import { globToRegExp } from "./glob.ts";
-import { ProjectScope, isDirectory } from "./project-scope.ts";
+import { isDirectory, ProjectScope } from "./project-scope.ts";
 import { ToolActivity } from "./tool-activity.ts";
 
 /** Runs a read-only tool call against a project; every result is capped. */
@@ -49,6 +51,7 @@ const patternOf = (text: string): RegExp => {
     if (error instanceof SyntaxError) {
       return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
     }
+
     throw error;
   }
 };
@@ -63,8 +66,14 @@ const globFilterOf = (glob: string | undefined): GlobFilter | undefined | "inval
   if (glob === undefined) {
     return undefined;
   }
+
   const matcher = globToRegExp(glob);
-  return matcher === undefined ? "invalid" : { matcher, isPathGlob: glob.includes("/") };
+  return matcher === undefined
+    ? "invalid"
+    : {
+        matcher,
+        isPathGlob: glob.includes("/")
+      };
 };
 
 const sortedEntries = (folder: string): readonly Dirent[] =>
@@ -72,10 +81,7 @@ const sortedEntries = (folder: string): readonly Dirent[] =>
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-export const createProjectTools = (
-  rootPath: string,
-  limits: ToolLimits = DEFAULT_TOOL_LIMITS
-): ProjectTools => {
+export const createProjectTools = (rootPath: string, limits: ToolLimits = DEFAULT_TOOL_LIMITS): ProjectTools => {
   const scope = new ProjectScope(rootPath, limits.maxFileBytes);
   const activity = new ToolActivity(scope.root);
 
@@ -91,15 +97,17 @@ export const createProjectTools = (
     if (resolved.kind === "refused") {
       return resolved.reason;
     }
+
     if (!isDirectory(resolved.path)) {
       return `Not a folder: ${scope.display(directory)}`;
     }
+
     let names: string[];
     try {
       names = readdirSync(resolved.path)
-        .map((name) => path.join(resolved.path, name))
-        .filter((child) => !scope.isSkipped(child))
-        .map((child) => (isDirectory(child) ? `${path.basename(child)}/` : path.basename(child)))
+        .map(name => path.join(resolved.path, name))
+        .filter(child => !scope.isSkipped(child))
+        .map(child => (isDirectory(child) ? `${path.basename(child)}/` : path.basename(child)))
         .sort();
     } catch (error) {
       return `Could not list ${scope.display(directory)}: ${messageOf(error)}`;
@@ -114,14 +122,17 @@ export const createProjectTools = (
     if (resolved.kind === "refused") {
       return resolved.reason;
     }
+
     const text = scope.readText(resolved.path);
     if (text.kind === "unreadable") {
       return `${call.path}: ${text.reason}`;
     }
+
     const lines = text.lines;
     if (lines.length === 0) {
       return `${call.path} is empty`;
     }
+
     const first = Math.min(call.lines?.start ?? 1, lines.length);
     const requestedLast = Math.min(call.lines?.end ?? lines.length, lines.length);
     const last = Math.min(requestedLast, first + limits.maxReadLines - 1);
@@ -129,10 +140,7 @@ export const createProjectTools = (
     for (let number = first; number <= last; number += 1) {
       numbered.push(`${number}| ${clip(lines[number - 1] ?? "")}`);
     }
-    const more = footer(
-      last < requestedLast,
-      `… (${lines.length} lines in all; read from line ${last + 1} for more)`
-    );
+    const more = footer(last < requestedLast, `… (${lines.length} lines in all; read from line ${last + 1} for more)`);
     return `${call.path} lines ${first}-${last} of ${lines.length}\n${numbered.join("\n")}${more}`;
   };
 
@@ -141,12 +149,14 @@ export const createProjectTools = (
     if (text.kind === "unreadable") {
       return [];
     }
+
     const relative = scope.relative(file);
     const found: string[] = [];
     for (const [index, line] of text.lines.entries()) {
       if (found.length >= room) {
         break;
       }
+
       if (pattern.test(line)) {
         found.push(`${relative}:${index + 1}: ${clip(line.trim())}`);
       }
@@ -164,6 +174,7 @@ export const createProjectTools = (
       if (filter === undefined || filter === "invalid") {
         return true;
       }
+
       return filter.matcher.test(filter.isPathGlob ? scope.relative(file) : path.basename(file));
     };
     const walk = (folder: string): void => {
@@ -177,6 +188,7 @@ export const createProjectTools = (
         if (isDone()) {
           return;
         }
+
         const child = path.join(folder, entry.name);
         if (entry.isDirectory()) {
           if (!scope.isSkipped(child)) {
@@ -189,9 +201,11 @@ export const createProjectTools = (
       }
     };
     walk(scope.root);
+
     if (matches.length === 0) {
       return `No matches for ${call.pattern}`;
     }
+
     const isFull = matches.length >= limits.maxMatches;
     return matches.join("\n") + footer(isFull, `… (stopped at ${limits.maxMatches} matches)`);
   };
@@ -206,9 +220,17 @@ export const createProjectTools = (
             text: cap(list(call.directory))
           };
         case "read":
-          return { call, progress: activity.reading(call.path), text: cap(read(call)) };
+          return {
+            call,
+            progress: activity.reading(call.path),
+            text: cap(read(call))
+          };
         case "search":
-          return { call, progress: activity.searching(call.pattern), text: cap(search(call)) };
+          return {
+            call,
+            progress: activity.searching(call.pattern),
+            text: cap(search(call))
+          };
       }
     }
   };

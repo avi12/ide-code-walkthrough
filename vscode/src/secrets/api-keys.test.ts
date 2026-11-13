@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
 import { requireApiProvider } from "@ide-code-walkthrough/shared";
+import { describe, expect, it } from "vitest";
+
 import { ApiKeys, secretNameOf } from "./api-keys.ts";
 
 const vaultOf = (initial: Record<string, string>) => {

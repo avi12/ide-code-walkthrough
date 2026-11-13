@@ -10,7 +10,7 @@
   const currentIcon = $derived(model.current.model || model.current.agent);
 </script>
 
-<Menu label="Model" title="Model for this agent" direction="up">
+<Menu direction="up" label="Model" title="Model for this agent">
   {#snippet trigger()}
     <ModelIcon name={currentIcon} />
     <span class="label">{modelButtonLabel(model.current)}</span>
@@ -26,13 +26,13 @@
       <button
         class="item"
         class:indent={!isAuto(row.option)}
-        type="button"
-        role="option"
         aria-selected={isSameOption(row.option, model.current)}
         onclick={() => {
           close();
           send({ type: "setModel", agent: row.option.agent, model: row.option.model });
         }}
+        role="option"
+        type="button"
       >
         <ModelIcon name={row.option.model || row.option.agent} />
         <span>{isAuto(row.option) ? modelButtonLabel(row.option) : row.option.model || "Default"}</span>

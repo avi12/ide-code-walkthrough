@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+
 import type { VoiceName } from "@/shared/src/model.ts";
+
 import { assembleClip } from "./assemble.ts";
 import { createWordLocator, splitIntoChunks } from "./chunks.ts";
 import {
@@ -31,7 +33,11 @@ describe("rate and voice brands", () => {
 
 describe("ssml", () => {
   it("escapes XML and straightens quotes", () => {
-    const ssml = buildSsml({ text: "Tom & “Jerry” <3", voice: aria, rate: RATE_NORMAL });
+    const ssml = buildSsml({
+      text: "Tom & “Jerry” <3",
+      voice: aria,
+      rate: RATE_NORMAL
+    });
     expect(ssml).toContain("Tom &amp; &quot;Jerry&quot; &lt;3");
     expect(ssml).toContain("xml:lang='en-US'");
     expect(ssml).toContain("rate='+0%'");
@@ -39,8 +45,20 @@ describe("ssml", () => {
 
   it("writes the rate as a signed percentage", () => {
     const voice = "de-DE-KatjaNeural" as VoiceName;
-    expect(buildSsml({ text: "x", voice, rate: rate(-30) })).toContain("rate='-30%'");
-    expect(buildSsml({ text: "x", voice, rate: rate(20) })).toContain("rate='+20%'");
+    expect(
+      buildSsml({
+        text: "x",
+        voice,
+        rate: rate(-30)
+      })
+    ).toContain("rate='-30%'");
+    expect(
+      buildSsml({
+        text: "x",
+        voice,
+        rate: rate(20)
+      })
+    ).toContain("rate='+20%'");
   });
 
   it("sanitize keeps the length and drops control characters", () => {
@@ -50,7 +68,7 @@ describe("ssml", () => {
   });
 
   it("unescapes words the SSML escaped", () => {
-    expect(unescapeXml("&lt;b&gt; &amp; &quot;it&apos;s&quot;")).toBe("<b> & \"it's\"");
+    expect(unescapeXml("&lt;b&gt; &amp; &quot;it&apos;s&quot;")).toBe('<b> & "it\'s"');
   });
 });
 
@@ -66,8 +84,14 @@ describe("frames", () => {
     const config = parseTextFrame(configMessage({ timestamp: "t" }));
     expect(config.path).toBe(FramePath.SpeechConfig);
     expect(config.body).toContain(MP3_OUTPUT_FORMAT);
-    expect(config.body).toContain("\"wordBoundaryEnabled\":\"true\"");
-    const ssml = parseTextFrame(ssmlMessage({ requestId: "id", ssml: "<speak/>", timestamp: "t" }));
+    expect(config.body).toContain('"wordBoundaryEnabled":"true"');
+    const ssml = parseTextFrame(
+      ssmlMessage({
+        requestId: "id",
+        ssml: "<speak/>",
+        timestamp: "t"
+      })
+    );
     expect(ssml.path).toBe(FramePath.Ssml);
     expect(ssml.body).toBe("<speak/>");
   });
@@ -85,10 +109,20 @@ describe("frames", () => {
   });
 
   it("extracts word boundaries in ticks", () => {
-    const body = "{\"Metadata\":[{\"Type\":\"WordBoundary\",\"Data\":{\"Offset\":1000000,\"Duration\":5000000,"
-      + "\"text\":{\"Text\":\"Hi &amp; bye\"}}},{\"Type\":\"SessionEnd\",\"Data\":{}}]}";
+    const body =
+      '{"Metadata":[{"Type":"WordBoundary","Data":{"Offset":1000000,"Duration":5000000,' +
+      '"text":{"Text":"Hi &amp; bye"}}},{"Type":"SessionEnd","Data":{}}]}';
     const result = parseWordMetadata(body);
-    expect(result).toEqual({ ok: true, value: [{ offsetTicks: 1_000_000, durationTicks: 5_000_000, text: "Hi & bye" }] });
+    expect(result).toEqual({
+      ok: true,
+      value: [
+        {
+          offsetTicks: 1_000_000,
+          durationTicks: 5_000_000,
+          text: "Hi & bye"
+        }
+      ]
+    });
   });
 
   it("reports malformed metadata as a value", () => {
@@ -99,7 +133,12 @@ describe("frames", () => {
 
 describe("chunks", () => {
   it("keeps short text whole", () => {
-    expect(splitIntoChunks("Hello there.")).toEqual([{ text: "Hello there.", start: 0 }]);
+    expect(splitIntoChunks("Hello there.")).toEqual([
+      {
+        text: "Hello there.",
+        start: 0
+      }
+    ]);
   });
 
   it("splits at sentence ends and keeps offsets", () => {
@@ -133,31 +172,68 @@ describe("assembleClip", () => {
     if (firstChunk === undefined || secondChunk === undefined) {
       throw new Error("expected two chunks");
     }
+
     // 6000 bytes of 48 kbit/s mp3 is one second
     const first = {
       chunk: firstChunk,
       audio: new Uint8Array(6000),
       words: [
-        { offsetTicks: 0, durationTicks: 2_000_000, text: "Say" },
-        { offsetTicks: 3_000_000, durationTicks: 1, text: "hi" }
+        {
+          offsetTicks: 0,
+          durationTicks: 2_000_000,
+          text: "Say"
+        },
+        {
+          offsetTicks: 3_000_000,
+          durationTicks: 1,
+          text: "hi"
+        }
       ]
     };
     const second = {
       chunk: secondChunk,
       audio: new Uint8Array(10),
       words: [
-        { offsetTicks: 500_000, durationTicks: 1, text: "Then" },
-        { offsetTicks: 900_000, durationTicks: 1, text: "go" }
+        {
+          offsetTicks: 500_000,
+          durationTicks: 1,
+          text: "Then"
+        },
+        {
+          offsetTicks: 900_000,
+          durationTicks: 1,
+          text: "go"
+        }
       ]
     };
     const clip = assembleClip(text, [first, second]);
     expect(clip.audio).toHaveLength(6010);
     expect(clip.mimeType).toBe("audio/mpeg");
     expect(clip.words).toEqual([
-      { offsetMilliseconds: 0, durationMilliseconds: 200, text: "Say", textOffset: 0 },
-      { offsetMilliseconds: 300, durationMilliseconds: 0, text: "hi", textOffset: 5 },
-      { offsetMilliseconds: 1050, durationMilliseconds: 0, text: "Then", textOffset: 10 },
-      { offsetMilliseconds: 1090, durationMilliseconds: 0, text: "go", textOffset: 15 }
+      {
+        offsetMilliseconds: 0,
+        durationMilliseconds: 200,
+        text: "Say",
+        textOffset: 0
+      },
+      {
+        offsetMilliseconds: 300,
+        durationMilliseconds: 0,
+        text: "hi",
+        textOffset: 5
+      },
+      {
+        offsetMilliseconds: 1050,
+        durationMilliseconds: 0,
+        text: "Then",
+        textOffset: 10
+      },
+      {
+        offsetMilliseconds: 1090,
+        durationMilliseconds: 0,
+        text: "go",
+        textOffset: 15
+      }
     ]);
   });
 });

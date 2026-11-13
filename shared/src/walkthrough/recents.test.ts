@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
+
 import type { ChatId, ChatTurn, TurnId, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
+
 import { areaName } from "./area.ts";
 import { chatId, lineRange, projectPath, turnId } from "./brands.ts";
 import { isChatTurn, isLineRange, isProjectPath, isWalkthrough } from "./guards.ts";
-import { MAX_RECENT_CHATS, decodeChat, encodeChat, titleOf, upsertRecent } from "./recents.ts";
+import { decodeChat, encodeChat, MAX_RECENT_CHATS, titleOf, upsertRecent } from "./recents.ts";
 
 const required = <T>(value: T | undefined): T => {
   if (value === undefined) {
     throw new Error("bad fixture");
   }
+
   return value;
 };
 
@@ -25,11 +28,27 @@ const step: WalkthroughStep = {
 const walkthrough: Walkthrough = {
   title: "Startup",
   summary: "Sum",
-  steps: [step, { ...step, mermaid: undefined }]
+  steps: [
+    step,
+    {
+      ...step,
+      mermaid: undefined
+    }
+  ]
 };
 const turns: ChatTurn[] = [
-  { id: required(turnId(0)), role: "user", text: 'How does "startup" work?\nPlease be brief', walkthrough: undefined },
-  { id: required(turnId(1)), role: "agent", text: "Here", walkthrough }
+  {
+    id: required(turnId(0)),
+    role: "user",
+    text: 'How does "startup" work?\nPlease be brief',
+    walkthrough: undefined
+  },
+  {
+    id: required(turnId(1)),
+    role: "agent",
+    text: "Here",
+    walkthrough
+  }
 ];
 
 describe("recent chat codec", () => {
@@ -64,17 +83,44 @@ describe("recent chat codec", () => {
     const decoded = decodeChat(encodeChat(turns));
     expect(decoded.ok && decoded.value.every(isChatTurn)).toBe(true);
     expect(isWalkthrough(walkthrough)).toBe(true);
-    expect(isChatTurn({ ...turns[0], id: 1.5 })).toBe(false);
+    expect(
+      isChatTurn({
+        ...turns[0],
+        id: 1.5
+      })
+    ).toBe(false);
     expect(isProjectPath("/abs")).toBe(false);
-    expect(isLineRange({ start: 5, end: 2 })).toBe(false);
-    expect(isWalkthrough({ ...walkthrough, steps: [{ ...step, focus: [required(lineRange(40, 41))] }] })).toBe(false);
+    expect(
+      isLineRange({
+        start: 5,
+        end: 2
+      })
+    ).toBe(false);
+    expect(
+      isWalkthrough({
+        ...walkthrough,
+        steps: [
+          {
+            ...step,
+            focus: [required(lineRange(40, 41))]
+          }
+        ]
+      })
+    ).toBe(false);
   });
 });
 
 describe("recent list", () => {
   it("a chat's title is its first question's first line, cut when long", () => {
     expect(titleOf(turns)).toBe('How does "startup" work?');
-    const long: ChatTurn[] = [{ id: 0 as TurnId, role: "user", text: "x".repeat(200), walkthrough: undefined }];
+    const long: ChatTurn[] = [
+      {
+        id: 0 as TurnId,
+        role: "user",
+        text: "x".repeat(200),
+        walkthrough: undefined
+      }
+    ];
     expect(titleOf(long).length).toBe(81);
     expect(titleOf([])).toBe("Chat");
   });

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+
 import { projectPath } from "@/shared/src/walkthrough/index.ts";
+
 import type { ExploreStep } from "./tool-loop.ts";
 import { ToolLoop } from "./tool-loop.ts";
 import type { ToolCall } from "./tool-protocol.ts";
@@ -11,15 +13,23 @@ function explore(loop: ToolLoop, result: string): void {
   if (step.kind !== "explore") {
     throw new Error(`Expected tool calls, got ${step.kind}`);
   }
+
   loop.record(
     step,
-    step.calls.map((call) => ({ call, progress: "Reading a.kt", text: result }))
+    step.calls.map(call => ({
+      call,
+      progress: "Reading a.kt",
+      text: result
+    }))
   );
 }
 
 describe("ToolLoop", () => {
   it("builds each prompt from the tools, the task and everything explored so far", () => {
-    const loop = new ToolLoop({ task: "## The question\nHow?", maxRounds: 4 });
+    const loop = new ToolLoop({
+      task: "## The question\nHow?",
+      maxRounds: 4
+    });
     const first = loop.prompt();
     expect(first.startsWith("## Your tools")).toBe(true);
     expect(first.endsWith("## The question\nHow?")).toBe(true);
@@ -30,16 +40,26 @@ describe("ToolLoop", () => {
   });
 
   it("takes the tools away on the last round and a tool call then ends the loop", () => {
-    const loop = new ToolLoop({ task: "task", maxRounds: 2 });
+    const loop = new ToolLoop({
+      task: "task",
+      maxRounds: 2
+    });
     expect(loop.prompt()).not.toContain("last reply");
     explore(loop, "x");
     expect(loop.prompt()).toContain("This is your last reply");
     expect(loop.read(READ)).toEqual({ kind: "out-of-rounds" });
-    expect(loop.read("Here it is.")).toEqual({ kind: "answer", text: "Here it is." });
+    expect(loop.read("Here it is.")).toEqual({
+      kind: "answer",
+      text: "Here it is."
+    });
   });
 
   it("leaves the oldest results out first when the prompt grows too long", () => {
-    const loop = new ToolLoop({ task: "task", maxRounds: 6, maxPromptLength: 3_500 });
+    const loop = new ToolLoop({
+      task: "task",
+      maxRounds: 6,
+      maxPromptLength: 3_500
+    });
     explore(loop, "first ".repeat(200));
     explore(loop, "second ".repeat(200));
     const prompt = loop.prompt();
@@ -54,24 +74,48 @@ describe("ToolLoop", () => {
     if (step.kind !== "explore") {
       throw new Error("Expected explore");
     }
+
     loop.record(step, []);
     expect(loop.prompt()).toContain('- Not a valid call: {"tool":"read","path":"../x"}');
   });
 
   it("reads an empty tools block as the prose answer", () => {
-    expect(new ToolLoop({ task: "t" }).read("Fine.\n```tools\n[]\n```")).toEqual({ kind: "answer", text: "Fine." });
+    expect(new ToolLoop({ task: "t" }).read("Fine.\n```tools\n[]\n```")).toEqual({
+      kind: "answer",
+      text: "Fine."
+    });
   });
 
   it("labels the call", () => {
     const loop = new ToolLoop({ task: "t" });
     const directory = projectPath("src");
-    const call: ToolCall = { kind: "list", directory };
-    const step: ExploreStep = { kind: "explore", calls: [call], rejected: [], prose: "" };
-    loop.record(step, [{ call, progress: "Listing src", text: "Main.kt" }]);
+    const call: ToolCall = {
+      kind: "list",
+      directory
+    };
+    const step: ExploreStep = {
+      kind: "explore",
+      calls: [call],
+      rejected: [],
+      prose: ""
+    };
+    loop.record(step, [
+      {
+        call,
+        progress: "Listing src",
+        text: "Main.kt"
+      }
+    ]);
     expect(loop.prompt()).toContain("## Round 1: list src");
   });
 
   it("needs two rounds at least", () => {
-    expect(() => new ToolLoop({ task: "t", maxRounds: 1 })).toThrow();
+    expect(
+      () =>
+        new ToolLoop({
+          task: "t",
+          maxRounds: 1
+        })
+    ).toThrow();
   });
 });

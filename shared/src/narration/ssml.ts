@@ -1,11 +1,12 @@
 import type { VoiceName } from "@/shared/src/model.ts";
+
 import type { RatePercent } from "./types.ts";
 
 const XML_ESCAPES: Readonly<Record<string, string>> = {
   "<": "&lt;",
   ">": "&gt;",
   "&": "&amp;",
-  "\"": "&quot;",
+  '"': "&quot;",
   "'": "&apos;"
 };
 const XML_UNESCAPES: Readonly<Record<string, string>> = Object.fromEntries(
@@ -19,11 +20,11 @@ const STRAIGHT_QUOTES: Readonly<Record<string, string>> = {
   "‛": "'",
   "‚": "'",
   "′": "'",
-  "“": "\"",
-  "”": "\"",
-  "„": "\"",
-  "‟": "\"",
-  "″": "\""
+  "“": '"',
+  "”": '"',
+  "„": '"',
+  "‟": '"',
+  "″": '"'
 };
 const TYPOGRAPHIC_QUOTES = /[‘’‛‚′“”„‟″]/g;
 const LAST_CONTROL_BELOW_TAB = 0x08;
@@ -62,15 +63,13 @@ export function voiceLocale(voice: VoiceName): string {
 }
 
 /** The rate travels as the documented relative percentage; pitch and volume stay neutral. */
-export function buildSsml({ text, voice, rate }: {
-  text: string;
-  voice: VoiceName;
-  rate: RatePercent;
-}): string {
+export function buildSsml({ text, voice, rate }: { text: string; voice: VoiceName; rate: RatePercent }): string {
   const sign = rate < 0 ? "" : "+";
-  return `<speak version='1.0' xmlns='${SSML_NAMESPACE}' xml:lang='${voiceLocale(voice)}'>`
-    + `<voice name='${escapeXml(voice)}'>`
-    + `<prosody pitch='+0Hz' rate='${sign}${rate}%' volume='+0%'>`
-    + escapeXml(sanitizeText(text))
-    + `</prosody></voice></speak>`;
+  return (
+    `<speak version='1.0' xmlns='${SSML_NAMESPACE}' xml:lang='${voiceLocale(voice)}'>` +
+    `<voice name='${escapeXml(voice)}'>` +
+    `<prosody pitch='+0Hz' rate='${sign}${rate}%' volume='+0%'>` +
+    escapeXml(sanitizeText(text)) +
+    `</prosody></voice></speak>`
+  );
 }

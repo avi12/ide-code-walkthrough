@@ -1,8 +1,8 @@
+import { defineContentScript } from "#imports";
 import { BridgeMessage, bridgeMessenger } from "@/lib/bridge-channel.ts";
 import { type Activation, GLIC_URL, GlicCommand, GlicReport } from "@/lib/bridge-vocab.ts";
 import { ExtensionMessage, extensionMessenger } from "@/lib/extension-channel.ts";
 import { sleep } from "@/lib/sleep.ts";
-import { defineContentScript } from "#imports";
 
 /*
  * Beside the bridge, in the extension's world: only this world reaches the worker, and the two
@@ -40,20 +40,26 @@ export default defineContentScript({
 
     bridgeMessenger.onMessage(BridgeMessage.PRESENT, () => activation);
     bridgeMessenger.onMessage(BridgeMessage.CAPTURE, () =>
-      extensionMessenger.sendMessage(ExtensionMessage.GLIC_CAPTURE).catch(() => null));
+      extensionMessenger.sendMessage(ExtensionMessage.GLIC_CAPTURE).catch(() => null)
+    );
     bridgeMessenger.onMessage(BridgeMessage.SESSION, () =>
-      extensionMessenger.sendMessage(ExtensionMessage.GLIC_SESSION).catch(() => null));
+      extensionMessenger.sendMessage(ExtensionMessage.GLIC_SESSION).catch(() => null)
+    );
     bridgeMessenger.onMessage(BridgeMessage.CLIP, ({ data }) =>
-      extensionMessenger.sendMessage(ExtensionMessage.GLIC_CLIP, data).catch(() => null));
+      extensionMessenger.sendMessage(ExtensionMessage.GLIC_CLIP, data).catch(() => null)
+    );
 
     bridgeMessenger.onMessage(GlicReport.BOOTED, () => toWorker(extensionMessenger.sendMessage(GlicReport.BOOTED)));
     bridgeMessenger.onMessage(GlicReport.READY, () => toWorker(extensionMessenger.sendMessage(GlicReport.READY)));
     bridgeMessenger.onMessage(GlicReport.STATE, ({ data }) =>
-      toWorker(extensionMessenger.sendMessage(GlicReport.STATE, data)));
+      toWorker(extensionMessenger.sendMessage(GlicReport.STATE, data))
+    );
     bridgeMessenger.onMessage(GlicReport.FAILED, ({ data }) =>
-      toWorker(extensionMessenger.sendMessage(GlicReport.FAILED, data)));
+      toWorker(extensionMessenger.sendMessage(GlicReport.FAILED, data))
+    );
     bridgeMessenger.onMessage(GlicReport.CAPTION, ({ data }) =>
-      toWorker(extensionMessenger.sendMessage(GlicReport.CAPTION, data)));
+      toWorker(extensionMessenger.sendMessage(GlicReport.CAPTION, data))
+    );
 
     extensionMessenger.onMessage(GlicCommand.START_LIVE, () => bridgeMessenger.sendMessage(GlicCommand.START_LIVE));
     extensionMessenger.onMessage(GlicCommand.BEGIN_TEXT, () => bridgeMessenger.sendMessage(GlicCommand.BEGIN_TEXT));

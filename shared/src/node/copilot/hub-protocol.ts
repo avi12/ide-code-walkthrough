@@ -1,5 +1,6 @@
 import type { SessionId } from "@/shared/src/model.ts";
 import { sessionId } from "@/shared/src/walkthrough/index.ts";
+
 import type { AccessToken } from "./access.ts";
 
 /** How a `chat` call on the Copilot hub ended. */
@@ -12,19 +13,31 @@ export type HubOutcome =
       readonly remainingAllowance: number | undefined;
     }
   /** The day's free messages are used up until `resetAt` (epoch milliseconds; undefined when the hub does not say). */
-  | { readonly kind: "allowance-spent"; readonly resetAt: number | undefined }
+  | {
+      readonly kind: "allowance-spent";
+      readonly resetAt: number | undefined;
+    }
   /** The hub turned the connection away before the handshake: the token is stale or for the wrong scope. */
   | { readonly kind: "token-refused" }
-  | { readonly kind: "failed"; readonly reason: string }
+  | {
+      readonly kind: "failed";
+      readonly reason: string;
+    }
   | { readonly kind: "cancelled" };
 
 /** What one SignalR record from the hub means. */
 export type HubFrame =
   /** `{}`: the hub took the handshake, so the call can go. */
   | { readonly kind: "handshake-accepted" }
-  | { readonly kind: "result"; readonly outcome: HubOutcome }
+  | {
+      readonly kind: "result";
+      readonly outcome: HubOutcome;
+    }
   /** The call or the connection ended without a result. */
-  | { readonly kind: "ended"; readonly reason: string }
+  | {
+      readonly kind: "ended";
+      readonly reason: string;
+    }
   /** Progress updates, pings and the rest: nothing to act on. */
   | { readonly kind: "other" };
 
@@ -85,7 +98,10 @@ export const chatUrl = (ids: CallIds, token: AccessToken, sessionHeaderId: strin
 
 const record = (json: unknown): string => `${JSON.stringify(json)}${RECORD_END}`;
 
-export const HANDSHAKE: string = record({ protocol: "json", version: 1 });
+export const HANDSHAKE: string = record({
+  protocol: "json",
+  version: 1
+});
 export const PING: string = record({ type: TYPE_PING });
 
 /** The least the hub accepts: no plugins (so no web search), one new conversation. */
@@ -126,7 +142,9 @@ export const chatCall = (ids: CallIds, prompt: string): string =>
     type: TYPE_INVOCATION
   });
 
-type JsonObject = { readonly [key: string]: unknown };
+interface JsonObject {
+  readonly [key: string]: unknown;
+}
 
 const asObject = (value: unknown): JsonObject | undefined =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as JsonObject) : undefined;
@@ -154,32 +172,48 @@ const epochMilliseconds = (text: string): number | undefined => {
 export const outcomeOfResult = (result: JsonObject): HubOutcome => {
   const item = asObject(result["item"]);
   if (item === undefined) {
-    return { kind: "failed", reason: "The hub's result had no item" };
+    return {
+      kind: "failed",
+      reason: "The hub's result had no item"
+    };
   }
+
   const status = asObject(item["result"]);
   const meter = asObject(asList(status?.["meteringInformation"])[0]);
   const value = asString(status?.["value"]);
   const isSpent = value === OUT_OF_CREDITS || meter?.["hasAccess"] === false;
   if (isSpent) {
     const resetAt = asString(meter?.["resetAt"]);
-    return { kind: "allowance-spent", resetAt: resetAt === undefined ? undefined : epochMilliseconds(resetAt) };
+    return {
+      kind: "allowance-spent",
+      resetAt: resetAt === undefined ? undefined : epochMilliseconds(resetAt)
+    };
   }
+
   if (value !== SUCCESS) {
     const detail = [value, asString(status?.["errorCode"]), asString(status?.["message"])]
-      .filter((part) => part !== undefined)
+      .filter(part => part !== undefined)
       .join(": ");
     const reason = detail === "" ? "no reason given" : detail;
-    return { kind: "failed", reason: `Microsoft Copilot refused the message (${reason})` };
+    return {
+      kind: "failed",
+      reason: `Microsoft Copilot refused the message (${reason})`
+    };
   }
+
   const answer = asList(item["messages"])
     .map(asObject)
-    .filter((message) => message !== undefined && isAnswerMessage(message))
-    .map((message) => asString(message?.["text"])?.trim() ?? "")
-    .filter((text) => text !== "")
+    .filter(message => message !== undefined && isAnswerMessage(message))
+    .map(message => asString(message?.["text"])?.trim() ?? "")
+    .filter(text => text !== "")
     .at(-1);
   if (answer === undefined) {
-    return { kind: "failed", reason: "Microsoft Copilot answered with no text" };
+    return {
+      kind: "failed",
+      reason: "Microsoft Copilot answered with no text"
+    };
   }
+
   return {
     kind: "answered",
     text: answer,
@@ -193,22 +227,38 @@ const frameOf = (text: string): HubFrame => {
   if (json === undefined) {
     return { kind: "other" };
   }
+
   if (Object.keys(json).length === 0) {
     return { kind: "handshake-accepted" };
   }
+
   const error = asString(json["error"]);
   switch (asNumber(json["type"])) {
     case TYPE_RESULT:
-      return { kind: "result", outcome: outcomeOfResult(json) };
+      return {
+        kind: "result",
+        outcome: outcomeOfResult(json)
+      };
     case TYPE_COMPLETION:
-      return { kind: "ended", reason: error ?? "The chat call ended without an answer" };
+      return {
+        kind: "ended",
+        reason: error ?? "The chat call ended without an answer"
+      };
     case TYPE_CLOSE:
-      return { kind: "ended", reason: error ?? "The hub closed the connection" };
+      return {
+        kind: "ended",
+        reason: error ?? "The hub closed the connection"
+      };
     case TYPE_UPDATE:
     case TYPE_PING:
       return { kind: "other" };
     default:
-      return error === undefined ? { kind: "other" } : { kind: "ended", reason: error };
+      return error === undefined
+        ? { kind: "other" }
+        : {
+            kind: "ended",
+            reason: error
+          };
   }
 };
 
@@ -216,5 +266,5 @@ const frameOf = (text: string): HubFrame => {
 export const hubFrames = (message: string): readonly HubFrame[] =>
   message
     .split(RECORD_END)
-    .filter((part) => part.trim() !== "")
+    .filter(part => part.trim() !== "")
     .map(frameOf);

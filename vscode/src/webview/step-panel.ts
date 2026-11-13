@@ -1,4 +1,5 @@
 import type { StepHostMessage } from "@ide-code-walkthrough/shared/protocol";
+
 import type { ChatViewProvider } from "./chat-view-provider.ts";
 
 /** The step's explanation, shown as a card in the chat view; remembers the step so a reloaded page gets it back. */
@@ -14,6 +15,7 @@ export class StepPanel {
     if (message.type === "step") {
       this.#lastStep = message;
     }
+
     this.#chat.post(message);
   }
 

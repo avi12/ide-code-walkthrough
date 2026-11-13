@@ -1,9 +1,9 @@
+import type { ClientMessage } from "./live-messages.ts";
 // A Gemini Live session over the official BidiGenerateContent WebSocket with the user's own API key, ported from the
 // reference client's session.ts. On goAway it opens a second connection with the latest resumption handle and
 // switches over once that one is set up, so the conversation carries on. The socket itself is injected.
 import { socketUrl } from "./live-types.ts";
 import type { GeminiApiKey, ResumeHandle } from "./live-types.ts";
-import type { ClientMessage } from "./live-messages.ts";
 import { parseServerMessage } from "./server-messages.ts";
 import type { ServerEvent } from "./server-messages.ts";
 
@@ -73,7 +73,11 @@ export class LiveClient {
 
   start(): void {
     this.#parts.events.onConnection("connecting");
-    const link: Link = { socket: undefined, wasSetUp: false, timer: undefined };
+    const link: Link = {
+      socket: undefined,
+      wasSetUp: false,
+      timer: undefined
+    };
     this.#active = link;
     this.#open(link);
   }
@@ -84,6 +88,7 @@ export class LiveClient {
     if (socket === undefined) {
       return;
     }
+
     try {
       socket.send(message);
     } catch (error) {
@@ -91,6 +96,7 @@ export class LiveClient {
         this.#finish(undefined, `Couldn't send to Gemini: ${error.message}`);
         return;
       }
+
       throw error;
     }
   }
@@ -102,7 +108,7 @@ export class LiveClient {
   }
 
   #closeAll(): readonly Link[] {
-    const links = [this.#active, this.#resuming].filter((link) => link !== undefined);
+    const links = [this.#active, this.#resuming].filter(link => link !== undefined);
     this.#active = undefined;
     this.#resuming = undefined;
     links.forEach(closeLink);
@@ -118,15 +124,15 @@ export class LiveClient {
         clearTimeout(link.timer);
         link.socket?.send(this.#parts.setup(this.#resumeHandle));
       },
-      onMessage: (text) => {
+      onMessage: text => {
         if (!this.#isStopped) {
-          parseServerMessage(text).forEach((event) => this.#handle(link, event));
+          parseServerMessage(text).forEach(event => this.#handle(link, event));
         }
       },
       onClose: (code, reason) => {
         this.#onLinkClosed(link, reason === "" ? `${SESSION_ENDED} (code ${code})` : reason);
       },
-      onError: (reason) => {
+      onError: reason => {
         this.#onLinkClosed(link, `The Gemini connection failed: ${reason}`);
       }
     });
@@ -151,19 +157,24 @@ export class LiveClient {
   /** A connection is set up: it becomes the live one, replacing the one it resumes. */
   #promote(link: Link): void {
     link.wasSetUp = true;
+
     if (this.#isStopped) {
       return;
     }
+
     const isResumption = link === this.#resuming;
     const previous = isResumption ? this.#active : undefined;
     if (isResumption) {
       this.#active = link;
       this.#resuming = undefined;
     }
+
     this.#isReady = true;
+
     if (previous !== undefined) {
       closeLink(previous);
     }
+
     this.#parts.events.onConnection("ready");
   }
 
@@ -171,7 +182,12 @@ export class LiveClient {
     if (this.#resuming !== undefined || this.#isStopped) {
       return;
     }
-    const link: Link = { socket: undefined, wasSetUp: false, timer: undefined };
+
+    const link: Link = {
+      socket: undefined,
+      wasSetUp: false,
+      timer: undefined
+    };
     this.#resuming = link;
     this.#parts.events.onConnection("reconnecting");
     this.#open(link);
@@ -184,6 +200,7 @@ export class LiveClient {
       this.#finish(link, `Reconnect failed: ${text}`);
       return;
     }
+
     const isActiveAlone = link === this.#active && this.#resuming === undefined;
     if (isActiveAlone) {
       this.#finish(link, text);
@@ -194,9 +211,13 @@ export class LiveClient {
     if (this.#isStopped) {
       return;
     }
+
     this.#isStopped = true;
     this.#isReady = false;
     this.#closeAll();
-    this.#parts.events.onClosed({ reason, isSetupRejected: link?.wasSetUp === false });
+    this.#parts.events.onClosed({
+      reason,
+      isSetupRejected: link?.wasSetUp === false
+    });
   }
 }

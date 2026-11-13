@@ -1,7 +1,8 @@
-// Builds the extension host (esbuild, CommonJS for VS Code) and the two webview pages (vite, one IIFE each).
-import { build as bundle } from "esbuild";
 import { copyFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+
+// Builds the extension host (esbuild, CommonJS for VS Code) and the two webview pages (vite, one IIFE each).
+import { build as bundle } from "esbuild";
 import { build as buildPage } from "vite";
 
 const WEBVIEW_PAGES = ["chat"] as const;
@@ -24,7 +25,11 @@ const buildHost = async (): Promise<void> => {
 
 const buildPages = async (): Promise<void> => {
   for (const page of WEBVIEW_PAGES) {
-    await buildPage({ configFile: here("../webview/vite.config.ts"), mode: page, logLevel: "warn" });
+    await buildPage({
+      configFile: here("../webview/vite.config.ts"),
+      mode: page,
+      logLevel: "warn"
+    });
   }
 };
 

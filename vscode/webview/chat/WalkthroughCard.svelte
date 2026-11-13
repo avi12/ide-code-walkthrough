@@ -8,7 +8,11 @@
     turnId,
     walkthrough,
     cursor
-  }: { turnId: TurnId; walkthrough: WalkthroughView; cursor: StepCursor | null } = $props();
+  }: {
+     turnId: TurnId;
+     walkthrough: WalkthroughView;
+     cursor: StepCursor | null 
+  } = $props();
 
   const isCurrent = (index: number): boolean => cursor?.turn === turnId && cursor.stepIndex === index;
   // A chip heads each run of steps in the same area
@@ -26,9 +30,9 @@
       {/if}
       <li>
         <button
-          type="button"
           aria-current={isCurrent(index) ? "step" : undefined}
           onclick={() => send({ type: "goTo", turn: turnId, stepIndex: index })}
+          type="button"
         >
           <span>{index + 1}. {step.title}</span>
           <span class="location mono muted">{step.location}</span>
@@ -41,8 +45,8 @@
 <style>
   h3 {
     margin: 0 0 4px;
-    font-size: 1.05em;
     font-weight: 600;
+    font-size: 1.05em;
   }
 
   .steps {
@@ -81,8 +85,8 @@
   }
 
   .location {
-    max-width: 100%;
     overflow: hidden;
+    max-width: 100%;
     text-overflow: ellipsis;
   }
 </style>

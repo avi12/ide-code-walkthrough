@@ -1,13 +1,16 @@
 import {
   buildSentenceTimeline,
   sentenceIndexOfWord,
+  type SentenceTimeline,
   skipTarget,
-  wordIndexAt,
-  type SentenceTimeline
+  wordIndexAt
 } from "@ide-code-walkthrough/shared/narration";
 import type { NarrationView } from "@ide-code-walkthrough/shared/protocol";
 
-const EMPTY_TIMELINE: SentenceTimeline = { sentenceWords: [], sentenceStarts: [] };
+const EMPTY_TIMELINE: SentenceTimeline = {
+  sentenceWords: [],
+  sentenceStarts: []
+};
 
 function audioBlobUrl({ audio, mimeType }: NarrationView): string {
   const bytes = Uint8Array.from(atob(audio), character => character.charCodeAt(0));
@@ -53,6 +56,7 @@ export class NarrationPlayer {
     if (!this.#audio) {
       return false;
     }
+
     try {
       await this.#audio.play();
       return true;
@@ -81,6 +85,7 @@ export class NarrationPlayer {
     if (!audio || this.#timeline.sentenceStarts.length === 0) {
       return;
     }
+
     const target = skipTarget({
       sentenceStarts: this.#timeline.sentenceStarts,
       now: audio.currentTime * 1000,
@@ -94,10 +99,12 @@ export class NarrationPlayer {
     cancelAnimationFrame(this.#frame);
     this.#audio?.pause();
     this.#audio = undefined;
+
     if (this.#url) {
       URL.revokeObjectURL(this.#url);
       this.#url = undefined;
     }
+
     this.#highlight(-1);
     this.isLoaded = false;
     this.#sync();
@@ -113,8 +120,10 @@ export class NarrationPlayer {
     if (!audio) {
       return;
     }
+
     this.#highlight(wordIndexAt(this.#starts, audio.currentTime * 1000));
     this.#sync();
+
     if (this.isPlaying) {
       this.#frame = requestAnimationFrame(() => this.#tick());
     }

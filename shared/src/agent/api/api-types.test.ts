@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
+
 import { AGENT_IDS } from "@/shared/src/agent-contract.ts";
-import { API_PROVIDERS, apiKeyOrUndefined, apiProviderById, baseUrlOrUndefined, resolveUrl, baseUrl, scrubKey } from "./api-types.ts";
+
+import {
+  API_PROVIDERS,
+  apiKeyOrUndefined,
+  apiProviderById,
+  baseUrl,
+  baseUrlOrUndefined,
+  resolveUrl,
+  scrubKey
+} from "./api-types.ts";
 
 describe("API providers", () => {
   it("has exactly the twelve providers, each an agent id and unique", () => {
-    const ids = API_PROVIDERS.map((provider) => provider.id);
+    const ids = API_PROVIDERS.map(provider => provider.id);
     expect(ids).toHaveLength(12);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) {
@@ -13,7 +23,7 @@ describe("API providers", () => {
   });
 
   it("gives a hosted provider that needs a key its variable, address and default model", () => {
-    for (const provider of API_PROVIDERS.filter((candidate) => candidate.access === "key-required")) {
+    for (const provider of API_PROVIDERS.filter(candidate => candidate.access === "key-required")) {
       expect(provider.keyVariable, provider.id).toBeDefined();
       expect(provider.defaultBaseUrl, provider.id).toBeDefined();
       expect(provider.defaultModel, provider.id).toBeDefined();
@@ -21,7 +31,7 @@ describe("API providers", () => {
   });
 
   it("marks only Ollama and LM Studio as local", () => {
-    expect(API_PROVIDERS.filter((provider) => provider.isLocal).map((provider) => provider.id)).toEqual([
+    expect(API_PROVIDERS.filter(provider => provider.isLocal).map(provider => provider.id)).toEqual([
       "ollama",
       "lm-studio"
     ]);

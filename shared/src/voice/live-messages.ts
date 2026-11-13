@@ -1,5 +1,6 @@
 // Builds the client messages as the reference client's messages.ts does (see server-messages.ts for the replies).
 import type { Brand } from "@/shared/src/brand.ts";
+
 import { LIVE_DEFAULTS } from "./live-types.ts";
 import type { LiveModel, LiveVoice, ResumeHandle, ToolCallId } from "./live-types.ts";
 
@@ -46,17 +47,27 @@ const textPart = (text: string) => ({ text });
 const declarationOf = (declaration: FunctionDeclaration) => {
   const { name, description, parameters } = declaration;
   if (parameters.length === 0) {
-    return { name, description };
+    return {
+      name,
+      description
+    };
   }
+
   return {
     name,
     description,
     parameters: {
       type: "OBJECT",
       properties: Object.fromEntries(
-        parameters.map((parameter) => [parameter.name, { type: parameter.type, description: parameter.description }])
+        parameters.map(parameter => [
+          parameter.name,
+          {
+            type: parameter.type,
+            description: parameter.description
+          }
+        ])
       ),
-      required: parameters.filter((parameter) => parameter.isRequired).map((parameter) => parameter.name)
+      required: parameters.filter(parameter => parameter.isRequired).map(parameter => parameter.name)
     }
   };
 };
@@ -67,37 +78,71 @@ export const setupMessage = (options: SetupOptions): ClientMessage =>
       model: `${MODEL_PREFIX}${options.model}`,
       generationConfig: {
         responseModalities: ["AUDIO"],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: options.voice } } }
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: {
+              voiceName: options.voice
+            }
+          }
+        }
       },
-      systemInstruction: { parts: [textPart(options.systemInstruction)] },
+      systemInstruction: {
+        parts: [textPart(options.systemInstruction)]
+      },
       tools: [{ functionDeclarations: options.tools.map(declarationOf) }],
       inputAudioTranscription: {},
       outputAudioTranscription: {},
-      contextWindowCompression: { slidingWindow: {} },
+      contextWindowCompression: {
+        slidingWindow: {}
+      },
       sessionResumption: options.resumeHandle === undefined ? {} : { handle: options.resumeHandle }
     }
   });
 
 /** Mic audio: base64 of 16-bit little-endian PCM at 16 kHz. */
 export const audioMessage = (pcmBase64: string): ClientMessage =>
-  message({ realtimeInput: { audio: { mimeType: LIVE_DEFAULTS.micMimeType, data: pcmBase64 } } });
+  message({
+    realtimeInput: {
+      audio: {
+        mimeType: LIVE_DEFAULTS.micMimeType,
+        data: pcmBase64
+      }
+    }
+  });
 
-export const audioEndMessage = (): ClientMessage => message({ realtimeInput: { audioStreamEnd: true } });
+export const audioEndMessage = (): ClientMessage =>
+  message({
+    realtimeInput: {
+      audioStreamEnd: true
+    }
+  });
 
 /**
  * A text turn from the IDE. Without `isTurnComplete` it is context Gemini keeps without answering; with it,
  * Gemini answers it out loud.
  */
 export const textMessage = (text: string, isTurnComplete: boolean): ClientMessage =>
-  message({ clientContent: { turns: [{ role: "user", parts: [textPart(text)] }], turnComplete: isTurnComplete } });
+  message({
+    clientContent: {
+      turns: [
+        {
+          role: "user",
+          parts: [textPart(text)]
+        }
+      ],
+      turnComplete: isTurnComplete
+    }
+  });
 
 export const toolResponseMessage = (responses: readonly FunctionResponse[]): ClientMessage =>
   message({
     toolResponse: {
-      functionResponses: responses.map((response) => ({
+      functionResponses: responses.map(response => ({
         id: response.id,
         name: response.name,
-        response: { result: response.result }
+        response: {
+          result: response.result
+        }
       }))
     }
   });

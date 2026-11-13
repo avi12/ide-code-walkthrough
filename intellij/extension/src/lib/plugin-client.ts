@@ -5,8 +5,8 @@ import {
   type Endpoint,
   ImageHeader,
   pairResponseSchema,
-  pluginUrl,
   PluginPath,
+  pluginUrl,
   type Report,
   sessionStateSchema,
   viewSchema
@@ -28,27 +28,36 @@ function endpointOf(session: Session): Endpoint {
   };
 }
 
-async function call({ endpoint, path, query, init = {}, timeoutMs = CALL_TIMEOUT_MS }: {
+async function call({
+  endpoint,
+  path,
+  query,
+  init = {},
+  timeoutMs = CALL_TIMEOUT_MS
+}: {
   endpoint: Endpoint;
   path: string;
   query?: Record<string, string>;
   init?: RequestInit;
   timeoutMs?: number;
 }) {
-  const response = await fetch(pluginUrl({
-    endpoint,
-    path,
-    query
-  }), {
-    ...init,
-    headers: {
-      ...init.headers,
-      authorization: `Bearer ${endpoint.token}`
-    },
-    credentials: "omit",
-    cache: "no-store",
-    signal: AbortSignal.timeout(timeoutMs)
-  }).catch(() => null);
+  const response = await fetch(
+    pluginUrl({
+      endpoint,
+      path,
+      query
+    }),
+    {
+      ...init,
+      headers: {
+        ...init.headers,
+        authorization: `Bearer ${endpoint.token}`
+      },
+      credentials: "omit",
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs)
+    }
+  ).catch(() => null);
   return response?.ok ? response : null;
 }
 
@@ -57,47 +66,58 @@ async function json(response: Response | null): Promise<unknown> {
 }
 
 /** Trades the one-time code from the pairing page for the session's token, run and brief. */
-export async function pair({ origin, code }: {
-  origin: string;
-  code: string;
-}) {
-  const response = await fetch(pluginUrl({
-    endpoint: { origin },
-    path: PluginPath.PAIR
-  }), {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ code }),
-    credentials: "omit",
-    cache: "no-store",
-    signal: AbortSignal.timeout(CALL_TIMEOUT_MS)
-  }).catch(() => null);
+export async function pair({ origin, code }: { origin: string; code: string }) {
+  const response = await fetch(
+    pluginUrl({
+      endpoint: {
+        origin
+      },
+      path: PluginPath.PAIR
+    }),
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ code }),
+      credentials: "omit",
+      cache: "no-store",
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS)
+    }
+  ).catch(() => null);
   const parsed = pairResponseSchema.safeParse(response?.ok ? await json(response) : null);
   return parsed.success ? parsed.data : null;
 }
 
 /** The plugin's side of the session, or null when the plugin cannot be reached. */
 export async function fetchSessionState(session: Session) {
-  const parsed = sessionStateSchema.safeParse(await json(await call({
-    endpoint: endpointOf(session),
-    path: PluginPath.SESSION,
-    query: { run: session.run }
-  })));
+  const parsed = sessionStateSchema.safeParse(
+    await json(
+      await call({
+        endpoint: endpointOf(session),
+        path: PluginPath.SESSION,
+        query: {
+          run: session.run
+        }
+      })
+    )
+  );
   return parsed.success ? parsed.data : null;
 }
 
 export async function fetchView(session: Session) {
-  const parsed = viewSchema.safeParse(await json(await call({
-    endpoint: endpointOf(session),
-    path: PluginPath.VIEW
-  })));
+  const parsed = viewSchema.safeParse(
+    await json(
+      await call({
+        endpoint: endpointOf(session),
+        path: PluginPath.VIEW
+      })
+    )
+  );
   return parsed.success ? parsed.data : null;
 }
 
-function dimension({ response, header }: {
-  response: Response;
-  header: string;
-}) {
+function dimension({ response, header }: { response: Response; header: string }) {
   const value = Number(response.headers.get(header));
   return Number.isInteger(value) && value > 0 ? value : null;
 }
@@ -108,14 +128,18 @@ export async function fetchFrame(session: Session): Promise<Frame | null> {
     endpoint: endpointOf(session),
     path: PluginPath.FRAME
   });
-  const width = response && dimension({
-    response,
-    header: ImageHeader.WIDTH
-  });
-  const height = response && dimension({
-    response,
-    header: ImageHeader.HEIGHT
-  });
+  const width =
+    response &&
+    dimension({
+      response,
+      header: ImageHeader.WIDTH
+    });
+  const height =
+    response &&
+    dimension({
+      response,
+      header: ImageHeader.HEIGHT
+    });
   if (!response || !width || !height) {
     return null;
   }
@@ -130,29 +154,27 @@ export async function fetchFrame(session: Session): Promise<Frame | null> {
 }
 
 /** The spoken nudge for `event`, as base64 audio. */
-export async function fetchClip({ session, event }: {
-  session: Session;
-  event: ClipEvent;
-}) {
+export async function fetchClip({ session, event }: { session: Session; event: ClipEvent }) {
   const response = await call({
     endpoint: endpointOf(session),
     path: PluginPath.CLIP,
-    query: { event },
+    query: {
+      event
+    },
     timeoutMs: CLIP_TIMEOUT_MS
   });
   return response ? bytesToBase64(new Uint8Array(await response.arrayBuffer())) : null;
 }
 
-export async function sendReport({ session, report }: {
-  session: Session;
-  report: Report;
-}) {
+export async function sendReport({ session, report }: { session: Session; report: Report }) {
   await call({
     endpoint: endpointOf(session),
     path: PluginPath.REPORT,
     init: {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json"
+      },
       body: JSON.stringify({
         run: session.run,
         ...report

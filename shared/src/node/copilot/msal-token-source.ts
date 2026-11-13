@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
+
 import type { AccessTokenSource, TokenResult } from "./access.ts";
 import { accessToken } from "./access.ts";
 import { MSAL_TOKEN_SCRIPT } from "./msal-script.ts";
@@ -29,11 +30,13 @@ export const msalRuntimePath = (
   if (named !== undefined && named !== "") {
     return named;
   }
-  const programs = environment["LOCALAPPDATA"] === undefined ? [] : [path.win32.join(environment["LOCALAPPDATA"], "Programs")];
-  const roots = [environment["ProgramFiles"], environment["ProgramFiles(x86)"], ...programs].flatMap((root) =>
+
+  const programs =
+    environment["LOCALAPPDATA"] === undefined ? [] : [path.win32.join(environment["LOCALAPPDATA"], "Programs")];
+  const roots = [environment["ProgramFiles"], environment["ProgramFiles(x86)"], ...programs].flatMap(root =>
     root === undefined || root === "" ? [] : [root]
   );
-  return roots.map((root) => path.win32.join(root, "Git", "mingw64", "bin", "msalruntime.dll")).find(exists);
+  return roots.map(root => path.win32.join(root, "Git", "mingw64", "bin", "msalruntime.dll")).find(exists);
 };
 
 export const encodedPowerShell = (script: string): string => Buffer.from(script, "utf16le").toString("base64");
@@ -42,10 +45,17 @@ export const encodedPowerShell = (script: string): string => Buffer.from(script,
 export const tokenOfHelperRun = (exitCode: number | null, stdout: string, stderr: string): TokenResult => {
   const output = stdout.trim();
   if (exitCode === 0 && output !== "") {
-    return { kind: "acquired", token: accessToken(output) };
+    return {
+      kind: "acquired",
+      token: accessToken(output)
+    };
   }
+
   const reason = stderr.trim();
-  return { kind: "unavailable", reason: reason === "" ? "The MSAL helper printed no token" : reason };
+  return {
+    kind: "unavailable",
+    reason: reason === "" ? "The MSAL helper printed no token" : reason
+  };
 };
 
 export interface MsalTokenSourceOptions {
@@ -73,17 +83,25 @@ export class MsalRuntimeTokenSource implements AccessTokenSource {
 
   acquire(signal: AbortSignal): Promise<TokenResult> {
     if (this.platform !== "win32") {
-      return Promise.resolve({ kind: "unavailable", reason: "Signing in with MSAL needs Windows" });
+      return Promise.resolve({
+        kind: "unavailable",
+        reason: "Signing in with MSAL needs Windows"
+      });
     }
+
     const runtime = msalRuntimePath(this.environment);
     if (runtime === undefined) {
-      return Promise.resolve({ kind: "unavailable", reason: "msalruntime.dll was not found (install Git for Windows)" });
+      return Promise.resolve({
+        kind: "unavailable",
+        reason: "msalruntime.dll was not found (install Git for Windows)"
+      });
     }
+
     return this.run(runtime, signal);
   }
 
   private run(runtime: string, signal: AbortSignal): Promise<TokenResult> {
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       const child = spawn(POWERSHELL, [...POWERSHELL_FLAGS, encodedPowerShell(MSAL_TOKEN_SCRIPT)], {
         stdio: ["ignore", "pipe", "pipe"],
         windowsHide: true,
@@ -102,27 +120,43 @@ export class MsalRuntimeTokenSource implements AccessTokenSource {
         if (isSettled) {
           return;
         }
+
         isSettled = true;
         clearTimeout(timer);
         signal.removeEventListener("abort", onAbort);
         child.kill();
         resolve(result);
       };
-      const onAbort = (): void => settle({ kind: "unavailable", reason: "The sign-in was cancelled" });
+      const onAbort = (): void =>
+        settle({
+          kind: "unavailable",
+          reason: "The sign-in was cancelled"
+        });
       const timer = setTimeout(
-        () => settle({ kind: "unavailable", reason: `The MSAL helper took longer than ${this.timeoutMs / 1000} s` }),
+        () =>
+          settle({
+            kind: "unavailable",
+            reason: `The MSAL helper took longer than ${this.timeoutMs / 1000} s`
+          }),
         this.timeoutMs
       );
       child.stdout.setEncoding("utf8");
       child.stderr.setEncoding("utf8");
       child.stdout.on("data", (chunk: string) => (stdout += chunk));
       child.stderr.on("data", (chunk: string) => (stderr += chunk));
-      child.on("error", (error) => settle({ kind: "unavailable", reason: `PowerShell could not run the MSAL helper: ${error.message}` }));
-      child.on("close", (code) => settle(tokenOfHelperRun(code, stdout, stderr)));
+      child.on("error", error =>
+        settle({
+          kind: "unavailable",
+          reason: `PowerShell could not run the MSAL helper: ${error.message}`
+        })
+      );
+      child.on("close", code => settle(tokenOfHelperRun(code, stdout, stderr)));
+
       if (signal.aborted) {
         onAbort();
         return;
       }
+
       signal.addEventListener("abort", onAbort);
     });
   }

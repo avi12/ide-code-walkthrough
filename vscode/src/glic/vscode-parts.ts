@@ -1,5 +1,5 @@
-import * as vscode from "vscode";
 import type { ProjectPath } from "@ide-code-walkthrough/shared";
+import * as vscode from "vscode";
 
 /** A project file's lines through the editor's own document (so unsaved edits count); undefined when it cannot be opened. */
 export const workspaceLineReader =
@@ -8,6 +8,7 @@ export const workspaceLineReader =
     if (root === undefined) {
       return undefined;
     }
+
     try {
       const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, file));
       return Array.from({ length: document.lineCount }, (_, line) => document.lineAt(line).text);

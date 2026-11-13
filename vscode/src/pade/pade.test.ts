@@ -1,10 +1,12 @@
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+
+import type { SessionId } from "@ide-code-walkthrough/shared";
 import { padeEndpoint, padeSessionId, PadeToken } from "@ide-code-walkthrough/shared/node";
 import type { BridgeLink, PadeLink, PadeReplyOutcome, ResumeLink } from "@ide-code-walkthrough/shared/node";
-import type { SessionId } from "@ide-code-walkthrough/shared";
+import { describe, expect, it } from "vitest";
+
 import { sendToBridge } from "./bridge-client.ts";
 import { NO_SESSION_NOTE, PadeReplies } from "./pade-replies.ts";
 import type { PadeReplySink } from "./pade-replies.ts";
@@ -14,9 +16,17 @@ const conversationId = "conv-1" as SessionId;
 
 describe("reply routing", () => {
   it("PADE is effective only when chosen, linked and enabled", () => {
-    expect(routingOf("PADE", true, true)).toEqual({ chosen: "PADE", canReplyToPade: true, effective: "PADE" });
+    expect(routingOf("PADE", true, true)).toEqual({
+      chosen: "PADE",
+      canReplyToPade: true,
+      effective: "PADE"
+    });
     expect(routingOf("CHAT", true, true).effective).toBe("CHAT");
-    expect(routingOf("PADE", false, true)).toEqual({ chosen: "PADE", canReplyToPade: false, effective: "CHAT" });
+    expect(routingOf("PADE", false, true)).toEqual({
+      chosen: "PADE",
+      canReplyToPade: false,
+      effective: "CHAT"
+    });
     expect(routingOf("PADE", true, false).effective).toBe("CHAT");
   });
 });
@@ -29,30 +39,39 @@ describe("PADE replies", () => {
     padeSessionId: padeSessionId("pane-1"),
     agent: undefined
   };
-  const resume: ResumeLink = { kind: "resume", conversationId, agent: "claude" };
+  const resume: ResumeLink = {
+    kind: "resume",
+    conversationId,
+    agent: "claude"
+  };
 
   const setup = (link: PadeLink | undefined, outcome: PadeReplyOutcome = { kind: "delivered" }) => {
     const events: string[] = [];
     const sent: string[] = [];
     const sink: PadeReplySink = {
-      addUserTurn: (text) => events.push(`user:${text}`),
-      addAgentNote: (text) => events.push(`note:${text}`),
-      setBusy: (progress) => events.push(`busy:${progress}`),
-      resume: (prompt, target) => {
+      addUserTurn: text => events.push(`user:${text}`),
+      addAgentNote: text => events.push(`note:${text}`),
+      setBusy: progress => events.push(`busy:${progress}`),
+      resume(prompt, target) {
         events.push(`resume:${target.conversationId}:${prompt}`);
         return Promise.resolve();
       }
     };
     const replies = new PadeReplies({
       detect: () => Promise.resolve(link),
-      send: (_link, text) => {
+      send(_link, text) {
         sent.push(text);
         return Promise.resolve(outcome);
       },
       isEnabled: () => true,
       onChange: () => events.push("changed")
     });
-    return { events, sent, sink, replies };
+    return {
+      events,
+      sent,
+      sink,
+      replies
+    };
   };
 
   it("no link says so in the chat", async () => {
@@ -80,7 +99,10 @@ describe("PADE replies", () => {
 
   it("a gone session and a failure are worded for the user", async () => {
     const gone = setup(bridge, { kind: "sessionGone" });
-    const broken = setup(bridge, { kind: "failed", message: "nope" });
+    const broken = setup(bridge, {
+      kind: "failed",
+      message: "nope"
+    });
 
     await gone.replies.reply("a", "p", gone.sink);
     await broken.replies.reply("a", "p", broken.sink);
@@ -104,7 +126,11 @@ describe("PADE replies", () => {
     await replies.refresh();
     replies.setTarget("PADE");
 
-    expect(replies.routing()).toEqual({ chosen: "PADE", canReplyToPade: true, effective: "PADE" });
+    expect(replies.routing()).toEqual({
+      chosen: "PADE",
+      canReplyToPade: true,
+      effective: "PADE"
+    });
   });
 });
 
@@ -124,9 +150,9 @@ describe("bridge client over a real pipe", () => {
 
   const serve = async (endpoint: ReturnType<typeof padeEndpoint>, answer: (line: string) => string[]) => {
     const received: string[] = [];
-    const server = net.createServer((socket) => {
+    const server = net.createServer(socket => {
       let pending = "";
-      socket.on("data", (chunk) => {
+      socket.on("data", chunk => {
         pending += chunk.toString("utf8");
         for (let end = pending.indexOf("\n"); end >= 0; end = pending.indexOf("\n")) {
           const line = pending.slice(0, end);
@@ -138,17 +164,28 @@ describe("bridge client over a real pipe", () => {
         }
       });
     });
-    await new Promise<void>((resolve) => server.listen(endpoint, resolve));
-    return { received, close: () => new Promise<void>((resolve) => server.close(() => resolve())) };
+    await new Promise<void>(resolve => server.listen(endpoint, resolve));
+    return {
+      received,
+      close: () => new Promise<void>(resolve => server.close(() => resolve()))
+    };
   };
 
   it("delivers a sanitized reply after the handshake", async () => {
     const endpoint = endpointFor(`a${process.pid}`);
-    const server = await serve(endpoint, (line) => {
-      const message = JSON.parse(line) as { type: string; requestId?: number };
+    const server = await serve(endpoint, line => {
+      const message = JSON.parse(line) as {
+        type: string;
+        requestId?: number;
+      };
       return message.type === "hello"
         ? ['{"type":"welcome","protocolVersion":1}']
-        : [JSON.stringify({ type: "delivered", requestId: message.requestId })];
+        : [
+            JSON.stringify({
+              type: "delivered",
+              requestId: message.requestId
+            })
+          ];
     });
 
     const outcome = await sendToBridge(linkTo(endpoint), "why?\u0007", process.platform === "win32");
@@ -156,7 +193,11 @@ describe("bridge client over a real pipe", () => {
 
     expect(outcome).toEqual({ kind: "delivered" });
     expect(server.received).toHaveLength(2);
-    expect(JSON.parse(server.received[1] ?? "")).toMatchObject({ type: "submit", sessionId: "pane-9", text: "why?" });
+    expect(JSON.parse(server.received[1] ?? "")).toMatchObject({
+      type: "submit",
+      sessionId: "pane-9",
+      text: "why?"
+    });
   });
 
   it("nothing listening means the session is gone", async () => {
@@ -169,13 +210,16 @@ describe("bridge client over a real pipe", () => {
     const endpoint = endpointFor(`b${process.pid}`);
     const server = await serve(endpoint, () => []);
     const link = linkTo(endpoint);
-    const closing = net.createServer((socket) => socket.end());
+    const closing = net.createServer(socket => socket.end());
     await server.close();
-    await new Promise<void>((resolve) => closing.listen(endpoint, resolve));
+    await new Promise<void>(resolve => closing.listen(endpoint, resolve));
 
     const outcome = await sendToBridge(link, "hi", process.platform === "win32");
     closing.close();
 
-    expect(outcome).toEqual({ kind: "failed", message: "PADE refused the bridge token" });
+    expect(outcome).toEqual({
+      kind: "failed",
+      message: "PADE refused the bridge token"
+    });
   });
 });

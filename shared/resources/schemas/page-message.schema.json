@@ -7,9 +7,26 @@
   "properties": {
     "type": {
       "enum": [
-        "ask", "stepReply", "goTo", "setTarget", "setModel", "setEffort", "cursor", "openRecent", "deleteRecent",
-        "clearRecents", "tooltip", "narrationFocus", "openLink", "height", "next", "previous", "cancel", "reset",
-        "mic", "narrate"
+        "ask",
+        "stepReply",
+        "goTo",
+        "setTarget",
+        "setModel",
+        "setEffort",
+        "cursor",
+        "openRecent",
+        "deleteRecent",
+        "clearRecents",
+        "tooltip",
+        "narrationFocus",
+        "openLink",
+        "height",
+        "next",
+        "previous",
+        "cancel",
+        "reset",
+        "mic",
+        "narrate"
       ]
     }
   },

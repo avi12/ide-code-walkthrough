@@ -1,5 +1,3 @@
-import { debugEndpoint } from "./cdp.ts";
-import { CHROME_FOR_TESTING_MISSING, chromeExecutable } from "./chrome-for-testing.ts";
 /*
  * Builds the extension into .output-test, starts Chrome for Testing headless with that build, a
  * fresh temporary profile, a fake microphone and muted audio, and runs livechain.ts against it.
@@ -13,6 +11,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
+
+import { debugEndpoint } from "./cdp.ts";
+import { CHROME_FOR_TESTING_MISSING, chromeExecutable } from "./chrome-for-testing.ts";
 
 const PACKAGE_DIR = resolve(import.meta.dirname, "..");
 const DEBUG_PORT = Number(process.env.CHAIN_DEBUG_PORT ?? 19_334);
@@ -91,7 +92,9 @@ try {
     throw new Error("Chrome for Testing did not open its debugging port");
   }
 
-  const chain = spawn(process.execPath, [resolve(PACKAGE_DIR, "test", "livechain.ts"), String(DEBUG_PORT)], { stdio: "inherit" });
+  const chain = spawn(process.execPath, [resolve(PACKAGE_DIR, "test", "livechain.ts"), String(DEBUG_PORT)], {
+    stdio: "inherit"
+  });
   exitCode = await new Promise<number>(resolveExit => chain.on("exit", code => resolveExit(code ?? 1)));
 } finally {
   stopBrowser();

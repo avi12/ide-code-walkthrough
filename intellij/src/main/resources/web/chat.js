@@ -2,9 +2,18 @@
 "use strict";
 
 (() => {
-  const { send, on, renderMarkdown, paintAreaChip, bindComposer, renderReplyTarget, bindReplyTarget, bindStepNav, renderStepNav } =
-    window.Walkthrough;
-  const byId = (id) => document.getElementById(id);
+  const {
+    send,
+    on,
+    renderMarkdown,
+    paintAreaChip,
+    bindComposer,
+    renderReplyTarget,
+    bindReplyTarget,
+    bindStepNav,
+    renderStepNav
+  } = window.Walkthrough;
+  const byId = id => document.getElementById(id);
 
   const messages = byId("messages");
   const turnsElement = byId("turns");
@@ -21,6 +30,7 @@
     if (!text) {
       return;
     }
+
     send("ask", { text });
     prompt.value = "";
     fitPrompt();
@@ -35,10 +45,11 @@
     if (!state?.voice?.isLive) {
       prompt.focus();
     }
+
     send("mic");
   });
 
-  on("state", (next) => {
+  on("state", next => {
     state = next;
     render();
   });
@@ -48,6 +59,7 @@
       prompt.value = text;
       fitPrompt();
     }
+
     prompt.focus();
     prompt.setSelectionRange(prompt.value.length, prompt.value.length);
   });
@@ -79,32 +91,151 @@
     local: '<path d="M9 12.6l3-2.8 3 2.8M10 12v3.2h4V12"/>'
   };
   const MODEL_ICONS = [
-    { pattern: /^anthropic-api$/, color: "#d97757", badge: "key", glyph: '<path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/>' },
-    { pattern: /^openai-api$/, color: "#10a37f", badge: "key", glyph: '<path d="M8 2l5 3v6l-5 3-5-3V5z"/><circle cx="8" cy="8" r="1.6"/>' },
-    { pattern: /^gemini-api$/, color: "#6f7cf7", badge: "key", glyph: '<path d="M8 2c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/>' },
-    { pattern: /^meta-api$/, color: "#0a7cff", badge: "key", glyph: '<path d="M2 11c0-4 2-7 3.6-7S8 8 8 8s.8-4 2.4-4S14 7 14 11c0 1.4-.8 2-1.6 2-2 0-2.6-5-4.4-5S5.6 13 3.6 13C2.8 13 2 12.4 2 11z"/>' },
-    { pattern: /^xai-api$/, color: "#9aa4b5", badge: "key", glyph: '<path d="M3 3l10 10M13 3l-10 10M11 13l2.2-2.2"/>' },
-    { pattern: /^mistral-api$/, color: "#ff8205", badge: "key", glyph: '<path d="M2 3v10M2 3l3 3.5L8 3l3 3.5L14 3v10M8 7v6"/>' },
-    { pattern: /^deepseek-api$/, color: "#4d6bfe", badge: "key", glyph: '<path d="M2 9c2-4 7-5 11-2-1-2-3-3-5-3-4 0-6 3-6 5zM13 7c0 4-3 6-6 6-2 0-4-1-4-3"/><circle cx="10.5" cy="7.5" r=".6"/>' },
-    { pattern: /^groq-api$/, color: "#f55036", badge: "key", glyph: '<circle cx="8" cy="8" r="5.5"/><path d="M8 5.5v5M5.5 8h5"/>' },
-    { pattern: /^openrouter-api$/, color: "#8b7cf6", badge: "key", glyph: '<path d="M2 11h3c2 0 2-6 4.5-6H14M11.5 2.5L14 5l-2.5 2.5M2 5h3M9 11h5M11.5 8.5L14 11l-2.5 2.5"/>' },
-    { pattern: /^ollama$/, color: "#d4a373", badge: "local", glyph: '<path d="M9.5 2v2.5M11.5 2v2.5M12 14V6.5c0-1.2-.8-2-2-2H5C3.8 4.5 3 5.2 3 6.2S3.8 8 5 8h3v6"/><path d="M9 6.2h.01"/>' },
-    { pattern: /^lm-studio$/, color: "#3b9ae8", badge: "local", glyph: '<path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/>' },
-    { pattern: /^openai-compatible$/, color: "#2fb8d6", glyph: '<path d="M5.5 2v3M10.5 2v3M4 5h8v3a4 4 0 0 1-8 0zM8 12v2"/>' },
-    { pattern: /opus/, color: "#e0a526", glyph: '<path d="M2 12l1-7 3.5 3L8 3l1.5 5L13 5l1 7z"/>' },
-    { pattern: /sonnet/, color: "#d97757", glyph: '<path d="M13 2C8 3 5 6 4 12l-1 2M4 12c4 0 7-2 9-10M6 9h4"/>' },
-    { pattern: /haiku/, color: "#4caf7d", glyph: '<path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10zM3 13l6-6"/>' },
-    { pattern: /gpt.*codex/, color: "#0ea5a5", glyph: '<path d="M8 2l5 3v6l-5 3-5-3V5zM6.6 6.4L5 8l1.6 1.6M9.4 6.4L11 8 9.4 9.6"/>' },
-    { pattern: /gpt|^o\d/, color: "#10a37f", glyph: '<path d="M8 2l5 3v6l-5 3-5-3V5z"/><circle cx="8" cy="8" r="1.6"/>' },
-    { pattern: /llama/, color: "#d4a373", glyph: '<path d="M9.5 2v2.5M11.5 2v2.5M12 14V6.5c0-1.2-.8-2-2-2H5C3.8 4.5 3 5.2 3 6.2S3.8 8 5 8h3v6"/><path d="M9 6.2h.01"/>' },
-    { pattern: /flash/, color: "#f5a60b", glyph: '<path d="M9 2L4 9h4l-1 5 5-7H8z"/>' },
-    { pattern: /gemini/, color: "#6f7cf7", glyph: '<path d="M8 2c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/>' },
-    { pattern: /^claude$/, color: "#d97757", glyph: '<path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/>' },
-    { pattern: /^codex$/, color: "#10a37f", glyph: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M5 7l2 1.5L5 10M8.5 10.5H11"/>' },
-    { pattern: /^opencode$/, color: "#8a94a6", glyph: '<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5M9 3L7 13"/>' },
-    { pattern: /microsoft/, color: "#2f8bff", glyph: '<path d="M2 3h5v5H2zM9 3h5v5H9zM2 10h5v3H2zM9 10h5v3H9z"/>' },
-    { pattern: /^copilot$/, color: "#a371f7", glyph: '<rect x="2" y="5" width="12" height="6" rx="3"/><path d="M5.5 7.5v1M10.5 7.5v1"/>' },
-    { pattern: /auto/, color: "#e05fb0", glyph: '<path d="M3 13L11 5M10 2v3M13 4h-3M13 8h-2M6 2v2"/>' }
+    {
+      pattern: /^anthropic-api$/,
+      color: "#d97757",
+      badge: "key",
+      glyph: '<path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/>'
+    },
+    {
+      pattern: /^openai-api$/,
+      color: "#10a37f",
+      badge: "key",
+      glyph: '<path d="M8 2l5 3v6l-5 3-5-3V5z"/><circle cx="8" cy="8" r="1.6"/>'
+    },
+    {
+      pattern: /^gemini-api$/,
+      color: "#6f7cf7",
+      badge: "key",
+      glyph: '<path d="M8 2c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/>'
+    },
+    {
+      pattern: /^meta-api$/,
+      color: "#0a7cff",
+      badge: "key",
+      glyph:
+        '<path d="M2 11c0-4 2-7 3.6-7S8 8 8 8s.8-4 2.4-4S14 7 14 11c0 1.4-.8 2-1.6 2-2 0-2.6-5-4.4-5S5.6 13 3.6 13C2.8 13 2 12.4 2 11z"/>'
+    },
+    {
+      pattern: /^xai-api$/,
+      color: "#9aa4b5",
+      badge: "key",
+      glyph: '<path d="M3 3l10 10M13 3l-10 10M11 13l2.2-2.2"/>'
+    },
+    {
+      pattern: /^mistral-api$/,
+      color: "#ff8205",
+      badge: "key",
+      glyph: '<path d="M2 3v10M2 3l3 3.5L8 3l3 3.5L14 3v10M8 7v6"/>'
+    },
+    {
+      pattern: /^deepseek-api$/,
+      color: "#4d6bfe",
+      badge: "key",
+      glyph:
+        '<path d="M2 9c2-4 7-5 11-2-1-2-3-3-5-3-4 0-6 3-6 5zM13 7c0 4-3 6-6 6-2 0-4-1-4-3"/><circle cx="10.5" cy="7.5" r=".6"/>'
+    },
+    {
+      pattern: /^groq-api$/,
+      color: "#f55036",
+      badge: "key",
+      glyph: '<circle cx="8" cy="8" r="5.5"/><path d="M8 5.5v5M5.5 8h5"/>'
+    },
+    {
+      pattern: /^openrouter-api$/,
+      color: "#8b7cf6",
+      badge: "key",
+      glyph: '<path d="M2 11h3c2 0 2-6 4.5-6H14M11.5 2.5L14 5l-2.5 2.5M2 5h3M9 11h5M11.5 8.5L14 11l-2.5 2.5"/>'
+    },
+    {
+      pattern: /^ollama$/,
+      color: "#d4a373",
+      badge: "local",
+      glyph:
+        '<path d="M9.5 2v2.5M11.5 2v2.5M12 14V6.5c0-1.2-.8-2-2-2H5C3.8 4.5 3 5.2 3 6.2S3.8 8 5 8h3v6"/><path d="M9 6.2h.01"/>'
+    },
+    {
+      pattern: /^lm-studio$/,
+      color: "#3b9ae8",
+      badge: "local",
+      glyph: '<path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/>'
+    },
+    {
+      pattern: /^openai-compatible$/,
+      color: "#2fb8d6",
+      glyph: '<path d="M5.5 2v3M10.5 2v3M4 5h8v3a4 4 0 0 1-8 0zM8 12v2"/>'
+    },
+    {
+      pattern: /opus/,
+      color: "#e0a526",
+      glyph: '<path d="M2 12l1-7 3.5 3L8 3l1.5 5L13 5l1 7z"/>'
+    },
+    {
+      pattern: /sonnet/,
+      color: "#d97757",
+      glyph: '<path d="M13 2C8 3 5 6 4 12l-1 2M4 12c4 0 7-2 9-10M6 9h4"/>'
+    },
+    {
+      pattern: /haiku/,
+      color: "#4caf7d",
+      glyph: '<path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10zM3 13l6-6"/>'
+    },
+    {
+      pattern: /gpt.*codex/,
+      color: "#0ea5a5",
+      glyph: '<path d="M8 2l5 3v6l-5 3-5-3V5zM6.6 6.4L5 8l1.6 1.6M9.4 6.4L11 8 9.4 9.6"/>'
+    },
+    {
+      pattern: /gpt|^o\d/,
+      color: "#10a37f",
+      glyph: '<path d="M8 2l5 3v6l-5 3-5-3V5z"/><circle cx="8" cy="8" r="1.6"/>'
+    },
+    {
+      pattern: /llama/,
+      color: "#d4a373",
+      glyph:
+        '<path d="M9.5 2v2.5M11.5 2v2.5M12 14V6.5c0-1.2-.8-2-2-2H5C3.8 4.5 3 5.2 3 6.2S3.8 8 5 8h3v6"/><path d="M9 6.2h.01"/>'
+    },
+    {
+      pattern: /flash/,
+      color: "#f5a60b",
+      glyph: '<path d="M9 2L4 9h4l-1 5 5-7H8z"/>'
+    },
+    {
+      pattern: /gemini/,
+      color: "#6f7cf7",
+      glyph: '<path d="M8 2c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/>'
+    },
+    {
+      pattern: /^claude$/,
+      color: "#d97757",
+      glyph: '<path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/>'
+    },
+    {
+      pattern: /^codex$/,
+      color: "#10a37f",
+      glyph: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M5 7l2 1.5L5 10M8.5 10.5H11"/>'
+    },
+    {
+      pattern: /^opencode$/,
+      color: "#8a94a6",
+      glyph: '<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5M9 3L7 13"/>'
+    },
+    {
+      pattern: /microsoft/,
+      color: "#2f8bff",
+      glyph: '<path d="M2 3h5v5H2zM9 3h5v5H9zM2 10h5v3H2zM9 10h5v3H9z"/>'
+    },
+    {
+      pattern: /^copilot$/,
+      color: "#a371f7",
+      glyph: '<rect x="2" y="5" width="12" height="6" rx="3"/><path d="M5.5 7.5v1M10.5 7.5v1"/>'
+    },
+    {
+      pattern: /auto/,
+      color: "#e05fb0",
+      glyph: '<path d="M3 13L11 5M10 2v3M13 4h-3M13 8h-2M6 2v2"/>'
+    }
   ];
   const DEFAULT_MODEL_ICON = {
     color: "#8a94a6",
@@ -112,7 +243,8 @@
   };
 
   function modelIcon(name) {
-    const { color, glyph, badge } = MODEL_ICONS.find(({ pattern }) => pattern.test(name.toLowerCase())) ?? DEFAULT_MODEL_ICON;
+    const { color, glyph, badge } =
+      MODEL_ICONS.find(({ pattern }) => pattern.test(name.toLowerCase())) ?? DEFAULT_MODEL_ICON;
     const body = badge
       ? `<g transform="scale(.8)">${glyph}</g><circle class="icon-badge-bg" cx="12" cy="12" r="4.2" stroke="none"/><g class="icon-badge">${BADGES[badge]}</g>`
       : glyph;
@@ -120,7 +252,7 @@
   }
 
   function escapeHtml(text) {
-    return text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
+    return text.replace(/[&<>"]/g, char => `&#${char.charCodeAt(0)};`);
   }
 
   // The button reads "<agent> · <model>"; inside the menu the agent is the heading, so an entry is just its model
@@ -142,7 +274,7 @@
     item.ariaSelected = String(isSelected);
     item.innerHTML = label;
     item.addEventListener("click", onChoose);
-    item.addEventListener("keydown", (event) => event.key === "Enter" && onChoose());
+    item.addEventListener("keydown", event => event.key === "Enter" && onChoose());
     return item;
   }
 
@@ -158,14 +290,19 @@
   function renderModel() {
     const menu = byId("model");
     menu.hidden = !state.model;
+
     if (!state.model) {
       return;
     }
+
     const { current, options } = state.model;
     menu.querySelector("summary").innerHTML = summaryLabel(current);
-    const choose = (option) => () => {
+    const choose = option => () => {
       menu.open = false;
-      send("setModel", { agent: option.agent, model: option.model });
+      send("setModel", {
+        agent: option.agent,
+        model: option.model
+      });
     };
     const items = [];
     let lastAgent = null;
@@ -174,6 +311,7 @@
       if (option.agent !== lastAgent && !isAuto) {
         items.push(groupHeading(option));
       }
+
       lastAgent = option.agent;
       items.push(
         menuItem({
@@ -188,8 +326,22 @@
   }
 
   // Effort levels read as rising signal bars, cooler to hotter
-  const EFFORT_COLORS = { "": "#8a94a6", low: "#4caf7d", medium: "#3b9ae8", high: "#e0a526", xhigh: "#e8743b", max: "#e5484d" };
-  const EFFORT_BARS = { "": 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5 };
+  const EFFORT_COLORS = {
+    "": "#8a94a6",
+    low: "#4caf7d",
+    medium: "#3b9ae8",
+    high: "#e0a526",
+    xhigh: "#e8743b",
+    max: "#e5484d"
+  };
+  const EFFORT_BARS = {
+    "": 0,
+    low: 1,
+    medium: 2,
+    high: 3,
+    xhigh: 4,
+    max: 5
+  };
   const BAR_HEIGHTS = [4, 6, 8, 10, 12];
 
   function effortIcon(id) {
@@ -223,14 +375,17 @@
   function renderRecents() {
     const menu = byId("recents");
     const recents = state.recents ?? [];
-    const items = recents.map((recent) => {
+    const items = recents.map(recent => {
       const item = document.createElement("li");
       item.role = "option";
       item.tabIndex = 0;
       item.className = "recent";
       const text = document.createElement("div");
       text.className = "recent-text";
-      const title = Object.assign(document.createElement("span"), { className: "recent-title", textContent: recent.title });
+      const title = Object.assign(document.createElement("span"), {
+        className: "recent-title",
+        textContent: recent.title
+      });
       const detail = Object.assign(document.createElement("span"), {
         className: "recent-detail muted",
         textContent: [recent.agentName, agoText(recent.updatedAt)].filter(Boolean).join(" \u00b7 ")
@@ -242,7 +397,7 @@
         title: "Delete this chat",
         textContent: "\u00d7"
       });
-      remove.addEventListener("click", (event) => {
+      remove.addEventListener("click", event => {
         event.stopPropagation();
         send("deleteRecent", { id: recent.id });
       });
@@ -251,12 +406,18 @@
         send("openRecent", { id: recent.id });
       };
       item.addEventListener("click", open);
-      item.addEventListener("keydown", (event) => event.key === "Enter" && open());
+      item.addEventListener("keydown", event => event.key === "Enter" && open());
       item.append(text, remove);
       return item;
     });
-    const clear = Object.assign(document.createElement("li"), { className: "recents-clear", role: "presentation" });
-    const clearButton = Object.assign(document.createElement("button"), { type: "button", textContent: "Delete all" });
+    const clear = Object.assign(document.createElement("li"), {
+      className: "recents-clear",
+      role: "presentation"
+    });
+    const clearButton = Object.assign(document.createElement("button"), {
+      type: "button",
+      textContent: "Delete all"
+    });
     clearButton.addEventListener("click", () => send("clearRecents"));
     clear.append(clearButton);
     const empty = Object.assign(document.createElement("li"), {
@@ -270,20 +431,30 @@
   function renderEffort() {
     const menu = byId("effort");
     menu.hidden = !state.effort;
+
     if (!state.effort) {
       return;
     }
+
     // Highest first: the menu opens upward, so the default ends up beside the button
-    const levels = [...state.effort.levels].reverse().concat({ id: "", label: "Default effort" });
+    const levels = [...state.effort.levels].reverse().concat({
+      id: "",
+      label: "Default effort"
+    });
     const current = levels.find(({ id }) => id === state.effort.current) ?? levels[0];
-    const shown = current.id ? { id: current.id, label: `${current.label} effort` } : current;
+    const shown = current.id
+      ? {
+          id: current.id,
+          label: `${current.label} effort`
+        }
+      : current;
     menu.querySelector("summary").innerHTML = effortLabel(shown);
     byId("effort-list").replaceChildren(
-      ...levels.map((level) =>
+      ...levels.map(level =>
         menuItem({
           isSelected: level.id === current.id,
           label: effortLabel(level),
-          onChoose: () => {
+          onChoose() {
             menu.open = false;
             send("setEffort", { effort: level.id });
           }
@@ -292,7 +463,7 @@
     );
   }
 
-  document.addEventListener("click", (event) => {
+  document.addEventListener("click", event => {
     for (const menu of [byId("model"), byId("effort"), byId("recents")]) {
       menu.open &&= menu.contains(event.target);
     }
@@ -302,13 +473,15 @@
   function renderTurns() {
     const keys = new Set();
     let hasNewTurn = false;
-    const elements = state.turns.map((turn) => {
+    const elements = state.turns.map(turn => {
       const key = `${turn.id}:${turn.role}:${turn.text}`;
       keys.add(key);
+
       if (!rendered.has(key)) {
         rendered.set(key, buildTurn(turn));
         hasNewTurn = true;
       }
+
       return rendered.get(key);
     });
     for (const key of [...rendered.keys()]) {
@@ -316,10 +489,11 @@
         rendered.delete(key);
       }
     }
-    turnsElement.replaceChildren(...elements.map((entry) => entry.element));
+    turnsElement.replaceChildren(...elements.map(entry => entry.element));
     for (const [index, entry] of elements.entries()) {
       markCurrentStep(state.turns[index], entry.stepButtons);
     }
+
     if (hasNewTurn) {
       repaintSoon();
     }
@@ -342,17 +516,26 @@
     const stepButtons = [];
     if (turn.role === "USER") {
       element.textContent = turn.text;
-      return { element, stepButtons };
+      return {
+        element,
+        stepButtons
+      };
     }
+
     if (turn.text) {
       const prose = document.createElement("div");
       renderMarkdown(prose, turn.text);
       element.append(prose);
     }
+
     if (turn.walkthrough) {
       element.append(buildWalkthrough(turn, stepButtons));
     }
-    return { element, stepButtons };
+
+    return {
+      element,
+      stepButtons
+    };
   }
 
   function buildWalkthrough(turn, stepButtons) {
@@ -371,6 +554,7 @@
       const label = step.area?.label ?? null;
       if (label !== lastArea) {
         lastArea = label;
+
         if (label) {
           const heading = Object.assign(document.createElement("li"), { role: "presentation" });
           heading.className = "area-heading";
@@ -380,6 +564,7 @@
           list.append(heading);
         }
       }
+
       const item = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
@@ -389,7 +574,12 @@
       location.className = "location mono";
       location.textContent = step.location;
       button.append(name, location);
-      button.addEventListener("click", () => send("goTo", { turn: turn.id, stepIndex: index }));
+      button.addEventListener("click", () =>
+        send("goTo", {
+          turn: turn.id,
+          stepIndex: index
+        })
+      );
       stepButtons.push(button);
       item.append(button);
       list.append(item);
@@ -401,7 +591,8 @@
   function markCurrentStep(turn, stepButtons) {
     const cursor = state.cursor;
     stepButtons.forEach((button, index) => {
-      const isCurrent = cursor !== null && cursor !== undefined && cursor.turn === turn.id && cursor.stepIndex === index;
+      const isCurrent =
+        cursor !== null && cursor !== undefined && cursor.turn === turn.id && cursor.stepIndex === index;
       if (isCurrent) {
         button.setAttribute("aria-current", "step");
       } else {
@@ -423,24 +614,42 @@
     const container = byId("streaming");
     const fenceAt = text.indexOf(WALKTHROUGH_FENCE);
     const prose = fenceAt === -1 ? text : text.slice(0, fenceAt);
-    const proseElement = container.querySelector(".stream-prose") ?? container.appendChild(
-      Object.assign(document.createElement("div"), { className: "stream-prose" })
-    );
-    const noteElement = container.querySelector(".stream-note") ?? container.appendChild(
-      Object.assign(document.createElement("div"), { className: "stream-note muted" })
-    );
+    const proseElement =
+      container.querySelector(".stream-prose") ??
+      container.appendChild(Object.assign(document.createElement("div"), { className: "stream-prose" }));
+    const noteElement =
+      container.querySelector(".stream-note") ??
+      container.appendChild(Object.assign(document.createElement("div"), { className: "stream-note muted" }));
     renderMarkdown(proseElement, prose);
     const steps = fenceAt === -1 ? 0 : (text.slice(fenceAt).match(/"startLine"/g) ?? []).length;
     noteElement.hidden = fenceAt === -1;
-    noteElement.textContent = steps === 0 ? "Writing the walkthrough" : `Writing the walkthrough: ${steps} ${steps === 1 ? "step" : "steps"} so far`;
+    noteElement.textContent =
+      steps === 0
+        ? "Writing the walkthrough"
+        : `Writing the walkthrough: ${steps} ${steps === 1 ? "step" : "steps"} so far`;
   }
 
   const voiceStates = {
-    IDLE: { label: "Voice session ended", micTitle: "Start a voice conversation (Gemini Live)" },
-    CONNECTING: { label: "Connecting to Gemini Live", micTitle: "Stop the voice conversation" },
-    LISTENING: { label: "Listening", micTitle: "Stop the voice conversation" },
-    SPEAKING: { label: "Gemini is speaking", micTitle: "Stop the voice conversation" },
-    ERROR: { label: "Voice session stopped", micTitle: "Start a voice conversation (Gemini Live)" }
+    IDLE: {
+      label: "Voice session ended",
+      micTitle: "Start a voice conversation (Gemini Live)"
+    },
+    CONNECTING: {
+      label: "Connecting to Gemini Live",
+      micTitle: "Stop the voice conversation"
+    },
+    LISTENING: {
+      label: "Listening",
+      micTitle: "Stop the voice conversation"
+    },
+    SPEAKING: {
+      label: "Gemini is speaking",
+      micTitle: "Stop the voice conversation"
+    },
+    ERROR: {
+      label: "Voice session stopped",
+      micTitle: "Start a voice conversation (Gemini Live)"
+    }
   };
 
   // The Gemini Live conversation: the mic button's state, and live captions of what both sides said
@@ -451,6 +660,7 @@
     const isShown = voice.state !== "IDLE" || voice.captions.length > 0;
     section.hidden = !isShown;
     section.dataset.state = voice.state;
+
     if (voice.isLive) {
       mic.dataset.state = voice.state;
       mic.title = voiceStates[voice.state].micTitle;
@@ -460,6 +670,7 @@
       mic.title = "Dictate with Windows voice typing";
       mic.removeAttribute("aria-pressed");
     }
+
     byId("voice-state").textContent = voiceStates[voice.state].label;
     const error = byId("voice-error");
     error.hidden = !voice.error;
@@ -485,9 +696,11 @@
     const cursor = state.cursor;
     const hasCursor = cursor !== null && cursor !== undefined && state.stepCount > 0;
     byId("step-nav").hidden = !hasCursor;
+
     if (!hasCursor) {
       return;
     }
+
     const position = `Step ${cursor.stepIndex + 1} of ${state.stepCount}`;
     byId("step-position").textContent = state.currentStepTitle ? `${position} · ${state.currentStepTitle}` : position;
     renderStepNav(byId("previous"), byId("next"), cursor.stepIndex, state.stepCount);

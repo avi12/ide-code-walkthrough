@@ -77,7 +77,10 @@ export type PadeReplyOutcome =
   | { readonly kind: "delivered" }
   /** PADE closed the session or the app; the extension falls back to its own chat. */
   | { readonly kind: "sessionGone" }
-  | { readonly kind: "failed"; readonly message: string };
+  | {
+      readonly kind: "failed";
+      readonly message: string;
+    };
 
 /** One PADE agent conversation known to belong to the project, ready to resume. */
 export interface PadeSessionRecord {

@@ -32,16 +32,24 @@ export interface StreamingSplit {
 export function splitStreaming(text: string): StreamingSplit {
   const fenceAt = text.indexOf(WALKTHROUGH_FENCE);
   if (fenceAt === -1) {
-    return { prose: text, stepsSoFar: undefined };
+    return {
+      prose: text,
+      stepsSoFar: undefined
+    };
   }
+
   const stepsSoFar = (text.slice(fenceAt).match(/"startLine"/g) ?? []).length;
-  return { prose: text.slice(0, fenceAt), stepsSoFar };
+  return {
+    prose: text.slice(0, fenceAt),
+    stepsSoFar
+  };
 }
 
 export function streamingNote(stepsSoFar: number): string {
   if (stepsSoFar === 0) {
     return "Writing the walkthrough";
   }
+
   return `Writing the walkthrough: ${stepsSoFar} ${stepsSoFar === 1 ? "step" : "steps"} so far`;
 }
 

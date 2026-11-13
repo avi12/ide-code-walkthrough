@@ -9,6 +9,7 @@ export class GeminiApiKey {
     if (value.trim() === "") {
       throw new RangeError("A Gemini API key cannot be blank");
     }
+
     this.#value = value;
   }
 
@@ -75,11 +76,12 @@ export type LiveLanguageId = (typeof LIVE_LANGUAGES)[number]["id"];
 export const ENGLISH: LiveLanguage = LIVE_LANGUAGES[0];
 
 export const liveLanguageById = (id: string | undefined): LiveLanguage =>
-  LIVE_LANGUAGES.find((language) => language.id === id) ?? ENGLISH;
+  LIVE_LANGUAGES.find(language => language.id === id) ?? ENGLISH;
 
 /** The fixed facts of the Live API. */
 export const LIVE_DEFAULTS = {
-  endpoint: "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent",
+  endpoint:
+    "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent",
   micSampleRate: 16_000,
   speakerSampleRate: 24_000,
   micMimeType: "audio/pcm;rate=16000"

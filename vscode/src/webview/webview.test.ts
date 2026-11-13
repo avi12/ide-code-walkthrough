@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
 import type { WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
 import { parseWebviewMessage } from "@ide-code-walkthrough/shared/protocol";
+import { describe, expect, it } from "vitest";
+
 import { contentSecurityPolicy, newNonce, webviewHtml } from "./html.ts";
 import { routeMessage, safeLink } from "./message-router.ts";
 import type { HostActions } from "./message-router.ts";
@@ -10,7 +11,9 @@ const recorder = () => {
   const record =
     (name: string) =>
     (...args: unknown[]) => {
-      calls.push([name, ...args.map((arg) => (arg instanceof URL ? arg.href : (JSON.stringify(arg) ?? "undefined")))].join(" "));
+      calls.push(
+        [name, ...args.map(arg => (arg instanceof URL ? arg.href : (JSON.stringify(arg) ?? "undefined")))].join(" ")
+      );
     };
   const actions: HostActions = {
     ready: record("ready"),
@@ -32,7 +35,10 @@ const recorder = () => {
     mic: record("mic"),
     narrate: record("narrate")
   };
-  return { calls, actions };
+  return {
+    calls,
+    actions
+  };
 };
 
 const route = (data: unknown): string[] => {
@@ -41,6 +47,7 @@ const route = (data: unknown): string[] => {
   if (message !== undefined) {
     routeMessage(message, actions);
   }
+
   return calls;
 };
 
@@ -49,23 +56,82 @@ describe("message validation and routing", () => {
     expect(route({ type: "ask" })).toEqual([]);
     expect(route({ type: "launchMissiles" })).toEqual([]);
     expect(route("ask")).toEqual([]);
-    expect(route({ type: "goTo", turn: 1, stepIndex: -1 })).toEqual([]);
+    expect(
+      route({
+        type: "goTo",
+        turn: 1,
+        stepIndex: -1
+      })
+    ).toEqual([]);
   });
 
   it("routes valid ones", () => {
-    expect(route({ type: "ask", text: "hi" })).toEqual(['ask "hi"']);
-    expect(route({ type: "goTo", turn: 2, stepIndex: 1 })).toEqual(["goTo 2 1"]);
-    expect(route({ type: "setTarget", target: "PADE" })).toEqual(["setTarget \"PADE\""]);
-    expect(route({ type: "setModel", agent: "claude", model: "" })).toEqual(['setModel {"kind":"fixed","agent":"claude"} undefined']);
-    expect(route({ type: "setModel", agent: "auto", model: "x" })).toEqual(['setModel {"kind":"auto"} "x"']);
-    expect(route({ type: "setEffort", effort: "" })).toEqual(["setEffort undefined"]);
-    expect(route({ type: "setEffort", effort: "high" })).toEqual(['setEffort "high"']);
+    expect(
+      route({
+        type: "ask",
+        text: "hi"
+      })
+    ).toEqual(['ask "hi"']);
+    expect(
+      route({
+        type: "goTo",
+        turn: 2,
+        stepIndex: 1
+      })
+    ).toEqual(["goTo 2 1"]);
+    expect(
+      route({
+        type: "setTarget",
+        target: "PADE"
+      })
+    ).toEqual(['setTarget "PADE"']);
+    expect(
+      route({
+        type: "setModel",
+        agent: "claude",
+        model: ""
+      })
+    ).toEqual(['setModel {"kind":"fixed","agent":"claude"} undefined']);
+    expect(
+      route({
+        type: "setModel",
+        agent: "auto",
+        model: "x"
+      })
+    ).toEqual(['setModel {"kind":"auto"} "x"']);
+    expect(
+      route({
+        type: "setEffort",
+        effort: ""
+      })
+    ).toEqual(["setEffort undefined"]);
+    expect(
+      route({
+        type: "setEffort",
+        effort: "high"
+      })
+    ).toEqual(['setEffort "high"']);
   });
 
   it("only opens plain web links", () => {
-    expect(route({ type: "openLink", url: "https://example.com/a" })).toEqual(["openLink https://example.com/a"]);
-    expect(route({ type: "openLink", url: "file:///etc/passwd" })).toEqual([]);
-    expect(route({ type: "openLink", url: "command:workbench.action.reloadWindow" })).toEqual([]);
+    expect(
+      route({
+        type: "openLink",
+        url: "https://example.com/a"
+      })
+    ).toEqual(["openLink https://example.com/a"]);
+    expect(
+      route({
+        type: "openLink",
+        url: "file:///etc/passwd"
+      })
+    ).toEqual([]);
+    expect(
+      route({
+        type: "openLink",
+        url: "command:workbench.action.reloadWindow"
+      })
+    ).toEqual([]);
     expect(safeLink("javascript:alert(1)")).toBeUndefined();
   });
 });
@@ -84,7 +150,13 @@ describe("webview html", () => {
   });
 
   it("escapes the title and tags the script with the nonce", () => {
-    const html = webviewHtml({ nonce: "n1", cspSource: "x", scriptUri: "s.js", styleUri: "s.css", title: "<b>" });
+    const html = webviewHtml({
+      nonce: "n1",
+      cspSource: "x",
+      scriptUri: "s.js",
+      styleUri: "s.css",
+      title: "<b>"
+    });
     expect(html).toContain("<title>&lt;b&gt;</title>");
     expect(html).toContain('<script nonce="n1" src="s.js">');
   });

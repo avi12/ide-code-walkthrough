@@ -3,6 +3,7 @@ import type { AgentId } from "@/shared/src/agent-contract.ts";
 import { fail, ok } from "@/shared/src/brand.ts";
 import type { Result } from "@/shared/src/brand.ts";
 import type { ChatId, ChatTurn, LineRange, Role, SessionId, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
+
 import { areaName, inferredAreaName } from "./area.ts";
 import { lineRange, projectPath, turnId } from "./brands.ts";
 import { isRecord } from "./fenced-blocks.ts";
@@ -28,16 +29,23 @@ const DEFAULT_TITLE = "Chat";
 
 /** `chat` first, replacing its earlier version, the oldest dropped past `MAX_RECENT_CHATS`. */
 export const upsertRecent = <T>(list: readonly T[], chat: T, idOf: (item: T) => ChatId): T[] =>
-  [chat, ...list.filter((item) => idOf(item) !== idOf(chat))].slice(0, MAX_RECENT_CHATS);
+  [chat, ...list.filter(item => idOf(item) !== idOf(chat))].slice(0, MAX_RECENT_CHATS);
 
 /** The first question's first non-blank line, cut when long. */
 export const titleOf = (turns: readonly ChatTurn[]): string => {
-  const question = turns.find((turn) => turn.role === "user")?.text ?? "";
-  const line = question.split(/\r\n|\n|\r/).find((candidate) => candidate.trim() !== "")?.trim() ?? "";
+  const question = turns.find(turn => turn.role === "user")?.text ?? "";
+  const line =
+    question
+      .split(/\r\n|\n|\r/)
+      .find(candidate => candidate.trim() !== "")
+      ?.trim() ?? "";
   return line.length > MAX_TITLE ? `${line.slice(0, MAX_TITLE).trimEnd()}…` : line === "" ? DEFAULT_TITLE : line;
 };
 
-const rangeJson = (range: LineRange) => ({ start: range.start, end: range.end });
+const rangeJson = (range: LineRange) => ({
+  start: range.start,
+  end: range.end
+});
 
 const stepJson = (step: WalkthroughStep) => ({
   file: step.file,
@@ -95,10 +103,11 @@ const decodeStep = (json: JsonObject): WalkthroughStep | undefined => {
     title !== undefined &&
     explanation !== undefined &&
     narration !== undefined &&
-    focus.every((range) => range !== undefined);
+    focus.every(range => range !== undefined);
   if (!isReadable) {
     return undefined;
   }
+
   return {
     file,
     lines,
@@ -115,8 +124,14 @@ const decodeWalkthrough = (json: JsonObject): Walkthrough | undefined => {
   const title = stringOf(json, "title");
   const summary = stringOf(json, "summary");
   const steps = (objectsOf(json, "steps") ?? []).map(decodeStep);
-  const isReadable = title !== undefined && summary !== undefined && steps.every((step) => step !== undefined);
-  return isReadable ? { title, summary, steps: steps.filter((step) => step !== undefined) } : undefined;
+  const isReadable = title !== undefined && summary !== undefined && steps.every(step => step !== undefined);
+  return isReadable
+    ? {
+        title,
+        summary,
+        steps: steps.filter(step => step !== undefined)
+      }
+    : undefined;
 };
 
 /** Accepts the upper-case role names the Kotlin plugin writes. */
@@ -135,7 +150,13 @@ const decodeTurn = (json: JsonObject): ChatTurn | undefined => {
   if (id === undefined || role === undefined || text === undefined || !isWalkthroughReadable) {
     return undefined;
   }
-  return { id, role, text, walkthrough };
+
+  return {
+    id,
+    role,
+    text,
+    walkthrough
+  };
 };
 
 /** An error naming why the text is not a saved chat: it is not JSON, breaks the saved-chat schema, or holds a value the model refuses. */
@@ -144,9 +165,10 @@ export const decodeChat = (json: string): Result<readonly ChatTurn[]> => {
   if (result.kind === "invalid") {
     return fail(violationSummary(result.errors));
   }
+
   const items: unknown = JSON.parse(json);
   const records: readonly unknown[] = Array.isArray(items) ? items : [];
-  const turns = records.map((item) => (isRecord(item) ? decodeTurn(item) : undefined));
-  const isReadable = turns.every((turn) => turn !== undefined);
-  return isReadable ? ok(turns.filter((turn) => turn !== undefined)) : fail("unreadable value in a saved turn");
+  const turns = records.map(item => (isRecord(item) ? decodeTurn(item) : undefined));
+  const isReadable = turns.every(turn => turn !== undefined);
+  return isReadable ? ok(turns.filter(turn => turn !== undefined)) : fail("unreadable value in a saved turn");
 };

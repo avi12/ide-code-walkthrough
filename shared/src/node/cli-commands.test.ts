@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+
 import type { Effort } from "@/shared/src/agent-contract.ts";
 import { modelId, sessionId } from "@/shared/src/walkthrough/brands.ts";
+
 import type { CliTool } from "./cli-commands.ts";
 import { CLI_TOOLS, cliInvocation, cliParser, pathWithoutWindowsApps } from "./cli-commands.ts";
 
@@ -82,7 +84,12 @@ describe("cli commands", () => {
   });
 
   it("codex puts the model before the resume id and the stdin dash", () => {
-    expect(argumentsOf("codex", { resume: id, model }).slice(-4)).toEqual(["-m", "m1", "abc", "-"]);
+    expect(
+      argumentsOf("codex", {
+        resume: id,
+        model
+      }).slice(-4)
+    ).toEqual(["-m", "m1", "abc", "-"]);
   });
 
   it("effort reaches each CLI in its own form and never reaches Gemini", () => {

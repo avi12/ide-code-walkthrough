@@ -1,8 +1,9 @@
 import type { AgentId } from "@/shared/src/agent-contract.ts";
 import type { ModelId } from "@/shared/src/model.ts";
+import { modelId } from "@/shared/src/walkthrough/index.ts";
+
 import type { ApiProvider } from "./api/api-types.ts";
 import { apiProviderById } from "./api/api-types.ts";
-import { modelId } from "@/shared/src/walkthrough/index.ts";
 
 const SUGGESTIONS: Readonly<Partial<Record<AgentId, readonly string[]>>> = {
   claude: ["opus", "sonnet", "haiku"],
@@ -29,10 +30,11 @@ function isDiscoverable(provider: ApiProvider): boolean {
 
 /** The models worth suggesting per agent; the picker also takes any name the agent's own CLI accepts. */
 export function modelSuggestions(agent: AgentId, discovered: DiscoveredModels): readonly ModelId[] {
-  const fixed = (SUGGESTIONS[agent] ?? []).flatMap((name) => modelId(name) ?? []);
+  const fixed = (SUGGESTIONS[agent] ?? []).flatMap(name => modelId(name) ?? []);
   const provider = apiProviderById(agent);
   if (provider === undefined || !isDiscoverable(provider)) {
     return fixed;
   }
+
   return discovered(provider) ?? fixed;
 }

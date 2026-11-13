@@ -1,4 +1,5 @@
 import type { ModelId } from "@/shared/src/model.ts";
+
 import type { ApiKey, ApiProvider, BaseUrl } from "./api-types.ts";
 import { originOf, resolveUrl } from "./api-types.ts";
 import { HTTP_STATUS, HTTP_TIMEOUTS_MS, send } from "./http.ts";
@@ -7,8 +8,14 @@ import { parseOllamaTags, parseOpenAiModels } from "./openai-wire.ts";
 
 /** What asking a server for its models came to. */
 export type DiscoveryResult =
-  | { readonly kind: "found"; readonly models: readonly ModelId[] }
-  | { readonly kind: "unreachable"; readonly reason: string };
+  | {
+      readonly kind: "found";
+      readonly models: readonly ModelId[];
+    }
+  | {
+      readonly kind: "unreachable";
+      readonly reason: string;
+    };
 
 interface Entry {
   readonly result: DiscoveryResult;
@@ -29,19 +36,36 @@ async function fetchModels(
   const outcome = await send({
     url,
     method: "GET",
-    headers: { accept: "application/json", ...(key === undefined ? {} : { authorization: `Bearer ${key}` }) },
+    headers: {
+      accept: "application/json",
+      ...(key === undefined ? {} : { authorization: `Bearer ${key}` })
+    },
     timeoutMs: HTTP_TIMEOUTS_MS.discovery
   });
   if (outcome.kind !== "response") {
-    return { kind: "unreachable", reason: outcome.kind };
+    return {
+      kind: "unreachable",
+      reason: outcome.kind
+    };
   }
+
   if (outcome.status !== HTTP_STATUS.ok) {
-    return { kind: "unreachable", reason: `HTTP ${outcome.status}` };
+    return {
+      kind: "unreachable",
+      reason: `HTTP ${outcome.status}`
+    };
   }
+
   const parsed = parse(outcome.body);
   return parsed.kind === "parsed"
-    ? { kind: "found", models: parsed.value }
-    : { kind: "unreachable", reason: `unexpected reply: ${parsed.reason}` };
+    ? {
+        kind: "found",
+        models: parsed.value
+      }
+    : {
+        kind: "unreachable",
+        reason: `unexpected reply: ${parsed.reason}`
+      };
 }
 
 /** One uncached lookup: OpenAI-style `GET {baseUrl}/models`, and for Ollama also `GET {origin}/api/tags`. */
@@ -50,12 +74,13 @@ export async function discoverModels(
   baseUrl: BaseUrl,
   key: ApiKey | undefined
 ): Promise<DiscoveryResult> {
-  const openAiStyle = await fetchModels(resolveUrl(baseUrl, "models"), key, (body) => parseOpenAiModels(body));
+  const openAiStyle = await fetchModels(resolveUrl(baseUrl, "models"), key, body => parseOpenAiModels(body));
   const isOllamaFallback = provider.id === "ollama" && openAiStyle.kind !== "found";
   if (!isOllamaFallback) {
     return openAiStyle;
   }
-  const tags = await fetchModels(`${originOf(baseUrl)}/api/tags`, key, (body) => parseOllamaTags(body));
+
+  const tags = await fetchModels(`${originOf(baseUrl)}/api/tags`, key, body => parseOllamaTags(body));
   return tags.kind === "found" ? tags : openAiStyle;
 }
 
@@ -77,13 +102,17 @@ export class ModelDiscovery {
     if (entry !== undefined && !this.isStale(entry)) {
       return entry.result;
     }
+
     return this.refresh(provider, baseUrl, key);
   }
 
   /** Looks up again whatever the cache holds, and caches the answer. */
   async refresh(provider: ApiProvider, baseUrl: BaseUrl, key: ApiKey | undefined): Promise<DiscoveryResult> {
     const result = await discoverModels(provider, baseUrl, key);
-    this.entries.set(cacheKey(provider, baseUrl), { result, at: this.now() });
+    this.entries.set(cacheKey(provider, baseUrl), {
+      result,
+      at: this.now()
+    });
     return result;
   }
 
@@ -95,6 +124,7 @@ export class ModelDiscovery {
     if (!isDue || this.refreshing.has(id)) {
       return false;
     }
+
     this.refreshing.add(id);
     return true;
   }
@@ -108,6 +138,7 @@ export class ModelDiscovery {
     if (this.beginRefreshIfStale(provider, baseUrl)) {
       void this.refresh(provider, baseUrl, key).finally(() => this.finishRefresh(provider, baseUrl));
     }
+
     const result = this.cached(provider, baseUrl);
     return result?.kind === "found" ? result.models : undefined;
   }

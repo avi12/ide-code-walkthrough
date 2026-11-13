@@ -29,21 +29,20 @@ async function besideWindow(windowId: number | undefined) {
 }
 
 /** A small popup window on `url`, at the top right of `anchorWindowId` when Chrome allows it there. */
-export async function openLiveWindow({ url, anchorWindowId }: {
-  url: string;
-  anchorWindowId: number | undefined;
-}) {
+export async function openLiveWindow({ url, anchorWindowId }: { url: string; anchorWindowId: number | undefined }) {
   const options = {
     url,
     type: "popup",
     ...LIVE_WINDOW_SIZE,
     focused: true
   } as const;
-  const positioned = await browser.windows.create({
-    ...options,
-    ...(await besideWindow(anchorWindowId))
-  }).catch(() => null);
-  const window = positioned ?? await browser.windows.create(options).catch(() => null);
+  const positioned = await browser.windows
+    .create({
+      ...options,
+      ...(await besideWindow(anchorWindowId))
+    })
+    .catch(() => null);
+  const window = positioned ?? (await browser.windows.create(options).catch(() => null));
   const tabId = window?.tabs?.[0]?.id;
   if (window?.id === undefined || tabId === undefined) {
     return null;

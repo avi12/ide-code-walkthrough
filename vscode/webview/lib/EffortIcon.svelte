@@ -5,16 +5,16 @@
   const lit = $derived(effortBars(id));
 </script>
 
-<svg class="icon" style:color={effortColor(id)} width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+<svg style:color={effortColor(id)} class="icon" aria-hidden="true" height="16" viewBox="0 0 16 16" width="16">
   {#each BAR_HEIGHTS as height, index (index)}
     <rect
+      fill="currentColor"
+      {height}
+      opacity={index < lit ? 1 : 0.25}
+      rx="0.8"
+      width="2"
       x={1.5 + index * 3}
       y={14 - height}
-      width="2"
-      {height}
-      rx="0.8"
-      fill="currentColor"
-      opacity={index < lit ? 1 : 0.25}
     />
   {/each}
 </svg>

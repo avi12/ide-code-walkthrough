@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+
 import { lineRange, projectPath } from "@/shared/src/walkthrough/index.ts";
+
 import type { ToolCall, ToolRequest } from "./tool-protocol.ts";
 import { OPEN_END_LINE, readToolRequest, toolPreamble } from "./tool-protocol.ts";
 
@@ -10,6 +12,7 @@ function path(text: string) {
   if (parsed === undefined) {
     throw new Error(`bad test path ${text}`);
   }
+
   return parsed;
 }
 
@@ -18,6 +21,7 @@ function range(start: number, end: number) {
   if (parsed === undefined) {
     throw new Error("bad test range");
   }
+
   return parsed;
 }
 
@@ -26,6 +30,7 @@ function calls(reply: string): Calls {
   if (request.kind !== "calls") {
     throw new Error(`Expected calls, got ${request.kind}`);
   }
+
   return request;
 }
 
@@ -41,10 +46,24 @@ describe("tool protocol", () => {
     ].join("\n");
     const request = calls(reply);
     const expected: ToolCall[] = [
-      { kind: "list", directory: undefined },
-      { kind: "read", path: path("src/Main.kt"), lines: range(3, 9) },
-      { kind: "search", pattern: "fun main", glob: "*.kt" },
-      { kind: "list", directory: path("src") }
+      {
+        kind: "list",
+        directory: undefined
+      },
+      {
+        kind: "read",
+        path: path("src/Main.kt"),
+        lines: range(3, 9)
+      },
+      {
+        kind: "search",
+        pattern: "fun main",
+        glob: "*.kt"
+      },
+      {
+        kind: "list",
+        directory: path("src")
+      }
     ];
     expect(request.calls).toEqual(expected);
     expect(request.prose).toBe("Let me look around.");
@@ -54,8 +73,16 @@ describe("tool protocol", () => {
   it("gives a whole-file read no range and an open one runs to the end", () => {
     const reply = '```tools\n[{"tool":"read","path":"a.kt"},{"tool":"read","path":"b.kt","startLine":40}]\n```';
     expect(calls(reply).calls).toEqual([
-      { kind: "read", path: path("a.kt"), lines: undefined },
-      { kind: "read", path: path("b.kt"), lines: range(40, OPEN_END_LINE) }
+      {
+        kind: "read",
+        path: path("a.kt"),
+        lines: undefined
+      },
+      {
+        kind: "read",
+        path: path("b.kt"),
+        lines: range(40, OPEN_END_LINE)
+      }
     ]);
   });
 
@@ -64,7 +91,13 @@ describe("tool protocol", () => {
       '```tools\n[{"tool":"read","path":"../secret"},{"tool":"read","path":"C:/Windows/win.ini"},' +
       '{"tool":"read","path":"/etc/passwd"},{"tool":"write","path":"a.kt"},{"tool":"read","path":"ok.kt"}]\n```';
     const request = calls(reply);
-    expect(request.calls).toEqual([{ kind: "read", path: path("ok.kt"), lines: undefined }]);
+    expect(request.calls).toEqual([
+      {
+        kind: "read",
+        path: path("ok.kt"),
+        lines: undefined
+      }
+    ]);
     expect(request.rejected).toHaveLength(4);
   });
 
@@ -76,14 +109,24 @@ describe("tool protocol", () => {
 
   it("works for a single call object without an array", () => {
     expect(calls('```tools\n{"tool":"grep","pattern":"x"}\n```').calls).toEqual([
-      { kind: "search", pattern: "x", glob: undefined }
+      {
+        kind: "search",
+        pattern: "x",
+        glob: undefined
+      }
     ]);
   });
 
   it("treats a reply with a walkthrough block or no tools block as the answer", () => {
     const walkthrough = 'Done.\n\n```tools\n[]\n```\n\n```walkthrough\n{"steps":[]}\n```';
-    expect(readToolRequest(walkthrough)).toEqual({ kind: "answer", text: walkthrough });
-    expect(readToolRequest("Just prose.")).toEqual({ kind: "answer", text: "Just prose." });
+    expect(readToolRequest(walkthrough)).toEqual({
+      kind: "answer",
+      text: walkthrough
+    });
+    expect(readToolRequest("Just prose.")).toEqual({
+      kind: "answer",
+      text: "Just prose."
+    });
   });
 
   it("names the block tag and the round budget in the preamble", () => {

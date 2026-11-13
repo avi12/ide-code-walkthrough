@@ -1,5 +1,6 @@
 import type { ChatId, ChatTurn, Role, TurnId, Walkthrough } from "@ide-code-walkthrough/shared";
-import { EMPTY_SNAPSHOT, cleared, loaded, nextTurnNumber, withTurn } from "./snapshot.ts";
+
+import { cleared, EMPTY_SNAPSHOT, loaded, nextTurnNumber, withTurn } from "./snapshot.ts";
 import type { SessionSnapshot } from "./snapshot.ts";
 
 export type SessionListener = (snapshot: SessionSnapshot) => void;
@@ -44,15 +45,21 @@ export class SessionStore {
     if (id === undefined) {
       throw new Error(`Turn number ${this.#nextTurn} is not a valid turn id`);
     }
-    const turn: ChatTurn = { id, role, text, walkthrough };
+
+    const turn: ChatTurn = {
+      id,
+      role,
+      text,
+      walkthrough
+    };
     this.#nextTurn += 1;
-    this.update((snapshot) => withTurn(snapshot, turn, this.#ids.newChatId()));
+    this.update(snapshot => withTurn(snapshot, turn, this.#ids.newChatId()));
     return turn;
   }
 
   load(id: ChatId, turns: readonly ChatTurn[]): void {
     this.#nextTurn = nextTurnNumber(turns);
-    this.update((snapshot) => loaded(snapshot, id, turns));
+    this.update(snapshot => loaded(snapshot, id, turns));
   }
 
   clearTurns(): void {

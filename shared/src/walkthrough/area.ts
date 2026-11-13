@@ -23,13 +23,22 @@ const FOLDER_SEGMENTS: Readonly<Record<Area, ReadonlySet<string>>> = {
   infra: new Set(["infra", "deploy", "docker", "k8s", "terraform", ".github", "ci"]),
   tooling: new Set(["scripts", "tools", "build", "gradle", "config"])
 };
-const FRONTEND_EXTENSIONS: ReadonlySet<string> = new Set(["svelte", "vue", "tsx", "jsx", "css", "scss", "html", "astro"]);
+const FRONTEND_EXTENSIONS: ReadonlySet<string> = new Set([
+  "svelte",
+  "vue",
+  "tsx",
+  "jsx",
+  "css",
+  "scss",
+  "html",
+  "astro"
+]);
 const FOLDER_PRIORITY: readonly Area[] = ["infra", "data", "frontend", "backend", "tooling", "shared"];
 const ROOT_FOLDERS: ReadonlySet<string> = new Set(["src", "source", "main", "kotlin", "java", "app", "lib", "libs"]);
 
 export const areaById = (id: string | undefined): Area | undefined => {
   const wanted = id?.trim().toLowerCase();
-  return AREAS.find((area) => area === wanted);
+  return AREAS.find(area => area === wanted);
 };
 
 const extensionOf = (fileName: string): string => fileName.slice(fileName.lastIndexOf(".") + 1 || fileName.length);
@@ -38,7 +47,7 @@ const extensionOf = (fileName: string): string => fileName.slice(fileName.lastIn
 export const inferArea = (file: ProjectPath): Area | undefined => {
   const segments = file.toLowerCase().split("/");
   const folders = new Set(segments.slice(0, -1));
-  const byFolder = FOLDER_PRIORITY.find((area) => [...folders].some((folder) => FOLDER_SEGMENTS[area].has(folder)));
+  const byFolder = FOLDER_PRIORITY.find(area => [...folders].some(folder => FOLDER_SEGMENTS[area].has(folder)));
   const isMarkup = FRONTEND_EXTENSIONS.has(extensionOf(segments.at(-1) ?? ""));
   return byFolder ?? (isMarkup ? "frontend" : undefined);
 };
@@ -51,13 +60,13 @@ export const areaName = (text: string | undefined): AreaName | undefined => {
 
 /** The common area an area name names (for its colour); undefined for a project's own part. */
 export const knownArea = (name: AreaName): Area | undefined =>
-  AREAS.find((area) => AREA_LABELS[area].toLowerCase() === name.toLowerCase());
+  AREAS.find(area => AREA_LABELS[area].toLowerCase() === name.toLowerCase());
 
 const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 const folderName = (file: ProjectPath): AreaName | undefined => {
   const folders = file.split("/").slice(0, -1);
-  const folder = folders.find((candidate) => !ROOT_FOLDERS.has(candidate.toLowerCase())) ?? folders.at(-1);
+  const folder = folders.find(candidate => !ROOT_FOLDERS.has(candidate.toLowerCase())) ?? folders.at(-1);
   const words = folder?.split(".")[0]?.replaceAll("-", " ").replaceAll("_", " ");
   return areaName(words === undefined ? undefined : capitalized(words));
 };

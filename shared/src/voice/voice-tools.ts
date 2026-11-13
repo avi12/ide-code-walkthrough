@@ -4,21 +4,37 @@ import type { FunctionCall } from "./server-messages.ts";
 /** What the user asked for by voice, once Gemini turned it into a function call. */
 export type VoiceCommand =
   /** Ask the coding agent; it explores the project and answers with a walkthrough. */
-  | { readonly kind: "walkThrough"; readonly question: string }
+  | {
+      readonly kind: "walkThrough";
+      readonly question: string;
+    }
   | { readonly kind: "nextStep" }
   | { readonly kind: "previousStep" }
   /** 0-based, as the walkthrough cursor counts. */
-  | { readonly kind: "goToStep"; readonly stepIndex: number }
+  | {
+      readonly kind: "goToStep";
+      readonly stepIndex: number;
+    }
   /** A follow-up about the step on screen; to PADE only when the user said so. */
-  | { readonly kind: "reply"; readonly text: string; readonly isToPade: boolean }
+  | {
+      readonly kind: "reply";
+      readonly text: string;
+      readonly isToPade: boolean;
+    }
   /** Cancels the agent's run. */
   | { readonly kind: "stop" }
   | { readonly kind: "endVoiceSession" };
 
 /** How a function call reads: a command, or why it cannot be one (told back to Gemini). */
 export type ToolCallReading =
-  | { readonly kind: "command"; readonly command: VoiceCommand }
-  | { readonly kind: "invalid"; readonly reason: string };
+  | {
+      readonly kind: "command";
+      readonly command: VoiceCommand;
+    }
+  | {
+      readonly kind: "invalid";
+      readonly reason: string;
+    };
 
 export interface VoiceTool extends FunctionDeclaration {
   readonly parameters: readonly FunctionParameter[];
@@ -40,8 +56,16 @@ export const VOICE_TOOLS = [
       "walkthrough shown beside the code, after a minute or two. Use it for any question that needs the code.",
     parameters: [required("question", "STRING", "The user's question, complete and self-contained, in English")]
   },
-  { name: "next_step", description: "Show the walkthrough's next step.", parameters: [] },
-  { name: "previous_step", description: "Show the walkthrough's previous step.", parameters: [] },
+  {
+    name: "next_step",
+    description: "Show the walkthrough's next step.",
+    parameters: []
+  },
+  {
+    name: "previous_step",
+    description: "Show the walkthrough's previous step.",
+    parameters: []
+  },
   {
     name: "go_to_step",
     description: "Show one step of the walkthrough by its number.",
@@ -54,7 +78,12 @@ export const VOICE_TOOLS = [
       "Its answer arrives later.",
     parameters: [
       required("text", "STRING", "The follow-up, complete and self-contained"),
-      { name: "to_pade", type: "BOOLEAN", description: "True only when the user asks to send it to PADE", isRequired: false }
+      {
+        name: "to_pade",
+        type: "BOOLEAN",
+        description: "True only when the user asks to send it to PADE",
+        isRequired: false
+      }
     ]
   },
   {
@@ -71,7 +100,8 @@ export const VOICE_TOOLS = [
 
 export type VoiceToolName = (typeof VOICE_TOOLS)[number]["name"];
 
-export const voiceToolByName = (name: string): (typeof VOICE_TOOLS)[number] | undefined => VOICE_TOOLS.find((tool) => tool.name === name);
+export const voiceToolByName = (name: string): (typeof VOICE_TOOLS)[number] | undefined =>
+  VOICE_TOOLS.find(tool => tool.name === name);
 
 type Args = Readonly<Record<string, unknown>>;
 
@@ -92,7 +122,12 @@ const commandOf = (name: VoiceToolName, args: Args): VoiceCommand | undefined =>
   switch (name) {
     case "walk_through": {
       const question = textArg(args, "question");
-      return question === undefined ? undefined : { kind: "walkThrough", question };
+      return question === undefined
+        ? undefined
+        : {
+            kind: "walkThrough",
+            question
+          };
     }
     case "next_step":
       return { kind: "nextStep" };
@@ -100,11 +135,22 @@ const commandOf = (name: VoiceToolName, args: Args): VoiceCommand | undefined =>
       return { kind: "previousStep" };
     case "go_to_step": {
       const stepNumber = positiveWholeArg(args, "step_number");
-      return stepNumber === undefined ? undefined : { kind: "goToStep", stepIndex: stepNumber - 1 };
+      return stepNumber === undefined
+        ? undefined
+        : {
+            kind: "goToStep",
+            stepIndex: stepNumber - 1
+          };
     }
     case "reply": {
       const text = textArg(args, "text");
-      return text === undefined ? undefined : { kind: "reply", text, isToPade: args["to_pade"] === true };
+      return text === undefined
+        ? undefined
+        : {
+            kind: "reply",
+            text,
+            isToPade: args["to_pade"] === true
+          };
     }
     case "stop":
       return { kind: "stop" };
@@ -117,12 +163,23 @@ const commandOf = (name: VoiceToolName, args: Args): VoiceCommand | undefined =>
 export const readToolCall = (call: FunctionCall): ToolCallReading => {
   const tool = voiceToolByName(call.name);
   if (tool === undefined) {
-    return { kind: "invalid", reason: `There is no function named ${call.name}` };
+    return {
+      kind: "invalid",
+      reason: `There is no function named ${call.name}`
+    };
   }
+
   const command = commandOf(tool.name, call.args);
   if (command !== undefined) {
-    return { kind: "command", command };
+    return {
+      kind: "command",
+      command
+    };
   }
-  const needed = tool.parameters.filter((parameter) => parameter.isRequired).map((parameter) => parameter.name);
-  return { kind: "invalid", reason: `${tool.name} needs ${needed.join(", ")}` };
+
+  const needed = tool.parameters.filter(parameter => parameter.isRequired).map(parameter => parameter.name);
+  return {
+    kind: "invalid",
+    reason: `${tool.name} needs ${needed.join(", ")}`
+  };
 };

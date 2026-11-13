@@ -1,6 +1,15 @@
 import type { AccessToken } from "./access.ts";
 import type { HubOutcome } from "./hub-protocol.ts";
-import { chatCall, chatUrl, HANDSHAKE, HUB_ORIGIN, HUB_USER_AGENT, hubFrames, newCallIds, PING } from "./hub-protocol.ts";
+import {
+  chatCall,
+  chatUrl,
+  HANDSHAKE,
+  HUB_ORIGIN,
+  HUB_USER_AGENT,
+  hubFrames,
+  newCallIds,
+  PING
+} from "./hub-protocol.ts";
 
 export interface HubSocketHandlers {
   onOpen(): void;
@@ -34,17 +43,25 @@ const NORMAL_CLOSURE_CODE = 1000;
 
 /** Node's global (undici) WebSocket, which alone takes the headers the hub insists on. */
 export const openNodeHubSocket: OpenHubSocket = (url, handlers) => {
-  const socket = new WebSocket(url, { headers: { Origin: HUB_ORIGIN, "User-Agent": HUB_USER_AGENT } });
+  const socket = new WebSocket(url, {
+    headers: {
+      Origin: HUB_ORIGIN,
+      "User-Agent": HUB_USER_AGENT
+    }
+  });
   socket.onopen = () => handlers.onOpen();
-  socket.onmessage = (event) => {
+  socket.onmessage = event => {
     const data: unknown = event.data;
     if (typeof data === "string") {
       handlers.onText(data);
     }
   };
   socket.onerror = () => handlers.onError("The Copilot connection failed");
-  socket.onclose = (event) => handlers.onClose(event.code, event.reason);
-  return { send: (text) => socket.send(text), close: () => socket.close(NORMAL_CLOSURE_CODE) };
+  socket.onclose = event => handlers.onClose(event.code, event.reason);
+  return {
+    send: text => socket.send(text),
+    close: () => socket.close(NORMAL_CLOSURE_CODE)
+  };
 };
 
 /**
@@ -53,16 +70,26 @@ export const openNodeHubSocket: OpenHubSocket = (url, handlers) => {
  * connection in flight. Node's WebSocket does not expose the HTTP status of a refused upgrade, so a failure before the
  * socket opens is reported as `token-refused` (the usual cause); the caller retries once with a fresh token.
  */
-export function chatOnHub({ token, prompt, signal, openSocket = openNodeHubSocket, timings = DEFAULT_HUB_TIMINGS }: {
+export function chatOnHub({
+  token,
+  prompt,
+  signal,
+  openSocket = openNodeHubSocket,
+  timings = DEFAULT_HUB_TIMINGS
+}: {
   token: AccessToken;
   prompt: string;
   signal: AbortSignal;
   openSocket?: OpenHubSocket;
   timings?: HubTimings;
 }): Promise<HubOutcome> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     const ids = newCallIds();
-    const timers: { handshake?: ReturnType<typeof setTimeout>; answer?: ReturnType<typeof setTimeout>; ping?: ReturnType<typeof setInterval> } = {};
+    const timers: {
+      handshake?: ReturnType<typeof setTimeout>;
+      answer?: ReturnType<typeof setTimeout>;
+      ping?: ReturnType<typeof setInterval>;
+    } = {};
     let socket: HubSocket | undefined;
     let isOpen = false;
     let isFinished = false;
@@ -71,6 +98,7 @@ export function chatOnHub({ token, prompt, signal, openSocket = openNodeHubSocke
       if (isFinished) {
         return;
       }
+
       isFinished = true;
       clearTimeout(timers.handshake);
       clearTimeout(timers.answer);
@@ -92,10 +120,15 @@ export function chatOnHub({ token, prompt, signal, openSocket = openNodeHubSocke
       if (timers.ping !== undefined) {
         return;
       }
+
       clearTimeout(timers.handshake);
       socket?.send(chatCall(ids, prompt));
       timers.answer = setTimeout(
-        () => finish({ kind: "failed", reason: `Microsoft Copilot did not answer within ${Math.round(timings.answerTimeoutMs / 60_000)} min` }),
+        () =>
+          finish({
+            kind: "failed",
+            reason: `Microsoft Copilot did not answer within ${Math.round(timings.answerTimeoutMs / 60_000)} min`
+          }),
         timings.answerTimeoutMs
       );
       timers.ping = setInterval(() => socket?.send(PING), timings.pingIntervalMs);
@@ -105,10 +138,15 @@ export function chatOnHub({ token, prompt, signal, openSocket = openNodeHubSocke
       onAbort();
       return;
     }
+
     signal.addEventListener("abort", onAbort);
     const seconds = Math.round(timings.timeoutMs / 1000);
     timers.handshake = setTimeout(
-      () => finish({ kind: "failed", reason: `The Copilot hub did not answer within ${seconds} s` }),
+      () =>
+        finish({
+          kind: "failed",
+          reason: `The Copilot hub did not answer within ${seconds} s`
+        }),
       timings.timeoutMs
     );
     socket = openSocket(chatUrl(ids, token), {
@@ -126,7 +164,10 @@ export function chatOnHub({ token, prompt, signal, openSocket = openNodeHubSocke
               finish(frame.outcome);
               break;
             case "ended":
-              finish({ kind: "failed", reason: frame.reason });
+              finish({
+                kind: "failed",
+                reason: frame.reason
+              });
               break;
             case "other":
               break;
@@ -134,12 +175,22 @@ export function chatOnHub({ token, prompt, signal, openSocket = openNodeHubSocke
         }
       },
       onError(reason) {
-        finish(isOpen ? { kind: "failed", reason } : { kind: "token-refused" });
+        finish(
+          isOpen
+            ? {
+                kind: "failed",
+                reason
+              }
+            : { kind: "token-refused" }
+        );
       },
       onClose(code, reason) {
         finish(
           isOpen
-            ? { kind: "failed", reason: `The Copilot hub closed the connection (${code} ${reason})`.trim() }
+            ? {
+                kind: "failed",
+                reason: `The Copilot hub closed the connection (${code} ${reason})`.trim()
+              }
             : { kind: "token-refused" }
         );
       }

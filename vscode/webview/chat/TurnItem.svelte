@@ -3,7 +3,10 @@
   import Markdown from "@/vscode/webview/lib/Markdown.svelte";
   import WalkthroughCard from "./WalkthroughCard.svelte";
 
-  const { turn, cursor }: { turn: TurnView; cursor: StepCursor | null } = $props();
+  const { turn, cursor }: {
+     turn: TurnView;
+     cursor: StepCursor | null 
+  } = $props();
 </script>
 
 {#if turn.role === "user"}
@@ -14,7 +17,7 @@
       <Markdown source={turn.text} />
     {/if}
     {#if turn.walkthrough}
-      <WalkthroughCard turnId={turn.id} walkthrough={turn.walkthrough} {cursor} />
+      <WalkthroughCard {cursor} turnId={turn.id} walkthrough={turn.walkthrough} />
     {/if}
   </section>
 {/if}

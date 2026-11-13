@@ -1,8 +1,9 @@
+import { defineExtensionMessaging } from "@webext-core/messaging";
+
 import type { BridgeSession } from "./bridge-channel.ts";
 import type { Activation, GlicCommandMap, GlicReportMap } from "./bridge-vocab.ts";
 import type { Frame } from "./frame.ts";
 import type { ClipEvent } from "./plugin-api.ts";
-import { defineExtensionMessaging } from "@webext-core/messaging";
 
 export const ExtensionMessage = {
   PAIR: "pair",

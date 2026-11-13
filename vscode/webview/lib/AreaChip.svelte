@@ -7,7 +7,7 @@
 </script>
 
 <!-- A common area's id picks a theme colour; a project's own part gets a hue from its text -->
-<span class="chip" data-area={area.id} style:--area-color={ownColor}>{area.label}</span>
+<span style:--area-color={ownColor} class="chip" data-area={area.id}>{area.label}</span>
 
 <style>
   .chip {
@@ -16,10 +16,10 @@
     border: 1px solid currentColor;
     border-radius: var(--radius);
     color: var(--area-color, var(--muted));
-    font-size: 0.78em;
     font-weight: 600;
-    letter-spacing: 0.04em;
+    font-size: 0.78em;
     line-height: 1.5;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     white-space: nowrap;
   }

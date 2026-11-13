@@ -1,4 +1,5 @@
-import * as vscode from "vscode";
+import os from "node:os";
+
 import type { WalkthroughStep } from "@ide-code-walkthrough/shared";
 import type { AgentId, ChatId, Effort, ModelId, TurnId, Voice, VoiceName } from "@ide-code-walkthrough/shared";
 import {
@@ -12,13 +13,25 @@ import {
   questionPrompt,
   turnId
 } from "@ide-code-walkthrough/shared";
-import { AgentRegistry, isWindows10OrLater, MicrosoftCopilotBackend, newMicrosoftCopilotState } from "@ide-code-walkthrough/shared/node";
-import os from "node:os";
+import {
+  AgentRegistry,
+  isWindows10OrLater,
+  MicrosoftCopilotBackend,
+  newMicrosoftCopilotState
+} from "@ide-code-walkthrough/shared/node";
 import { createNarrationService } from "@ide-code-walkthrough/shared/node";
 import type { NarrationService } from "@ide-code-walkthrough/shared/node";
 import type { ReplyTarget, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
+import * as vscode from "vscode";
+
 import { StepPresenter } from "@/vscode/src/editor/step-presenter.ts";
+import { GlicSubscriptionEngine, nudgeSpeaker } from "@/vscode/src/glic/glic-voice-engine.ts";
+import { openInDefaultBrowser, workspaceLineReader } from "@/vscode/src/glic/vscode-parts.ts";
 import { narrationViewOf } from "@/vscode/src/narration/narration-view.ts";
+import { sendToBridge } from "@/vscode/src/pade/bridge-client.ts";
+import { detectPadeLink, isWindows as isPadeHostWindows } from "@/vscode/src/pade/pade-detection.ts";
+import { PadeReplies } from "@/vscode/src/pade/pade-replies.ts";
+import type { PadeReplySink } from "@/vscode/src/pade/pade-replies.ts";
 import { RecentChats } from "@/vscode/src/recents/recents-store.ts";
 import { ApiKeys } from "@/vscode/src/secrets/api-keys.ts";
 import { AgentConversation } from "@/vscode/src/session/agent-conversation.ts";
@@ -30,27 +43,23 @@ import { chooseEffort, chooseModel, readSettings } from "@/vscode/src/settings/s
 import type { WalkthroughSettings } from "@/vscode/src/settings/settings-model.ts";
 import { ProjectTools } from "@/vscode/src/tools/project-tools.ts";
 import { chatViewOf, stepKeyOf, stepViewOf } from "@/vscode/src/views/view-builders.ts";
+import { ApiKeyVoiceEngine } from "@/vscode/src/voice/api-key-voice-engine.ts";
+import type { ObservableWalkthrough } from "@/vscode/src/voice/api-key-voice-engine.ts";
+import { GeminiKeys } from "@/vscode/src/voice/gemini-keys.ts";
+import { VoiceSession } from "@/vscode/src/voice/voice-session.ts";
+import { voiceViewOf } from "@/vscode/src/voice/voice-view.ts";
+import { openWebSocket } from "@/vscode/src/voice/web-socket-opener.ts";
+import { WebviewVoiceAudio } from "@/vscode/src/voice/webview-voice-audio.ts";
 import { ChatViewProvider } from "@/vscode/src/webview/chat-view-provider.ts";
 import { routeMessage } from "@/vscode/src/webview/message-router.ts";
 import type { HostActions } from "@/vscode/src/webview/message-router.ts";
 import { StepPanel } from "@/vscode/src/webview/step-panel.ts";
-import { sendToBridge } from "@/vscode/src/pade/bridge-client.ts";
-import { detectPadeLink, isWindows as isPadeHostWindows } from "@/vscode/src/pade/pade-detection.ts";
-import { PadeReplies } from "@/vscode/src/pade/pade-replies.ts";
-import type { PadeReplySink } from "@/vscode/src/pade/pade-replies.ts";
-import { GlicSubscriptionEngine, nudgeSpeaker } from "@/vscode/src/glic/glic-voice-engine.ts";
-import { openInDefaultBrowser, workspaceLineReader } from "@/vscode/src/glic/vscode-parts.ts";
-import { ApiKeyVoiceEngine } from "@/vscode/src/voice/api-key-voice-engine.ts";
-import type { ObservableWalkthrough } from "@/vscode/src/voice/api-key-voice-engine.ts";
-import { GeminiKeys } from "@/vscode/src/voice/gemini-keys.ts";
-import { openWebSocket } from "@/vscode/src/voice/web-socket-opener.ts";
-import { VoiceSession } from "@/vscode/src/voice/voice-session.ts";
-import { voiceViewOf } from "@/vscode/src/voice/voice-view.ts";
-import { WebviewVoiceAudio } from "@/vscode/src/voice/webview-voice-audio.ts";
+
 import { agentCatalog } from "./agent-catalog.ts";
 import { workspaceConfigReader, workspaceConfigWriter, workspaceProjectFiles } from "./vscode-adapters.ts";
 
-const MIC_HINT_VOICE_TYPING = "Voice typing: use your system's dictation (on Windows, Win+H) while the chat box has focus.";
+const MIC_HINT_VOICE_TYPING =
+  "Voice typing: use your system's dictation (on Windows, Win+H) while the chat box has focus.";
 
 /** What a test (or another composition root) can swap: the agent registry and the narration service. */
 export interface HostOptions {
@@ -61,7 +70,8 @@ export interface HostOptions {
 const CONTEXT_CAN_NEXT = "codeWalkthrough.canNext";
 const CONTEXT_CAN_PREVIOUS = "codeWalkthrough.canPrevious";
 const PENDING_FOCUS_MS = 5000;
-const NARRATION_OFF_HINT = "Narration is turned off. Turn on codeWalkthrough.narration.enabled to hear steps read aloud.";
+const NARRATION_OFF_HINT =
+  "Narration is turned off. Turn on codeWalkthrough.narration.enabled to hear steps read aloud.";
 
 /** Everything the extension does, wired in one place: the session, the two pages and the editor. */
 export class WalkthroughHost implements HostActions, vscode.Disposable {
@@ -90,16 +100,25 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     this.#root = vscode.workspace.workspaceFolders?.[0]?.uri;
     this.apiKeys = new ApiKeys(context.secrets, process.env);
     this.#recents = new RecentChats(context.workspaceState);
-    this.#registry = options.registry ?? new AgentRegistry({ nonCliBackend: (agent) => (agent === "microsoft-copilot" ? this.#copilotBackend() : this.#apiBackend(agent)) });
-    const store = new SessionStore({ turnId, newChatId });
+    this.#registry =
+      options.registry ??
+      new AgentRegistry({
+        nonCliBackend: agent => (agent === "microsoft-copilot" ? this.#copilotBackend() : this.#apiBackend(agent))
+      });
+    const store = new SessionStore({
+      turnId,
+      newChatId
+    });
     const conversation = new AgentConversation({
       store,
       projectRoot: this.#root?.scheme === "file" ? this.#root.fsPath : undefined,
       directory: {
-        resolve: (choice) => Promise.resolve(this.#registry.resolve(choice, undefined)),
+        resolve: choice => Promise.resolve(this.#registry.resolve(choice, undefined)),
         offered: () => this.#offeredAgents()
       },
-      parser: { parse: parseAnswer },
+      parser: {
+        parse: parseAnswer
+      },
       settings: () => this.settings(),
       onAnswered: (snapshot, sessionId) => {
         void this.#recents.record(snapshot, sessionId);
@@ -119,21 +138,24 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     this.session = new WalkthroughSession({
       store,
       conversation,
-      prompts: { question: questionPrompt, followUp: followUpPrompt },
+      prompts: {
+        question: questionPrompt,
+        followUp: followUpPrompt
+      },
       history: this.#recents,
-      chooseAgent: async (agent) => {
+      async chooseAgent(agent) {
         if (agent !== undefined) {
           await workspaceConfigWriter().update("agent", agent);
         }
       }
     });
-    this.chat = new ChatViewProvider(context.extensionUri, (message) => {
+    this.chat = new ChatViewProvider(context.extensionUri, message => {
       this.#handle(message);
     });
     this.#panel = new StepPanel(this.chat);
     this.geminiKeys = new GeminiKeys(context.secrets, process.env);
     this.#voiceAudio = new WebviewVoiceAudio(
-      (message) => {
+      message => {
         this.chat.post(message);
       },
       () => this.chat.workletUri()
@@ -150,7 +172,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
           audio: this.#voiceAudio,
           openSocket: openWebSocket,
           onChange: publishVoice,
-          warn: (message) => {
+          warn(message) {
             void vscode.window.showWarningMessage(message);
           }
         }),
@@ -161,7 +183,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
           speak: nudgeSpeaker(this.#narration, () => this.settings().narration.isEnabled),
           openExternal: openInDefaultBrowser,
           onChange: publishVoice,
-          warn: (message) => {
+          warn(message) {
             void vscode.window.showWarningMessage(message);
           }
         })
@@ -171,13 +193,13 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     );
     this.#presenter = this.#root === undefined ? undefined : new StepPresenter(this.#root);
     this.#disposables.push(
-      vscode.workspace.onDidChangeConfiguration((event) => {
+      vscode.workspace.onDidChangeConfiguration(event => {
         if (event.affectsConfiguration("codeWalkthrough")) {
           this.#publish(this.session.current);
         }
       })
     );
-    this.session.subscribe((snapshot) => {
+    this.session.subscribe(snapshot => {
       this.#publish(snapshot);
     });
     void this.session.refresh();
@@ -210,18 +232,34 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     if (step === undefined || key === undefined || step.narration.trim() === "") {
       return;
     }
+
     if (!narration.isEnabled) {
       void vscode.window.showInformationMessage(NARRATION_OFF_HINT);
       return;
     }
-    const result = await this.#narration.narrate({ text: step.narration, voice: narration.voice, rate: narration.rate });
+
+    const result = await this.#narration.narrate({
+      text: step.narration,
+      voice: narration.voice,
+      rate: narration.rate
+    });
     if (stepKeyOf(this.session.current) !== key) {
       return;
     }
+
     this.#panel.post(
       result.kind === "ready"
-        ? { type: "narration", data: narrationViewOf(key, step.narration, result.outcome.clip) }
-        : { type: "narrationFailed", data: { key, message: result.message } }
+        ? {
+            type: "narration",
+            data: narrationViewOf(key, step.narration, result.outcome.clip)
+          }
+        : {
+            type: "narrationFailed",
+            data: {
+              key,
+              message: result.message
+            }
+          }
     );
   }
 
@@ -232,23 +270,28 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     if (root === undefined) {
       return undefined;
     }
+
     const tools = new ProjectTools(workspaceProjectFiles(root));
-    return new MicrosoftCopilotBackend({ projectTools: () => tools, state: this.#copilotState });
+    return new MicrosoftCopilotBackend({
+      projectTools: () => tools,
+      state: this.#copilotState
+    });
   }
 
   #apiBackend(agent: string): ApiAgentBackend | undefined {
-    const provider = API_PROVIDERS.find((candidate) => candidate.id === agent);
+    const provider = API_PROVIDERS.find(candidate => candidate.id === agent);
     const root = this.#root;
     if (provider === undefined || root === undefined) {
       return undefined;
     }
+
     const tools = new ProjectTools(workspaceProjectFiles(root));
     return new ApiAgentBackend(provider.id, {
       config: {
-        baseUrl: (target) => baseUrlOrUndefined(this.settings().baseUrl(target.id)) ?? target.defaultBaseUrl,
-        key: async (target) => apiKeyOrUndefined(await this.apiKeys.keyFor(target)),
-        model: (id) => this.settings().model(id),
-        effort: (id) => this.settings().effort(id)
+        baseUrl: target => baseUrlOrUndefined(this.settings().baseUrl(target.id)) ?? target.defaultBaseUrl,
+        key: async target => apiKeyOrUndefined(await this.apiKeys.keyFor(target)),
+        model: id => this.settings().model(id),
+        effort: id => this.settings().effort(id)
       },
       projectTools: () => tools
     });
@@ -256,10 +299,12 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
 
   async #offeredAgents(): Promise<readonly AgentId[]> {
     const withKeys = await Promise.all(
-      API_PROVIDERS.map(async (provider) => ((await this.apiKeys.sourceOf(provider)) === "none" ? undefined : provider.id))
+      API_PROVIDERS.map(async provider =>
+        (await this.apiKeys.sourceOf(provider)) === "none" ? undefined : provider.id
+      )
     );
     const copilot: readonly AgentId[] = isWindows10OrLater(process.platform, os.release()) ? ["microsoft-copilot"] : [];
-    return [...this.#registry.installed(), ...withKeys.filter((id) => id !== undefined), ...copilot];
+    return [...this.#registry.installed(), ...withKeys.filter(id => id !== undefined), ...copilot];
   }
 
   /** What a voice command drives: the session, with replies routed as the chat box routes them. */
@@ -273,12 +318,12 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       get canReplyToPade() {
         return pade.routing().canReplyToPade;
       },
-      ask: (question) => {
+      ask(question) {
         void session.ask(question);
       },
       next: () => session.next(),
       previous: () => session.previous(),
-      goTo: (cursor) => session.goTo(cursor),
+      goTo: cursor => session.goTo(cursor),
       reply: (text, target) => {
         if (target === "PADE") {
           void this.#replyToPade(text, currentStep(session.current));
@@ -287,7 +332,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
         }
       },
       cancel: () => session.cancel(),
-      subscribe: (listener) => session.subscribe(listener)
+      subscribe: listener => session.subscribe(listener)
     };
   }
 
@@ -295,6 +340,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     if (this.#voiceAudio.handle(message)) {
       return;
     }
+
     routeMessage(message, this);
   }
 
@@ -313,8 +359,8 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
         snapshot,
         {
           choice: settings.agent,
-          modelOf: (agent) => settings.model(agent),
-          effortOf: (agent) => settings.effort(agent),
+          modelOf: agent => settings.model(agent),
+          effortOf: agent => settings.effort(agent),
           recents: this.#recents.summaries(),
           isMicEnabled: settings.micMode !== "off",
           reply: this.#pade.routing(),
@@ -343,14 +389,28 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       this.#panel.close();
       return;
     }
+
     const isNewStep = this.#shownKey !== key;
     this.#shownKey = key;
+
     if (isNewStep) {
       void this.#presenter?.show(step);
     }
-    const view = stepViewOf(snapshot, { isEnabled: settings.narration.isEnabled, isAutoPlay: settings.narration.isAutoPlay }, agentCatalog, this.#pade.routing());
+
+    const view = stepViewOf(
+      snapshot,
+      {
+        isEnabled: settings.narration.isEnabled,
+        isAutoPlay: settings.narration.isAutoPlay
+      },
+      agentCatalog,
+      this.#pade.routing()
+    );
     if (view !== undefined) {
-      this.#panel.post({ type: "step", data: view });
+      this.#panel.post({
+        type: "step",
+        data: view
+      });
     }
   }
 
@@ -360,8 +420,12 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     void this.#pade.refresh();
     const pending = this.#pendingFocus;
     this.#pendingFocus = undefined;
+
     if (pending !== undefined) {
-      this.chat.post({ type: "focusPrompt", data: pending });
+      this.chat.post({
+        type: "focusPrompt",
+        data: pending
+      });
     }
   }
 
@@ -374,7 +438,10 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
         this.#pendingFocus = undefined;
       }
     }, PENDING_FOCUS_MS).unref();
-    this.chat.post({ type: "focusPrompt", data: message });
+    this.chat.post({
+      type: "focusPrompt",
+      data: message
+    });
   }
 
   /** Brings the chat, where the step's card lives, into view. */
@@ -395,6 +462,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       void this.#replyToPade(text, undefined);
       return;
     }
+
     void this.session.ask(text);
   }
 
@@ -403,6 +471,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       void this.#replyToPade(text, currentStep(this.session.current));
       return;
     }
+
     void this.session.reply(text);
   }
 
@@ -419,27 +488,39 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
 
   #padeSink(): PadeReplySink {
     return {
-      addUserTurn: (text) => {
+      addUserTurn: text => {
         this.#store.addTurn("user", text);
       },
-      addAgentNote: (text) => {
+      addAgentNote: text => {
         this.#store.addTurn("agent", text);
       },
-      setBusy: (progress) => {
-        this.#store.update((snapshot) => ({ ...snapshot, isBusy: progress !== undefined, progress }));
+      setBusy: progress => {
+        this.#store.update(snapshot => ({
+          ...snapshot,
+          isBusy: progress !== undefined,
+          progress
+        }));
       },
-      resume: (prompt, link) => this.#conversation.send(prompt, { agent: link.agent, conversationId: link.conversationId })
+      resume: (prompt, link) =>
+        this.#conversation.send(prompt, {
+          agent: link.agent,
+          conversationId: link.conversationId
+        })
     };
   }
 
   goTo(turn: TurnId, stepIndex: number): void {
-    this.session.goTo({ turn, stepIndex });
+    this.session.goTo({
+      turn,
+      stepIndex
+    });
   }
 
   setModel(choice: Parameters<HostActions["setModel"]>[0], model: ModelId | undefined): void {
     const writer = workspaceConfigWriter();
     void (async () => {
       await writer.update("agent", choice.kind === "auto" ? "auto" : choice.agent);
+
       if (choice.kind === "fixed") {
         await chooseModel(this.#config, writer, choice.agent, model);
       }
@@ -499,8 +580,14 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       this.voice.toggle();
       return;
     }
+
     if (micMode === "windowsVoiceTyping") {
-      this.chat.post({ type: "focusPrompt", data: { text: null } });
+      this.chat.post({
+        type: "focusPrompt",
+        data: {
+          text: null
+        }
+      });
       void vscode.window.showInformationMessage(MIC_HINT_VOICE_TYPING);
     }
   }

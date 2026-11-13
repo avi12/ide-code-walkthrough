@@ -1,5 +1,7 @@
 import type { AgentId, Effort } from "@/shared/src/agent-contract.ts";
 import type { ModelId, SessionId } from "@/shared/src/model.ts";
+
+import type { StreamParser } from "./stream-parser.ts";
 import {
   createClaudeParser,
   createCodexParser,
@@ -7,7 +9,6 @@ import {
   createGeminiParser,
   createOpencodeParser
 } from "./stream-parsers.ts";
-import type { StreamParser } from "./stream-parser.ts";
 import { ToolActivity } from "./tool-activity.ts";
 
 export const CLI_TOOLS = ["claude", "codex", "opencode", "copilot", "gemini"] as const satisfies readonly AgentId[];
@@ -48,7 +49,14 @@ const CLAUDE = [
   "--strict-mcp-config"
 ];
 
-const CODEX_OPTIONS = ["--json", "--skip-git-repo-check", "-c", "sandbox_mode=read-only", "-c", "approval_policy=never"];
+const CODEX_OPTIONS = [
+  "--json",
+  "--skip-git-repo-check",
+  "-c",
+  "sandbox_mode=read-only",
+  "-c",
+  "approval_policy=never"
+];
 
 /** opencode merges this over the user's config: reading and searching allowed, everything else denied. */
 export const OPENCODE_PERMISSIONS = JSON.stringify({
@@ -89,6 +97,7 @@ const effortArguments = (tool: CliTool, effort: Effort | undefined): readonly st
   if (effort === undefined) {
     return [];
   }
+
   switch (tool) {
     case "claude":
     case "copilot":
@@ -129,7 +138,12 @@ export const cliInvocation = (tool: CliTool, options: InvocationOptions = {}): C
   const model = options.model === undefined ? [] : [modelFlag(tool), options.model];
   const tuning = [...model, ...effortArguments(tool, options.effort)];
   const environment =
-    tool === "opencode" ? { ...COMMON_ENVIRONMENT, OPENCODE_CONFIG_CONTENT: OPENCODE_PERMISSIONS } : COMMON_ENVIRONMENT;
+    tool === "opencode"
+      ? {
+          ...COMMON_ENVIRONMENT,
+          OPENCODE_CONFIG_CONTENT: OPENCODE_PERMISSIONS
+        }
+      : COMMON_ENVIRONMENT;
   return {
     arguments: argumentsFor(tool, options.resume, tuning),
     environment,
@@ -157,5 +171,5 @@ export const cliParser = (tool: CliTool, projectRoot: string): StreamParser => {
 export const pathWithoutWindowsApps = (path: string, separator: string): string =>
   path
     .split(separator)
-    .filter((entry) => !entry.toLowerCase().includes("windowsapps"))
+    .filter(entry => !entry.toLowerCase().includes("windowsapps"))
     .join(separator);

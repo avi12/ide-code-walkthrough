@@ -1,7 +1,9 @@
 import { createServer } from "node:http";
 import type { IncomingHttpHeaders, Server } from "node:http";
-import { modelId } from "@/shared/src/walkthrough/index.ts";
+
 import type { ModelId } from "@/shared/src/model.ts";
+import { modelId } from "@/shared/src/walkthrough/index.ts";
+
 import type { ApiKey, BaseUrl } from "./api-types.ts";
 import { apiKeyOrUndefined, baseUrl } from "./api-types.ts";
 
@@ -38,16 +40,20 @@ export class FakeServer {
           headers: request.headers,
           body: Buffer.concat(chunks).toString("utf8")
         });
-        const canned = replies[path] ?? { status: 404, body: "{}" };
+        const canned = replies[path] ?? {
+          status: 404,
+          body: "{}"
+        };
         response.writeHead(canned.status, { "content-type": "application/json" });
         response.end(canned.body);
       });
     });
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
     if (address === null || typeof address === "string") {
       throw new Error("The fake server has no port");
     }
+
     return new FakeServer(server, `http://127.0.0.1:${address.port}`, seen);
   }
 
@@ -57,7 +63,7 @@ export class FakeServer {
 
   async close(): Promise<void> {
     this.server.closeAllConnections();
-    await new Promise<void>((resolve) => this.server.close(() => resolve()));
+    await new Promise<void>(resolve => this.server.close(() => resolve()));
   }
 }
 
@@ -75,7 +81,7 @@ export async function withServer<T>(
 
 /** An address nothing listens on: a server that was started and stopped. */
 export async function closedBaseUrl(): Promise<BaseUrl> {
-  return withServer({}, async (server) => server.baseUrl);
+  return withServer({}, async server => server.baseUrl);
 }
 
 export function testKey(text: string): ApiKey {
@@ -83,6 +89,7 @@ export function testKey(text: string): ApiKey {
   if (key === undefined) {
     throw new Error("bad test key");
   }
+
   return key;
 }
 
@@ -91,5 +98,6 @@ export function testModel(text: string): ModelId {
   if (model === undefined) {
     throw new Error("bad test model");
   }
+
   return model;
 }

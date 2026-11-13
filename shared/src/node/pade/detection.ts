@@ -2,16 +2,11 @@
 // records) through ports, so the gathering is tested with fakes; `decideLink` turns the facts into the one link.
 import type { SessionId } from "@/shared/src/model.ts";
 import { sessionId } from "@/shared/src/walkthrough/brands.ts";
-import { decideLink } from "./link-decision.ts";
+
 import { isBridgeEndpoint, parseBridgeFile } from "./bridge-protocol.ts";
+import { decideLink } from "./link-decision.ts";
 import { comparablePath, isSamePath } from "./paths.ts";
-import {
-  isClaudeProjectOf,
-  ownerOf,
-  parseCodexRollout,
-  parseCopilotWorkspaceCwd,
-  parseModelState
-} from "./records.ts";
+import { isClaudeProjectOf, ownerOf, parseCodexRollout, parseCopilotWorkspaceCwd, parseModelState } from "./records.ts";
 import type {
   AgentStores,
   BridgeCandidate,
@@ -55,7 +50,8 @@ const MODEL_STATE_FOLDER = "agent-model";
 const WEBVIEW_FOLDER = "webview2";
 const COPILOT_WORKSPACE = [".copilot", "session-state"] as const;
 
-const nonBlank = (text: string | undefined): string | undefined => (text === undefined || text.trim() === "" ? undefined : text);
+const nonBlank = (text: string | undefined): string | undefined =>
+  text === undefined || text.trim() === "" ? undefined : text;
 
 const fileStem = (file: string): string => {
   const name = file.slice(Math.max(file.lastIndexOf("\\"), file.lastIndexOf("/")) + 1);
@@ -107,6 +103,7 @@ export class PadeDetector {
     if (!isWindows) {
       return this.#files.join(home, ".pade");
     }
+
     const localAppData = variables[LOCAL_APP_DATA_VARIABLE];
     return localAppData === undefined ? undefined : this.#files.join(localAppData, "pade");
   }
@@ -129,15 +126,18 @@ export class PadeDetector {
     if (nonBlank(variables[CONVERSATION_VARIABLE]) !== undefined) {
       evidence.add("agentTerminalEnvironment");
     }
+
     if (webview !== undefined && data !== undefined) {
       const folderPrefix = `${comparablePath(this.#files.join(data, WEBVIEW_FOLDER), isWindows)}/`;
       if (comparablePath(webview, isWindows).startsWith(folderPrefix)) {
         evidence.add("padeAppEnvironment");
       }
     }
+
     if (this.#processes.hasPadeAncestor()) {
       evidence.add("padeAncestor");
     }
+
     return evidence;
   }
 
@@ -151,7 +151,10 @@ export class PadeDetector {
         isSamePath(file.projectRoot, projectRoot, isWindows) &&
         isBridgeEndpoint(file.endpoint, isWindows);
       if (isThisProject) {
-        candidates.push({ file, isWriterAlive: this.#processes.isPadeAlive(file.processId) });
+        candidates.push({
+          file,
+          isWriterAlive: this.#processes.isPadeAlive(file.processId)
+        });
       }
     }
     return candidates;
@@ -172,12 +175,17 @@ export class PadeDetector {
     return records;
   }
 
-  async #modelStateRecord(file: string, projectRoot: string, stores: AgentStores): Promise<PadeSessionRecord | undefined> {
+  async #modelStateRecord(
+    file: string,
+    projectRoot: string,
+    stores: AgentStores
+  ): Promise<PadeSessionRecord | undefined> {
     const text = await this.#files.readSmall(file);
     const state = text === undefined ? undefined : parseModelState(text);
     if (state?.transcript === undefined) {
       return undefined;
     }
+
     const lastActive = epochMillis(
       Math.max(await this.#files.modifiedAt(file), await this.#files.modifiedAt(state.transcript))
     );
@@ -186,7 +194,13 @@ export class PadeDetector {
       case "claude": {
         const id = state.agentSession ?? sessionId(fileStem(file));
         const isThisProject = isClaudeProjectOf(owner.projectName, projectRoot);
-        return isThisProject && id !== undefined ? { conversationId: id, agent: "claude", lastActive } : undefined;
+        return isThisProject && id !== undefined
+          ? {
+              conversationId: id,
+              agent: "claude",
+              lastActive
+            }
+          : undefined;
       }
       case "codex":
         return this.#codexRecord(state.transcript, projectRoot, lastActive, stores.isCaseInsensitive);
@@ -204,17 +218,32 @@ export class PadeDetector {
     const line = await this.#files.firstLine(rollout);
     const meta = line === undefined ? undefined : parseCodexRollout(line);
     const isResumable = meta?.isInteractive === true && isSamePath(meta.cwd, projectRoot, isCaseInsensitive);
-    return isResumable ? { conversationId: meta.sessionId, agent: "codex", lastActive } : undefined;
+    return isResumable
+      ? {
+          conversationId: meta.sessionId,
+          agent: "codex",
+          lastActive
+        }
+      : undefined;
   }
 
   /** Copilot keeps no model-state file; PADE pins its session to PADE's conversation id, so the id finds its folder. */
-  async #copilotRecord(home: string, conversation: SessionId, projectRoot: string): Promise<PadeSessionRecord | undefined> {
+  async #copilotRecord(
+    home: string,
+    conversation: SessionId,
+    projectRoot: string
+  ): Promise<PadeSessionRecord | undefined> {
     const workspace = this.#files.join(home, ...COPILOT_WORKSPACE, conversation, "workspace.yaml");
     const text = await this.#files.readSmall(workspace);
     const cwd = text === undefined ? undefined : parseCopilotWorkspaceCwd(text);
     if (cwd === undefined || !isSamePath(cwd, projectRoot, this.#environment.isWindows)) {
       return undefined;
     }
-    return { conversationId: conversation, agent: "copilot", lastActive: await this.#files.modifiedAt(workspace) };
+
+    return {
+      conversationId: conversation,
+      agent: "copilot",
+      lastActive: await this.#files.modifiedAt(workspace)
+    };
   }
 }

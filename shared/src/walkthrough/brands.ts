@@ -1,7 +1,16 @@
 // Smart constructors for the brands in `../model.ts`: each returns the branded value, or `undefined` when the input
 // is not one. A bare string or number becomes a brand only through here.
 import type { Brand } from "@/shared/src/brand.ts";
-import type { ChatId, LineNumber, LineRange, ModelId, ProjectPath, SessionId, TurnId, VoiceName } from "@/shared/src/model.ts";
+import type {
+  ChatId,
+  LineNumber,
+  LineRange,
+  ModelId,
+  ProjectPath,
+  SessionId,
+  TurnId,
+  VoiceName
+} from "@/shared/src/model.ts";
 
 const MAX_LINE_NUMBER = 2_147_483_647;
 const ABSOLUTE_PATH = /^([A-Za-z]:)?\//;
@@ -31,7 +40,11 @@ export const lineRange = (start: number, end: number): LineRange | undefined => 
   if (first === undefined || last === undefined || last < first) {
     return undefined;
   }
-  return { start: first, end: last };
+
+  return {
+    start: first,
+    end: last
+  };
 };
 
 export const ratePercent = (value: number): RatePercent | undefined => {
@@ -49,7 +62,8 @@ export const projectPath = (raw: string): ProjectPath | undefined => {
 };
 
 /** The model name trimmed; blank is never a model. */
-export const modelId = (text: string | undefined): ModelId | undefined => trimmedOrUndefined(text) as ModelId | undefined;
+export const modelId = (text: string | undefined): ModelId | undefined =>
+  trimmedOrUndefined(text) as ModelId | undefined;
 
 export const sessionId = (text: string | undefined): SessionId | undefined =>
   trimmedOrUndefined(text) as SessionId | undefined;
@@ -61,4 +75,5 @@ export const chatId = (text: string | undefined): ChatId | undefined => trimmedO
 
 export const newChatId = (): ChatId => crypto.randomUUID() as ChatId;
 
-export const turnId = (value: number): TurnId | undefined => (Number.isSafeInteger(value) ? (value as TurnId) : undefined);
+export const turnId = (value: number): TurnId | undefined =>
+  Number.isSafeInteger(value) ? (value as TurnId) : undefined;

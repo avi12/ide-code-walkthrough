@@ -6,7 +6,7 @@ const PCM16_MIN = -0x8000;
 export const BYTES_PER_SAMPLE = 2;
 
 export const floatToPcm16 = (samples: Float32Array): Int16Array =>
-  Int16Array.from(samples, (sample) => {
+  Int16Array.from(samples, sample => {
     const clamped = Math.min(1, Math.max(-1, sample));
     return Math.round(clamped < 0 ? clamped * -PCM16_MIN : clamped * PCM16_MAX);
   });
@@ -32,6 +32,7 @@ export const downsample = (samples: Float32Array, fromRate: number, toRate: numb
   if (fromRate <= toRate) {
     return samples;
   }
+
   const ratio = fromRate / toRate;
   return Float32Array.from({ length: Math.floor(samples.length / ratio) }, (_, outIndex) => {
     const start = Math.floor(outIndex * ratio);
@@ -49,6 +50,7 @@ export const toMicFormat = (bytes: Uint8Array, fromRate: number): Uint8Array => 
   if (fromRate === LIVE_DEFAULTS.micSampleRate) {
     return bytes;
   }
+
   const samples = downsample(pcm16ToFloat(bytes), fromRate, LIVE_DEFAULTS.micSampleRate);
   return pcm16Bytes(floatToPcm16(samples));
 };
@@ -59,6 +61,7 @@ export const level = (bytes: Uint8Array): number => {
   if (samples.length === 0) {
     return 0;
   }
+
   const sumOfSquares = samples.reduce((sum, sample) => sum + sample * sample, 0);
   return Math.sqrt(sumOfSquares / samples.length);
 };

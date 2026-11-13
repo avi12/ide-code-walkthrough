@@ -1,5 +1,6 @@
 import { fail, ok } from "@/shared/src/brand.ts";
 import type { Result } from "@/shared/src/brand.ts";
+
 import { unescapeXml } from "./ssml.ts";
 import type { SpokenWord } from "./types.ts";
 
@@ -52,7 +53,10 @@ function textFrame(headers: readonly (readonly [string, string])[], body: string
 }
 
 /** The speech.config body Edge's config.js sends, booleans quoted as strings and all. */
-export function configMessage({ timestamp, outputFormat = MP3_OUTPUT_FORMAT }: {
+export function configMessage({
+  timestamp,
+  outputFormat = MP3_OUTPUT_FORMAT
+}: {
   timestamp: string;
   outputFormat?: string;
 }): string {
@@ -60,7 +64,10 @@ export function configMessage({ timestamp, outputFormat = MP3_OUTPUT_FORMAT }: {
     context: {
       synthesis: {
         audio: {
-          metadataoptions: { sentenceBoundaryEnabled: "false", wordBoundaryEnabled: "true" },
+          metadataoptions: {
+            sentenceBoundaryEnabled: "false",
+            wordBoundaryEnabled: "true"
+          },
           outputFormat
         }
       }
@@ -76,7 +83,11 @@ export function configMessage({ timestamp, outputFormat = MP3_OUTPUT_FORMAT }: {
   );
 }
 
-export function ssmlMessage({ requestId, ssml, timestamp }: {
+export function ssmlMessage({
+  requestId,
+  ssml,
+  timestamp
+}: {
   requestId: string;
   ssml: string;
   timestamp: string;
@@ -120,14 +131,19 @@ export function parseBinaryFrame(data: Uint8Array): BinaryFrame | undefined {
   if (isTooShortForLength) {
     return undefined;
   }
+
   const headerLength = new DataView(data.buffer, data.byteOffset, data.byteLength).getUint16(0);
   const audioStart = BINARY_HEADER_LENGTH_BYTES + headerLength;
   const isTooShortForHeader = data.byteLength < audioStart;
   if (isTooShortForHeader) {
     return undefined;
   }
+
   const header = new TextDecoder().decode(data.subarray(BINARY_HEADER_LENGTH_BYTES, audioStart));
-  return { path: toFramePath(parseHeaders(header)[HEADER_PATH]), audio: data.subarray(audioStart) };
+  return {
+    path: toFramePath(parseHeaders(header)[HEADER_PATH]),
+    audio: data.subarray(audioStart)
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -138,16 +154,24 @@ function toSpokenWord(entry: unknown): SpokenWord | undefined {
   if (!isRecord(entry) || entry["Type"] !== WORD_BOUNDARY_TYPE) {
     return undefined;
   }
+
   const data = entry["Data"];
   if (!isRecord(data)) {
     return undefined;
   }
+
   const offset = data["Offset"];
   const duration = data["Duration"];
   const text = data["text"];
   const word = isRecord(text) ? text["Text"] : undefined;
   const isWellFormed = typeof offset === "number" && typeof duration === "number" && typeof word === "string";
-  return isWellFormed ? { offsetTicks: offset, durationTicks: duration, text: unescapeXml(word) } : undefined;
+  return isWellFormed
+    ? {
+        offsetTicks: offset,
+        durationTicks: duration,
+        text: unescapeXml(word)
+      }
+    : undefined;
 }
 
 /** The WordBoundary entries of an audio.metadata body; every other metadata type is dropped. */
@@ -162,5 +186,6 @@ export function parseWordMetadata(body: string): Result<readonly SpokenWord[]> {
   if (!Array.isArray(metadata)) {
     return fail("Audio metadata without a Metadata array");
   }
+
   return ok(metadata.map(toSpokenWord).filter((word): word is SpokenWord => word !== undefined));
 }

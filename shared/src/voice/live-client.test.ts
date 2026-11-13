@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { LiveClient } from "./live-client.ts";
 import type { LiveClosure, LiveConnection, LiveSocket, SocketHandlers } from "./live-client.ts";
 import type { ClientMessage } from "./live-messages.ts";
@@ -29,16 +30,16 @@ const setUp = () => {
   const handles: (ResumeHandle | undefined)[] = [];
   const client = new LiveClient({
     apiKey: new GeminiApiKey("k e/y"),
-    setup: (handle) => {
+    setup(handle) {
       handles.push(handle);
       return "setup" as ClientMessage;
     },
     events: {
-      onConnection: (connection) => connections.push(connection),
-      onEvent: (event) => events.push(event),
-      onClosed: (closure) => closures.push(closure)
+      onConnection: connection => connections.push(connection),
+      onEvent: event => events.push(event),
+      onClosed: closure => closures.push(closure)
     },
-    open: (url, handlers) => {
+    open(url, handlers) {
       const socket = new FakeSocket(url, handlers);
       sockets.push(socket);
       return socket;
@@ -50,9 +51,18 @@ const setUp = () => {
     if (socket === undefined) {
       throw new Error(`no socket ${index}`);
     }
+
     return socket;
   };
-  return { client, sockets, socketAt, connections, events, closures, handles };
+  return {
+    client,
+    sockets,
+    socketAt,
+    connections,
+    events,
+    closures,
+    handles
+  };
 };
 
 const SETUP_COMPLETE = '{"setupComplete":{}}';
@@ -106,7 +116,12 @@ describe("LiveClient", () => {
     client.start();
     socketAt(0).handlers.onOpen();
     socketAt(0).handlers.onClose(1007, "API key not valid");
-    expect(closures).toEqual([{ reason: "API key not valid", isSetupRejected: true }]);
+    expect(closures).toEqual([
+      {
+        reason: "API key not valid",
+        isSetupRejected: true
+      }
+    ]);
     expect(socketAt(0).isClosed).toBe(true);
   });
 
@@ -116,7 +131,12 @@ describe("LiveClient", () => {
     socketAt(0).handlers.onMessage(SETUP_COMPLETE);
     socketAt(0).handlers.onClose(1006, "");
     socketAt(0).handlers.onError("late");
-    expect(closures).toEqual([{ reason: "The session ended (code 1006)", isSetupRejected: false }]);
+    expect(closures).toEqual([
+      {
+        reason: "The session ended (code 1006)",
+        isSetupRejected: false
+      }
+    ]);
   });
 
   it("gives up when the connection does not open in time", () => {

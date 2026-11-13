@@ -1,12 +1,13 @@
 // The Anthropic Messages wire format as pure functions: build the request body, read the reply.
 import type { ChatReply } from "@/shared/src/agent-contract.ts";
 import type { Effort } from "@/shared/src/agent-contract.ts";
-import type { ModelId } from "@/shared/src/model.ts";
 import { parseJson } from "@/shared/src/agent/json.ts";
+import type { ModelId } from "@/shared/src/model.ts";
 import { isRecord, validate, violationSummary } from "@/shared/src/walkthrough/index.ts";
-import { HTTP_STATUS } from "./http.ts";
+
 import type { ApiKey } from "./api-types.ts";
 import { requireApiProvider, scrubKey } from "./api-types.ts";
+import { HTTP_STATUS } from "./http.ts";
 
 export const ANTHROPIC_VERSION = "2023-06-01";
 export const ANTHROPIC_MESSAGES_PATH = "v1/messages";
@@ -16,8 +17,14 @@ const ANSWER_TOKENS = 8192;
 export interface AnthropicBody {
   readonly model: string;
   readonly max_tokens: number;
-  readonly thinking?: { readonly type: "enabled"; readonly budget_tokens: number };
-  readonly messages: readonly { readonly role: "user"; readonly content: string }[];
+  readonly thinking?: {
+    readonly type: "enabled";
+    readonly budget_tokens: number;
+  };
+  readonly messages: readonly {
+    readonly role: "user";
+    readonly content: string;
+  }[];
 }
 
 /** Extended thinking budget for `effort`; undefined means no thinking. */
@@ -38,14 +45,30 @@ export function thinkingBudget(effort: Effort | undefined): number | undefined {
   }
 }
 
-export function anthropicRequestBody(model: ModelId | undefined, effort: Effort | undefined, prompt: string): AnthropicBody {
+export function anthropicRequestBody(
+  model: ModelId | undefined,
+  effort: Effort | undefined,
+  prompt: string
+): AnthropicBody {
   const budget = thinkingBudget(effort);
   const chosen = model ?? requireApiProvider("anthropic-api").defaultModel;
   return {
     model: chosen ?? "",
     max_tokens: ANSWER_TOKENS + (budget ?? 0),
-    ...(budget === undefined ? {} : { thinking: { type: "enabled", budget_tokens: budget } }),
-    messages: [{ role: "user", content: prompt }]
+    ...(budget === undefined
+      ? {}
+      : {
+          thinking: {
+            type: "enabled",
+            budget_tokens: budget
+          }
+        }),
+    messages: [
+      {
+        role: "user",
+        content: prompt
+      }
+    ]
   };
 }
 
@@ -55,6 +78,7 @@ export function anthropicRequestProblem(body: AnthropicBody): string | undefined
   if (result.kind === "invalid") {
     return violationSummary(result.errors);
   }
+
   const budget = body.thinking?.budget_tokens;
   const isBelowMaxTokens = budget === undefined || budget < body.max_tokens;
   return isBelowMaxTokens ? undefined : "thinking budget must be below max_tokens";
@@ -87,8 +111,12 @@ function success(body: string): ChatReply {
   const root = parseJson(body);
   const result = validate("anthropic-message-response", root);
   if (result.kind === "invalid") {
-    return { type: "failed", message: `The Anthropic API sent an unexpected reply: ${violationSummary(result.errors)}` };
+    return {
+      type: "failed",
+      message: `The Anthropic API sent an unexpected reply: ${violationSummary(result.errors)}`
+    };
   }
+
   const blocks = isRecord(root) && Array.isArray(root["content"]) ? root["content"] : [];
   const text = blocks
     .flatMap((block: unknown) =>
@@ -96,8 +124,15 @@ function success(body: string): ChatReply {
     )
     .join("");
   return text.trim() === ""
-    ? { type: "failed", message: "The Anthropic API replied with no text" }
-    : { type: "answered", text, conversation: undefined };
+    ? {
+        type: "failed",
+        message: "The Anthropic API replied with no text"
+      }
+    : {
+        type: "answered",
+        text,
+        conversation: undefined
+      };
 }
 
 /** Turns a finished HTTP exchange into a reply; `key` is scrubbed from any message that quotes the server. */
@@ -105,5 +140,9 @@ export function anthropicReply(status: number, body: string, key: ApiKey | undef
   if (status === HTTP_STATUS.ok) {
     return success(body);
   }
-  return { type: "failed", message: scrubKey(failureMessage(status, body), key) };
+
+  return {
+    type: "failed",
+    message: scrubKey(failureMessage(status, body), key)
+  };
 }

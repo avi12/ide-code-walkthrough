@@ -29,8 +29,8 @@
 
   .markdown :global(:is(h1, h2, h3, h4, h5, h6)) {
     margin: 0.8em 0 0.4em;
-    font-size: 1.05em;
     font-weight: 600;
+    font-size: 1.05em;
   }
 
   .markdown :global(a) {
@@ -46,11 +46,11 @@
   }
 
   .markdown :global(pre) {
+    overflow-x: auto;
     padding: 8px 10px;
     border: 1px solid var(--divider);
     border-radius: var(--radius);
     background: var(--code-bg);
-    overflow-x: auto;
   }
 
   .markdown :global(pre code) {

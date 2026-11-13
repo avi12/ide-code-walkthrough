@@ -1,21 +1,31 @@
 // The OpenAI-style request and response shapes. Pure: no network.
 import type { Effort } from "@/shared/src/agent-contract.ts";
-import type { ModelId } from "@/shared/src/model.ts";
 import { parseJson } from "@/shared/src/agent/json.ts";
+import type { ModelId } from "@/shared/src/model.ts";
 import type { JsonObject } from "@/shared/src/walkthrough/index.ts";
 import { isRecord, modelId, validate, violationSummary } from "@/shared/src/walkthrough/index.ts";
+
 import type { ApiKey, ApiProvider } from "./api-types.ts";
 import { scrubKey } from "./api-types.ts";
 import { HTTP_STATUS } from "./http.ts";
 
 /** What a parse of a server's reply came to. */
 export type WireResult<T> =
-  | { readonly kind: "parsed"; readonly value: T }
-  | { readonly kind: "malformed"; readonly reason: string };
+  | {
+      readonly kind: "parsed";
+      readonly value: T;
+    }
+  | {
+      readonly kind: "malformed";
+      readonly reason: string;
+    };
 
 export interface OpenAiChatBody {
   readonly model: string;
-  readonly messages: readonly { readonly role: "user"; readonly content: string }[];
+  readonly messages: readonly {
+    readonly role: "user";
+    readonly content: string;
+  }[];
   readonly reasoning_effort?: "low" | "medium" | "high";
 }
 
@@ -33,7 +43,12 @@ export function openAiChatBody(
   const reasoning = provider.id === "openai-api" ? reasoningEffort(effort) : undefined;
   return {
     model,
-    messages: [{ role: "user", content: prompt }],
+    messages: [
+      {
+        role: "user",
+        content: prompt
+      }
+    ],
     ...(reasoning === undefined ? {} : { reasoning_effort: reasoning })
   };
 }
@@ -51,12 +66,22 @@ function parseWith<T>(
 ): WireResult<T> {
   const root = parseJson(json);
   if (!isRecord(root)) {
-    return { kind: "malformed", reason: "not a JSON object" };
+    return {
+      kind: "malformed",
+      reason: "not a JSON object"
+    };
   }
+
   const result = validate(schema, root);
   return result.kind === "valid"
-    ? { kind: "parsed", value: read(root) }
-    : { kind: "malformed", reason: violationSummary(result.errors) };
+    ? {
+        kind: "parsed",
+        value: read(root)
+      }
+    : {
+        kind: "malformed",
+        reason: violationSummary(result.errors)
+      };
 }
 
 function itemsOf(root: JsonObject, field: string): readonly unknown[] {
@@ -65,32 +90,28 @@ function itemsOf(root: JsonObject, field: string): readonly unknown[] {
 }
 
 function ids(items: readonly unknown[], field: string): ModelId[] {
-  const names = items.flatMap((item) => {
+  const names = items.flatMap(item => {
     const name = isRecord(item) ? item[field] : undefined;
     return typeof name === "string" && name.trim() !== "" ? [name] : [];
   });
-  return [...new Set(names)].flatMap((name) => modelId(name) ?? []);
+  return [...new Set(names)].flatMap(name => modelId(name) ?? []);
 }
 
 export function parseOpenAiChat(json: string): WireResult<string> {
-  return parseWith(
-    "openai-chat-response",
-    json,
-    (root) => {
-      const first = itemsOf(root, "choices")[0];
-      const message = isRecord(first) ? first["message"] : undefined;
-      const content = isRecord(message) ? message["content"] : undefined;
-      return typeof content === "string" ? content : "";
-    }
-  );
+  return parseWith("openai-chat-response", json, root => {
+    const first = itemsOf(root, "choices")[0];
+    const message = isRecord(first) ? first["message"] : undefined;
+    const content = isRecord(message) ? message["content"] : undefined;
+    return typeof content === "string" ? content : "";
+  });
 }
 
 export function parseOpenAiModels(json: string): WireResult<ModelId[]> {
-  return parseWith("openai-models-response", json, (root) => ids(itemsOf(root, "data"), "id"));
+  return parseWith("openai-models-response", json, root => ids(itemsOf(root, "data"), "id"));
 }
 
 export function parseOllamaTags(json: string): WireResult<ModelId[]> {
-  return parseWith("ollama-tags-response", json, (root) => ids(itemsOf(root, "models"), "name"));
+  return parseWith("ollama-tags-response", json, root => ids(itemsOf(root, "models"), "name"));
 }
 
 /** The `error.message` of an error body, or undefined when the body has none. */
@@ -99,6 +120,7 @@ export function openAiErrorMessage(json: string): string | undefined {
   if (!isRecord(root)) {
     return undefined;
   }
+
   const error = root["error"];
   const text = isRecord(error) ? error["message"] : error;
   return typeof text === "string" && text.trim() !== "" ? text.trim() : undefined;

@@ -1,3 +1,6 @@
+import { spawnSync } from "node:child_process";
+import { parseArgs } from "node:util";
+
 // Builds the plugin and unpacks it into the plugins folder of the developer's
 // own WebStorm, so that the next start of the IDE loads it. Ported from
 // avi/winui-svelte scripts/editor/install-webstorm-plugin.ts
@@ -11,14 +14,14 @@
 // repository, and only when someone asks for the plugin to be installed.
 import { findUserPluginsFolder, findWebStorm } from "./webstorm/locate.ts";
 import { buildPlugin, builtZip, installPlugin, PLUGIN_FOLDER_NAME } from "./webstorm/plugin-build.ts";
-import { spawnSync } from "node:child_process";
-import { parseArgs } from "node:util";
 
 const WEBSTORM_PROCESS = "webstorm64.exe";
 const STILL_RUNNING_EXIT_CODE = 2;
 
 function isWebStormRunning() {
-  const listed = spawnSync("tasklist", ["/FI", `IMAGENAME eq ${WEBSTORM_PROCESS}`, "/FO", "CSV", "/NH"], { encoding: "utf8" });
+  const listed = spawnSync("tasklist", ["/FI", `IMAGENAME eq ${WEBSTORM_PROCESS}`, "/FO", "CSV", "/NH"], {
+    encoding: "utf8"
+  });
   return listed.stdout.toLowerCase().includes(WEBSTORM_PROCESS);
 }
 
@@ -40,10 +43,12 @@ function main() {
     return;
   }
 
-  const isBuilt = values["skip-build"] || buildPlugin({
-    ideHome,
-    tasks: ["buildPlugin"]
-  });
+  const isBuilt =
+    values["skip-build"] ||
+    buildPlugin({
+      ideHome,
+      tasks: ["buildPlugin"]
+    });
   const zipPath = builtZip();
   const isReady = isBuilt && zipPath !== undefined;
   if (!isReady) {
@@ -53,7 +58,9 @@ function main() {
   }
 
   if (isWebStormRunning()) {
-    console.log(`WebStorm is running, so nothing was installed. Close WebStorm, then run this again with --skip-build, or install ${zipPath} with Settings > Plugins > Install Plugin from Disk.`);
+    console.log(
+      `WebStorm is running, so nothing was installed. Close WebStorm, then run this again with --skip-build, or install ${zipPath} with Settings > Plugins > Install Plugin from Disk.`
+    );
     process.exitCode = STILL_RUNNING_EXIT_CODE;
     return;
   }

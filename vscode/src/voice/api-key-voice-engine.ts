@@ -1,12 +1,12 @@
 // The API-key engine: mic in, the official Gemini Live API in the middle, speakers out. Gemini's function calls drive
 // the walkthrough (see VoiceCommandRunner); the walkthrough's changes are briefed back to Gemini (BriefingTracker).
 import {
-  LiveClient,
   appendCaption,
   audioMessage,
   closeCaptions,
   IDLE_VOICE,
   isVoiceActive,
+  LiveClient,
   setupMessage,
   textMessage,
   VOICE_TOOLS
@@ -21,16 +21,17 @@ import type {
   SocketOpener,
   VoiceStatus
 } from "@ide-code-walkthrough/shared/voice";
-import type { LiveSettings } from "@/vscode/src/settings/settings-model.ts";
+
 import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
+import type { LiveSettings } from "@/vscode/src/settings/settings-model.ts";
+
 import type { KeyLookup } from "./gemini-keys.ts";
 import { BriefingTracker, instructions, stepShown } from "./voice-brief.ts";
 import { VoiceCommandRunner } from "./voice-command-runner.ts";
 import type { WalkthroughPort } from "./voice-command-runner.ts";
 import type { VoiceAudio, VoiceEngine } from "./voice-engine.ts";
 
-export const MISSING_KEY =
-  "No Gemini API key. Run \"Code Walkthrough: Set the Gemini API Key\", or set GEMINI_API_KEY";
+export const MISSING_KEY = 'No Gemini API key. Run "Code Walkthrough: Set the Gemini API Key", or set GEMINI_API_KEY';
 const SETUP_REJECTED_HINT = " (check the API key, and the model name in the Code Walkthrough settings)";
 const CONNECT_TIMEOUT_MS = 15_000;
 
@@ -69,7 +70,7 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
 
   constructor(parts: ApiKeyEngineParts) {
     this.#parts = parts;
-    this.#unsubscribe = parts.walkthrough.subscribe((snapshot) => this.#observe(snapshot));
+    this.#unsubscribe = parts.walkthrough.subscribe(snapshot => this.#observe(snapshot));
   }
 
   get current(): VoiceStatus {
@@ -80,7 +81,12 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     if (isVoiceActive(this.#status.state)) {
       return;
     }
-    this.#status = { state: "CONNECTING", captions: [], error: null };
+
+    this.#status = {
+      state: "CONNECTING",
+      captions: [],
+      error: null
+    };
     this.#generation += 1;
     this.#publish();
     void this.#open(this.#generation);
@@ -88,7 +94,11 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
 
   stop(): void {
     this.#generation += 1;
-    this.#status = { ...this.#status, state: "IDLE", error: null };
+    this.#status = {
+      ...this.#status,
+      state: "IDLE",
+      error: null
+    };
     this.#closeRunning();
     this.#publish();
   }
@@ -110,6 +120,7 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
   #closeRunning(): void {
     const running = this.#running;
     this.#running = undefined;
+
     if (running !== undefined) {
       this.#parts.audio.close();
       running.client.close();
@@ -124,6 +135,7 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     if (this.#generation !== startGeneration) {
       return;
     }
+
     this.#status = change(this.#status);
     this.#publish();
   }
@@ -133,27 +145,31 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     if (this.#generation !== startGeneration) {
       return;
     }
+
     if (lookup.kind === "missing") {
       this.#fail(startGeneration, MISSING_KEY);
       return;
     }
+
     const events = this.#eventsFor(startGeneration);
     const opening = await this.#parts.audio.open({
-      onMicrophone: (pcm) => {
+      onMicrophone: pcm => {
         if (this.#generation === startGeneration) {
           this.#running?.client.send(audioMessage(pcm));
         }
       },
-      onSpeaking: (isSpeaking) => events.onSpeaking(isSpeaking)
+      onSpeaking: isSpeaking => events.onSpeaking(isSpeaking)
     });
     if (this.#generation !== startGeneration) {
       this.#parts.audio.close();
       return;
     }
+
     if (opening.kind === "unavailable") {
       this.#fail(startGeneration, opening.reason);
       return;
     }
+
     const settings = this.#parts.settings();
     const system = instructions(settings.language);
     const setup = (handle: ResumeHandle | undefined): ClientMessage =>
@@ -176,8 +192,8 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
       client,
       tracker,
       commands: new VoiceCommandRunner(this.#parts.walkthrough, {
-        onStepReported: (cursor) => tracker.markBriefed(cursor),
-        onEndRequested: () => {
+        onStepReported: cursor => tracker.markBriefed(cursor),
+        onEndRequested() {
           running.isEnding = true;
         }
       }),
@@ -194,8 +210,13 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     if (this.#generation !== startGeneration) {
       return;
     }
+
     this.#generation += 1;
-    this.#status = { ...this.#status, state: "ERROR", error: reason };
+    this.#status = {
+      ...this.#status,
+      state: "ERROR",
+      error: reason
+    };
     this.#closeRunning();
     this.#publish();
     this.#parts.warn(`Voice session: ${reason}`);
@@ -216,7 +237,11 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
         if (connection !== "ready" || running === undefined) {
           return;
         }
-        change((status) => ({ ...status, state: "LISTENING" }));
+
+        change(status => ({
+          ...status,
+          state: "LISTENING"
+        }));
         this.#briefOnce(running);
       },
       onEvent: (event: ServerEvent) => {
@@ -224,6 +249,7 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
         if (running === undefined) {
           return;
         }
+
         switch (event.kind) {
           case "audio":
             this.#parts.audio.play(event.pcmBase64);
@@ -232,13 +258,22 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
             this.#parts.audio.flush();
             return;
           case "userText":
-            change((status) => ({ ...status, captions: appendCaption(status.captions, "USER", event.text) }));
+            change(status => ({
+              ...status,
+              captions: appendCaption(status.captions, "USER", event.text)
+            }));
             return;
           case "modelText":
-            change((status) => ({ ...status, captions: appendCaption(status.captions, "GEMINI", event.text) }));
+            change(status => ({
+              ...status,
+              captions: appendCaption(status.captions, "GEMINI", event.text)
+            }));
             return;
           case "turnComplete":
-            change((status) => ({ ...status, captions: closeCaptions(status.captions) }));
+            change(status => ({
+              ...status,
+              captions: closeCaptions(status.captions)
+            }));
             endIfGoodbyeDone(running);
             return;
           case "toolCall":
@@ -257,13 +292,17 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
         const hint = closure.isSetupRejected ? SETUP_REJECTED_HINT : "";
         this.#fail(startGeneration, `${closure.reason}${hint}`);
       },
-      onSpeaking: (isSpeaking: boolean) => {
+      onSpeaking(isSpeaking: boolean) {
         const running = active();
         if (running === undefined) {
           return;
         }
+
         running.isSpeaking = isSpeaking;
-        change((status) => ({ ...status, state: isSpeaking ? "SPEAKING" : "LISTENING" }));
+        change(status => ({
+          ...status,
+          state: isSpeaking ? "SPEAKING" : "LISTENING"
+        }));
         endIfGoodbyeDone(running);
       }
     };
@@ -274,6 +313,7 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     if (running.isBriefed) {
       return;
     }
+
     running.isBriefed = true;
     const brief = stepShown(this.#parts.walkthrough.current);
     if (brief !== undefined) {

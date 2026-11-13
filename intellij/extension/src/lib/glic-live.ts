@@ -1,14 +1,15 @@
+import { browser } from "wxt/browser";
+
 import type { BridgeSession } from "./bridge-channel.ts";
 import { BridgeFailure, CaptionSpeaker, GLIC_URL, GlicCommand, GlicReport, GlicState } from "./bridge-vocab.ts";
 import { ExtensionMessage, extensionMessenger, type StartResult } from "./extension-channel.ts";
 import { closeWindow, focusWindow, openLiveWindow } from "./live-window.ts";
-import { fetchClip, fetchFrame, fetchSessionState, fetchView, pair, sendReport } from "./plugin-client.ts";
 import { ClipEvent, isPluginOrigin, LiveState, ReportKind, type View } from "./plugin-api.ts";
+import { fetchClip, fetchFrame, fetchSessionState, fetchView, pair, sendReport } from "./plugin-client.ts";
 import { freshSession, type Session } from "./session-schema.ts";
 import { clearSession, loadSession, loadTabSession, saveSession, updateSession } from "./session.ts";
 import { typeText } from "./typing.ts";
 import { within } from "./within.ts";
-import { browser } from "wxt/browser";
 import { z } from "./zod.ts";
 
 /*
@@ -78,10 +79,7 @@ function refused(detail: string): StartResult {
   };
 }
 
-async function tell({ state, detail = "" }: {
-  state: LiveState;
-  detail?: string;
-}) {
+async function tell({ state, detail = "" }: { state: LiveState; detail?: string }) {
   const next = await updateSession({
     state,
     detail
@@ -98,10 +96,7 @@ async function tell({ state, detail = "" }: {
   }
 }
 
-function command({ session, name }: {
-  session: Session;
-  name: GlicCommand;
-}) {
+function command({ session, name }: { session: Session; name: GlicCommand }) {
   return within({
     timeoutMs: CALL_TIMEOUT_MS,
     promise: extensionMessenger.sendMessage(name, undefined, session.liveTab),
@@ -115,10 +110,19 @@ async function endSession(session: Session) {
   await closeWindow(session.liveWindow);
 }
 
-async function replaceSession({ origin, code, pairTab }: {
+async function replaceSession({
+  origin,
+  code,
+  pairTab
+}: {
   origin: string;
   code: string;
-  pairTab: { id?: number; windowId?: number } | undefined;
+  pairTab:
+    | {
+        id?: number;
+        windowId?: number;
+      }
+    | undefined;
 }) {
   if (!isPluginOrigin(origin)) {
     return refused(Text.NOT_THE_PLUGIN);
@@ -244,10 +248,7 @@ async function restart(session: Session) {
   await browser.tabs.reload(session.liveTab).catch(() => {});
 }
 
-async function fail({ session, failure }: {
-  session: Session;
-  failure: BridgeFailure;
-}) {
+async function fail({ session, failure }: { session: Session; failure: BridgeFailure }) {
   if (failure === BridgeFailure.LIVE_BROKE) {
     return restart(session);
   }
@@ -264,6 +265,7 @@ async function fail({ session, failure }: {
 
 async function onBooted(session: Session) {
   await updateSession({ isBooted: true });
+
   if (session.brief) {
     void briefGemini();
     return;
@@ -276,10 +278,7 @@ async function onBooted(session: Session) {
   });
 }
 
-async function onState({ session, state }: {
-  session: Session;
-  state: GlicState;
-}) {
+async function onState({ session, state }: { session: Session; state: GlicState }) {
   if (session.state === LiveState.BRIEFING) {
     return;
   }
@@ -299,6 +298,7 @@ async function pollSession(session: Session): Promise<BridgeSession | null> {
   const state = await fetchSessionState(session);
   if (!state) {
     missedPolls++;
+
     if (missedPolls >= MAX_MISSED_POLLS) {
       await endSession(session);
     }
@@ -307,6 +307,7 @@ async function pollSession(session: Session): Promise<BridgeSession | null> {
   }
 
   missedPolls = 0;
+
   if (!state.isWanted) {
     await endSession(session);
     return null;
@@ -317,7 +318,7 @@ async function pollSession(session: Session): Promise<BridgeSession | null> {
   }
 
   if (cachedView?.viewId !== state.viewId) {
-    cachedView = await fetchView(session) ?? cachedView;
+    cachedView = (await fetchView(session)) ?? cachedView;
   }
 
   return {
@@ -451,7 +452,9 @@ export function installGlic() {
     await clearSession();
     await sendReport({
       session,
-      report: { kind: ReportKind.CLOSED }
+      report: {
+        kind: ReportKind.CLOSED
+      }
     });
   });
 

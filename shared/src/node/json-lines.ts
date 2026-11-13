@@ -9,6 +9,7 @@ export const objectOrUndefined = (line: string): JsonObject | undefined => {
   if (!trimmed.startsWith("{")) {
     return undefined;
   }
+
   try {
     const parsed: unknown = JSON.parse(trimmed);
     return isRecord(parsed) ? parsed : undefined;
@@ -16,6 +17,7 @@ export const objectOrUndefined = (line: string): JsonObject | undefined => {
     if (error instanceof SyntaxError) {
       return undefined;
     }
+
     throw error;
   }
 };

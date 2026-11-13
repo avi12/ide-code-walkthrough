@@ -40,8 +40,18 @@
     "stepView": {
       "type": "object",
       "required": [
-        "key", "title", "explanation", "mermaid", "location", "area", "index", "count", "isNarrationEnabled",
-        "isAutoPlay", "canReplyToPade", "replyTarget"
+        "key",
+        "title",
+        "explanation",
+        "mermaid",
+        "location",
+        "area",
+        "index",
+        "count",
+        "isNarrationEnabled",
+        "isAutoPlay",
+        "canReplyToPade",
+        "replyTarget"
       ],
       "additionalProperties": false,
       "properties": {

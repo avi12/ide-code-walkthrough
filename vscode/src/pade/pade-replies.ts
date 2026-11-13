@@ -1,5 +1,6 @@
 import type { BridgeLink, PadeLink, PadeReplyOutcome, ResumeLink } from "@ide-code-walkthrough/shared/node";
 import type { ReplyTarget } from "@ide-code-walkthrough/shared/protocol";
+
 import { routingOf } from "./reply-routing.ts";
 import type { ReplyRouting } from "./reply-routing.ts";
 
@@ -57,9 +58,11 @@ export class PadeReplies {
     const link = await this.#ports.detect();
     const hasChanged = link?.kind !== this.#link?.kind || link?.agent !== this.#link?.agent;
     this.#link = link;
+
     if (hasChanged) {
       this.#ports.onChange();
     }
+
     return link;
   }
 
@@ -71,10 +74,12 @@ export class PadeReplies {
       sink.addAgentNote(NO_SESSION_NOTE);
       return;
     }
+
     if (link.kind === "resume") {
       await sink.resume(prompt, link);
       return;
     }
+
     sink.setBusy("Sending to PADE");
     const outcome = await this.#ports.send(link, prompt);
     sink.setBusy(undefined);

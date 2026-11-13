@@ -1,7 +1,8 @@
 import { decodeChat, encodeChat, sessionId, titleOf, upsertRecent } from "@ide-code-walkthrough/shared";
 import type { ChatId, RecentChat, RecentSummary, SessionId } from "@ide-code-walkthrough/shared";
-import { agentById } from "@/vscode/src/settings/settings-model.ts";
+
 import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
+import { agentById } from "@/vscode/src/settings/settings-model.ts";
 
 /** The subset of `vscode.Memento` the recents use (workspaceState). */
 export interface KeyValueStore {
@@ -24,6 +25,7 @@ const isStoredChat = (value: unknown): value is StoredChat => {
   if (typeof value !== "object" || value === null) {
     return false;
   }
+
   const record = value as Readonly<Record<string, unknown>>;
   return (
     typeof record["id"] === "string" &&
@@ -51,7 +53,7 @@ export class RecentChats {
   }
 
   summaries(): readonly RecentSummary[] {
-    return this.#items().map((item) => ({
+    return this.#items().map(item => ({
       id: item.id as ChatId,
       title: item.title,
       updatedAt: item.updatedAt,
@@ -60,14 +62,16 @@ export class RecentChats {
   }
 
   find(id: ChatId): RecentChat | undefined {
-    const item = this.#items().find((candidate) => candidate.id === id);
+    const item = this.#items().find(candidate => candidate.id === id);
     if (item === undefined) {
       return undefined;
     }
+
     const decoded = decodeChat(item.turns);
     if (!decoded.ok) {
       return undefined;
     }
+
     return {
       id,
       title: item.title,
@@ -81,10 +85,11 @@ export class RecentChats {
   /** Keeps the snapshot's chat, replacing its earlier version; a chat nobody answered is not worth keeping. */
   async record(snapshot: SessionSnapshot, session: SessionId | undefined): Promise<void> {
     const id = snapshot.chatId;
-    const hasAnswer = snapshot.turns.some((turn) => turn.role === "agent");
+    const hasAnswer = snapshot.turns.some(turn => turn.role === "agent");
     if (id === undefined || !hasAnswer) {
       return;
     }
+
     const entry: StoredChat = {
       id,
       title: titleOf(snapshot.turns),
@@ -93,13 +98,16 @@ export class RecentChats {
       sessionId: session ?? "",
       turns: encodeChat(snapshot.turns)
     };
-    await this.#store.update(STORE_KEY, upsertRecent(this.#items(), entry, (item) => item.id as ChatId));
+    await this.#store.update(
+      STORE_KEY,
+      upsertRecent(this.#items(), entry, item => item.id as ChatId)
+    );
   }
 
   async remove(id: ChatId): Promise<void> {
     await this.#store.update(
       STORE_KEY,
-      this.#items().filter((item) => item.id !== id)
+      this.#items().filter(item => item.id !== id)
     );
   }
 

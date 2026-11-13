@@ -10,7 +10,7 @@ export const EFFORT_LABELS: Readonly<Record<Effort, string>> = {
 };
 
 export function effortById(id: string | undefined): Effort | undefined {
-  return EFFORTS.find((effort) => effort === id);
+  return EFFORTS.find(effort => effort === id);
 }
 
 /** The levels `agent` takes; empty when it has no such setting. */

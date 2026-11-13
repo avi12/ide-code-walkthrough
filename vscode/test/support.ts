@@ -1,12 +1,15 @@
-import type * as vscode from "vscode";
 import type { AgentBackend, AgentEvent, AgentRequest, NarrationClip, VoiceName } from "@ide-code-walkthrough/shared";
 import { AgentRegistry } from "@ide-code-walkthrough/shared/node";
 import type { NarrationOutcome, NarrationService } from "@ide-code-walkthrough/shared/node";
+import type * as vscode from "vscode";
+
 import type { WalkthroughHost } from "@/vscode/src/host/walkthrough-host.ts";
+
 import { FakeWebviewView } from "./vscode-mock.ts";
 import type { FakeContext, FakeWebview } from "./vscode-mock.ts";
 
-export const asExtensionContext = (context: FakeContext): vscode.ExtensionContext => context as unknown as vscode.ExtensionContext;
+export const asExtensionContext = (context: FakeContext): vscode.ExtensionContext =>
+  context as unknown as vscode.ExtensionContext;
 
 const STEP_FILE = "src/app.ts";
 
@@ -24,11 +27,24 @@ const walkthroughJson = JSON.stringify({
       explanation: "It starts **here**.",
       narration: "First sentence. Second sentence.",
       focus: [
-        { startLine: 3, endLine: 4 },
-        { startLine: 5, endLine: 6 }
+        {
+          startLine: 3,
+          endLine: 4
+        },
+        {
+          startLine: 5,
+          endLine: 6
+        }
       ]
     },
-    { file: STEP_FILE, startLine: 10, endLine: 12, title: "Then", explanation: "And then.", narration: "Done." }
+    {
+      file: STEP_FILE,
+      startLine: 10,
+      endLine: 12,
+      title: "Then",
+      explanation: "And then.",
+      narration: "Done."
+    }
   ]
 });
 
@@ -47,12 +63,27 @@ export const fakeBackend = (answer: string, failure?: string): FakeBackend => {
     agent: "ollama",
     requests,
     cancelled,
-    start: (request, onEvent) => {
+    start(request, onEvent) {
       requests.push(request);
       const events: AgentEvent[] = [
-        { type: "progress", text: "Reading the code" },
-        { type: "delta", text: "Here is" },
-        failure === undefined ? { type: "finished", text: answer, sessionId: undefined } : { type: "failed", message: failure }
+        {
+          type: "progress",
+          text: "Reading the code"
+        },
+        {
+          type: "delta",
+          text: "Here is"
+        },
+        failure === undefined
+          ? {
+              type: "finished",
+              text: answer,
+              sessionId: undefined
+            }
+          : {
+              type: "failed",
+              message: failure
+            }
       ];
       queueMicrotask(() => {
         for (const event of events) {
@@ -60,7 +91,7 @@ export const fakeBackend = (answer: string, failure?: string): FakeBackend => {
         }
       });
       return {
-        cancel: () => {
+        cancel() {
           cancelled.count += 1;
         }
       };
@@ -76,10 +107,10 @@ export const holdingBackend = (): FakeBackend => {
     agent: "ollama",
     requests,
     cancelled,
-    start: (request) => {
+    start(request) {
       requests.push(request);
       return {
-        cancel: () => {
+        cancel() {
           cancelled.count += 1;
         }
       };
@@ -89,25 +120,50 @@ export const holdingBackend = (): FakeBackend => {
 
 /** Only a non-CLI agent resolves, and always to `backend`; no CLI is installed. */
 export const registryFor = (backend: AgentBackend): AgentRegistry =>
-  new AgentRegistry({ detect: () => new Map(), nonCliBackend: () => backend });
+  new AgentRegistry({
+    detect: () => new Map(),
+    nonCliBackend: () => backend
+  });
 
 export const fakeNarration = (): NarrationService & { readonly texts: string[] } => {
   const texts: string[] = [];
   const clip: NarrationClip = {
     mimeType: "audio/mpeg",
     audio: new Uint8Array([1, 2, 3]),
-    words: [{ offsetMilliseconds: 0, durationMilliseconds: 200, text: "First", textOffset: 0 }]
+    words: [
+      {
+        offsetMilliseconds: 0,
+        durationMilliseconds: 200,
+        text: "First",
+        textOffset: 0
+      }
+    ]
   };
   return {
     texts,
-    narrate: (request): Promise<NarrationOutcome> => {
+    narrate(request): Promise<NarrationOutcome> {
       texts.push(request.text);
-      return Promise.resolve({ kind: "ready", outcome: { kind: "spoken", clip, voice: request.voice } });
+      return Promise.resolve({
+        kind: "ready",
+        outcome: {
+          kind: "spoken",
+          clip,
+          voice: request.voice
+        }
+      });
     },
     voices: () =>
       Promise.resolve([
-        { shortName: "en-US-AriaNeural" as VoiceName, locale: "en-US", gender: "Female" },
-        { shortName: "fr-FR-DeniseNeural" as VoiceName, locale: "fr-FR", gender: "Female" }
+        {
+          shortName: "en-US-AriaNeural" as VoiceName,
+          locale: "en-US",
+          gender: "Female"
+        },
+        {
+          shortName: "fr-FR-DeniseNeural" as VoiceName,
+          locale: "fr-FR",
+          gender: "Female"
+        }
       ])
   };
 };

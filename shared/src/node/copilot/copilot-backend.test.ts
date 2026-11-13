@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
+
 import type { AgentEvent } from "@/shared/src/agent-contract.ts";
+import { sessionId } from "@/shared/src/walkthrough/index.ts";
+
 import { accessToken } from "./access.ts";
 import { MicrosoftCopilotBackend, newMicrosoftCopilotState } from "./copilot-backend.ts";
-import { sessionId } from "@/shared/src/walkthrough/index.ts";
 
 describe("MicrosoftCopilotBackend", () => {
   it("runs a request through the hub and ends with one finished event", async () => {
     const state = newMicrosoftCopilotState({
-      acquire: () => Promise.resolve({ kind: "acquired", token: accessToken("t") })
+      acquire: () =>
+        Promise.resolve({
+          kind: "acquired",
+          token: accessToken("t")
+        })
     });
     const backend = new MicrosoftCopilotBackend({
       state,
@@ -21,11 +27,18 @@ describe("MicrosoftCopilotBackend", () => {
         })
     });
     const events: AgentEvent[] = [];
-    const ended = new Promise<void>((resolve) => {
+    const ended = new Promise<void>(resolve => {
       backend.start(
-        { projectRoot: "C:\\p", prompt: "How?", resumeSessionId: undefined, model: undefined, effort: undefined },
-        (event) => {
+        {
+          projectRoot: "C:\\p",
+          prompt: "How?",
+          resumeSessionId: undefined,
+          model: undefined,
+          effort: undefined
+        },
+        event => {
           events.push(event);
+
           if (event.type === "finished" || event.type === "failed") {
             resolve();
           }
@@ -33,7 +46,10 @@ describe("MicrosoftCopilotBackend", () => {
       );
     });
     await ended;
-    expect(events.map((event) => event.type)).toEqual(["progress", "session", "finished"]);
-    expect(events.at(-1)).toMatchObject({ type: "finished", text: "A plain answer" });
+    expect(events.map(event => event.type)).toEqual(["progress", "session", "finished"]);
+    expect(events.at(-1)).toMatchObject({
+      type: "finished",
+      text: "A plain answer"
+    });
   });
 });

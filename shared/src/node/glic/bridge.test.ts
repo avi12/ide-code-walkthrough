@@ -1,7 +1,10 @@
 import { request as httpRequest } from "node:http";
+
 import { afterEach, describe, expect, it } from "vitest";
+
 import { validateJson } from "@/shared/src/walkthrough/schemas.ts";
 import type { SchemaName } from "@/shared/src/walkthrough/schemas.ts";
+
 import { GlicBridge } from "./bridge.ts";
 import type { BridgeStart, GlicClient } from "./bridge.ts";
 import { bridgeToken, isAuthorized, newBridgeToken, newPairingCode, newRunId, runId } from "./ids.ts";
@@ -14,18 +17,32 @@ import { buildView, EMPTY_VIEW_SNAPSHOT } from "./view.ts";
 const RUN = runId("run-1") as RunId;
 
 class FakeClient implements GlicClient {
-  readonly reports: { run: RunId; report: BridgeReport }[] = [];
+  readonly reports: {
+    run: RunId;
+    report: BridgeReport;
+  }[] = [];
   paired = 0;
   detachedCount = 0;
   frame: Picture | undefined;
 
   pairingFor() {
     this.paired += 1;
-    return { title: "Code Walkthrough", brief: "Reply Ready." };
+    return {
+      title: "Code Walkthrough",
+      brief: "Reply Ready."
+    };
   }
 
   session(): Promise<SessionState> {
-    return Promise.resolve({ isWanted: true, viewId: "v1", title: "Code Walkthrough", announcement: { id: 2, event: "walkthrough" } });
+    return Promise.resolve({
+      isWanted: true,
+      viewId: "v1",
+      title: "Code Walkthrough",
+      announcement: {
+        id: 2,
+        event: "walkthrough"
+      }
+    });
   }
 
   view() {
@@ -41,7 +58,10 @@ class FakeClient implements GlicClient {
   }
 
   report(run: RunId, report: BridgeReport): void {
-    this.reports.push({ run, report });
+    this.reports.push({
+      run,
+      report
+    });
   }
 
   detached(): void {
@@ -58,18 +78,26 @@ const startBridge = async (client: GlicClient, run: RunId = RUN) => {
   if (started.kind !== "ready") {
     throw new Error(started.reason);
   }
+
   const url = new URL(started.url);
-  return { bridge, url, origin: url.origin, code: url.searchParams.get(CODE_PARAMETER) ?? "" };
+  return {
+    bridge,
+    url,
+    origin: url.origin,
+    code: url.searchParams.get(CODE_PARAMETER) ?? ""
+  };
 };
 
 afterEach(async () => {
-  await Promise.all(bridges.splice(0).map((bridge) => bridge.dispose()));
+  await Promise.all(bridges.splice(0).map(bridge => bridge.dispose()));
 });
 
 const pair = (origin: string, code: string) =>
   fetch(new URL(BridgePath.PAIR, origin), {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json"
+    },
     body: JSON.stringify({ code }),
     credentials: "omit",
     cache: "no-store"
@@ -79,15 +107,33 @@ const pair = (origin: string, code: string) =>
 const pairedSession = async (client: GlicClient) => {
   const started = await startBridge(client);
   const response = await pair(started.origin, started.code);
-  const pairing = (await response.json()) as { token: string; run: string; title: string; brief: string };
+  const pairing = (await response.json()) as {
+    token: string;
+    run: string;
+    title: string;
+    brief: string;
+  };
   const call = (path: string, init: RequestInit = {}, query: Record<string, string> = {}) => {
     const url = new URL(path, started.origin);
     for (const [name, value] of Object.entries(query)) {
       url.searchParams.set(name, value);
     }
-    return fetch(url, { ...init, headers: { ...init.headers, authorization: `Bearer ${pairing.token}` }, credentials: "omit", cache: "no-store" });
+    return fetch(url, {
+      ...init,
+      headers: {
+        ...init.headers,
+        authorization: `Bearer ${pairing.token}`
+      },
+      credentials: "omit",
+      cache: "no-store"
+    });
   };
-  return { ...started, pairing, response, call };
+  return {
+    ...started,
+    pairing,
+    response,
+    call
+  };
 };
 
 const expectSchema = (name: SchemaName, body: string): void => {
@@ -98,9 +144,11 @@ describe("tokens", () => {
   it("takes only the exact bearer token", () => {
     const token = bridgeToken("s3cret");
     expect(token).toBeDefined();
+
     if (token === undefined) {
       return;
     }
+
     expect(isAuthorized(token, "Bearer s3cret")).toBe(true);
     for (const wrong of ["Bearer s3cret2", "bearer s3cret", "s3cret", "", undefined]) {
       expect(isAuthorized(token, wrong)).toBe(false);
@@ -127,25 +175,81 @@ describe("parseQuery", () => {
 
 describe("parseReport", () => {
   it("reads the reports the extension sends", () => {
-    expect(parseReport(JSON.stringify({ run: "r", kind: "state", state: "live", detail: "" }))?.report).toEqual({
+    expect(
+      parseReport(
+        JSON.stringify({
+          run: "r",
+          kind: "state",
+          state: "live",
+          detail: ""
+        })
+      )?.report
+    ).toEqual({
       kind: "state",
       state: "live",
       detail: ""
     });
     expect(
-      parseReport(JSON.stringify({ run: "r", kind: "caption", line: "p-0", speaker: "gemini", text: "Hi", isFinal: true }))?.report
-    ).toEqual({ kind: "caption", line: "p-0", speaker: "gemini", text: "Hi", isFinal: true });
-    expect(parseReport(JSON.stringify({ run: "r", kind: "closed" }))?.report).toEqual({ kind: "closed" });
+      parseReport(
+        JSON.stringify({
+          run: "r",
+          kind: "caption",
+          line: "p-0",
+          speaker: "gemini",
+          text: "Hi",
+          isFinal: true
+        })
+      )?.report
+    ).toEqual({
+      kind: "caption",
+      line: "p-0",
+      speaker: "gemini",
+      text: "Hi",
+      isFinal: true
+    });
+    expect(
+      parseReport(
+        JSON.stringify({
+          run: "r",
+          kind: "closed"
+        })
+      )?.report
+    ).toEqual({ kind: "closed" });
   });
 
   it("cuts long text and refuses what breaks the schema", () => {
-    const long = parseReport(JSON.stringify({ run: "r", kind: "state", state: "failed", detail: "x".repeat(5000) }));
+    const long = parseReport(
+      JSON.stringify({
+        run: "r",
+        kind: "state",
+        state: "failed",
+        detail: "x".repeat(5000)
+      })
+    );
     expect(long?.report.kind === "state" && long.report.detail.length).toBe(4000);
     for (const body of [
-      { run: "r", kind: "state", state: "dancing" },
+      {
+        run: "r",
+        kind: "state",
+        state: "dancing"
+      },
       { kind: "closed" },
-      { run: "r", kind: "caption", speaker: "bot", text: "x", line: "1", isFinal: true },
-      { run: "r", kind: "caption", line: "", speaker: "user", text: "x", isFinal: true }
+      {
+        run: "r",
+        kind: "caption",
+        speaker: "bot",
+        text: "x",
+        line: "1",
+        isFinal: true
+      },
+      {
+        run: "r",
+        kind: "caption",
+        line: "",
+        speaker: "user",
+        text: "x",
+        isFinal: true
+      }
     ]) {
       expect(parseReport(JSON.stringify(body))).toBeUndefined();
     }
@@ -154,22 +258,58 @@ describe("parseReport", () => {
 
   it("takes every state the plugin knows", () => {
     for (const state of LIVE_STATES) {
-      expect(parseReport(JSON.stringify({ run: "r", kind: "state", state }))).toBeDefined();
+      expect(
+        parseReport(
+          JSON.stringify({
+            run: "r",
+            kind: "state",
+            state
+          })
+        )
+      ).toBeDefined();
     }
   });
 });
 
 describe("response shapes", () => {
   it("match their schemas, with and without an announcement", () => {
-    const idle: SessionState = { isWanted: false, viewId: "", title: "", announcement: undefined };
+    const idle: SessionState = {
+      isWanted: false,
+      viewId: "",
+      title: "",
+      announcement: undefined
+    };
     expectSchema("bridge-session-response", JSON.stringify(sessionJson(idle)));
     expectSchema(
       "bridge-session-response",
-      JSON.stringify(sessionJson({ ...idle, announcement: { id: 1, event: "answer" } }))
+      JSON.stringify(
+        sessionJson({
+          ...idle,
+          announcement: {
+            id: 1,
+            event: "answer"
+          }
+        })
+      )
     );
     expectSchema(
       "bridge-view-response",
-      JSON.stringify(viewJson({ id: "v", title: "T", blocks: [{ kind: "heading", text: "x" }, { kind: "paragraph", text: "y" }] }))
+      JSON.stringify(
+        viewJson({
+          id: "v",
+          title: "T",
+          blocks: [
+            {
+              kind: "heading",
+              text: "x"
+            },
+            {
+              kind: "paragraph",
+              text: "y"
+            }
+          ]
+        })
+      )
     );
   });
 });
@@ -197,7 +337,11 @@ describe("the bridge server, driven as the extension drives it", () => {
     const client = new FakeClient();
     const { response, pairing, origin, code } = await pairedSession(client);
     expect(response.status).toBe(200);
-    expect(pairing).toMatchObject({ run: "run-1", title: "Code Walkthrough", brief: "Reply Ready." });
+    expect(pairing).toMatchObject({
+      run: "run-1",
+      title: "Code Walkthrough",
+      brief: "Reply Ready."
+    });
     expect(pairing.token.length).toBeGreaterThan(16);
     expectSchema("bridge-pair-response", JSON.stringify(pairing));
     expect((await pair(origin, code)).status).toBe(403);
@@ -208,7 +352,10 @@ describe("the bridge server, driven as the extension drives it", () => {
   it("answers 400 to a malformed or schema-breaking pair body", async () => {
     const { origin } = await startBridge(new FakeClient());
     for (const body of ["nope", "{}", JSON.stringify({ code: 5 })]) {
-      const response = await fetch(new URL(BridgePath.PAIR, origin), { method: "POST", body });
+      const response = await fetch(new URL(BridgePath.PAIR, origin), {
+        method: "POST",
+        body
+      });
       expect(response.status).toBe(400);
     }
   });
@@ -223,7 +370,10 @@ describe("the bridge server, driven as the extension drives it", () => {
       isWanted: true,
       viewId: "v1",
       title: "Code Walkthrough",
-      announcement: { id: 2, event: "walkthrough" }
+      announcement: {
+        id: 2,
+        event: "walkthrough"
+      }
     });
     expectSchema("bridge-session-response", sessionBody);
     const stale = await call(BridgePath.SESSION, {}, { run: "old" });
@@ -246,7 +396,12 @@ describe("the bridge server, driven as the extension drives it", () => {
 
   it("serves the picture with its size in the headers", async () => {
     const client = new FakeClient();
-    client.frame = { bytes: new Uint8Array([9, 9]), mimeType: "image/png", width: 640, height: 480 };
+    client.frame = {
+      bytes: new Uint8Array([9, 9]),
+      mimeType: "image/png",
+      width: 640,
+      height: 480
+    };
     const { call } = await pairedSession(client);
     const frame = await call(BridgePath.FRAME);
     expect(frame.status).toBe(200);
@@ -259,20 +414,65 @@ describe("the bridge server, driven as the extension drives it", () => {
   it("takes the reports the extension sends and answers 400 to the rest", async () => {
     const client = new FakeClient();
     const { call } = await pairedSession(client);
-    const post = (body: unknown) => call(BridgePath.REPORT, { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) });
-    expect((await post({ run: "run-1", kind: "state", state: "live", detail: "" })).status).toBe(204);
-    expect((await post({ run: "run-1", kind: "caption", line: "p-0", speaker: "gemini", text: "Hi", isFinal: true })).status).toBe(204);
-    expect((await post({ run: "run-1", kind: "closed" })).status).toBe(204);
-    expect((await post({ run: "run-1", kind: "state", state: "dancing" })).status).toBe(400);
+    const post = (body: unknown) =>
+      call(BridgePath.REPORT, {
+        method: "POST",
+        body: typeof body === "string" ? body : JSON.stringify(body)
+      });
+    expect(
+      (
+        await post({
+          run: "run-1",
+          kind: "state",
+          state: "live",
+          detail: ""
+        })
+      ).status
+    ).toBe(204);
+    expect(
+      (
+        await post({
+          run: "run-1",
+          kind: "caption",
+          line: "p-0",
+          speaker: "gemini",
+          text: "Hi",
+          isFinal: true
+        })
+      ).status
+    ).toBe(204);
+    expect(
+      (
+        await post({
+          run: "run-1",
+          kind: "closed"
+        })
+      ).status
+    ).toBe(204);
+    expect(
+      (
+        await post({
+          run: "run-1",
+          kind: "state",
+          state: "dancing"
+        })
+      ).status
+    ).toBe(400);
     expect((await post({ kind: "closed" })).status).toBe(400);
     expect((await post("not json")).status).toBe(400);
-    expect(client.reports.map((entry) => entry.report.kind)).toEqual(["state", "caption", "closed"]);
+    expect(client.reports.map(entry => entry.report.kind)).toEqual(["state", "caption", "closed"]);
   });
 
   it("ignores a report for another run", async () => {
     const client = new FakeClient();
     const { call } = await pairedSession(client);
-    const response = await call(BridgePath.REPORT, { method: "POST", body: JSON.stringify({ run: "other", kind: "closed" }) });
+    const response = await call(BridgePath.REPORT, {
+      method: "POST",
+      body: JSON.stringify({
+        run: "other",
+        kind: "closed"
+      })
+    });
     expect(response.status).toBe(204);
     expect(client.reports).toEqual([]);
   });
@@ -281,9 +481,24 @@ describe("the bridge server, driven as the extension drives it", () => {
     const { origin, call } = await pairedSession(new FakeClient());
     for (const path of [BridgePath.SESSION, BridgePath.VIEW, BridgePath.FRAME, BridgePath.CLIP]) {
       expect((await fetch(new URL(path, origin))).status).toBe(401);
-      expect((await fetch(new URL(path, origin), { headers: { authorization: "Bearer wrong" } })).status).toBe(401);
+      expect(
+        (
+          await fetch(new URL(path, origin), {
+            headers: {
+              authorization: "Bearer wrong"
+            }
+          })
+        ).status
+      ).toBe(401);
     }
-    expect((await fetch(new URL(BridgePath.REPORT, origin), { method: "POST", body: "{}" })).status).toBe(401);
+    expect(
+      (
+        await fetch(new URL(BridgePath.REPORT, origin), {
+          method: "POST",
+          body: "{}"
+        })
+      ).status
+    ).toBe(401);
     expect((await call(BridgePath.VIEW, { method: "POST" })).status).toBe(405);
     expect((await call(BridgePath.REPORT)).status).toBe(405);
     expect((await fetch(new URL(BridgePath.PAIR, origin))).status).toBe(405);
@@ -293,7 +508,10 @@ describe("the bridge server, driven as the extension drives it", () => {
 
   it("refuses a body larger than any report", async () => {
     const { call } = await pairedSession(new FakeClient());
-    const response = await call(BridgePath.REPORT, { method: "POST", body: "x".repeat(MAX_BODY_BYTES + 10) });
+    const response = await call(BridgePath.REPORT, {
+      method: "POST",
+      body: "x".repeat(MAX_BODY_BYTES + 10)
+    });
     expect(response.status).toBe(413);
   });
 
@@ -301,8 +519,15 @@ describe("the bridge server, driven as the extension drives it", () => {
     const { url } = await startBridge(new FakeClient());
     const status = await new Promise<number>((resolve, reject) => {
       const outgoing = httpRequest(
-        { host: "127.0.0.1", port: url.port, path: BridgePath.PAIR_PAGE, headers: { host: "localhost:1" } },
-        (incoming) => {
+        {
+          host: "127.0.0.1",
+          port: url.port,
+          path: BridgePath.PAIR_PAGE,
+          headers: {
+            host: "localhost:1"
+          }
+        },
+        incoming => {
           incoming.resume();
           resolve(incoming.statusCode ?? 0);
         }
@@ -321,7 +546,11 @@ describe("the bridge server, driven as the extension drives it", () => {
     await bridge.attach(second, runId("run-2") as RunId);
     expect(first.detachedCount).toBe(1);
     bridge.detach(second);
-    const view = await fetch(new URL(BridgePath.VIEW, started.origin), { headers: { authorization: "Bearer nope" } });
+    const view = await fetch(new URL(BridgePath.VIEW, started.origin), {
+      headers: {
+        authorization: "Bearer nope"
+      }
+    });
     expect(view.status).toBe(401);
   });
 

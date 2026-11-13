@@ -9,4 +9,4 @@ export const bytesToBase64 = (bytes: Uint8Array): string => {
 };
 
 export const base64ToBytes = (text: string): Uint8Array =>
-  Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
+  Uint8Array.from(atob(text), character => character.charCodeAt(0));

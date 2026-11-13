@@ -1,18 +1,20 @@
 import type { AgentBackend, AgentEvent, AgentRequest, AgentRun, Effort } from "@/shared/src/agent-contract.ts";
 import type { ModelId, SessionId } from "@/shared/src/model.ts";
+import { sessionId } from "@/shared/src/walkthrough/index.ts";
+
+import { createApiTransport } from "./api/api-transports.ts";
 import type { ApiKey, ApiProvider, ApiProviderId, BaseUrl } from "./api/api-types.ts";
 import { requireApiProvider } from "./api/api-types.ts";
-import { createApiTransport } from "./api/api-transports.ts";
 import { ConversationMemory } from "./conversation-memory.ts";
 import { TextToolAgent } from "./text-tool-agent.ts";
 import type { ToolCall, ToolResult } from "./tool-protocol.ts";
-import { sessionId } from "@/shared/src/walkthrough/index.ts";
 
 function freshSessionId(): SessionId {
   const id = sessionId(crypto.randomUUID());
   if (id === undefined) {
     throw new Error("Could not create a session id");
   }
+
   return id;
 }
 
@@ -60,32 +62,50 @@ export class ApiAgentBackend implements AgentBackend {
       if (isEnded) {
         return;
       }
+
       isEnded = event.type === "finished" || event.type === "failed";
+
       if (event.type === "finished" && event.sessionId !== undefined) {
         this.memory.remember(event.sessionId, request.prompt, event.text);
       }
+
       onEvent(event);
     };
     void this.execute(request, deliver, controller.signal).catch((error: unknown) => {
-      deliver({ type: "failed", message: error instanceof Error ? error.message : "The agent failed" });
+      deliver({
+        type: "failed",
+        message: error instanceof Error ? error.message : "The agent failed"
+      });
     });
     return { cancel: () => controller.abort() };
   }
 
-  private async execute(request: AgentRequest, deliver: (event: AgentEvent) => void, signal: AbortSignal): Promise<void> {
+  private async execute(
+    request: AgentRequest,
+    deliver: (event: AgentEvent) => void,
+    signal: AbortSignal
+  ): Promise<void> {
     const { config } = this.dependencies;
     const { provider } = this;
     const baseUrl = config.baseUrl(provider);
     if (baseUrl === undefined) {
-      deliver({ type: "failed", message: `Set ${provider.displayName}'s address in Settings` });
+      deliver({
+        type: "failed",
+        message: `Set ${provider.displayName}'s address in Settings`
+      });
       return;
     }
+
     const key = await config.key(provider);
     if (key === undefined && provider.access === "key-required") {
       const hint = provider.keyVariable === undefined ? "" : ` (or set ${provider.keyVariable})`;
-      deliver({ type: "failed", message: `Add ${provider.displayName}'s key in Settings${hint}` });
+      deliver({
+        type: "failed",
+        message: `Add ${provider.displayName}'s key in Settings${hint}`
+      });
       return;
     }
+
     const transport = createApiTransport({
       provider,
       baseUrl,
@@ -97,10 +117,10 @@ export class ApiAgentBackend implements AgentBackend {
     const agent = new TextToolAgent({
       serviceName: provider.displayName,
       transport,
-      tools: (call) => tools.run(call)
+      tools: call => tools.run(call)
     });
     const session = request.resumeSessionId ?? (this.dependencies.newSessionId ?? freshSessionId)();
     const task = this.memory.withHistory(request.resumeSessionId, request.prompt);
-    await agent.run(task, session, (events) => events.forEach(deliver), signal);
+    await agent.run(task, session, events => events.forEach(deliver), signal);
   }
 }

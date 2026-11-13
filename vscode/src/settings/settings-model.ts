@@ -2,17 +2,23 @@ import { AGENT_IDS } from "@ide-code-walkthrough/shared";
 import type { AgentChoice, AgentId, Effort, ModelId, VoiceName } from "@ide-code-walkthrough/shared";
 import {
   DEFAULT_VOICE,
+  effortById,
   MAX_RATE_PERCENT,
   MIN_RATE_PERCENT,
-  NORMAL_RATE,
-  effortById,
   modelId,
+  NORMAL_RATE,
   ratePercent,
   supportedEfforts,
   voiceName
 } from "@ide-code-walkthrough/shared";
 import type { RatePercent } from "@ide-code-walkthrough/shared";
-import { DEFAULT_LIVE_MODEL, DEFAULT_LIVE_VOICE, liveLanguageById, liveModel, liveVoice } from "@ide-code-walkthrough/shared/voice";
+import {
+  DEFAULT_LIVE_MODEL,
+  DEFAULT_LIVE_VOICE,
+  liveLanguageById,
+  liveModel,
+  liveVoice
+} from "@ide-code-walkthrough/shared/voice";
 import type { LiveLanguageId, LiveModel, LiveVoice } from "@ide-code-walkthrough/shared/voice";
 
 export const MIC_MODES = ["windowsVoiceTyping", "geminiLive", "off"] as const;
@@ -87,16 +93,20 @@ const textOf = (value: unknown): string | undefined => (typeof value === "string
 const flagOf = (value: unknown, fallback: boolean): boolean => (typeof value === "boolean" ? value : fallback);
 
 const oneOf = <T extends string>(options: readonly T[], value: unknown, fallback: T): T =>
-  options.find((option) => option === value) ?? fallback;
+  options.find(option => option === value) ?? fallback;
 
-const entryOf = (value: unknown, key: string): string | undefined =>
-  isRecord(value) ? textOf(value[key]) : undefined;
+const entryOf = (value: unknown, key: string): string | undefined => (isRecord(value) ? textOf(value[key]) : undefined);
 
-export const agentById = (id: string | undefined): AgentId | undefined => AGENT_IDS.find((agent) => agent === id);
+export const agentById = (id: string | undefined): AgentId | undefined => AGENT_IDS.find(agent => agent === id);
 
 export const agentChoiceById = (id: string | undefined): AgentChoice => {
   const agent = agentById(id);
-  return agent === undefined ? { kind: "auto" } : { kind: "fixed", agent };
+  return agent === undefined
+    ? { kind: "auto" }
+    : {
+        kind: "fixed",
+        agent
+      };
 };
 
 export const agentChoiceId = (choice: AgentChoice): string => (choice.kind === "auto" ? AUTO_AGENT_ID : choice.agent);
@@ -105,6 +115,7 @@ export const clampRate = (value: unknown): RatePercent => {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return NORMAL_RATE;
   }
+
   const clamped = Math.min(MAX_RATE_PERCENT, Math.max(MIN_RATE_PERCENT, Math.round(value)));
   return ratePercent(clamped) ?? NORMAL_RATE;
 };
@@ -114,6 +125,7 @@ const baseUrlOf = (value: unknown): string | undefined => {
   if (text === undefined || text === "") {
     return undefined;
   }
+
   return URL.canParse(text) ? text : undefined;
 };
 
@@ -137,15 +149,15 @@ export const readSettings = (reader: ConfigReader): WalkthroughSettings => {
       voice: liveVoice(textOf(reader.get(CONFIG_KEYS.liveVoice)) ?? "") ?? DEFAULT_LIVE_VOICE,
       language: liveLanguageById(textOf(reader.get(CONFIG_KEYS.liveLanguage))).id
     },
-    model: (agent) => {
+    model(agent) {
       const text = entryOf(models, agent)?.trim();
       return text === undefined || text === "" ? undefined : modelId(text);
     },
-    effort: (agent) => {
+    effort(agent) {
       const effort = effortById(entryOf(efforts, agent));
       return effort !== undefined && supportedEfforts(agent).includes(effort) ? effort : undefined;
     },
-    baseUrl: (agent) => baseUrlOf(entryOf(baseUrls, agent))
+    baseUrl: agent => baseUrlOf(entryOf(baseUrls, agent))
   };
 };
 

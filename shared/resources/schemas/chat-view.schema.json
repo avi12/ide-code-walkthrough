@@ -74,8 +74,21 @@
     "chatView": {
       "type": "object",
       "required": [
-        "turns", "cursor", "stepCount", "currentStepTitle", "isBusy", "progress", "streamingText", "agentName",
-        "model", "effort", "recents", "canReplyToPade", "replyTarget", "isMicEnabled", "voice"
+        "turns",
+        "cursor",
+        "stepCount",
+        "currentStepTitle",
+        "isBusy",
+        "progress",
+        "streamingText",
+        "agentName",
+        "model",
+        "effort",
+        "recents",
+        "canReplyToPade",
+        "replyTarget",
+        "isMicEnabled",
+        "voice"
       ],
       "additionalProperties": false,
       "properties": {

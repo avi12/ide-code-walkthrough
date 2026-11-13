@@ -1,8 +1,13 @@
 import type { Result } from "@/shared/src/brand.ts";
 import { fail, ok } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
-
-import { DEFAULT_VOICE, MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE, ratePercent } from "@/shared/src/walkthrough/brands.ts";
+import {
+  DEFAULT_VOICE,
+  MAX_RATE_PERCENT,
+  MIN_RATE_PERCENT,
+  NORMAL_RATE,
+  ratePercent
+} from "@/shared/src/walkthrough/brands.ts";
 import type { RatePercent } from "@/shared/src/walkthrough/brands.ts";
 
 export { DEFAULT_VOICE };
@@ -69,9 +74,22 @@ export interface Voice {
 }
 
 export type SynthesisOutcome =
-  | { readonly kind: "spoken"; readonly clip: NarrationClip; readonly voice: VoiceName }
-  | { readonly kind: "failed"; readonly reason: string };
+  | {
+      readonly kind: "spoken";
+      readonly clip: NarrationClip;
+      readonly voice: VoiceName;
+    }
+  | {
+      readonly kind: "failed";
+      readonly reason: string;
+    };
 
 export type VoiceListResult =
-  | { readonly kind: "voices"; readonly voices: readonly Voice[] }
-  | { readonly kind: "failed"; readonly reason: string };
+  | {
+      readonly kind: "voices";
+      readonly voices: readonly Voice[];
+    }
+  | {
+      readonly kind: "failed";
+      readonly reason: string;
+    };

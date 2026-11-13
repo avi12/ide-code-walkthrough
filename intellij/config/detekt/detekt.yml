@@ -2,7 +2,7 @@
 # buildUponDefaultConfig=true keeps detekt default correctness rules.
 
 build:
-  maxIssues: 0   # correctness = error, like oxlint's categories.correctness
+  maxIssues: 0 # correctness = error, like oxlint's categories.correctness
 
 # Formatting is owned by ktlint (.editorconfig); the detekt-formatting ruleset is
 # not on the classpath, so nothing here double-reports style.
@@ -12,12 +12,12 @@ style:
     active: true
   BracesOnIfStatements:
     active: true
-    singleLine: 'always'
-    multiLine: 'always'
+    singleLine: "always"
+    multiLine: "always"
   BracesOnWhenStatements:
     active: true
-    singleLine: 'necessary'
-    multiLine: 'consistent'
+    singleLine: "necessary"
+    multiLine: "consistent"
   MandatoryBracesLoops:
     active: true
   UnusedPrivateMember:

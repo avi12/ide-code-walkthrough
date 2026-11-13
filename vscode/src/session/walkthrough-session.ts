@@ -1,5 +1,7 @@
 import type { AgentId, ChatId, ChatTurn, SessionId, StepCursor } from "@ide-code-walkthrough/shared";
+
 import type { PromptBuilder } from "@/vscode/src/ports/agent-ports.ts";
+
 import type { AgentConversation } from "./agent-conversation.ts";
 import type { SessionListener, SessionStore } from "./session-store.ts";
 import { currentStep, moveBy, moveTo } from "./snapshot.ts";
@@ -47,6 +49,7 @@ export class WalkthroughSession {
     if (text === "") {
       return;
     }
+
     this.#parts.store.addTurn("user", text);
     await this.#parts.conversation.send(this.#parts.prompts.question(text));
   }
@@ -57,6 +60,7 @@ export class WalkthroughSession {
     if (trimmed === "") {
       return;
     }
+
     const step = currentStep(this.current);
     this.#parts.store.addTurn("user", trimmed);
     await this.#parts.conversation.send(this.#parts.prompts.followUp(trimmed, step));
@@ -64,19 +68,24 @@ export class WalkthroughSession {
 
   cancel(): void {
     this.#parts.conversation.cancel();
-    this.#parts.store.update((snapshot) => ({ ...snapshot, isBusy: false, progress: undefined, streamingText: "" }));
+    this.#parts.store.update(snapshot => ({
+      ...snapshot,
+      isBusy: false,
+      progress: undefined,
+      streamingText: ""
+    }));
   }
 
   next(): void {
-    this.#parts.store.update((snapshot) => moveBy(snapshot, 1));
+    this.#parts.store.update(snapshot => moveBy(snapshot, 1));
   }
 
   previous(): void {
-    this.#parts.store.update((snapshot) => moveBy(snapshot, -1));
+    this.#parts.store.update(snapshot => moveBy(snapshot, -1));
   }
 
   goTo(cursor: StepCursor): void {
-    this.#parts.store.update((snapshot) => moveTo(snapshot, cursor));
+    this.#parts.store.update(snapshot => moveTo(snapshot, cursor));
   }
 
   /** Forgets the conversation; the next question starts a new agent session. */
@@ -90,6 +99,7 @@ export class WalkthroughSession {
     if (chat === undefined) {
       return false;
     }
+
     await this.#parts.chooseAgent(chat.agent);
     this.#parts.conversation.resume(chat.sessionId);
     this.#parts.store.load(chat.id, chat.turns);

@@ -7,7 +7,11 @@ export interface VoiceStatus {
   readonly error: string | null;
 }
 
-export const IDLE_VOICE: VoiceStatus = { state: "IDLE", captions: [], error: null };
+export const IDLE_VOICE: VoiceStatus = {
+  state: "IDLE",
+  captions: [],
+  error: null
+};
 
 export const isVoiceActive = (state: VoiceState): boolean =>
   state === "CONNECTING" || state === "LISTENING" || state === "SPEAKING";

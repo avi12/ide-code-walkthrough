@@ -1,5 +1,6 @@
-import * as vscode from "vscode";
 import type { WalkthroughStep } from "@ide-code-walkthrough/shared";
+import * as vscode from "vscode";
+
 import { focusLines, spanOf } from "./line-math.ts";
 import type { LineSpan } from "./line-math.ts";
 
@@ -48,6 +49,7 @@ export class StepPresenter implements vscode.Disposable {
       if (this.#step !== step) {
         return;
       }
+
       this.#editor = editor;
       this.#paint(document, step, undefined);
       const span = spanOf(step.lines, document.lineCount);
@@ -66,6 +68,7 @@ export class StepPresenter implements vscode.Disposable {
     if (editor === undefined || step === undefined) {
       return;
     }
+
     const focus = this.#paint(editor.document, step, sentence);
     if (focus !== undefined) {
       editor.revealRange(toRange(focus, editor.document), vscode.TextEditorRevealType.InCenterIfOutsideViewport);
@@ -90,6 +93,7 @@ export class StepPresenter implements vscode.Disposable {
     if (editor === undefined) {
       return undefined;
     }
+
     const whole = spanOf(step.lines, document.lineCount);
     editor.setDecorations(this.#stepDecoration, whole === undefined ? [] : [toRange(whole, document)]);
     const focus = sentence === undefined ? undefined : spanOf(focusLines(step, sentence), document.lineCount);

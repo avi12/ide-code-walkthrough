@@ -15,11 +15,11 @@ export const openWebSocket: SocketOpener = (url, handlers) => {
       handlers.onMessage(decoder.decode(data));
     }
   });
-  socket.addEventListener("close", (event) => handlers.onClose(event.code, event.reason));
+  socket.addEventListener("close", event => handlers.onClose(event.code, event.reason));
   // The error event carries no detail, and never the url (the key rides it).
   socket.addEventListener("error", () => handlers.onError("the socket reported an error"));
   return {
-    send: (text) => socket.send(text),
+    send: text => socket.send(text),
     close: () => socket.close()
   };
 };

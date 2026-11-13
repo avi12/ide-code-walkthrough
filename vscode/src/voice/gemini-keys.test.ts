@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { GEMINI_KEY_SECRET, GeminiKeys } from "./gemini-keys.ts";
 
 const vaultOf = (initial: Record<string, string>) => {
@@ -15,7 +16,10 @@ describe("GeminiKeys", () => {
   it("prefers GEMINI_API_KEY over the stored key", async () => {
     const keys = new GeminiKeys(vaultOf({ [GEMINI_KEY_SECRET]: "stored" }), { GEMINI_API_KEY: " fromenv " });
     const found = await keys.lookup();
-    expect(found).toMatchObject({ kind: "found", source: "environment" });
+    expect(found).toMatchObject({
+      kind: "found",
+      source: "environment"
+    });
     expect(found.kind === "found" && found.key.reveal()).toBe("fromenv");
   });
 
@@ -26,7 +30,10 @@ describe("GeminiKeys", () => {
     await keys.set(" secret ");
     expect(vault.data.get(GEMINI_KEY_SECRET)).toBe("secret");
     const found = await keys.lookup();
-    expect(found).toMatchObject({ kind: "found", source: "secret-storage" });
+    expect(found).toMatchObject({
+      kind: "found",
+      source: "secret-storage"
+    });
     await keys.clear();
     expect(await keys.lookup()).toEqual({ kind: "missing" });
   });

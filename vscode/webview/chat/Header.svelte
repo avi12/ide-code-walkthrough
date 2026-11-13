@@ -12,12 +12,12 @@
     <RecentsMenu recents={view.recents} />
     <button
       class="icon"
-      type="button"
-      title="New chat: start with a clean slate. The current chat stays in Recents"
       aria-label="New chat"
       onclick={() => send({ type: "reset" })}
+      title="New chat: start with a clean slate. The current chat stays in Recents"
+      type="button"
     >
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+      <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" viewBox="0 0 16 16" width="16">
         <path d="M8 3v10M3 8h10" />
       </svg>
     </button>
@@ -27,24 +27,24 @@
 <style>
   header {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: var(--gap);
+    justify-content: space-between;
+    align-items: center;
     padding: 6px 10px;
     border-bottom: 1px solid var(--divider);
   }
 
   .agent {
-    min-width: 0;
     overflow: hidden;
+    min-width: 0;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .actions {
     display: flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
   }
 
   .actions :global(.icon) {

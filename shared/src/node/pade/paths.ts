@@ -35,9 +35,11 @@ export const claudeProjectName = (path: string): string => {
     const unit = path.charAt(index);
     encoded += ASCII_LETTER_OR_DIGIT.test(unit) ? unit : SEPARATOR;
   }
+
   if (encoded.length <= MAXIMUM_PROJECT_NAME) {
     return encoded;
   }
+
   const hash = Math.abs(javaStringHash(path)).toString(BASE_36);
   return `${encoded.slice(0, MAXIMUM_PROJECT_NAME)}${SEPARATOR}${hash}`;
 };

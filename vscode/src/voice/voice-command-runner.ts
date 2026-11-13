@@ -1,10 +1,12 @@
+import type { StepCursor } from "@ide-code-walkthrough/shared";
+import type { ReplyTarget } from "@ide-code-walkthrough/shared/protocol";
 // Runs what the user asked for by voice on the walkthrough and words what came of each, as the tool response.
 import { readToolCall, toolResponseMessage } from "@ide-code-walkthrough/shared/voice";
 import type { ClientMessage, FunctionCall, FunctionResponse, VoiceCommand } from "@ide-code-walkthrough/shared/voice";
-import type { StepCursor } from "@ide-code-walkthrough/shared";
-import type { ReplyTarget } from "@ide-code-walkthrough/shared/protocol";
+
 import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
-import { ENDING, STOPPED, WALK_THROUGH_STARTED, replySent, stepMoved } from "./voice-brief.ts";
+
+import { ENDING, replySent, stepMoved, STOPPED, WALK_THROUGH_STARTED } from "./voice-brief.ts";
 
 /** The part of the walkthrough session a voice command drives. */
 export interface WalkthroughPort {
@@ -37,7 +39,11 @@ export class VoiceCommandRunner {
     const responses = calls.map((call): FunctionResponse => {
       const reading = readToolCall(call);
       const result = reading.kind === "invalid" ? reading.reason : this.run(reading.command);
-      return { id: call.id, name: call.name, result };
+      return {
+        id: call.id,
+        name: call.name,
+        result
+      };
     });
     return toolResponseMessage(responses);
   }
@@ -55,7 +61,10 @@ export class VoiceCommandRunner {
         return this.#move(() => {
           const { cursor } = this.#walkthrough.current;
           if (cursor !== undefined) {
-            this.#walkthrough.goTo({ turn: cursor.turn, stepIndex: command.stepIndex });
+            this.#walkthrough.goTo({
+              turn: cursor.turn,
+              stepIndex: command.stepIndex
+            });
           }
         });
       case "reply":

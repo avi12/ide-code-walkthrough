@@ -5,6 +5,7 @@ function currentKind(): ThemeKind {
   if (classList.contains("vscode-high-contrast") || classList.contains("vscode-high-contrast-light")) {
     return "high-contrast";
   }
+
   return classList.contains("vscode-light") ? "light" : "dark";
 }
 
@@ -13,7 +14,10 @@ export const theme = $state<{ kind: ThemeKind }>({ kind: currentKind() });
 
 new MutationObserver(() => {
   theme.kind = currentKind();
-}).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+}).observe(document.body, {
+  attributes: true,
+  attributeFilter: ["class"]
+});
 
 /** A VS Code theme variable's value as the browser resolved it, or the fallback when the theme has none. */
 export function themeColor({ name, fallback }: { name: string; fallback: string }): string {

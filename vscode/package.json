@@ -1,33 +1,56 @@
 {
   "name": "code-walkthrough-vscode",
   "displayName": "Code Walkthrough",
-  "description": "Ask a coding agent how something in your project works and follow the answer as a step-by-step walkthrough beside the code, with narration",
   "version": "0.1.0",
-  "publisher": "Avi",
-  "license": "Apache-2.0",
   "private": true,
-  "type": "module",
-  "engines": {
-    "vscode": "^1.105.0"
-  },
+  "description": "Ask a coding agent how something in your project works and follow the answer as a step-by-step walkthrough beside the code, with narration",
   "categories": [
-    "Education",
     "AI",
+    "Education",
     "Other"
   ],
   "keywords": [
-    "walkthrough",
-    "explain",
     "agent",
     "claude",
     "codex",
-    "narration"
+    "explain",
+    "narration",
+    "walkthrough"
   ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/avi12/ide-code-walkthrough.git",
+    "directory": "vscode"
+  },
+  "publisher": "Avi",
+  "type": "module",
   "main": "./out/extension.cjs",
-  "activationEvents": [
-    "onView:codeWalkthrough.chat",
-    "onCommand:codeWalkthrough.ask"
-  ],
+  "scripts": {
+    "compile": "tsc --noEmit && svelte-check --tsconfig ./webview/tsconfig.json",
+    "test": "vitest run",
+    "build": "node scripts/build.ts",
+    "package": "pnpm build && vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "@ide-code-walkthrough/shared": "workspace:*",
+    "marked": "^18.2.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.0.0",
+    "@tsconfig/svelte": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "@types/vscode": "^1.105.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.25.0",
+    "mermaid": "^11.0.0",
+    "oxlint": "1.72.0",
+    "svelte": "^5.0.0",
+    "svelte-check": "^4.0.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0"
+  },
   "contributes": {
     "viewsContainers": {
       "activitybar": [
@@ -395,34 +418,11 @@
       }
     }
   },
-  "scripts": {
-    "compile": "tsc --noEmit && svelte-check --tsconfig ./webview/tsconfig.json",
-    "test": "vitest run",
-    "build": "node scripts/build.ts",
-    "package": "pnpm build && vsce package --no-dependencies"
-  },
-  "dependencies": {
-    "@ide-code-walkthrough/shared": "workspace:*",
-    "marked": "^18.2.0"
-  },
-  "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^6.0.0",
-    "@tsconfig/svelte": "^5.0.0",
-    "@types/node": "^24.0.0",
-    "@types/vscode": "^1.105.0",
-    "@vscode/vsce": "^3.0.0",
-    "esbuild": "^0.25.0",
-    "mermaid": "^11.0.0",
-    "oxlint": "1.72.0",
-    "svelte": "^5.0.0",
-    "svelte-check": "^4.0.0",
-    "typescript": "^5.9.0",
-    "vite": "^7.0.0",
-    "vitest": "^3.2.0"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/avi12/ide-code-walkthrough.git",
-    "directory": "vscode"
+  "activationEvents": [
+    "onCommand:codeWalkthrough.ask",
+    "onView:codeWalkthrough.chat"
+  ],
+  "engines": {
+    "vscode": "^1.105.0"
   }
 }

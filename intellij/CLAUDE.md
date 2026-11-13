@@ -8,6 +8,7 @@ project works and renders the answer as a step-by-step walkthrough beside the
 code, with Edge Read Aloud narration and replies into a PADE session
 
 # Stack
+
 - Kotlin, Gradle (wrapper, `./gradlew`), IntelliJ Platform Gradle Plugin 2,
   built against the local IDE in `%LOCALAPPDATA%/Programs/WebStorm` (override
   with `-PideHome=` or `IDE_HOME`)
@@ -18,6 +19,7 @@ code, with Edge Read Aloud narration and replies into a PADE session
   `src/main/resources/web/`; Mermaid is vendored there, never fetched
 
 # Layout
+
 - `model/` the walkthrough data and the strong id types (`Types.kt`)
 - `agent/` CLI detection, the headless runners, the walkthrough prompt and parser
 - `tts/` the Edge Read Aloud client (a Kotlin port of
@@ -44,6 +46,7 @@ code, with Edge Read Aloud narration and replies into a PADE session
 - `Settings.kt` the application settings, typed accessors over `SettingsState`
 
 # Kotlin rules (from `avi/winui-svelte/ide/webstorm`)
+
 - [Kotlin style guide](https://developer.android.com/kotlin/style-guide) and
   [coding conventions](https://kotlinlang.org/docs/coding-conventions.html),
   with 2-space indent and 120 columns from `.editorconfig`
@@ -70,7 +73,9 @@ code, with Edge Read Aloud narration and replies into a PADE session
   typed outcome
 
 # Checks
+
 Run after every change, all must pass:
+
 - `./gradlew ktLint` (ktlint formatting + detekt correctness/complexity,
   `maxIssues: 0`); `./gradlew ktLintFix` formats first
 - `./gradlew test`
@@ -81,6 +86,7 @@ Run after every change, all must pass:
   real gemini.google.com from a test
 
 # Install
+
 - `pnpm build:extension` builds the extension into `extension/.output/chrome-mv3`; the user
   loads it unpacked (README, "Install the Chrome extension"). Never install it into the user's
   Chrome yourself
@@ -91,4 +97,5 @@ Run after every change, all must pass:
   script that writes outside the repository
 
 # Git
+
 - `main`; digestible commits, one logical change each, message says what and why

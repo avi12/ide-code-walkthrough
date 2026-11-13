@@ -1,13 +1,26 @@
 import { describe, expect, it } from "vitest";
+
 import type { ProjectPath } from "@/shared/src/model.ts";
+
 import { areaById, areaName, inferArea, inferredAreaName, knownArea } from "./area.ts";
-import { chatId, lineNumber, lineRange, modelId, projectPath, ratePercent, sessionId, turnId, voiceName } from "./brands.ts";
+import {
+  chatId,
+  lineNumber,
+  lineRange,
+  modelId,
+  projectPath,
+  ratePercent,
+  sessionId,
+  turnId,
+  voiceName
+} from "./brands.ts";
 
 const path = (raw: string): ProjectPath => {
   const value = projectPath(raw);
   if (value === undefined) {
     throw new Error(`not a project path: ${raw}`);
   }
+
   return value;
 };
 
@@ -52,7 +65,10 @@ describe("brands", () => {
     expect(lineNumber(1)).toBe(1);
     expect(lineNumber(0)).toBeUndefined();
     expect(lineNumber(1.5)).toBeUndefined();
-    expect(lineRange(3, 9)).toEqual({ start: 3, end: 9 });
+    expect(lineRange(3, 9)).toEqual({
+      start: 3,
+      end: 9
+    });
     expect(lineRange(5, 2)).toBeUndefined();
     expect(lineRange(0, 2)).toBeUndefined();
   });

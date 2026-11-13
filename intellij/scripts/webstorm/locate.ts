@@ -13,10 +13,7 @@ function newestFirst(names: string[]) {
   return names.toSorted((first, second) => second.localeCompare(first, undefined, { numeric: true }));
 }
 
-function foldersMatching({ parent, pattern }: {
-  parent: string;
-  pattern: RegExp;
-}) {
+function foldersMatching({ parent, pattern }: { parent: string; pattern: RegExp }) {
   if (!existsSync(parent)) {
     return [];
   }
@@ -32,10 +29,12 @@ function toolboxInstalls(localAppData: string) {
   return foldersMatching({
     parent: toolboxApps,
     pattern: TOOLBOX_CHANNEL_PATTERN
-  }).flatMap(channel => foldersMatching({
-    parent: channel,
-    pattern: VERSION_FOLDER_PATTERN
-  }));
+  }).flatMap(channel =>
+    foldersMatching({
+      parent: channel,
+      pattern: VERSION_FOLDER_PATTERN
+    })
+  );
 }
 
 function candidateHomes() {

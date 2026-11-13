@@ -11,7 +11,10 @@ export interface VoiceEngine {
 
 export type DeviceOpening =
   | { readonly kind: "opened" }
-  | { readonly kind: "unavailable"; readonly reason: string };
+  | {
+      readonly kind: "unavailable";
+      readonly reason: string;
+    };
 
 export interface AudioHandlers {
   /** Base64 of 16-bit little-endian PCM at 16 kHz. */

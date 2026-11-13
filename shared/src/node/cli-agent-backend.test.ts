@@ -1,18 +1,28 @@
 import path from "node:path";
+
 import { describe, expect, it } from "vitest";
+
 import type { AgentEvent } from "@/shared/src/agent-contract.ts";
-import { StderrTail, childEnvironment, createCliBackend } from "./cli-agent-backend.ts";
+
+import { childEnvironment, createCliBackend, StderrTail } from "./cli-agent-backend.ts";
 
 describe("cli agent backend", () => {
   it("a missing executable is one launch failure, never a hang", async () => {
     const missing = path.join(process.cwd(), "definitely-not-installed-cli");
     const backend = createCliBackend("claude", () => missing);
-    const events = await new Promise<readonly AgentEvent[]>((resolve) => {
+    const events = await new Promise<readonly AgentEvent[]>(resolve => {
       const seen: AgentEvent[] = [];
       backend.start(
-        { projectRoot: process.cwd(), prompt: "hi", resumeSessionId: undefined, model: undefined, effort: undefined },
-        (event) => {
+        {
+          projectRoot: process.cwd(),
+          prompt: "hi",
+          resumeSessionId: undefined,
+          model: undefined,
+          effort: undefined
+        },
+        event => {
           seen.push(event);
+
           if (event.type === "failed" || event.type === "finished") {
             resolve(seen);
           }

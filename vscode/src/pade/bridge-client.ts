@@ -1,4 +1,5 @@
 import net from "node:net";
+
 import { LineSplitter, prepareReply, runExchange } from "@ide-code-walkthrough/shared/node";
 import type { BridgeConnection, BridgeLink, PadeEndpoint, PadeReplyOutcome } from "@ide-code-walkthrough/shared/node";
 
@@ -8,14 +9,17 @@ const BUSY_RETRY_INTERVAL_MS = 50;
 /** PADE pastes the reply, lets the composer settle, then re-sends Enter until the agent works: several seconds. */
 const EXCHANGE_TIMEOUT_MS = 40_000;
 
-const failed = (message: string): PadeReplyOutcome => ({ kind: "failed", message });
+const failed = (message: string): PadeReplyOutcome => ({
+  kind: "failed",
+  message
+});
 const pause = (milliseconds: number): Promise<void> =>
-  new Promise((resolve) => {
+  new Promise(resolve => {
     setTimeout(resolve, milliseconds);
   });
 
 const connectOnce = (endpoint: PadeEndpoint): Promise<net.Socket | undefined> =>
-  new Promise((resolve) => {
+  new Promise(resolve => {
     const socket = net.createConnection(endpoint);
     socket.once("connect", () => {
       resolve(socket);
@@ -35,6 +39,7 @@ const open = async (endpoint: PadeEndpoint, isWindows: boolean): Promise<net.Soc
     if (!shouldRetry) {
       return socket;
     }
+
     await pause(BUSY_RETRY_INTERVAL_MS);
   }
 };
@@ -43,7 +48,12 @@ const open = async (endpoint: PadeEndpoint, isWindows: boolean): Promise<net.Soc
 const connectionOf = (socket: net.Socket): BridgeConnection => {
   const splitter = new LineSplitter();
   const lines: string[] = [];
-  let waiting: { resolve: (line: string | undefined) => void; reject: (error: Error) => void } | undefined;
+  let waiting:
+    | {
+        resolve: (line: string | undefined) => void;
+        reject: (error: Error) => void;
+      }
+    | undefined;
   let isEnded = false;
   let failure: Error | undefined;
 
@@ -51,6 +61,7 @@ const connectionOf = (socket: net.Socket): BridgeConnection => {
     if (waiting === undefined) {
       return;
     }
+
     const next = lines.shift();
     if (next !== undefined) {
       waiting.resolve(next);
@@ -61,6 +72,7 @@ const connectionOf = (socket: net.Socket): BridgeConnection => {
     } else {
       return;
     }
+
     waiting = undefined;
   };
 
@@ -80,15 +92,15 @@ const connectionOf = (socket: net.Socket): BridgeConnection => {
     isEnded = true;
     settle();
   });
-  socket.on("error", (error) => {
+  socket.on("error", error => {
     failure = error;
     settle();
   });
 
   return {
-    write: (text) =>
+    write: text =>
       new Promise((resolve, reject) => {
-        socket.write(text, "utf8", (error) => {
+        socket.write(text, "utf8", error => {
           if (error === null || error === undefined) {
             resolve();
           } else {
@@ -98,7 +110,10 @@ const connectionOf = (socket: net.Socket): BridgeConnection => {
       }),
     readLine: () =>
       new Promise((resolve, reject) => {
-        waiting = { resolve, reject };
+        waiting = {
+          resolve,
+          reject
+        };
         settle();
       })
   };
@@ -112,20 +127,23 @@ export const sendToBridge = async (link: BridgeLink, text: string, isWindows: bo
   if (prepared.kind === "refused") {
     return prepared.outcome;
   }
+
   const socket = await open(link.endpoint, isWindows);
   if (socket === undefined) {
     return { kind: "sessionGone" };
   }
+
   const requestId = nextRequestId;
   nextRequestId += 1;
   let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<PadeReplyOutcome>((resolve) => {
+  const timeout = new Promise<PadeReplyOutcome>(resolve => {
     timer = setTimeout(() => {
       resolve(failed(`PADE did not answer in ${EXCHANGE_TIMEOUT_MS / 1000} seconds`));
     }, EXCHANGE_TIMEOUT_MS);
   });
   const exchange = runExchange(connectionOf(socket), link, prepared.text, requestId).catch(
-    (error: unknown): PadeReplyOutcome => failed(`The PADE bridge broke: ${error instanceof Error ? error.name : "unknown error"}`)
+    (error: unknown): PadeReplyOutcome =>
+      failed(`The PADE bridge broke: ${error instanceof Error ? error.name : "unknown error"}`)
   );
   try {
     return await Promise.race([exchange, timeout]);

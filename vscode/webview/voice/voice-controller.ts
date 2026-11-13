@@ -1,5 +1,7 @@
 import type { ChatHostMessage } from "@ide-code-walkthrough/shared/protocol";
+
 import { send } from "@/vscode/webview/lib/host.ts";
+
 import { VoiceDevices } from "./voice-devices.ts";
 
 export type VoiceHostMessage = Extract<
@@ -18,8 +20,16 @@ let devices: VoiceDevices | undefined;
 const openDevices = async (workletUri: string): Promise<void> => {
   devices?.close();
   const opened = new VoiceDevices({
-    onChunk: (pcm) => send({ type: "voiceMic", pcm }),
-    onSpeaking: (isSpeaking) => send({ type: "voiceSpeaking", isSpeaking })
+    onChunk: pcm =>
+      send({
+        type: "voiceMic",
+        pcm
+      }),
+    onSpeaking: isSpeaking =>
+      send({
+        type: "voiceSpeaking",
+        isSpeaking
+      })
   });
   devices = opened;
   const opening = await opened.open(workletUri);
@@ -29,7 +39,10 @@ const openDevices = async (workletUri: string): Promise<void> => {
   } else if (opening.kind === "opened") {
     send({ type: "voiceDevicesReady" });
   } else if (isWanted) {
-    send({ type: "voiceDevicesFailed", reason: opening.reason });
+    send({
+      type: "voiceDevicesFailed",
+      reason: opening.reason
+    });
   }
 };
 

@@ -17,7 +17,10 @@ export interface SelectedLines {
 export const selectedLines = ({ startLine, endLine, isEndAtLineStart }: SelectionEnds): SelectedLines => {
   const isEndOnLaterLine = endLine > startLine;
   const lastLine = isEndAtLineStart && isEndOnLaterLine ? endLine - 1 : endLine;
-  return { start: startLine + 1, end: lastLine + 1 };
+  return {
+    start: startLine + 1,
+    end: lastLine + 1
+  };
 };
 
 /** The question the Ask command starts with when code is selected. */

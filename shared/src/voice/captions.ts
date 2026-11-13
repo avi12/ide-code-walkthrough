@@ -4,7 +4,10 @@ export const MAX_CAPTIONS = 8;
 
 /** Ends every line, so the next fragment starts a new one (at the end of a turn). */
 export const closeCaptions = (captions: readonly CaptionView[]): readonly CaptionView[] =>
-  captions.map((caption) => ({ ...caption, isOpen: false }));
+  captions.map(caption => ({
+    ...caption,
+    isOpen: false
+  }));
 
 /** Joins a transcription fragment onto the speaker's open line, or starts a new line; keeps the latest lines. */
 export const appendCaption = (
@@ -14,7 +17,21 @@ export const appendCaption = (
 ): readonly CaptionView[] => {
   const last = captions.at(-1);
   if (last !== undefined && last.isOpen && last.speaker === speaker) {
-    return [...captions.slice(0, -1), { ...last, text: last.text + text }];
+    return [
+      ...captions.slice(0, -1),
+      {
+        ...last,
+        text: last.text + text
+      }
+    ];
   }
-  return [...closeCaptions(captions), { speaker, text: text.trimStart(), isOpen: true }].slice(-MAX_CAPTIONS);
+
+  return [
+    ...closeCaptions(captions),
+    {
+      speaker,
+      text: text.trimStart(),
+      isOpen: true
+    }
+  ].slice(-MAX_CAPTIONS);
 };

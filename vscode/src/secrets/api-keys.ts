@@ -41,7 +41,10 @@ export class ApiKeys {
     if (this.#fromEnvironment(provider) !== undefined) {
       return "environment";
     }
-    return presentOrUndefined(await this.#vault.get(secretNameOf(provider.id))) === undefined ? "none" : "secret-storage";
+
+    return presentOrUndefined(await this.#vault.get(secretNameOf(provider.id))) === undefined
+      ? "none"
+      : "secret-storage";
   }
 
   async set(provider: ApiProvider, key: string): Promise<void> {

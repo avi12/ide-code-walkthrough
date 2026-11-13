@@ -11,14 +11,21 @@
     view,
     prompt = $bindable(),
     promptElement = $bindable()
-  }: { view: ChatView; prompt: string; promptElement: HTMLTextAreaElement | undefined } = $props();
+  }: {
+     view: ChatView;
+     prompt: string;
+     promptElement: HTMLTextAreaElement | undefined 
+  } = $props();
 
   const sendLabel = $derived(view.replyTarget === "PADE" ? "Send to PADE" : "Send");
 
   function submit(): void {
     const text = prompt.trim();
     if (text) {
-      send({ type: "ask", text });
+      send({
+         type: "ask",
+         text 
+      });
       prompt = "";
     }
   }
@@ -28,30 +35,31 @@
     if (!view.voice.isLive) {
       promptElement?.focus();
     }
+
     send({ type: "mic" });
   }
 </script>
 
 <footer>
   <Composer
-    placeholder="How does ... work?"
     label="Question"
+    onsubmit={submit}
+    placeholder="How does ... work?"
     bind:value={prompt}
     bind:element={promptElement}
-    onsubmit={submit}
   />
   <div class="actions">
     {#if view.isMicEnabled}
       <button
         class="icon mic"
-        type="button"
-        title={micTitle(view.voice)}
-        data-state={view.voice.isLive ? view.voice.state : undefined}
         aria-pressed={view.voice.isLive ? isVoiceRunning(view.voice.state) : undefined}
+        data-state={view.voice.isLive ? view.voice.state : undefined}
         onclick={toggleMic}
+        title={micTitle(view.voice)}
+        type="button"
       >
-        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-          <rect x="5.5" y="1.5" width="5" height="8" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+        <svg aria-hidden="true" height="14" viewBox="0 0 16 16" width="14">
+          <rect fill="none" height="8" rx="2.5" stroke="currentColor" stroke-width="1.3" width="5" x="5.5" y="1.5" />
           <path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2.5" fill="none" stroke="currentColor" stroke-width="1.3" />
         </svg>
       </button>
@@ -65,7 +73,7 @@
     {#if view.canReplyToPade}
       <ReplyTargetToggle current={view.replyTarget} />
     {/if}
-    <button class="primary send" type="button" onclick={submit}>{sendLabel}</button>
+    <button class="primary send" onclick={submit} type="button">{sendLabel}</button>
   </div>
 </footer>
 
@@ -78,8 +86,8 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--gap);
+    align-items: center;
     margin-top: 6px;
   }
 

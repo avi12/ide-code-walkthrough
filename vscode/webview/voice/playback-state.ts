@@ -13,6 +13,7 @@ export class PlaybackState {
     if (this.#queued === 0) {
       return false;
     }
+
     this.#queued -= 1;
     return this.#queued === 0;
   }

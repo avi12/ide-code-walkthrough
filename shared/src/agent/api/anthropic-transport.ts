@@ -1,6 +1,5 @@
 import type { ChatReply, ChatTransport } from "@/shared/src/agent-contract.ts";
-import type { ApiConfig } from "./api-types.ts";
-import { resolveUrl } from "./api-types.ts";
+
 import {
   ANTHROPIC_MESSAGES_PATH,
   ANTHROPIC_VERSION,
@@ -8,6 +7,8 @@ import {
   anthropicRequestBody,
   anthropicRequestProblem
 } from "./anthropic-wire.ts";
+import type { ApiConfig } from "./api-types.ts";
+import { resolveUrl } from "./api-types.ts";
 import type { HttpOutcome } from "./http.ts";
 import { HTTP_TIMEOUTS_MS, send } from "./http.ts";
 
@@ -18,11 +19,20 @@ function outcomeReply(outcome: HttpOutcome, config: ApiConfig): ChatReply {
     case "response":
       return anthropicReply(outcome.status, outcome.body, config.key);
     case "timeout":
-      return { type: "failed", message: `The request to ${NAME} timed out` };
+      return {
+        type: "failed",
+        message: `The request to ${NAME} timed out`
+      };
     case "cancelled":
-      return { type: "failed", message: `The request to ${NAME} was cancelled` };
+      return {
+        type: "failed",
+        message: `The request to ${NAME} was cancelled`
+      };
     case "unreachable":
-      return { type: "failed", message: `Could not reach ${NAME}` };
+      return {
+        type: "failed",
+        message: `Could not reach ${NAME}`
+      };
   }
 }
 
@@ -33,13 +43,21 @@ export class AnthropicTransport implements ChatTransport {
   async ask(prompt: string, signal: AbortSignal): Promise<ChatReply> {
     const { key } = this.config;
     if (key === undefined) {
-      return { type: "failed", message: "The Anthropic API needs an API key" };
+      return {
+        type: "failed",
+        message: "The Anthropic API needs an API key"
+      };
     }
+
     const body = anthropicRequestBody(this.config.model, this.config.effort, prompt);
     const problem = anthropicRequestProblem(body);
     if (problem !== undefined) {
-      return { type: "failed", message: `The request to the Anthropic API is invalid: ${problem}` };
+      return {
+        type: "failed",
+        message: `The request to the Anthropic API is invalid: ${problem}`
+      };
     }
+
     const outcome = await send({
       url: resolveUrl(this.config.baseUrl, ANTHROPIC_MESSAGES_PATH),
       method: "POST",

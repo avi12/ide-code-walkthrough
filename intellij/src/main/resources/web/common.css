@@ -57,7 +57,9 @@ button {
   border-radius: var(--radius);
   background: transparent;
   cursor: pointer;
-  transition: background-color var(--motion), border-color var(--motion);
+  transition:
+    background-color var(--motion),
+    border-color var(--motion);
 }
 
 button:hover:not(:disabled) {

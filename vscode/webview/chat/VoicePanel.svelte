@@ -16,7 +16,7 @@
   {#if voice.captions.length > 0}
     <ol aria-live="polite">
       {#each voice.captions as caption, index (index)}
-        <li data-speaker={caption.speaker} data-open={caption.isOpen}>
+        <li data-open={caption.isOpen} data-speaker={caption.speaker}>
           <span class="speaker muted">{caption.speaker === "USER" ? "You:" : "Gemini:"}</span>
           <span class="text">{caption.text}</span>
         </li>
@@ -42,14 +42,14 @@
 
   .status {
     display: flex;
-    align-items: center;
     gap: var(--gap);
+    align-items: center;
   }
 
   .dot {
+    flex: none;
     width: 8px;
     height: 8px;
-    flex: none;
     border-radius: 50%;
     background: var(--divider);
   }

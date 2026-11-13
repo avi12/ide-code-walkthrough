@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import type {
   AgentBackend,
   AgentEvent,
@@ -9,17 +8,26 @@ import type {
   TurnId,
   Walkthrough
 } from "@ide-code-walkthrough/shared";
-import { AgentConversation, NO_AGENT_MESSAGE } from "./agent-conversation.ts";
-import { SessionStore } from "./session-store.ts";
-import { EMPTY_SNAPSHOT, currentStep, moveBy, moveTo, stepCount } from "./snapshot.ts";
-import { WalkthroughSession } from "./walkthrough-session.ts";
+import { describe, expect, it } from "vitest";
+
 import { readSettings } from "@/vscode/src/settings/settings-model.ts";
 
-const ids = { turnId: (value: number) => value as TurnId, newChatId: () => "chat-1" as ChatId };
+import { AgentConversation, NO_AGENT_MESSAGE } from "./agent-conversation.ts";
+import { SessionStore } from "./session-store.ts";
+import { currentStep, EMPTY_SNAPSHOT, moveBy, moveTo, stepCount } from "./snapshot.ts";
+import { WalkthroughSession } from "./walkthrough-session.ts";
+
+const ids = {
+  turnId: (value: number) => value as TurnId,
+  newChatId: () => "chat-1" as ChatId
+};
 
 const step = (title: string) => ({
   file: "a.ts" as ProjectPath,
-  lines: { start: 1 as LineNumber, end: 2 as LineNumber },
+  lines: {
+    start: 1 as LineNumber,
+    end: 2 as LineNumber
+  },
   title,
   explanation: "",
   mermaid: undefined,
@@ -28,13 +36,23 @@ const step = (title: string) => ({
   focus: []
 });
 
-const walkthrough: Walkthrough = { title: "w", summary: "s", steps: [step("one"), step("two"), step("three")] };
+const walkthrough: Walkthrough = {
+  title: "w",
+  summary: "s",
+  steps: [step("one"), step("two"), step("three")]
+};
 
 describe("snapshot reducer", () => {
   const store = new SessionStore(ids);
   store.addTurn("user", "q");
   const answer = store.addTurn("agent", "a", walkthrough);
-  const base = { ...store.current, cursor: { turn: answer.id, stepIndex: 0 } };
+  const base = {
+    ...store.current,
+    cursor: {
+      turn: answer.id,
+      stepIndex: 0
+    }
+  };
 
   it("moves within range only", () => {
     expect(currentStep(base)?.title).toBe("one");
@@ -42,7 +60,12 @@ describe("snapshot reducer", () => {
     expect(moveBy(base, 1).cursor?.stepIndex).toBe(1);
     expect(moveBy(base, -1)).toBe(base);
     expect(moveBy(moveBy(moveBy(base, 1), 1), 1).cursor?.stepIndex).toBe(2);
-    expect(moveTo(base, { turn: answer.id, stepIndex: 9 })).toBe(base);
+    expect(
+      moveTo(base, {
+        turn: answer.id,
+        stepIndex: 9
+      })
+    ).toBe(base);
   });
 
   it("has no step without a cursor", () => {
@@ -55,10 +78,10 @@ describe("SessionStore", () => {
   it("numbers turns, assigns a chat and tells listeners", () => {
     const store = new SessionStore(ids);
     const seen: number[] = [];
-    store.subscribe((snapshot) => seen.push(snapshot.turns.length));
+    store.subscribe(snapshot => seen.push(snapshot.turns.length));
     store.addTurn("user", "q");
     store.addTurn("agent", "a");
-    expect(store.current.turns.map((turn) => turn.id)).toEqual([0, 1]);
+    expect(store.current.turns.map(turn => turn.id)).toEqual([0, 1]);
     expect(store.current.chatId).toBe("chat-1");
     expect(seen).toEqual([1, 2]);
     store.clearTurns();
@@ -69,7 +92,7 @@ describe("SessionStore", () => {
 
 const backendOf = (script: (onEvent: (event: AgentEvent) => void, request: AgentRequest) => void): AgentBackend => ({
   agent: "claude",
-  start: (request, onEvent) => {
+  start(request, onEvent) {
     script(onEvent, request);
     return { cancel: () => undefined };
   }
@@ -81,19 +104,36 @@ const sessionWith = (backend: AgentBackend | undefined) => {
   const conversation = new AgentConversation({
     store,
     projectRoot: "/repo",
-    directory: { resolve: () => Promise.resolve(backend), offered: () => Promise.resolve(["claude"]) },
-    parser: { parse: (text) => ({ prose: text, walkthrough: text === "walk" ? walkthrough : undefined }) },
+    directory: {
+      resolve: () => Promise.resolve(backend),
+      offered: () => Promise.resolve(["claude"])
+    },
+    parser: {
+      parse: text => ({
+        prose: text,
+        walkthrough: text === "walk" ? walkthrough : undefined
+      })
+    },
     settings: () => readSettings({ get: () => undefined }),
     onAnswered: (_snapshot, sessionId) => answered.push(sessionId ?? "none")
   });
   const session = new WalkthroughSession({
     store,
     conversation,
-    prompts: { question: (text) => `Q:${text}`, followUp: (text) => `F:${text}` },
-    history: { find: () => undefined },
+    prompts: {
+      question: text => `Q:${text}`,
+      followUp: text => `F:${text}`
+    },
+    history: {
+      find: () => undefined
+    },
     chooseAgent: () => Promise.resolve()
   });
-  return { store, session, answered };
+  return {
+    store,
+    session,
+    answered
+  };
 };
 
 describe("AgentConversation", () => {
@@ -102,16 +142,26 @@ describe("AgentConversation", () => {
     const { session, store, answered } = sessionWith(
       backendOf((onEvent, request) => {
         prompts.push(request.prompt);
-        onEvent({ type: "progress", text: "reading" });
-        onEvent({ type: "delta", text: "wa" });
+        onEvent({
+          type: "progress",
+          text: "reading"
+        });
+        onEvent({
+          type: "delta",
+          text: "wa"
+        });
         expect(store.current.streamingText).toBe("wa");
-        onEvent({ type: "finished", text: "walk", sessionId: "s1" as never });
+        onEvent({
+          type: "finished",
+          text: "walk",
+          sessionId: "s1" as never
+        });
       })
     );
     await session.ask("  how?  ");
     expect(prompts).toEqual(["Q:how?"]);
     expect(store.current.isBusy).toBe(false);
-    expect(store.current.turns.map((turn) => turn.role)).toEqual(["user", "agent"]);
+    expect(store.current.turns.map(turn => turn.role)).toEqual(["user", "agent"]);
     expect(store.current.cursor?.stepIndex).toBe(0);
     expect(answered).toEqual(["s1"]);
     session.next();
@@ -123,7 +173,11 @@ describe("AgentConversation", () => {
     const { session } = sessionWith(
       backendOf((onEvent, request) => {
         resumes.push(request.resumeSessionId);
-        onEvent({ type: "finished", text: "plain", sessionId: "s9" as never });
+        onEvent({
+          type: "finished",
+          text: "plain",
+          sessionId: "s9" as never
+        });
       })
     );
     await session.ask("one");
@@ -135,7 +189,14 @@ describe("AgentConversation", () => {
   });
 
   it("reports a failure as an agent turn", async () => {
-    const { session, store } = sessionWith(backendOf((onEvent) => onEvent({ type: "failed", message: "boom" })));
+    const { session, store } = sessionWith(
+      backendOf(onEvent =>
+        onEvent({
+          type: "failed",
+          message: "boom"
+        })
+      )
+    );
     await session.ask("q");
     expect(store.current.turns.at(-1)?.text).toBe("The agent failed: boom");
     expect(store.current.isBusy).toBe(false);
@@ -150,13 +211,17 @@ describe("AgentConversation", () => {
   it("ignores events of a cancelled run", async () => {
     let emit: ((event: AgentEvent) => void) | undefined;
     const { session, store } = sessionWith(
-      backendOf((onEvent) => {
+      backendOf(onEvent => {
         emit = onEvent;
       })
     );
     await session.ask("q");
     session.cancel();
-    emit?.({ type: "finished", text: "late", sessionId: undefined });
+    emit?.({
+      type: "finished",
+      text: "late",
+      sessionId: undefined
+    });
     expect(store.current.turns).toHaveLength(1);
   });
 });

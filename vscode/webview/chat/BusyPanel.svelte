@@ -3,7 +3,10 @@
   import { send } from "@/vscode/webview/lib/host.ts";
   import { splitStreaming, streamingNote } from "@/vscode/webview/lib/text.ts";
 
-  const { progress, streamingText }: { progress: string | null; streamingText: string } = $props();
+  const { progress, streamingText }: {
+     progress: string | null;
+     streamingText: string 
+  } = $props();
   const split = $derived(splitStreaming(streamingText));
 </script>
 
@@ -11,7 +14,7 @@
   <div class="progress muted">
     <span class="spinner" aria-hidden="true"></span>
     <span>{progress ?? "Working"}</span>
-    <button class="cancel" type="button" onclick={() => send({ type: "cancel" })}>Cancel</button>
+    <button class="cancel" onclick={() => send({ type: "cancel" })} type="button">Cancel</button>
   </div>
   {#if split.prose}
     <div class="stream"><Markdown source={split.prose} /></div>
@@ -28,8 +31,8 @@
 
   .progress {
     display: flex;
-    align-items: center;
     gap: var(--gap);
+    align-items: center;
   }
 
   .cancel {
@@ -37,9 +40,9 @@
   }
 
   .spinner {
+    flex: none;
     width: 12px;
     height: 12px;
-    flex: none;
     border: 2px solid var(--divider);
     border-top-color: var(--accent);
     border-radius: 50%;

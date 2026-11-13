@@ -1,6 +1,7 @@
+import type { StreamSignal } from "@/shared/src/agent/run-transcript.ts";
+
 import type { JsonObject } from "./json-lines.ts";
 import { stringOf } from "./json-lines.ts";
-import type { StreamSignal } from "@/shared/src/agent/run-transcript.ts";
 
 export type ToolAction = "read" | "search" | "list" | "run";
 
@@ -10,7 +11,10 @@ export interface ToolUse {
   readonly targetNames: readonly string[];
 }
 
-export const toolUse = (action: ToolAction, ...targetNames: readonly string[]): ToolUse => ({ action, targetNames });
+export const toolUse = (action: ToolAction, ...targetNames: readonly string[]): ToolUse => ({
+  action,
+  targetNames
+});
 
 export type ToolVocabulary = Readonly<Record<string, ToolUse>>;
 
@@ -24,6 +28,7 @@ const firstString = (input: JsonObject | undefined, names: readonly string[]): s
   if (input === undefined) {
     return undefined;
   }
+
   for (const name of names) {
     const value = stringOf(input, name);
     if (value !== undefined) {
@@ -49,7 +54,13 @@ export class ToolActivity {
 
   /** The signals for a tool call: it ends the current message and shows a progress line. */
   toolCall(tool: string, input: JsonObject | undefined, vocabulary: ToolVocabulary): readonly StreamSignal[] {
-    return [{ kind: "block-end" }, { kind: "progress", text: this.describe(tool, input, vocabulary) }];
+    return [
+      { kind: "block-end" },
+      {
+        kind: "progress",
+        text: this.describe(tool, input, vocabulary)
+      }
+    ];
   }
 
   describe(tool: string, input: JsonObject | undefined, vocabulary: ToolVocabulary): string {
@@ -57,6 +68,7 @@ export class ToolActivity {
     if (use === undefined) {
       return this.using(tool);
     }
+
     const target = firstString(input, use.targetNames);
     switch (use.action) {
       case "read":
@@ -98,6 +110,7 @@ export class ToolActivity {
     if (isInsideRoot) {
       return normalized.slice(prefix.length);
     }
+
     return lowered === this.root.toLowerCase() ? "the project" : normalized;
   }
 }

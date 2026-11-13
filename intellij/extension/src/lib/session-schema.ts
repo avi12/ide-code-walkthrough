@@ -27,7 +27,15 @@ export function parseSession(raw: unknown): Session | null {
   return parsed.success ? parsed.data : null;
 }
 
-export function freshSession({ origin, token, run, title, brief, liveTab, liveWindow }: {
+export function freshSession({
+  origin,
+  token,
+  run,
+  title,
+  brief,
+  liveTab,
+  liveWindow
+}: {
   origin: string;
   token: string;
   run: string;
@@ -52,9 +60,6 @@ export function freshSession({ origin, token, run, title, brief, liveTab, liveWi
   };
 }
 
-export function isLiveTab({ session, tabId }: {
-  session: Session | null;
-  tabId: number | undefined;
-}) {
+export function isLiveTab({ session, tabId }: { session: Session | null; tabId: number | undefined }) {
   return !!session && tabId !== undefined && session.liveTab === tabId;
 }

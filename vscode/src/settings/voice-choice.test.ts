@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
 import type { Voice, VoiceName } from "@ide-code-walkthrough/shared";
+import { describe, expect, it } from "vitest";
+
 import { voiceChoices } from "./voice-choice.ts";
 
 const voice = (shortName: string, locale: string, gender: string): Voice => ({
@@ -21,14 +22,17 @@ describe("voice choices", () => {
 
   it("lists the current voice's language first, marked, the rest by name", () => {
     const languages = choices.languages(aria);
-    expect(languages.map((language) => language.locale)).toEqual(["en-US", "fr-FR", "he-IL"]);
-    expect(languages[0]).toMatchObject({ label: "English (United States)", description: "current" });
+    expect(languages.map(language => language.locale)).toEqual(["en-US", "fr-FR", "he-IL"]);
+    expect(languages[0]).toMatchObject({
+      label: "English (United States)",
+      description: "current"
+    });
     expect(languages[1]?.description).toBeUndefined();
   });
 
   it("lists a language's voices by name with gender, marking the current one", () => {
     const listed = choices.voicesIn("en-US", aria);
-    expect(listed.map((item) => item.label)).toEqual(["Andrew Multilingual · Male", "Aria · Female"]);
+    expect(listed.map(item => item.label)).toEqual(["Andrew Multilingual · Male", "Aria · Female"]);
     expect(listed[1]?.description).toBe("current · en-US-AriaNeural");
     expect(listed[0]?.description).toBe("en-US-AndrewMultilingualNeural");
   });

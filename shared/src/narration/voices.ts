@@ -1,6 +1,7 @@
 import { fail, ok } from "@/shared/src/brand.ts";
 import type { Result } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
+
 import type { Voice } from "./types.ts";
 
 const LOCALE_SEPARATOR = "-";
@@ -16,12 +17,16 @@ export interface VoiceItem {
   readonly label: string;
 }
 
-const englishLanguageNames = new Intl.DisplayNames("en", { type: "language", languageDisplay: "standard" });
+const englishLanguageNames = new Intl.DisplayNames("en", {
+  type: "language",
+  languageDisplay: "standard"
+});
 
 function byLabel(first: { label: string }, second: { label: string }): number {
   if (first.label === second.label) {
     return 0;
   }
+
   return first.label < second.label ? -1 : 1;
 }
 
@@ -34,6 +39,7 @@ export function languageLabel(locale: string): string {
     if (error instanceof RangeError) {
       return locale;
     }
+
     throw error;
   }
 }
@@ -60,13 +66,21 @@ export interface VoiceCatalog {
 
 export function createVoiceCatalog(voices: readonly Voice[]): VoiceCatalog {
   const locales = [...new Set(voices.map(voice => voice.locale))];
-  const languages = locales.map(locale => ({ locale, label: languageLabel(locale) })).sort(byLabel);
+  const languages = locales
+    .map(locale => ({
+      locale,
+      label: languageLabel(locale)
+    }))
+    .sort(byLabel);
   return {
     languages,
     voicesIn: locale =>
       voices
         .filter(voice => voice.locale === locale)
-        .map(voice => ({ name: voice.shortName, label: voiceLabel(voice) }))
+        .map(voice => ({
+          name: voice.shortName,
+          label: voiceLabel(voice)
+        }))
         .sort(byLabel),
     localeOf: name => voices.find(voice => voice.shortName === name)?.locale
   };
@@ -83,17 +97,61 @@ interface ScriptLanguage {
  * starts with) and its most likely region. Latin is shared by too many languages to guess from.
  */
 const SCRIPT_LANGUAGES: readonly ScriptLanguage[] = [
-  { code: "ja", likelyRegion: "JP", scripts: [/\p{Script=Hiragana}/u, /\p{Script=Katakana}/u] },
-  { code: "he", likelyRegion: "IL", scripts: [/\p{Script=Hebrew}/u] },
-  { code: "ar", likelyRegion: "EG", scripts: [/\p{Script=Arabic}/u] },
-  { code: "ru", likelyRegion: "RU", scripts: [/\p{Script=Cyrillic}/u] },
-  { code: "el", likelyRegion: "GR", scripts: [/\p{Script=Greek}/u] },
-  { code: "ko", likelyRegion: "KR", scripts: [/\p{Script=Hangul}/u] },
-  { code: "zh", likelyRegion: "CN", scripts: [/\p{Script=Han}/u] },
-  { code: "th", likelyRegion: "TH", scripts: [/\p{Script=Thai}/u] },
-  { code: "hi", likelyRegion: "IN", scripts: [/\p{Script=Devanagari}/u] },
-  { code: "hy", likelyRegion: "AM", scripts: [/\p{Script=Armenian}/u] },
-  { code: "ka", likelyRegion: "GE", scripts: [/\p{Script=Georgian}/u] }
+  {
+    code: "ja",
+    likelyRegion: "JP",
+    scripts: [/\p{Script=Hiragana}/u, /\p{Script=Katakana}/u]
+  },
+  {
+    code: "he",
+    likelyRegion: "IL",
+    scripts: [/\p{Script=Hebrew}/u]
+  },
+  {
+    code: "ar",
+    likelyRegion: "EG",
+    scripts: [/\p{Script=Arabic}/u]
+  },
+  {
+    code: "ru",
+    likelyRegion: "RU",
+    scripts: [/\p{Script=Cyrillic}/u]
+  },
+  {
+    code: "el",
+    likelyRegion: "GR",
+    scripts: [/\p{Script=Greek}/u]
+  },
+  {
+    code: "ko",
+    likelyRegion: "KR",
+    scripts: [/\p{Script=Hangul}/u]
+  },
+  {
+    code: "zh",
+    likelyRegion: "CN",
+    scripts: [/\p{Script=Han}/u]
+  },
+  {
+    code: "th",
+    likelyRegion: "TH",
+    scripts: [/\p{Script=Thai}/u]
+  },
+  {
+    code: "hi",
+    likelyRegion: "IN",
+    scripts: [/\p{Script=Devanagari}/u]
+  },
+  {
+    code: "hy",
+    likelyRegion: "AM",
+    scripts: [/\p{Script=Armenian}/u]
+  },
+  {
+    code: "ka",
+    likelyRegion: "GE",
+    scripts: [/\p{Script=Georgian}/u]
+  }
 ];
 
 const LATIN_LIKELY_REGIONS: Readonly<Record<string, string>> = {
@@ -121,7 +179,10 @@ function countMatching(characters: readonly string[], patterns: readonly RegExp[
 export function detectScriptLanguage(text: string): ScriptLanguage | undefined {
   const characters = [...text];
   const latinLetters = countMatching(characters, [LATIN_LETTER]);
-  const counted = SCRIPT_LANGUAGES.map(language => ({ language, letters: countMatching(characters, language.scripts) }));
+  const counted = SCRIPT_LANGUAGES.map(language => ({
+    language,
+    letters: countMatching(characters, language.scripts)
+  }));
   const best = counted.reduce<(typeof counted)[number] | undefined>(
     (leader, entry) => (leader === undefined || entry.letters > leader.letters ? entry : leader),
     undefined
@@ -129,6 +190,7 @@ export function detectScriptLanguage(text: string): ScriptLanguage | undefined {
   if (best === undefined) {
     return undefined;
   }
+
   const isMostLetters = best.letters > latinLetters;
   return isMostLetters ? best.language : undefined;
 }
@@ -143,9 +205,10 @@ function likelyLocale(locale: string): string {
   if (!isBareLanguage) {
     return locale;
   }
+
   const language = locale.toLowerCase();
-  const region = SCRIPT_LANGUAGES.find(candidate => candidate.code === language)?.likelyRegion
-    ?? LATIN_LIKELY_REGIONS[language];
+  const region =
+    SCRIPT_LANGUAGES.find(candidate => candidate.code === language)?.likelyRegion ?? LATIN_LIKELY_REGIONS[language];
   return region === undefined ? language : `${language}${LOCALE_SEPARATOR}${region}`;
 }
 
@@ -153,7 +216,11 @@ function likelyLocale(locale: string): string {
  * Keeps the preferred voice when it already speaks the language, otherwise the closest voice that does: the exact
  * locale first, then the preferred voice's gender.
  */
-export function pickVoice({ voices, locale, preferredVoice }: {
+export function pickVoice({
+  voices,
+  locale,
+  preferredVoice
+}: {
   voices: readonly Voice[];
   locale: string;
   preferredVoice: VoiceName;
@@ -165,13 +232,15 @@ export function pickVoice({ voices, locale, preferredVoice }: {
   if (isPreferredFluent) {
     return preferredVoice;
   }
+
   const fluentVoices = voices.filter(voice => languageOf(voice.locale) === language);
   const isExactLocale = (voice: Voice) => voice.locale.toLowerCase() === exactLocale;
   const isSameGender = (voice: Voice) => voice.gender === preferred?.gender;
-  const bestVoice = fluentVoices.find(voice => isExactLocale(voice) && isSameGender(voice))
-    ?? fluentVoices.find(isExactLocale)
-    ?? fluentVoices.find(isSameGender)
-    ?? fluentVoices[0];
+  const bestVoice =
+    fluentVoices.find(voice => isExactLocale(voice) && isSameGender(voice)) ??
+    fluentVoices.find(isExactLocale) ??
+    fluentVoices.find(isSameGender) ??
+    fluentVoices[0];
   return bestVoice?.shortName ?? preferredVoice;
 }
 
@@ -179,7 +248,11 @@ export function pickVoice({ voices, locale, preferredVoice }: {
  * The voice for `text`: the requested one, unless the text is in a non-Latin script that voice does not speak.
  * `voices` is asked only then, so Latin text never waits on the voice list; undefined keeps the requested voice.
  */
-export async function voiceFor({ text, requested, voices }: {
+export async function voiceFor({
+  text,
+  requested,
+  voices
+}: {
   text: string;
   requested: VoiceName;
   voices: () => Promise<readonly Voice[] | undefined>;
@@ -188,24 +261,36 @@ export async function voiceFor({ text, requested, voices }: {
   if (language === undefined) {
     return requested;
   }
+
   const available = await voices();
   if (available === undefined) {
     return requested;
   }
-  return pickVoice({ voices: available, locale: language.code, preferredVoice: requested });
+
+  return pickVoice({
+    voices: available,
+    locale: language.code,
+    preferredVoice: requested
+  });
 }
 
 function toVoice(entry: unknown): Voice | undefined {
   if (typeof entry !== "object" || entry === null) {
     return undefined;
   }
+
   const shortName: unknown = Reflect.get(entry, "ShortName");
   const locale: unknown = Reflect.get(entry, "Locale");
   const gender: unknown = Reflect.get(entry, "Gender");
   if (typeof shortName !== "string" || typeof locale !== "string") {
     return undefined;
   }
-  return { shortName: shortName as VoiceName, locale, gender: typeof gender === "string" ? gender : "" };
+
+  return {
+    shortName: shortName as VoiceName,
+    locale,
+    gender: typeof gender === "string" ? gender : ""
+  };
 }
 
 export function parseVoiceList(body: string): Result<readonly Voice[]> {
@@ -215,8 +300,10 @@ export function parseVoiceList(body: string): Result<readonly Voice[]> {
   } catch (error) {
     return fail(error instanceof Error ? error.message : "Unreadable voice list");
   }
+
   if (!Array.isArray(parsed)) {
     return fail("The voice list is not an array");
   }
+
   return ok(parsed.map(toVoice).filter((voice): voice is Voice => voice !== undefined));
 }

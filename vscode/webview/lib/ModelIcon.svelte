@@ -7,17 +7,17 @@
 
 <!-- The glyphs are this extension's own constants (model-icons.ts), never agent text -->
 <svg
-  class="icon"
   style:color={icon.color}
-  width="16"
-  height="16"
-  viewBox="0 0 16 16"
+  class="icon"
   aria-hidden="true"
   fill="none"
+  height="16"
   stroke="currentColor"
-  stroke-width="1.3"
-  stroke-linejoin="round"
   stroke-linecap="round"
+  stroke-linejoin="round"
+  stroke-width="1.3"
+  viewBox="0 0 16 16"
+  width="16"
 >
   {#if icon.badge}
     <g transform="scale(.8)">{@html icon.glyph}</g>

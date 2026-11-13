@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+
 import type { WalkthroughStep } from "@/shared/src/model.ts";
+
 import { areaName } from "./area.ts";
 import { lineRange, projectPath } from "./brands.ts";
 import { findFencedBlocks, splitLines } from "./fenced-blocks.ts";
@@ -37,7 +39,10 @@ describe("parseAnswer", () => {
   });
 
   it("text without a block is all prose", () => {
-    expect(parseAnswer("  Just an answer.  ")).toEqual({ prose: "Just an answer.", walkthrough: undefined });
+    expect(parseAnswer("  Just an answer.  ")).toEqual({
+      prose: "Just an answer.",
+      walkthrough: undefined
+    });
   });
 
   it("invalid json leaves the text untouched", () => {
@@ -54,7 +59,10 @@ describe("parseAnswer", () => {
 
   it("untagged fence without steps is ignored", () => {
     const text = "Look:\n```\nval x = 1\n```";
-    expect(parseAnswer(text)).toEqual({ prose: text, walkthrough: undefined });
+    expect(parseAnswer(text)).toEqual({
+      prose: text,
+      walkthrough: undefined
+    });
   });
 
   it("tagged block wins over an earlier code block, and prose keeps the code block", () => {
@@ -105,7 +113,7 @@ describe("parseAnswer", () => {
       '"not an object"'
     ];
     const json = `{"title":"T","steps":[${bad.join(",")},${step}]}`;
-    expect(stepsOf(answer(json))?.map((each) => each.file)).toEqual([projectPath("src/Main.kt")]);
+    expect(stepsOf(answer(json))?.map(each => each.file)).toEqual([projectPath("src/Main.kt")]);
   });
 
   it("no valid step means no walkthrough", () => {
@@ -135,7 +143,7 @@ describe("parseAnswer", () => {
 
   it("the example in the prompt matches the schema", () => {
     const prompt = questionPrompt("How does it start?");
-    const example = findFencedBlocks(splitLines(prompt)).filter((block) => block.tag === BLOCK_TAG);
+    const example = findFencedBlocks(splitLines(prompt)).filter(block => block.tag === BLOCK_TAG);
     expect(example.length).toBe(1);
     expect(validateJson("walkthrough", example[0]?.content ?? "").kind).toBe("valid");
     expect(parseAnswer(prompt).walkthrough).toBeDefined();
@@ -172,7 +180,7 @@ describe("parseAnswer", () => {
     const named = '{"file":"a/b.kt","startLine":1,"title":"t","explanation":"e","area":"Main world"}';
     const bare = '{"file":"backend/api/Router.kt","startLine":1,"title":"t","explanation":"e"}';
     const steps = stepsOf(answer(`{"steps":[${named},${bare}]}`));
-    expect(steps?.map((each) => each.area)).toEqual([areaName("Main world"), areaName("Backend")]);
+    expect(steps?.map(each => each.area)).toEqual([areaName("Main world"), areaName("Backend")]);
   });
 });
 
@@ -197,6 +205,7 @@ describe("prompts", () => {
     if (file === undefined || lines === undefined) {
       throw new Error("bad fixture");
     }
+
     const step: WalkthroughStep = {
       file,
       lines,

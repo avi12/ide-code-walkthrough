@@ -1,6 +1,7 @@
 import type { Effort } from "@/shared/src/agent-contract.ts";
 import type { ChatReply, ChatTransport } from "@/shared/src/agent-contract.ts";
 import type { ModelId } from "@/shared/src/model.ts";
+
 import type { ApiConfig, ApiProvider } from "./api-types.ts";
 import { resolveUrl, scrubKey } from "./api-types.ts";
 import type { HttpOutcome } from "./http.ts";
@@ -9,11 +10,22 @@ import type { ModelDiscovery } from "./model-discovery.ts";
 import { sharedModelDiscovery } from "./model-discovery.ts";
 import { openAiChatBody, openAiChatBodyViolation, openAiFailure, parseOpenAiChat } from "./openai-wire.ts";
 
-export type ChatBodyBuilder = (model: ModelId, prompt: string, provider: ApiProvider, effort: Effort | undefined) => unknown;
+export type ChatBodyBuilder = (
+  model: ModelId,
+  prompt: string,
+  provider: ApiProvider,
+  effort: Effort | undefined
+) => unknown;
 
 type ModelChoice =
-  | { readonly kind: "chosen"; readonly model: ModelId }
-  | { readonly kind: "none"; readonly reason: string };
+  | {
+      readonly kind: "chosen";
+      readonly model: ModelId;
+    }
+  | {
+      readonly kind: "none";
+      readonly reason: string;
+    };
 
 export interface OpenAiTransportOptions {
   readonly discovery?: ModelDiscovery;
@@ -36,13 +48,21 @@ export class OpenAiCompatibleTransport implements ChatTransport {
   async ask(prompt: string, signal: AbortSignal): Promise<ChatReply> {
     const choice = await this.chooseModel();
     if (choice.kind === "none") {
-      return { type: "failed", message: choice.reason };
+      return {
+        type: "failed",
+        message: choice.reason
+      };
     }
+
     const body = this.buildBody(choice.model, prompt, this.config.provider, this.config.effort);
     const violation = openAiChatBodyViolation(body);
     if (violation !== undefined) {
-      return { type: "failed", message: `Internal error, bad request body: ${violation}` };
+      return {
+        type: "failed",
+        message: `Internal error, bad request body: ${violation}`
+      };
     }
+
     const { key } = this.config;
     const outcome = await send({
       url: resolveUrl(this.config.baseUrl, "chat/completions"),
@@ -63,21 +83,42 @@ export class OpenAiCompatibleTransport implements ChatTransport {
     const name = this.config.provider.displayName;
     switch (outcome.kind) {
       case "timeout":
-        return { type: "failed", message: `${name} did not answer in time` };
+        return {
+          type: "failed",
+          message: `${name} did not answer in time`
+        };
       case "cancelled":
-        return { type: "failed", message: "The request was cancelled" };
+        return {
+          type: "failed",
+          message: "The request was cancelled"
+        };
       case "unreachable":
-        return { type: "failed", message: this.unreachable() };
+        return {
+          type: "failed",
+          message: this.unreachable()
+        };
       case "response":
         break;
     }
+
     if (outcome.status !== HTTP_STATUS.ok) {
-      return { type: "failed", message: openAiFailure(this.config.provider, outcome.status, outcome.body, model, this.config.key) };
+      return {
+        type: "failed",
+        message: openAiFailure(this.config.provider, outcome.status, outcome.body, model, this.config.key)
+      };
     }
+
     const parsed = parseOpenAiChat(outcome.body);
     return parsed.kind === "parsed"
-      ? { type: "answered", text: parsed.value, conversation: undefined }
-      : { type: "failed", message: `${name} sent an unexpected reply` };
+      ? {
+          type: "answered",
+          text: parsed.value,
+          conversation: undefined
+        }
+      : {
+          type: "failed",
+          message: `${name} sent an unexpected reply`
+        };
   }
 
   private unreachable(): string {
@@ -85,6 +126,7 @@ export class OpenAiCompatibleTransport implements ChatTransport {
     if (!provider.isLocal) {
       return scrubKey(`Could not connect to ${baseUrl}`, key);
     }
+
     const product = provider.displayName.split(" (")[0] ?? provider.displayName;
     return `Could not connect to ${provider.displayName} at ${baseUrl}. Start ${product} and try again.`;
   }
@@ -93,12 +135,22 @@ export class OpenAiCompatibleTransport implements ChatTransport {
     const { provider, model, baseUrl, key } = this.config;
     const known = model ?? provider.defaultModel;
     if (known !== undefined) {
-      return { kind: "chosen", model: known };
+      return {
+        kind: "chosen",
+        model: known
+      };
     }
+
     const found = await this.discovery.models(provider, baseUrl, key);
     const first = found.kind === "found" ? found.models[0] : undefined;
     return first === undefined
-      ? { kind: "none", reason: `Pick a model for ${provider.displayName} in the model picker: it listed none to use.` }
-      : { kind: "chosen", model: first };
+      ? {
+          kind: "none",
+          reason: `Pick a model for ${provider.displayName} in the model picker: it listed none to use.`
+        }
+      : {
+          kind: "chosen",
+          model: first
+        };
   }
 }

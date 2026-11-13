@@ -9,7 +9,7 @@
   const current = $derived(currentEffortLevel(effort));
 </script>
 
-<Menu label="Effort" title="How hard the model thinks" direction="up">
+<Menu direction="up" label="Effort" title="How hard the model thinks">
   {#snippet trigger()}
     <EffortIcon id={current.id} />
     <span>{current.label}</span>
@@ -18,13 +18,13 @@
     {#each effortMenuLevels(effort) as level (level.id)}
       <button
         class="item"
-        type="button"
-        role="option"
         aria-selected={level.id === effort.current}
         onclick={() => {
           close();
           send({ type: "setEffort", effort: level.id });
         }}
+        role="option"
+        type="button"
       >
         <EffortIcon id={level.id} />
         <span>{level.label}</span>

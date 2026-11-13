@@ -1,16 +1,23 @@
+import type { ChatTurn, StepCursor, Walkthrough, WalkthroughStep } from "@ide-code-walkthrough/shared";
 // The words Gemini is briefed with: its instructions, the step on screen, and what each tool call did. Pure.
 import { liveLanguageById } from "@ide-code-walkthrough/shared/voice";
 import type { LiveLanguageId } from "@ide-code-walkthrough/shared/voice";
-import type { ChatTurn, StepCursor, Walkthrough, WalkthroughStep } from "@ide-code-walkthrough/shared";
+
 import { currentStep, stepCount } from "@/vscode/src/session/snapshot.ts";
 import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
 
 /** What the editor tells Gemini about a change: out loud (it answers the turn) or quietly (context only). */
 export type Briefing =
   /** Gemini answers this turn by voice, e.g. when the walkthrough the user asked for arrives. */
-  | { readonly kind: "spoken"; readonly text: string }
+  | {
+      readonly kind: "spoken";
+      readonly text: string;
+    }
   /** Gemini keeps this as context and stays silent, e.g. when the user clicks to another step. */
-  | { readonly kind: "quiet"; readonly text: string };
+  | {
+      readonly kind: "quiet";
+      readonly text: string;
+    };
 
 /** Marks the editor's own turns, so Gemini tells them from the user's words. */
 export const IDE_PREFIX = "[IDE]";
@@ -62,10 +69,12 @@ const stepLine = (step: WalkthroughStep, index: number, count: number): string =
 export const stepContext = (snapshot: SessionSnapshot): string | undefined => {
   const { cursor } = snapshot;
   const step = currentStep(snapshot);
-  const walkthrough = cursor === undefined ? undefined : snapshot.turns.find((turn) => turn.id === cursor.turn)?.walkthrough;
+  const walkthrough =
+    cursor === undefined ? undefined : snapshot.turns.find(turn => turn.id === cursor.turn)?.walkthrough;
   if (cursor === undefined || step === undefined || walkthrough === undefined) {
     return undefined;
   }
+
   return [
     `Walkthrough "${walkthrough.title}".`,
     stepLine(step, cursor.stepIndex, stepCount(snapshot)),
@@ -82,7 +91,7 @@ export const walkthroughArrived = (walkthrough: Walkthrough, snapshot: SessionSn
     stepContext(snapshot) ?? "",
     "Tell the user in one sentence what it covers, then explain the first step briefly."
   ]
-    .filter((line) => line !== "")
+    .filter(line => line !== "")
     .join("\n");
 
 export const answerArrived = (text: string): string =>
@@ -102,9 +111,11 @@ export const stepMoved = (before: SessionSnapshot, after: SessionSnapshot): stri
   if (step === undefined) {
     return "No walkthrough is on screen yet. Offer to walk through something.";
   }
+
   if (!isSameCursor(before.cursor, after.cursor)) {
     return `Now on screen:\n${step}\nExplain this step to the user briefly.`;
   }
+
   return `There is no such step. The walkthrough has ${stepCount(after)} steps; still on screen:\n${step}`;
 };
 
@@ -113,16 +124,18 @@ export const replySent = (isToPade: boolean, wasPadeRequested: boolean): string 
   if (isToPade) {
     return "Sent to the PADE session; the conversation continues there.";
   }
+
   if (wasPadeRequested) {
     return "No PADE session is linked, so it went to the coding agent; its answer arrives later.";
   }
+
   return `Sent to the coding agent; its answer arrives as an ${IDE_PREFIX} message in a minute or so.`;
 };
 
 /** The newest agent turn in `after` that was not in `before`, if any: an answer that just arrived. */
 export const newAgentTurn = (before: SessionSnapshot, after: SessionSnapshot): ChatTurn | undefined => {
-  const known = new Set(before.turns.map((turn) => turn.id));
-  return after.turns.findLast((turn) => turn.role === "agent" && !known.has(turn.id));
+  const known = new Set(before.turns.map(turn => turn.id));
+  return after.turns.findLast(turn => turn.role === "agent" && !known.has(turn.id));
 };
 
 /**
@@ -150,17 +163,25 @@ export class BriefingTracker {
     if (arrived !== undefined) {
       this.#briefedCursor = next.cursor;
       const text =
-        arrived.walkthrough === undefined
-          ? answerArrived(arrived.text)
-          : walkthroughArrived(arrived.walkthrough, next);
-      return { kind: "spoken", text };
+        arrived.walkthrough === undefined ? answerArrived(arrived.text) : walkthroughArrived(arrived.walkthrough, next);
+      return {
+        kind: "spoken",
+        text
+      };
     }
+
     const hasMoved = next.cursor !== undefined && !isSameCursor(next.cursor, this.#briefedCursor);
     if (!hasMoved) {
       return undefined;
     }
+
     this.#briefedCursor = next.cursor;
     const text = stepShown(next);
-    return text === undefined ? undefined : { kind: "quiet", text };
+    return text === undefined
+      ? undefined
+      : {
+          kind: "quiet",
+          text
+        };
   }
 }

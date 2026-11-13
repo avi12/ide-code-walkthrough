@@ -1,6 +1,7 @@
 import type { AgentChoice, ChatId, Effort, ModelId, TurnId } from "@ide-code-walkthrough/shared";
 import { effortById } from "@ide-code-walkthrough/shared";
 import type { ReplyTarget, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
+
 import { agentChoiceById } from "@/vscode/src/settings/settings-model.ts";
 
 /** What a page can make the host do; `routeMessage` maps every message to exactly one of these. */
@@ -73,6 +74,7 @@ export const routeMessage = (message: WebviewMessage, actions: HostActions): voi
       if (url !== undefined) {
         actions.openLink(url);
       }
+
       return;
     }
     case "next":

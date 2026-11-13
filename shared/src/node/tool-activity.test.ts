@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { ToolActivity } from "./tool-activity.ts";
 
 const activity = new ToolActivity("C:\\work\\app\\");

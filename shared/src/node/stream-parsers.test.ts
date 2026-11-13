@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+
 import type { SessionId } from "@/shared/src/model.ts";
 import { sessionId as brandSessionId } from "@/shared/src/walkthrough/brands.ts";
+
 import {
   createClaudeParser,
   createCodexParser,
@@ -9,13 +11,14 @@ import {
   createOpencodeParser,
   innerCommand
 } from "./stream-parsers.ts";
-import { SMOKE_ROOT, fixtureLines, replay, smokeActivity } from "./test-support.ts";
+import { fixtureLines, replay, SMOKE_ROOT, smokeActivity } from "./test-support.ts";
 
 const sessionId = (text: string): SessionId => {
   const id = brandSessionId(text);
   if (id === undefined) {
     throw new Error("blank session id");
   }
+
   return id;
 };
 
@@ -25,17 +28,35 @@ describe("claude parser", () => {
   it("real stream gives session, tool progress, streamed text and the result", () => {
     const events = replay(createClaudeParser(smokeActivity()), fixtureLines("claude-stream.jsonl"));
     expect(events).toEqual([
-      { type: "session", sessionId: session },
-      { type: "progress", text: "Searching for println" },
-      { type: "delta", text: "hi there friend" },
-      { type: "finished", text: "hi there friend", sessionId: session }
+      {
+        type: "session",
+        sessionId: session
+      },
+      {
+        type: "progress",
+        text: "Searching for println"
+      },
+      {
+        type: "delta",
+        text: "hi there friend"
+      },
+      {
+        type: "finished",
+        text: "hi there friend",
+        sessionId: session
+      }
     ]);
   });
 
   it("text blocks without partial messages are whole blocks", () => {
     const line =
       '{"type":"assistant","message":{"content":[{"type":"text","text":"Hello"}]},"parent_tool_use_id":null}';
-    expect(createClaudeParser(smokeActivity()).parse(line)).toEqual([{ kind: "text-block", text: "Hello" }]);
+    expect(createClaudeParser(smokeActivity()).parse(line)).toEqual([
+      {
+        kind: "text-block",
+        text: "Hello"
+      }
+    ]);
   });
 
   it("read tool shows the project-relative path", () => {
@@ -43,7 +64,10 @@ describe("claude parser", () => {
     const line = `{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"${path}"}}]}}`;
     expect(createClaudeParser(smokeActivity()).parse(line)).toEqual([
       { kind: "block-end" },
-      { kind: "progress", text: "Reading src/main.kt" }
+      {
+        kind: "progress",
+        text: "Reading src/main.kt"
+      }
     ]);
   });
 
@@ -56,8 +80,14 @@ describe("claude parser", () => {
   it("error result fails the run", () => {
     const line = '{"type":"result","subtype":"error_during_execution","is_error":true,"result":"","session_id":"s1"}';
     expect(replay(createClaudeParser(smokeActivity()), [line])).toEqual([
-      { type: "session", sessionId: sessionId("s1") },
-      { type: "failed", message: "error_during_execution" }
+      {
+        type: "session",
+        sessionId: sessionId("s1")
+      },
+      {
+        type: "failed",
+        message: "error_during_execution"
+      }
     ]);
   });
 
@@ -74,16 +104,33 @@ describe("codex parser", () => {
   it("real exec run gives thread id, the shell command and the answer", () => {
     const events = replay(createCodexParser(smokeActivity()), fixtureLines("codex-exec.jsonl"));
     expect(events).toEqual([
-      { type: "session", sessionId: thread },
-      { type: "progress", text: "Running Get-Content -LiteralPath 'main.kt'" },
-      { type: "delta", text: "hi" },
-      { type: "finished", text: "hi", sessionId: thread }
+      {
+        type: "session",
+        sessionId: thread
+      },
+      {
+        type: "progress",
+        text: "Running Get-Content -LiteralPath 'main.kt'"
+      },
+      {
+        type: "delta",
+        text: "hi"
+      },
+      {
+        type: "finished",
+        text: "hi",
+        sessionId: thread
+      }
     ]);
   });
 
   it("real resume keeps the thread id", () => {
     const events = replay(createCodexParser(smokeActivity()), fixtureLines("codex-resume.jsonl"));
-    expect(events.at(-1)).toEqual({ type: "finished", text: "again", sessionId: thread });
+    expect(events.at(-1)).toEqual({
+      type: "finished",
+      text: "again",
+      sessionId: thread
+    });
   });
 
   it("only the last message is the answer", () => {
@@ -93,8 +140,15 @@ describe("codex parser", () => {
       '{"type":"turn.completed"}'
     ];
     const events = replay(createCodexParser(smokeActivity()), lines);
-    expect(events.at(-1)).toEqual({ type: "finished", text: "It works like this.", sessionId: undefined });
-    expect(events).toContainEqual({ type: "delta", text: "\n\n" });
+    expect(events.at(-1)).toEqual({
+      type: "finished",
+      text: "It works like this.",
+      sessionId: undefined
+    });
+    expect(events).toContainEqual({
+      type: "delta",
+      text: "\n\n"
+    });
   });
 
   it("turn failure fails, a transient error is only progress", () => {
@@ -103,8 +157,14 @@ describe("codex parser", () => {
       '{"type":"turn.failed","error":{"message":"usage limit reached"}}'
     ];
     expect(replay(createCodexParser(smokeActivity()), lines)).toEqual([
-      { type: "progress", text: "Reconnecting... 1/5" },
-      { type: "failed", message: "usage limit reached" }
+      {
+        type: "progress",
+        text: "Reconnecting... 1/5"
+      },
+      {
+        type: "failed",
+        message: "usage limit reached"
+      }
     ]);
   });
 
@@ -120,11 +180,27 @@ describe("opencode parser", () => {
   it("real run gives session, tool progress and the text, finished by the exit", () => {
     const events = replay(createOpencodeParser(smokeActivity()), fixtureLines("opencode-run.jsonl"));
     expect(events).toEqual([
-      { type: "session", sessionId: session },
-      { type: "progress", text: "Listing **/main.kt" },
-      { type: "progress", text: "Reading main.kt" },
-      { type: "delta", text: "hi" },
-      { type: "finished", text: "hi", sessionId: session }
+      {
+        type: "session",
+        sessionId: session
+      },
+      {
+        type: "progress",
+        text: "Listing **/main.kt"
+      },
+      {
+        type: "progress",
+        text: "Reading main.kt"
+      },
+      {
+        type: "delta",
+        text: "hi"
+      },
+      {
+        type: "finished",
+        text: "hi",
+        sessionId: session
+      }
     ]);
   });
 
@@ -144,8 +220,14 @@ describe("opencode parser", () => {
       stderrTail: ""
     });
     expect(events).toEqual([
-      { type: "session", sessionId: sessionId("ses_1") },
-      { type: "failed", message: "model not supported" }
+      {
+        type: "session",
+        sessionId: sessionId("ses_1")
+      },
+      {
+        type: "failed",
+        message: "model not supported"
+      }
     ]);
   });
 });
@@ -155,22 +237,47 @@ describe("copilot parser", () => {
     const events = replay(createCopilotParser(smokeActivity()), fixtureLines("copilot-prompt.jsonl"));
     const session = sessionId("e2e2ccd6-53a3-4716-a5a6-26abc8afb451");
     expect(events).toEqual([
-      { type: "progress", text: "Reading main.kt" },
-      { type: "delta", text: "hi" },
-      { type: "session", sessionId: session },
-      { type: "finished", text: "hi", sessionId: session }
+      {
+        type: "progress",
+        text: "Reading main.kt"
+      },
+      {
+        type: "delta",
+        text: "hi"
+      },
+      {
+        type: "session",
+        sessionId: session
+      },
+      {
+        type: "finished",
+        text: "hi",
+        sessionId: session
+      }
     ]);
   });
 
   it("unstreamed message is a whole block", () => {
     const line = '{"type":"assistant.message","data":{"messageId":"m1","content":"Hello"}}';
-    expect(createCopilotParser(smokeActivity()).parse(line)).toEqual([{ kind: "text-block", text: "Hello" }]);
+    expect(createCopilotParser(smokeActivity()).parse(line)).toEqual([
+      {
+        kind: "text-block",
+        text: "Hello"
+      }
+    ]);
   });
 
   it("failing exit uses the last session error", () => {
     const lines = ['{"type":"session.error","data":{"message":"Not authenticated"}}'];
-    const events = replay(createCopilotParser(smokeActivity()), lines, { kind: "exited", code: 1, stderrTail: "x" });
-    expect(events.at(-1)).toEqual({ type: "failed", message: "Not authenticated" });
+    const events = replay(createCopilotParser(smokeActivity()), lines, {
+      kind: "exited",
+      code: 1,
+      stderrTail: "x"
+    });
+    expect(events.at(-1)).toEqual({
+      type: "failed",
+      message: "Not authenticated"
+    });
   });
 });
 
@@ -187,16 +294,37 @@ describe("gemini parser", () => {
       '{"type":"result","status":"success","stats":{}}'
     ];
     expect(replay(createGeminiParser(smokeActivity()), lines)).toEqual([
-      { type: "session", sessionId: sessionId("g-1") },
-      { type: "progress", text: "Reading src/App.kt" },
-      { type: "delta", text: "Hel" },
-      { type: "delta", text: "lo" },
-      { type: "finished", text: "Hello", sessionId: sessionId("g-1") }
+      {
+        type: "session",
+        sessionId: sessionId("g-1")
+      },
+      {
+        type: "progress",
+        text: "Reading src/App.kt"
+      },
+      {
+        type: "delta",
+        text: "Hel"
+      },
+      {
+        type: "delta",
+        text: "lo"
+      },
+      {
+        type: "finished",
+        text: "Hello",
+        sessionId: sessionId("g-1")
+      }
     ]);
   });
 
   it("error result fails", () => {
     const line = '{"type":"result","status":"error","error":{"type":"FatalError","message":"quota"}}';
-    expect(replay(createGeminiParser(smokeActivity()), [line])).toEqual([{ type: "failed", message: "quota" }]);
+    expect(replay(createGeminiParser(smokeActivity()), [line])).toEqual([
+      {
+        type: "failed",
+        message: "quota"
+      }
+    ]);
   });
 });

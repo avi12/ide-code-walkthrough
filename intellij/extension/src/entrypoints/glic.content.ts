@@ -1,13 +1,7 @@
+import { defineContentScript } from "#imports";
 import { base64ToBytes } from "@/lib/base64.ts";
-import { type BridgeSession, BridgeMessage, bridgeMessenger } from "@/lib/bridge-channel.ts";
-import {
-  type Activation,
-  BridgeFailure,
-  GLIC_URL,
-  GlicCommand,
-  GlicReport,
-  GlicState
-} from "@/lib/bridge-vocab.ts";
+import { BridgeMessage, bridgeMessenger, type BridgeSession } from "@/lib/bridge-channel.ts";
+import { type Activation, BridgeFailure, GLIC_URL, GlicCommand, GlicReport, GlicState } from "@/lib/bridge-vocab.ts";
 import { captionLines, watchCaptions } from "@/lib/captions-dom.ts";
 import { CaptionTracker } from "@/lib/captions.ts";
 import { frameSchema } from "@/lib/frame.ts";
@@ -16,7 +10,6 @@ import { annotatedPageContent, byteStream } from "@/lib/page-content.ts";
 import type { Announcement, View } from "@/lib/plugin-api.ts";
 import { sleep } from "@/lib/sleep.ts";
 import { within } from "@/lib/within.ts";
-import { defineContentScript } from "#imports";
 import { z } from "@/lib/zod.ts";
 
 /*
@@ -305,10 +298,7 @@ async function captureFrame() {
   return decodeFrame(frame);
 }
 
-function notify<T>({ subscriber, value }: {
-  subscriber: (value: T) => void;
-  value: T;
-}) {
+function notify<T>({ subscriber, value }: { subscriber: (value: T) => void; value: T }) {
   try {
     subscriber(value);
   } catch {
@@ -469,10 +459,14 @@ const registry = {
       .then(() => {
         bridge.isBooted = true;
         report(bridgeMessenger.sendMessage(GlicReport.BOOTED));
-        setTimeout(() => notify({
-          subscriber: state => client.notifyPanelWillOpen?.(state),
-          value: PANEL_STATE
-        }), 0);
+        setTimeout(
+          () =>
+            notify({
+              subscriber: state => client.notifyPanelWillOpen?.(state),
+              value: PANEL_STATE
+            }),
+          0
+        );
       })
 };
 
@@ -627,7 +621,8 @@ function resume() {
 
 function tryAgainButton() {
   return [...document.querySelectorAll("button")].find(button =>
-    `${button.getAttribute("aria-label") ?? ""} ${button.textContent ?? ""}`.includes(Button.TRY_AGAIN));
+    `${button.getAttribute("aria-label") ?? ""} ${button.textContent ?? ""}`.includes(Button.TRY_AGAIN)
+  );
 }
 
 /** A new shared-tab id: the client then pulls the page content and a picture again. */
@@ -705,6 +700,7 @@ function adoptSession(session: BridgeSession) {
   bridge.hasSession = true;
   bridge.view = session.view ?? bridge.view;
   bridge.announcement = session.announcement;
+
   if (isFirst) {
     bridge.sharedViewId = session.viewId;
     bridge.announcedId = session.announcement?.id ?? null;
@@ -735,6 +731,7 @@ async function pollSession() {
     fallback: null
   });
   bridge.isPollPending = false;
+
   if (session) {
     adoptSession(session);
   }
@@ -847,10 +844,7 @@ function startLive() {
   return true;
 }
 
-async function waitFor<T>({ predicate, timeoutMs }: {
-  predicate: () => T | null | undefined;
-  timeoutMs: number;
-}) {
+async function waitFor<T>({ predicate, timeoutMs }: { predicate: () => T | null | undefined; timeoutMs: number }) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const value = predicate();
@@ -864,7 +858,7 @@ async function waitFor<T>({ predicate, timeoutMs }: {
 }
 
 function textBox() {
-  return document.querySelector<HTMLElement>("[contenteditable=\"true\"]");
+  return document.querySelector<HTMLElement>('[contenteditable="true"]');
 }
 
 function lastReply() {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import {
   buildSentenceTimeline,
   buildSubtitleSpans,
@@ -29,29 +30,59 @@ function wordsOf(text: string, step = 500): WordBoundary[] {
 describe("buildSubtitleSpans", () => {
   it("splits text into words and the gaps between them", () => {
     expect(buildSubtitleSpans("Hi, there.", [word("Hi", 0), word("there", 4)])).toEqual([
-      { text: "Hi", word: 0 },
-      { text: ", ", word: NOT_A_WORD },
-      { text: "there", word: 1 },
-      { text: ".", word: NOT_A_WORD }
+      {
+        text: "Hi",
+        word: 0
+      },
+      {
+        text: ", ",
+        word: NOT_A_WORD
+      },
+      {
+        text: "there",
+        word: 1
+      },
+      {
+        text: ".",
+        word: NOT_A_WORD
+      }
     ]);
   });
 
   it("finds a word by searching when its offset is wrong, and skips one that is missing", () => {
     const spans = buildSubtitleSpans("one two", [word("one", 5), word("zzz", 0), word("two", 99)]);
     expect(spans).toEqual([
-      { text: "one", word: 0 },
-      { text: " ", word: NOT_A_WORD },
-      { text: "two", word: 2 }
+      {
+        text: "one",
+        word: 0
+      },
+      {
+        text: " ",
+        word: NOT_A_WORD
+      },
+      {
+        text: "two",
+        word: 2
+      }
     ]);
   });
 
   it("leaves the whole text as one span without timings", () => {
-    expect(buildSubtitleSpans("plain", [])).toEqual([{ text: "plain", word: NOT_A_WORD }]);
+    expect(buildSubtitleSpans("plain", [])).toEqual([
+      {
+        text: "plain",
+        word: NOT_A_WORD
+      }
+    ]);
   });
 
   it("joins back into the text", () => {
     const text = "Start on the left: the popup sends a request.";
-    expect(buildSubtitleSpans(text, wordsOf(text)).map(span => span.text).join("")).toBe(text);
+    expect(
+      buildSubtitleSpans(text, wordsOf(text))
+        .map(span => span.text)
+        .join("")
+    ).toBe(text);
   });
 });
 
@@ -101,19 +132,67 @@ describe("skipTarget", () => {
   const sentenceStarts = [0, 3000, 6000];
 
   it("goes forwards to the next sentence start, stopping at the last", () => {
-    expect(skipTarget({ sentenceStarts, now: 100, direction: 1 })).toBe(3000);
-    expect(skipTarget({ sentenceStarts, now: 3000, direction: 1 })).toBe(6000);
-    expect(skipTarget({ sentenceStarts, now: 7000, direction: 1 })).toBe(6000);
+    expect(
+      skipTarget({
+        sentenceStarts,
+        now: 100,
+        direction: 1
+      })
+    ).toBe(3000);
+    expect(
+      skipTarget({
+        sentenceStarts,
+        now: 3000,
+        direction: 1
+      })
+    ).toBe(6000);
+    expect(
+      skipTarget({
+        sentenceStarts,
+        now: 7000,
+        direction: 1
+      })
+    ).toBe(6000);
   });
 
   it("goes back to this sentence's start, or the previous one when it just began", () => {
-    expect(skipTarget({ sentenceStarts, now: 5000, direction: -1 })).toBe(3000);
-    expect(skipTarget({ sentenceStarts, now: 3500, direction: -1 })).toBe(0);
-    expect(skipTarget({ sentenceStarts, now: 10, direction: -1 })).toBe(0);
+    expect(
+      skipTarget({
+        sentenceStarts,
+        now: 5000,
+        direction: -1
+      })
+    ).toBe(3000);
+    expect(
+      skipTarget({
+        sentenceStarts,
+        now: 3500,
+        direction: -1
+      })
+    ).toBe(0);
+    expect(
+      skipTarget({
+        sentenceStarts,
+        now: 10,
+        direction: -1
+      })
+    ).toBe(0);
   });
 
   it("is 0 without sentences", () => {
-    expect(skipTarget({ sentenceStarts: [], now: 0, direction: 1 })).toBe(0);
-    expect(skipTarget({ sentenceStarts: [], now: 0, direction: -1 })).toBe(0);
+    expect(
+      skipTarget({
+        sentenceStarts: [],
+        now: 0,
+        direction: 1
+      })
+    ).toBe(0);
+    expect(
+      skipTarget({
+        sentenceStarts: [],
+        now: 0,
+        direction: -1
+      })
+    ).toBe(0);
   });
 });

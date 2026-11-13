@@ -10,6 +10,7 @@ window.Walkthrough = (() => {
   function paintAreaChip(chip, area) {
     chip.textContent = area.label;
     chip.dataset.area = area.id;
+
     if (!area.id) {
       const hue = [...area.label].reduce((total, character) => (total * 31 + character.charCodeAt(0)) % 360, 7);
       chip.style.setProperty("--area-color", `hsl(${hue} 60% 55%)`);
@@ -18,7 +19,10 @@ window.Walkthrough = (() => {
 
   /** Sends a message to the IDE; queued until the IDE connects the bridge. */
   function send(type, data = {}) {
-    const message = JSON.stringify({ type, ...data });
+    const message = JSON.stringify({
+      type,
+      ...data
+    });
     if (post) {
       post(message);
     } else {
@@ -34,7 +38,7 @@ window.Walkthrough = (() => {
   window.WalkthroughHost = {
     connect(postFunction) {
       post = postFunction;
-      outbox.splice(0).forEach((message) => post(message));
+      outbox.splice(0).forEach(message => post(message));
     },
     receive(message) {
       const handler = handlers.get(message.type);
@@ -46,7 +50,7 @@ window.Walkthrough = (() => {
 
   // Theme: the IDE's colors and fonts as CSS custom properties
   let isDark = false;
-  on("theme", (theme) => {
+  on("theme", theme => {
     const root = document.documentElement;
     for (const [name, value] of Object.entries(theme.vars ?? {})) {
       root.style.setProperty(name, value);
@@ -54,9 +58,10 @@ window.Walkthrough = (() => {
     root.dataset.theme = theme.isDark ? "dark" : "light";
     const hasChanged = isDark !== Boolean(theme.isDark);
     isDark = Boolean(theme.isDark);
+
     if (hasChanged && mermaidLoad) {
       mermaidLoad = null;
-      document.querySelectorAll(".diagram[data-source]").forEach((diagram) => drawDiagram(diagram));
+      document.querySelectorAll(".diagram[data-source]").forEach(diagram => drawDiagram(diagram));
     }
   });
 
@@ -69,19 +74,22 @@ window.Walkthrough = (() => {
   function hideTooltip() {
     clearTimeout(tipTimer);
     tipTarget = null;
+
     if (isTipShown) {
       isTipShown = false;
       send("tooltip", { text: "" });
     }
   }
 
-  document.addEventListener("pointerover", (event) => {
+  document.addEventListener("pointerover", event => {
     const target = event.target.closest?.("[title]") ?? null;
     if (target === tipTarget) {
       return;
     }
+
     hideTooltip();
     tipTarget = target;
+
     if (target) {
       tipTimer = setTimeout(() => {
         const box = target.getBoundingClientRect();
@@ -100,11 +108,12 @@ window.Walkthrough = (() => {
   document.documentElement.addEventListener("mouseleave", hideTooltip);
 
   // Links open in the system browser, never inside the page
-  document.addEventListener("click", (event) => {
+  document.addEventListener("click", event => {
     const link = event.target.closest?.("a[href]");
     if (!link) {
       return;
     }
+
     event.preventDefault();
     const href = link.getAttribute("href");
     const isWebLink = /^https?:\/\//i.test(href);
@@ -115,15 +124,22 @@ window.Walkthrough = (() => {
 
   // Markdown, sanitized: agent text is untrusted
   function markdownToHtml(markdown) {
-    const html = window.marked.parse(markdown ?? "", { gfm: true, breaks: false });
-    return window.DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+    const html = window.marked.parse(markdown ?? "", {
+      gfm: true,
+      breaks: false
+    });
+    return window.DOMPurify.sanitize(html, {
+      USE_PROFILES: {
+        html: true
+      }
+    });
   }
 
   /** Renders markdown into an element; fenced `mermaid` blocks become diagrams. */
   function renderMarkdown(element, markdown) {
     element.classList.add("markdown");
     element.innerHTML = markdownToHtml(markdown);
-    element.querySelectorAll("pre > code.language-mermaid").forEach((code) => {
+    element.querySelectorAll("pre > code.language-mermaid").forEach(code => {
       const diagram = createDiagram(code.textContent);
       code.parentElement.replaceWith(diagram);
     });
@@ -137,6 +153,7 @@ window.Walkthrough = (() => {
     if (mermaidLoad) {
       return mermaidLoad;
     }
+
     const isLoaded = Boolean(window.mermaid);
     const scriptLoad = isLoaded
       ? Promise.resolve()
@@ -175,7 +192,12 @@ window.Walkthrough = (() => {
   function drawDiagram(diagram) {
     diagram.classList.remove("failed");
     diagram.classList.add("drawing");
-    diagram.replaceChildren(Object.assign(document.createElement("span"), { className: "muted", textContent: "Drawing diagram" }));
+    diagram.replaceChildren(
+      Object.assign(document.createElement("span"), {
+        className: "muted",
+        textContent: "Drawing diagram"
+      })
+    );
     drawQueue = drawQueue.then(() => renderDiagram(diagram));
     return drawQueue;
   }
@@ -188,9 +210,11 @@ window.Walkthrough = (() => {
       const { svg } = await mermaid.render(`diagram-${diagramCount}`, source);
       diagram.classList.remove("failed", "drawing");
       diagram.innerHTML = svg;
-      diagram.querySelectorAll(".node, .actor, .statediagram-state, .classGroup, .entityBox").forEach((shape, index) => {
-        shape.style.setProperty("--i", String(index));
-      });
+      diagram
+        .querySelectorAll(".node, .actor, .statediagram-state, .classGroup, .entityBox")
+        .forEach((shape, index) => {
+          shape.style.setProperty("--i", String(index));
+        });
     } catch (error) {
       diagram.classList.remove("drawing");
       diagram.classList.add("failed");
@@ -230,6 +254,7 @@ window.Walkthrough = (() => {
       if (!this.audio || this.sentenceStarts.length === 0) {
         return;
       }
+
       const now = this.audio.currentTime * 1000;
       const target = skipTarget(this.sentenceStarts, now, direction);
       this.audio.currentTime = target / 1000;
@@ -238,13 +263,13 @@ window.Walkthrough = (() => {
 
     load(clip) {
       this.stop();
-      const bytes = Uint8Array.from(atob(clip.audio), (character) => character.charCodeAt(0));
+      const bytes = Uint8Array.from(atob(clip.audio), character => character.charCodeAt(0));
       this.url = URL.createObjectURL(new Blob([bytes], { type: clip.mimeType }));
       this.audio = new Audio(this.url);
       this.starts = clip.starts ?? [];
       this.renderSubtitles(clip.spans ?? []);
-      this.sentenceWords = sentenceStartWords(clip.spans ?? []).filter((word) => this.starts[word] !== undefined);
-      this.sentenceStarts = this.sentenceWords.map((word) => this.starts[word]);
+      this.sentenceWords = sentenceStartWords(clip.spans ?? []).filter(word => this.starts[word] !== undefined);
+      this.sentenceStarts = this.sentenceWords.map(word => this.starts[word]);
       this.sentence = -1;
       this.audio.addEventListener("play", () => this.tick());
       this.audio.addEventListener("pause", () => this.changed());
@@ -267,6 +292,7 @@ window.Walkthrough = (() => {
       if (!this.audio) {
         return false;
       }
+
       try {
         await this.audio.play();
         this.changed();
@@ -283,19 +309,24 @@ window.Walkthrough = (() => {
 
     stop() {
       cancelAnimationFrame(this.frame);
+
       if (this.audio) {
         this.audio.pause();
         this.audio = null;
       }
+
       if (this.url) {
         URL.revokeObjectURL(this.url);
         this.url = null;
       }
+
       this.current = -1;
+
       if (this.sentence !== -1) {
         this.sentence = -1;
         this.onSentence?.(-1);
       }
+
       this.changed();
     }
 
@@ -308,6 +339,7 @@ window.Walkthrough = (() => {
           this.subtitles.append(document.createTextNode(span.text));
           continue;
         }
+
         const element = document.createElement("span");
         element.className = "word";
         element.textContent = span.text;
@@ -320,7 +352,9 @@ window.Walkthrough = (() => {
       if (!this.audio) {
         return;
       }
+
       this.highlight(wordIndexAt(this.starts, this.audio.currentTime * 1000));
+
       if (this.isPlaying) {
         this.frame = requestAnimationFrame(() => this.tick());
       }
@@ -330,12 +364,14 @@ window.Walkthrough = (() => {
       if (index === this.current) {
         return;
       }
+
       this.current = index;
-      const sentence = index < 0 ? -1 : this.sentenceWords.findLastIndex((word) => word <= index);
+      const sentence = index < 0 ? -1 : this.sentenceWords.findLastIndex(word => word <= index);
       if (sentence !== this.sentence) {
         this.sentence = sentence;
         this.onSentence?.(sentence);
       }
+
       for (const [word, element] of this.wordElements) {
         element.classList.toggle("current", word === index);
         element.classList.toggle("spoken", index >= 0 && word < index);
@@ -361,6 +397,7 @@ window.Walkthrough = (() => {
         if (isSentenceStart) {
           words.push(span.word);
         }
+
         isSentenceStart = SENTENCE_END.test(span.text.trim());
       } else if (SENTENCE_BREAK.test(span.text)) {
         isSentenceStart = true;
@@ -372,9 +409,10 @@ window.Walkthrough = (() => {
   /** The time to jump to: forwards the next sentence start; backwards this sentence's start, or the previous one. */
   function skipTarget(sentenceStarts, now, direction) {
     if (direction > 0) {
-      return sentenceStarts.find((start) => start > now + 1) ?? sentenceStarts.at(-1);
+      return sentenceStarts.find(start => start > now + 1) ?? sentenceStarts.at(-1);
     }
-    const index = sentenceStarts.findLastIndex((start) => start <= now);
+
+    const index = sentenceStarts.findLastIndex(start => start <= now);
     const isEarly = index >= 0 && now - sentenceStarts[index] < SENTENCE_RESTART_MS;
     return sentenceStarts[Math.max(0, isEarly ? index - 1 : index)] ?? 0;
   }
@@ -398,7 +436,7 @@ window.Walkthrough = (() => {
 
   /** A textarea where Enter sends and Shift+Enter starts a new line. */
   function bindComposer(textarea, submit) {
-    textarea.addEventListener("keydown", (event) => {
+    textarea.addEventListener("keydown", event => {
       const isSend = event.key === "Enter" && !event.shiftKey && !event.isComposing;
       if (isSend) {
         event.preventDefault();
@@ -419,15 +457,23 @@ window.Walkthrough = (() => {
    */
   function renderReplyTarget(container, sendButton, view, chatLabel) {
     container.hidden = !view.canReplyToPade;
-    container.querySelectorAll("button[data-target]").forEach((button) => {
+    container.querySelectorAll("button[data-target]").forEach(button => {
       button.setAttribute("aria-pressed", String(button.dataset.target === view.replyTarget));
     });
     sendButton.textContent = view.replyTarget === "PADE" ? "Send to PADE" : chatLabel;
   }
 
   const replyTargets = [
-    { target: "CHAT", label: "Chat", title: "Ask the plugin's agent" },
-    { target: "PADE", label: "PADE", title: "Send to the PADE session this IDE was opened from" }
+    {
+      target: "CHAT",
+      label: "Chat",
+      title: "Ask the plugin's agent"
+    },
+    {
+      target: "PADE",
+      label: "PADE",
+      title: "Send to the PADE session this IDE was opened from"
+    }
   ];
 
   /** Fills an empty toggle container with the Chat / PADE buttons and sends the user's choice. */
@@ -440,7 +486,7 @@ window.Walkthrough = (() => {
       button.textContent = label;
       container.append(button);
     }
-    container.addEventListener("click", (event) => {
+    container.addEventListener("click", event => {
       const button = event.target.closest("button[data-target]");
       if (button) {
         send("setTarget", { target: button.dataset.target });
