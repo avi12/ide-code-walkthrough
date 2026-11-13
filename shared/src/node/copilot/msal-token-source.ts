@@ -15,10 +15,12 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
+const WINDOWS_10_MAJOR = 10;
+
 /** Windows 10 is NT 10.0 (Windows 11 too): the lowest release `msalruntime` and the sign-in broker run on. */
 export function isWindows10OrLater({ platform, release }: { platform: string; release: string }) {
   const major = Number.parseInt(release.split(".")[0] ?? "", 10);
-  return platform === "win32" && Number.isInteger(major) && major >= 10;
+  return platform === "win32" && Number.isInteger(major) && major >= WINDOWS_10_MAJOR;
 }
 
 /** The dll `PADE_MSALRUNTIME` names, else the copy in Git for Windows (the first that exists). */

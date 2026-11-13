@@ -1,9 +1,13 @@
 // Small pure helpers for wording what the pages show.
 import type { AreaView } from "@ide-code-walkthrough/shared/protocol";
 
+const HASH_MULTIPLIER = 31;
+const HASH_SEED = 7;
+const HUE_DEGREES = 360;
+
 /** The hue (degrees) a project's own area gets from its text, stable across runs. */
 export function areaHue(label: string) {
-  return [...label].reduce((total, character) => (total * 31 + character.charCodeAt(0)) % 360, 7);
+  return [...label].reduce((total, character) => (total * HASH_MULTIPLIER + character.charCodeAt(0)) % HUE_DEGREES, HASH_SEED);
 }
 
 export function isCommonArea(area: AreaView) {

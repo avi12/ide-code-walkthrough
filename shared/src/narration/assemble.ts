@@ -4,7 +4,7 @@ import type { NarrationClip, SpokenChunk, WordBoundary } from "./types.ts";
 
 const MP3_BITS_PER_SECOND = 48_000;
 const BITS_PER_BYTE = 8;
-const MILLISECONDS_PER_SECOND = 1000;
+export const MILLISECONDS_PER_SECOND = 1000;
 const TICKS_PER_MILLISECOND = 10_000;
 
 /** The mp3 format is constant bit rate (its name states the rate), so a byte count is a duration. */

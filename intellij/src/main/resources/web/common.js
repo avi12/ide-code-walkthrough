@@ -74,6 +74,7 @@ window.Walkthrough = (() => {
 
   // The IDE shows a hovered element's title as its own tooltip: the page says which element, after a short rest
   const tooltipDelayMs = 450;
+  const millisecondsPerSecond = 1000;
   let tipTarget = null;
   let tipTimer = 0;
   let isTipShown = false;
@@ -281,7 +282,7 @@ window.Walkthrough = (() => {
         now,
         direction
       });
-      this.audio.currentTime = target / 1000;
+      this.audio.currentTime = target / millisecondsPerSecond;
       this.highlight(
         wordIndexAt({
           starts: this.starts,
@@ -385,7 +386,7 @@ window.Walkthrough = (() => {
       this.highlight(
         wordIndexAt({
           starts: this.starts,
-          milliseconds: this.audio.currentTime * 1000
+          milliseconds: this.audio.currentTime * millisecondsPerSecond
         })
       );
 

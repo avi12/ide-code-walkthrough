@@ -89,23 +89,41 @@ const plugin = {
   otherPaths: [] as string[]
 };
 
+const WAV_HEADER_BYTES = 44;
+const RIFF_PREAMBLE_BYTES = 8;
+const PCM_FORMAT_CHUNK_BYTES = 16;
+const WAV_BITS_PER_SAMPLE = 16;
+const WAV_OFFSET = {
+  CHUNK_SIZE: 4,
+  FORMAT: 8,
+  FORMAT_CHUNK_SIZE: 16,
+  AUDIO_FORMAT: 20,
+  CHANNELS: 22,
+  SAMPLE_RATE: 24,
+  BYTE_RATE: 28,
+  BLOCK_ALIGN: 32,
+  BITS_PER_SAMPLE: 34,
+  DATA_TAG: 36,
+  DATA_SIZE: 40
+} as const;
+
 function silentWav() {
   const sampleRate = 16_000;
   const samples = sampleRate / 4;
   const data = samples * 2;
-  const wav = Buffer.alloc(44 + data);
+  const wav = Buffer.alloc(WAV_HEADER_BYTES + data);
   wav.write("RIFF", 0);
-  wav.writeUInt32LE(36 + data, 4);
-  wav.write("WAVEfmt ", 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(sampleRate, 24);
-  wav.writeUInt32LE(sampleRate * 2, 28);
-  wav.writeUInt16LE(2, 32);
-  wav.writeUInt16LE(16, 34);
-  wav.write("data", 36);
-  wav.writeUInt32LE(data, 40);
+  wav.writeUInt32LE(WAV_HEADER_BYTES - RIFF_PREAMBLE_BYTES + data, WAV_OFFSET.CHUNK_SIZE);
+  wav.write("WAVEfmt ", WAV_OFFSET.FORMAT);
+  wav.writeUInt32LE(PCM_FORMAT_CHUNK_BYTES, WAV_OFFSET.FORMAT_CHUNK_SIZE);
+  wav.writeUInt16LE(1, WAV_OFFSET.AUDIO_FORMAT);
+  wav.writeUInt16LE(1, WAV_OFFSET.CHANNELS);
+  wav.writeUInt32LE(sampleRate, WAV_OFFSET.SAMPLE_RATE);
+  wav.writeUInt32LE(sampleRate * 2, WAV_OFFSET.BYTE_RATE);
+  wav.writeUInt16LE(2, WAV_OFFSET.BLOCK_ALIGN);
+  wav.writeUInt16LE(WAV_BITS_PER_SAMPLE, WAV_OFFSET.BITS_PER_SAMPLE);
+  wav.write("data", WAV_OFFSET.DATA_TAG);
+  wav.writeUInt32LE(data, WAV_OFFSET.DATA_SIZE);
   return wav;
 }
 
@@ -265,13 +283,26 @@ function check({ name, isOk, detail = "" }: { name: string; isOk: boolean; detai
     failures++;
   }
 
-  console.log(`${isOk ? "ok  " : "FAIL"}  ${name.padEnd(64)} ${detail}`.trimEnd());
+  console.log(`${isOk ? "ok  " : "FAIL"}  ${name.padEnd(CHECK_NAME_WIDTH)} ${detail}`.trimEnd());
 }
+
+const CHECK_NAME_WIDTH = 64;
+const DEFAULT_WAIT_TIMEOUT_MS = 30_000;
+const DEFAULT_POLL_INTERVAL_MS = 300;
+const LONG_WAIT_TIMEOUT_MS = 60_000;
+const SETTLE_DELAY_MS = 700;
+const HTTP_OK = 200;
+const FRAME_SIZE = {
+  WIDTH: 480,
+  HEIGHT: 300
+} as const;
+const RUN_ID_BYTES = 4;
+const PAIRING_CODE_BYTES = 18;
 
 async function until<T>({
   get,
-  timeoutMs = 30_000,
-  every = 300
+  timeoutMs = DEFAULT_WAIT_TIMEOUT_MS,
+  every = DEFAULT_POLL_INTERVAL_MS
 }: {
   get: () => Promise<T> | T;
   timeoutMs?: number;
@@ -347,7 +378,7 @@ browserCdp.on(({ method, params }) => {
     method: "Fetch.fulfillRequest",
     params: {
       requestId: params.requestId,
-      responseCode: 200,
+      responseCode: HTTP_OK,
       responseHeaders: [
         {
           name: "content-type",
@@ -381,8 +412,8 @@ const dataUrl = String(
 );
 plugin.frame = Buffer.from(dataUrl.split(",")[1] ?? "", "base64");
 plugin.frameSize = {
-  width: 480,
-  height: 300
+  width: FRAME_SIZE.WIDTH,
+  height: FRAME_SIZE.HEIGHT
 };
 
 // ---- the extension ----
@@ -432,7 +463,7 @@ worker.on(({ method, params }) => {
 });
 
 async function openPairPage(code: string) {
-  plugin.run = `run-${randomBytes(4).toString("hex")}`;
+  plugin.run = `run-${randomBytes(RUN_ID_BYTES).toString("hex")}`;
   plugin.code = code;
   plugin.isWanted = true;
   const url = `${ORIGIN}/code-walkthrough/pair?code=${code}`;
@@ -461,7 +492,7 @@ async function glicPage() {
 }
 
 // 1. pairing
-const firstCode = randomBytes(18).toString("base64url");
+const firstCode = randomBytes(PAIRING_CODE_BYTES).toString("base64url");
 await openPairPage(firstCode);
 const pairPage = await until({ get: () => targetByUrl(`${ORIGIN}/code-walkthrough/pair`) });
 check({
@@ -522,7 +553,7 @@ const prompts = await until({
       schema: zod.array(zod.string()),
       fallback: []
     }).then(list => (list.length ? list : null)),
-  timeoutMs: 60_000
+  timeoutMs: LONG_WAIT_TIMEOUT_MS
 });
 check({
   name: "the brief is typed with trusted keys and submitted",
@@ -640,7 +671,7 @@ check({
 // 5. captions
 await live.page.evaluate(`window.__caption("You", "how does login work", "u1")`);
 await live.page.evaluate(`window.__caption("Gemini", "Starting a", "g1")`);
-await wait(700);
+await wait(SETTLE_DELAY_MS);
 await live.page.evaluate(`window.__caption("Gemini", "Starting a walkthrough: How does login work?", "g1")`);
 const userFinal = await until({
   get: () => reportsOf("caption").find(report => report.speaker === "user" && report.isFinal)
@@ -717,7 +748,7 @@ check({
 });
 
 // 8. the user closes the window
-await openPairPage(randomBytes(18).toString("base64url"));
+await openPairPage(randomBytes(PAIRING_CODE_BYTES).toString("base64url"));
 const second = await glicPage();
 check({
   name: "a second start opens a new Gemini window",
@@ -727,7 +758,7 @@ check({
 if (second) {
   await until({
     get: () => hasState("live"),
-    timeoutMs: 60_000
+    timeoutMs: LONG_WAIT_TIMEOUT_MS
   });
   await browserCdp.send({
     method: "Target.closeTarget",
@@ -747,7 +778,7 @@ plugin.code = "a-different-code-than-the-page-has";
 await browserCdp.send({
   method: "Target.createTarget",
   params: {
-    url: `${ORIGIN}/code-walkthrough/pair?code=${randomBytes(18).toString("base64url")}`,
+    url: `${ORIGIN}/code-walkthrough/pair?code=${randomBytes(PAIRING_CODE_BYTES).toString("base64url")}`,
     newWindow: true
   }
 });
@@ -773,7 +804,7 @@ if (refusedPage) {
 
 // 10. Gemini unavailable (signed out, region)
 geminiPage = UNAVAILABLE_PAGE;
-await openPairPage(randomBytes(18).toString("base64url"));
+await openPairPage(randomBytes(PAIRING_CODE_BYTES).toString("base64url"));
 const failed = await until({
   get: () => reportsOf("state").find(report => report.state === "failed"),
   timeoutMs: 30_000

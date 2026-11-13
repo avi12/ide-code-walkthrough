@@ -1,5 +1,6 @@
 import {
   buildSentenceTimeline,
+  MILLISECONDS_PER_SECOND,
   sentenceIndexOfWord,
   type SentenceTimeline,
   skipTarget,
@@ -91,10 +92,10 @@ export class NarrationPlayer {
 
     const target = skipTarget({
       sentenceStarts: this.#timeline.sentenceStarts,
-      now: audio.currentTime * 1000,
+      now: audio.currentTime * MILLISECONDS_PER_SECOND,
       direction
     });
-    audio.currentTime = target / 1000;
+    audio.currentTime = target / MILLISECONDS_PER_SECOND;
     this.#highlight(
       wordIndexAt({
         starts: this.#starts,
@@ -132,7 +133,7 @@ export class NarrationPlayer {
     this.#highlight(
       wordIndexAt({
         starts: this.#starts,
-        milliseconds: audio.currentTime * 1000
+        milliseconds: audio.currentTime * MILLISECONDS_PER_SECOND
       })
     );
     this.#sync();

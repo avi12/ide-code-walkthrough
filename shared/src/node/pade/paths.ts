@@ -34,10 +34,12 @@ export function isSamePath({
   );
 }
 
+const JAVA_HASH_MULTIPLIER = 31;
+
 function javaStringHash(text: string) {
   let hash = 0;
   for (let index = 0; index < text.length; index += 1) {
-    hash = (Math.imul(hash, 31) + text.charCodeAt(index)) | 0;
+    hash = (Math.imul(hash, JAVA_HASH_MULTIPLIER) + text.charCodeAt(index)) | 0;
   }
   return hash;
 }

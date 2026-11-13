@@ -10,6 +10,8 @@ export interface ConversationMemoryLimits {
   readonly maxHistoryLength?: number;
 }
 
+const DEFAULT_MAX_CONVERSATIONS = 20;
+const DEFAULT_MAX_HISTORY_LENGTH = 16_000;
 const REQUEST_TAIL = 2_000;
 const ANSWER_HEAD = 8_000;
 
@@ -24,8 +26,8 @@ export class ConversationMemory {
   private readonly conversations = new Map<SessionId, readonly Exchange[]>();
 
   constructor(limits: ConversationMemoryLimits = {}) {
-    this.maxConversations = limits.maxConversations ?? 20;
-    this.maxHistoryLength = limits.maxHistoryLength ?? 16_000;
+    this.maxConversations = limits.maxConversations ?? DEFAULT_MAX_CONVERSATIONS;
+    this.maxHistoryLength = limits.maxHistoryLength ?? DEFAULT_MAX_HISTORY_LENGTH;
   }
 
   /** `request` is the whole prompt; its end, where the question sits, is what is kept. */

@@ -18,7 +18,8 @@ window.postMessage(chatMessages(chatState), "*");
 window.postMessage(stepMessage, "*");
 window.postMessage(narrationMessage, "*");
 
+const MENU_OPEN_DELAY_MS = 300;
 const openMenu = Number(query.get("open"));
 if (query.has("open")) {
-  setTimeout(() => document.querySelectorAll<HTMLElement>("[popover]")[openMenu]?.showPopover(), 300);
+  setTimeout(() => document.querySelectorAll<HTMLElement>("[popover]")[openMenu]?.showPopover(), MENU_OPEN_DELAY_MS);
 }

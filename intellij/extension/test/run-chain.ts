@@ -18,6 +18,9 @@ import { CHROME_FOR_TESTING_MISSING, chromeExecutable } from "./chrome-for-testi
 const PACKAGE_DIR = resolve(import.meta.dirname, "..");
 const DEBUG_PORT = Number(process.env.CHAIN_DEBUG_PORT ?? 19_334);
 const OUT_DIR = ".output-test";
+const BROWSER_EXIT_GRACE_MS = 1000;
+const PROFILE_REMOVE_RETRIES = 5;
+const PROFILE_REMOVE_RETRY_DELAY_MS = 500;
 const EXTENSION_DIR = resolve(PACKAGE_DIR, OUT_DIR, "chrome-mv3");
 const WINDOW_SIZE = "1600,1000";
 const BROWSER_READY_TRIES = 100;
@@ -98,12 +101,12 @@ try {
   exitCode = await new Promise<number>(resolveExit => chain.on("exit", code => resolveExit(code ?? 1)));
 } finally {
   stopBrowser();
-  await wait(1000);
+  await wait(BROWSER_EXIT_GRACE_MS);
   rmSync(profile, {
     recursive: true,
     force: true,
-    maxRetries: 5,
-    retryDelay: 500
+    maxRetries: PROFILE_REMOVE_RETRIES,
+    retryDelay: PROFILE_REMOVE_RETRY_DELAY_MS
   });
 }
 process.exit(exitCode);

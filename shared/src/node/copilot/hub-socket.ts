@@ -40,6 +40,7 @@ export const DEFAULT_HUB_TIMINGS: HubTimings = {
 };
 
 const NORMAL_CLOSURE_CODE = 1000;
+const MILLISECONDS_PER_MINUTE = 60_000;
 
 /** Node's global (undici) WebSocket, which alone takes the headers the hub insists on. */
 export function openNodeHubSocket({ url, handlers }: Parameters<OpenHubSocket>[0]) {
@@ -132,7 +133,7 @@ export function chatOnHub({
         () =>
           finish({
             kind: "failed",
-            reason: `Microsoft Copilot did not answer within ${Math.round(timings.answerTimeoutMs / 60_000)} min`
+            reason: `Microsoft Copilot did not answer within ${Math.round(timings.answerTimeoutMs / MILLISECONDS_PER_MINUTE)} min`
           }),
         timings.answerTimeoutMs
       );

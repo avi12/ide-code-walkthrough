@@ -27,21 +27,27 @@ export interface AnthropicBody {
   }[];
 }
 
+const BUDGET_LOW_TOKENS = 2048;
+const BUDGET_MEDIUM_TOKENS = 8192;
+const BUDGET_HIGH_TOKENS = 16_384;
+const BUDGET_XHIGH_TOKENS = 24_000;
+const BUDGET_MAX_TOKENS = 32_000;
+
 /** Extended thinking budget for `effort`; undefined means no thinking. */
 export function thinkingBudget(effort: Effort | undefined) {
   switch (effort) {
     case undefined:
       return undefined;
     case "low":
-      return 2048;
+      return BUDGET_LOW_TOKENS;
     case "medium":
-      return 8192;
+      return BUDGET_MEDIUM_TOKENS;
     case "high":
-      return 16384;
+      return BUDGET_HIGH_TOKENS;
     case "xhigh":
-      return 24000;
+      return BUDGET_XHIGH_TOKENS;
     case "max":
-      return 32000;
+      return BUDGET_MAX_TOKENS;
   }
 }
 

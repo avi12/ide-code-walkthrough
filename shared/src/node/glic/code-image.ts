@@ -158,10 +158,12 @@ function fillRect({
 }) {
   for (let row = Math.max(0, rect.top); row < Math.min(raster.height, rect.top + rect.height); row += 1) {
     for (let column = Math.max(0, rect.left); column < Math.min(raster.width, rect.left + rect.width); column += 1) {
-      raster.pixels.set(color, (row * raster.width + column) * 3);
+      raster.pixels.set(color, (row * raster.width + column) * BYTES_PER_PIXEL);
     }
   }
 }
+
+const BYTES_PER_PIXEL = 3;
 
 function drawGlyphColumn({
   raster,
@@ -307,12 +309,16 @@ const CRC_TABLE: readonly number[] = Array.from({ length: 256 }, (_, index) => {
   return value >>> 0;
 });
 
+const CRC_MASK = 0xff_ff_ff_ff;
+const BYTE_MASK = 0xff;
+const BITS_PER_BYTE = 8;
+
 function crc32(bytes: Uint8Array) {
-  let crc = 0xff_ff_ff_ff;
+  let crc = CRC_MASK;
   for (const byte of bytes) {
-    crc = (CRC_TABLE[(crc ^ byte) & 0xff] ?? 0) ^ (crc >>> 8);
+    crc = (CRC_TABLE[(crc ^ byte) & BYTE_MASK] ?? 0) ^ (crc >>> BITS_PER_BYTE);
   }
-  return (crc ^ 0xff_ff_ff_ff) >>> 0;
+  return (crc ^ CRC_MASK) >>> 0;
 }
 
 function chunk({ type, data }: { type: string; data: Uint8Array }) {
@@ -327,14 +333,17 @@ function chunk({ type, data }: { type: string; data: Uint8Array }) {
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const BIT_DEPTH = 8;
 const COLOR_TYPE_RGB = 2;
+const HEADER_HEIGHT_OFFSET = 4;
+const HEADER_BIT_DEPTH_OFFSET = 8;
+const HEADER_COLOR_TYPE_OFFSET = 9;
 
 /** An RGB raster as a PNG. */
 export function encodePng(raster: Raster) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(raster.width, 0);
-  header.writeUInt32BE(raster.height, 4);
-  header[8] = BIT_DEPTH;
-  header[9] = COLOR_TYPE_RGB;
+  header.writeUInt32BE(raster.height, HEADER_HEIGHT_OFFSET);
+  header[HEADER_BIT_DEPTH_OFFSET] = BIT_DEPTH;
+  header[HEADER_COLOR_TYPE_OFFSET] = COLOR_TYPE_RGB;
   const rowBytes = raster.width * 3;
   const filtered = Buffer.alloc((rowBytes + 1) * raster.height);
   for (let row = 0; row < raster.height; row += 1) {

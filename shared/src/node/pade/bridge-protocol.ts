@@ -23,9 +23,13 @@ const LINE_FEED = "\n";
 const TAB = "\t";
 const CARRIAGE_RETURN_LINE_FEED = "\r\n";
 const CARRIAGE_RETURN = "\r";
+const LAST_C0_CONTROL = 0x1f;
+const DELETE_CODE = 0x7f;
+const LAST_C1_CONTROL = 0x9f;
+
 function isIsoControl(character: string) {
   const code = character.charCodeAt(0);
-  return code <= 0x1f || (code >= 0x7f && code <= 0x9f);
+  return code <= LAST_C0_CONTROL || (code >= DELETE_CODE && code <= LAST_C1_CONTROL);
 }
 const PIPE_SUFFIX = /^[\p{L}\p{N}]+$/u;
 
