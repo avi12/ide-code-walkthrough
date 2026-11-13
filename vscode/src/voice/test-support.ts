@@ -85,7 +85,7 @@ export function movedBy({ snapshot, delta }: { snapshot: SessionSnapshot; delta:
     delta
   });
 }
-export function at({ snapshot, cursor }: { snapshot: SessionSnapshot; cursor: StepCursor }) {
+export function stepAt({ snapshot, cursor }: { snapshot: SessionSnapshot; cursor: StepCursor }) {
   return moveTo({
     snapshot,
     target: cursor

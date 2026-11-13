@@ -24,17 +24,18 @@ function setup({
   const used: string[] = [];
   let mints = 0;
   const queue = [...outcomes];
-  const chat: HubChat = ({ token, prompt }) => {
+  function chat({ token, prompt }: Parameters<HubChat>[0]) {
     used.push(token);
     prompts.push(prompt);
     const next = queue.shift();
     return Promise.resolve(
-      next ?? {
-        kind: "failed",
-        reason: "no more outcomes"
-      }
+      next ??
+        ({
+          kind: "failed",
+          reason: "no more outcomes"
+        } as const)
     );
-  };
+  }
   const tokens = new CachedTokenSource(
     {
       acquire() {
@@ -57,7 +58,7 @@ function setup({
     chat,
     tokens,
     allowance,
-    formatTime: ms => new Date(ms).toISOString()
+    formatTime: milliseconds => new Date(milliseconds).toISOString()
   });
   return {
     transport,

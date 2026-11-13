@@ -1,26 +1,26 @@
 import { isPluginOrigin, LiveState } from "./plugin-api.ts";
-import { z } from "./zod.ts";
+import { zod } from "./zod.ts";
 
-const sessionSchema = z.object({
-  origin: z.string().refine(isPluginOrigin),
-  token: z.string().min(1),
-  run: z.string().min(1),
-  title: z.string(),
-  brief: z.string(),
-  briefing: z.string(),
-  restarts: z.array(z.number()),
-  isBooted: z.boolean(),
-  state: z.enum(LiveState),
-  detail: z.string(),
-  liveTab: z.number(),
-  liveWindow: z.number()
+const sessionSchema = zod.object({
+  origin: zod.string().refine(isPluginOrigin),
+  token: zod.string().min(1),
+  run: zod.string().min(1),
+  title: zod.string(),
+  brief: zod.string(),
+  briefing: zod.string(),
+  restarts: zod.array(zod.number()),
+  isBooted: zod.boolean(),
+  state: zod.enum(LiveState),
+  detail: zod.string(),
+  liveTab: zod.number(),
+  liveWindow: zod.number()
 });
 
 /**
  * The one voice session, as the worker keeps it. `brief` is what is still to be typed into Gemini (emptied once
  * typed); `briefing` is the whole brief, typed again when the Gemini page reloads.
  */
-export type Session = z.infer<typeof sessionSchema>;
+export type Session = zod.infer<typeof sessionSchema>;
 
 export function parseSession(raw: unknown) {
   const parsed = sessionSchema.safeParse(raw);

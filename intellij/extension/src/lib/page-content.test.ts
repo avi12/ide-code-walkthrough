@@ -48,6 +48,18 @@ function bytesOf({ fields, field }: { fields: Fields; field: number }) {
   return (fields.get(field) ?? []).filter(value => value instanceof Uint8Array);
 }
 
+function firstBytesOf({ fields, field }: { fields: Fields; field: number }) {
+  const [first] = bytesOf({
+    fields,
+    field
+  });
+  if (first === undefined) {
+    throw new Error(`The message has no field ${field}`);
+  }
+
+  return first;
+}
+
 function text(bytes: Uint8Array) {
   return new TextDecoder().decode(bytes);
 }
@@ -72,77 +84,81 @@ describe("annotatedPageContent", () => {
 
   it("is version 1 with the title and address in the main frame", () => {
     expect(page.get(1)).toEqual([1]);
-    const [frame] = bytesOf({
-      fields: page,
-      field: 3
-    }).map(decode);
+    const frame = decode(
+      firstBytesOf({
+        fields: page,
+        field: 3
+      })
+    );
     expect(
       text(
-        bytesOf({
-          fields: frame!,
+        firstBytesOf({
+          fields: frame,
           field: 5
-        })[0]!
+        })
       )
     ).toBe("How login works");
     expect(
       text(
-        bytesOf({
-          fields: frame!,
+        firstBytesOf({
+          fields: frame,
           field: 4
-        })[0]!
+        })
       )
     ).toBe("http://127.0.0.1:51234");
   });
 
   it("nests each block under the root as a heading or paragraph holding one text node", () => {
-    const [root] = bytesOf({
-      fields: page,
-      field: 2
-    }).map(decode);
-    const rootAttributes = decode(
-      bytesOf({
-        fields: root!,
+    const root = decode(
+      firstBytesOf({
+        fields: page,
         field: 2
-      })[0]!
+      })
+    );
+    const rootAttributes = decode(
+      firstBytesOf({
+        fields: root,
+        field: 2
+      })
     );
     expect(rootAttributes.get(3)).toEqual([1]);
     const blocks = bytesOf({
-      fields: root!,
+      fields: root,
       field: 1
     }).map(decode);
     const shapes = blocks.map(block => {
       const type = decode(
-        bytesOf({
+        firstBytesOf({
           fields: block,
           field: 2
-        })[0]!
+        })
       ).get(3)?.[0];
       const leaf = decode(
-        bytesOf({
+        firstBytesOf({
           fields: block,
           field: 1
-        })[0]!
+        })
       );
       const leafAttributes = decode(
-        bytesOf({
+        firstBytesOf({
           fields: leaf,
           field: 2
-        })[0]!
+        })
       );
       const textInfo = decode(
-        bytesOf({
+        firstBytesOf({
           fields: leafAttributes,
           field: 10
-        })[0]!
+        })
       );
       return {
         type,
         leafType: leafAttributes.get(3)?.[0],
         text: text(
-          bytesOf({
+          firstBytesOf({
             fields: textInfo,
             field: 1
-          })[0]!
+          })
         )
       };
     });

@@ -23,7 +23,7 @@ import type { AddressInfo } from "node:net";
 import { setTimeout as wait } from "node:timers/promises";
 
 import { oneLine } from "@/lib/text.ts";
-import { z } from "@/lib/zod.ts";
+import { zod } from "@/lib/zod.ts";
 
 import { type Cdp, connect, debugEndpoint, listTargets } from "./cdp.ts";
 
@@ -306,7 +306,7 @@ async function read<T>({
 }: {
   cdp: Cdp;
   expression: string;
-  schema: z.ZodType<T>;
+  schema: zod.ZodType<T>;
   fallback: T;
 }) {
   const raw = await cdp.evaluate(`JSON.stringify(${expression})`).catch(() => null);
@@ -327,8 +327,8 @@ function hasState(state: string) {
 }
 
 // ---- every gemini.google.com request is ours to answer ----
-const version = z
-  .object({ webSocketDebuggerUrl: z.string() })
+const version = zod
+  .object({ webSocketDebuggerUrl: zod.string() })
   .parse(await (await fetch(`${debugEndpoint(debugPort)}/json/version`)).json());
 const browserCdp = await connect(version.webSocketDebuggerUrl);
 await browserCdp.send({
@@ -519,7 +519,7 @@ const prompts = await until({
     read({
       cdp: live.page,
       expression: "window.__prompts",
-      schema: z.array(z.string()),
+      schema: zod.array(zod.string()),
       fallback: []
     }).then(list => (list.length ? list : null)),
   timeoutMs: 60_000
@@ -544,10 +544,10 @@ const probes = await until({
     read({
       cdp: live.page,
       expression: "window.__probes",
-      schema: z.array(
-        z.object({
-          topLeft: z.array(z.number()),
-          bottomRight: z.array(z.number())
+      schema: zod.array(
+        zod.object({
+          topLeft: zod.array(zod.number()),
+          bottomRight: zod.array(zod.number())
         })
       ),
       fallback: []
@@ -576,9 +576,9 @@ check({
   name: "Gemini gets the plugin's view as page content",
   isOk: !!content
 });
-const tab = z.object({
-  tabId: z.string(),
-  title: z.string()
+const tab = zod.object({
+  tabId: zod.string(),
+  title: zod.string()
 });
 const firstTab = await read({
   cdp: live.page,
@@ -691,7 +691,7 @@ const reloaded = await until({
       ? await read({
           cdp: page,
           expression: "window.__prompts",
-          schema: z.array(z.string()),
+          schema: zod.array(zod.string()),
           fallback: []
         })
       : [];

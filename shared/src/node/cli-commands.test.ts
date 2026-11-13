@@ -8,31 +8,58 @@ import { CLI_TOOLS, cliInvocation, cliParser, pathWithoutWindowsApps } from "./c
 
 const id = sessionId("abc");
 const model = modelId("m1");
-const argumentsOf = (tool: CliTool, options: Parameters<typeof cliInvocation>[1] = {}) =>
-  cliInvocation(tool, options).arguments;
+function argumentsOf({
+  tool,
+  options = {}
+}: {
+  tool: CliTool;
+  options?: Parameters<typeof cliInvocation>[0]["options"];
+}) {
+  return cliInvocation({
+    tool,
+    options
+  }).arguments;
+}
 
 describe("cli commands", () => {
   it("claude runs print mode with read-only tools and resumes by id", () => {
-    const fresh = argumentsOf("claude");
+    const fresh = argumentsOf({ tool: "claude" });
     expect(fresh.slice(0, 4)).toEqual(["-p", "--output-format", "stream-json", "--verbose"]);
     expect(fresh).toEqual(expect.arrayContaining(["--tools", "Read,Grep,Glob", "--permission-mode", "dontAsk"]));
     expect(fresh).not.toContain("--resume");
-    expect(argumentsOf("claude", { resume: id }).slice(-2)).toEqual(["--resume", "abc"]);
+    expect(
+      argumentsOf({
+        tool: "claude",
+        options: {
+          resume: id
+        }
+      }).slice(-2)
+    ).toEqual(["--resume", "abc"]);
   });
 
   it("codex execs read-only from stdin, resume is a subcommand", () => {
-    const fresh = cliInvocation("codex");
+    const fresh = cliInvocation({ tool: "codex" });
     expect(fresh.arguments.slice(0, 2)).toEqual(["exec", "--json"]);
     expect(fresh.arguments).toContain("sandbox_mode=read-only");
     expect(fresh.arguments.at(-1)).toBe("-");
     expect(fresh.isWindowsAppsHidden).toBe(true);
-    const resumed = argumentsOf("codex", { resume: id });
+    const resumed = argumentsOf({
+      tool: "codex",
+      options: {
+        resume: id
+      }
+    });
     expect(resumed.slice(0, 2)).toEqual(["exec", "resume"]);
     expect(resumed.slice(-2)).toEqual(["abc", "-"]);
   });
 
   it("opencode denies everything but reading through its config", () => {
-    const invocation = cliInvocation("opencode", { resume: id });
+    const invocation = cliInvocation({
+      tool: "opencode",
+      options: {
+        resume: id
+      }
+    });
     expect(invocation.arguments).toEqual(["run", "--format", "json", "--session", "abc"]);
     const config: { permission: Record<string, string> } = JSON.parse(
       invocation.environment["OPENCODE_CONFIG_CONTENT"] ?? "{}"
@@ -44,14 +71,24 @@ describe("cli commands", () => {
   });
 
   it("copilot only sees view, grep and glob", () => {
-    const args = argumentsOf("copilot", { resume: id });
+    const args = argumentsOf({
+      tool: "copilot",
+      options: {
+        resume: id
+      }
+    });
     expect(args).toContain("--available-tools=view,grep,glob");
     expect(args).toContain("--deny-tool=write");
     expect(args.at(-1)).toBe("--resume=abc");
   });
 
   it("gemini streams json and resumes by id", () => {
-    const args = argumentsOf("gemini", { resume: id });
+    const args = argumentsOf({
+      tool: "gemini",
+      options: {
+        resume: id
+      }
+    });
     expect(args.slice(0, 2)).toEqual(["--output-format", "stream-json"]);
     expect(args.slice(-2)).toEqual(["--resume", "abc"]);
   });
@@ -87,17 +124,25 @@ describe("cli commands", () => {
     };
     for (const tool of CLI_TOOLS) {
       const flag = flags[tool];
-      const args = argumentsOf(tool, { model });
+      const args = argumentsOf({
+        tool,
+        options: {
+          model
+        }
+      });
       expect(args[args.indexOf(flag) + 1], tool).toBe("m1");
-      expect(argumentsOf(tool), tool).not.toContain(flag);
+      expect(argumentsOf({ tool }), tool).not.toContain(flag);
     }
   });
 
   it("codex puts the model before the resume id and the stdin dash", () => {
     expect(
-      argumentsOf("codex", {
-        resume: id,
-        model
+      argumentsOf({
+        tool: "codex",
+        options: {
+          resume: id,
+          model
+        }
       }).slice(-4)
     ).toEqual(["-m", "m1", "abc", "-"]);
   });
@@ -105,7 +150,12 @@ describe("cli commands", () => {
   it("effort reaches each CLI in its own form and never reaches Gemini", () => {
     const effort: Effort = "high";
     function withEffort(tool: CliTool) {
-      return argumentsOf(tool, { effort });
+      return argumentsOf({
+        tool,
+        options: {
+          effort
+        }
+      });
     }
     const claude = withEffort("claude");
     expect(claude[claude.indexOf("--effort") + 1]).toBe("high");

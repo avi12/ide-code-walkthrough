@@ -139,7 +139,11 @@ export class ApiAgentBackend implements AgentBackend {
     await agent.run({
       task,
       session,
-      emit: events => events.forEach(deliver),
+      emit(events) {
+        for (const item of events) {
+          deliver(item);
+        }
+      },
       signal
     });
   }

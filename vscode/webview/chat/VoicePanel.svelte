@@ -17,7 +17,13 @@
     <ol aria-live="polite">
       {#each voice.captions as caption, index (index)}
         <li data-open={caption.isOpen} data-speaker={caption.speaker}>
-          <span class="speaker muted">{caption.speaker === "USER" ? "You:" : "Gemini:"}</span>
+          <span class="speaker muted">
+            {#if caption.speaker === "USER"}
+              You:
+            {:else}
+              Gemini:
+            {/if}
+          </span>
           <span class="text">{caption.text}</span>
         </li>
       {/each}

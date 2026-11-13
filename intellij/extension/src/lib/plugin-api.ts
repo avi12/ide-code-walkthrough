@@ -1,4 +1,4 @@
-import { z } from "./zod.ts";
+import { zod } from "./zod.ts";
 
 /*
  * The plugin's localhost endpoint, as the extension speaks to it. The Kotlin half lives in the
@@ -54,40 +54,40 @@ export const BlockKind = {
 } as const;
 export type BlockKind = (typeof BlockKind)[keyof typeof BlockKind];
 
-export const pairResponseSchema = z.object({
-  token: z.string().min(1),
-  run: z.string().min(1),
-  title: z.string(),
-  brief: z.string().min(1)
+export const pairResponseSchema = zod.object({
+  token: zod.string().min(1),
+  run: zod.string().min(1),
+  title: zod.string(),
+  brief: zod.string().min(1)
 });
-export type PairResponse = z.infer<typeof pairResponseSchema>;
+export type PairResponse = zod.infer<typeof pairResponseSchema>;
 
-const announcementSchema = z.object({
-  id: z.number().int(),
-  event: z.enum(ClipEvent)
+const announcementSchema = zod.object({
+  id: zod.number().int(),
+  event: zod.enum(ClipEvent)
 });
-export type Announcement = z.infer<typeof announcementSchema>;
+export type Announcement = zod.infer<typeof announcementSchema>;
 
-export const sessionStateSchema = z.object({
-  isWanted: z.boolean(),
-  viewId: z.string(),
-  title: z.string(),
+export const sessionStateSchema = zod.object({
+  isWanted: zod.boolean(),
+  viewId: zod.string(),
+  title: zod.string(),
   announcement: announcementSchema.nullable()
 });
-export type SessionState = z.infer<typeof sessionStateSchema>;
+export type SessionState = zod.infer<typeof sessionStateSchema>;
 
-const blockSchema = z.object({
-  kind: z.enum(BlockKind),
-  text: z.string()
+const blockSchema = zod.object({
+  kind: zod.enum(BlockKind),
+  text: zod.string()
 });
-export type Block = z.infer<typeof blockSchema>;
+export type Block = zod.infer<typeof blockSchema>;
 
-export const viewSchema = z.object({
-  viewId: z.string(),
-  title: z.string(),
-  blocks: z.array(blockSchema)
+export const viewSchema = zod.object({
+  viewId: zod.string(),
+  title: zod.string(),
+  blocks: zod.array(blockSchema)
 });
-export type View = z.infer<typeof viewSchema>;
+export type View = zod.infer<typeof viewSchema>;
 
 export const ReportKind = {
   STATE: "state",

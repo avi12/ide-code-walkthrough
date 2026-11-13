@@ -1,5 +1,5 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import operatingSystem from "node:os";
 import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -41,7 +41,7 @@ describe("project tools", () => {
   let root = "";
 
   beforeEach(() => {
-    root = mkdtempSync(path.join(os.tmpdir(), "tools-"));
+    root = mkdtempSync(path.join(operatingSystem.tmpdir(), "tools-"));
   });
 
   afterEach(() => {
@@ -109,7 +109,7 @@ describe("project tools", () => {
 
   it("refuses paths outside the project, in skipped folders and binary files", () => {
     const project = tools();
-    const outside = path.join(os.tmpdir(), `outside-${Date.now()}.txt`);
+    const outside = path.join(operatingSystem.tmpdir(), `outside-${Date.now()}.txt`);
     writeFileSync(outside, "secret");
     try {
       const escaping = path.relative(root, outside).replaceAll("\\", "/");

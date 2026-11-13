@@ -148,11 +148,11 @@ export class ToolLoop {
     function total() {
       return sections.reduce((sum, section) => sum + section.length + SEPARATOR.length, 0) + EXPLORATION_HEADER.length;
     }
-    this.rounds.forEach((round, index) => {
+    for (const [index, round] of this.rounds.entries()) {
       if (total() > room) {
         sections[index] = `## Round ${index + 1}: ${round.request}\n(Results left out to save space.)`;
       }
-    });
+    }
     return EXPLORATION_HEADER + SEPARATOR + sections.join(SEPARATOR);
   }
 }

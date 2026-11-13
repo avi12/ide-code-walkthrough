@@ -117,8 +117,8 @@ export const HANDSHAKE: string = record({
 export const PING: string = record({ type: TYPE_PING });
 
 /** The least the hub accepts: no plugins (so no web search), one new conversation. */
-export const chatCall = (ids: CallIds, prompt: string) =>
-  record({
+export function chatCall({ ids, prompt }: { ids: CallIds; prompt: string }) {
+  return record({
     arguments: [
       {
         source: "officeweb",
@@ -153,6 +153,7 @@ export const chatCall = (ids: CallIds, prompt: string) =>
     target: "chat",
     type: TYPE_INVOCATION
   });
+}
 
 interface JsonObject {
   readonly [key: string]: unknown;

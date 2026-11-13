@@ -32,14 +32,14 @@ function locateWord({ text, word, from }: { text: string; word: WordBoundary; fr
 export function buildSubtitleSpans({ text, words }: { text: string; words: readonly WordBoundary[] }) {
   const spans: SubtitleSpan[] = [];
   let position = 0;
-  words.forEach((word, index) => {
+  for (const [index, word] of words.entries()) {
     const start = locateWord({
       text,
       word,
       from: position
     });
     if (start < 0) {
-      return;
+      continue;
     }
 
     if (start > position) {
@@ -55,7 +55,7 @@ export function buildSubtitleSpans({ text, words }: { text: string; words: reado
       word: index
     });
     position = end;
-  });
+  }
 
   if (position < text.length) {
     spans.push({

@@ -133,5 +133,9 @@ export function cleared(snapshot: SessionSnapshot) {
 }
 
 export function nextTurnNumber(turns: readonly ChatTurn[]) {
-  return turns.reduce((highest, turn) => Math.max(highest, turn.id), -1) + 1;
+  let highest = -1;
+  for (const turn of turns) {
+    highest = Math.max(highest, turn.id);
+  }
+  return highest + 1;
 }

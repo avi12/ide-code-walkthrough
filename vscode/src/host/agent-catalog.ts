@@ -15,11 +15,15 @@ import { areaId, OWN_AREA_ID } from "@ide-code-walkthrough/shared/protocol";
 import type { AgentCatalog } from "@/vscode/src/views/view-builders.ts";
 
 export function displayNameOf(agent: AgentId) {
-  return isCliTool(agent)
-    ? CLI_DISPLAY_NAMES[agent]
-    : agent === "microsoft-copilot"
-      ? MICROSOFT_COPILOT_NAME
-      : (apiProviderById(agent)?.displayName ?? agent);
+  if (isCliTool(agent)) {
+    return CLI_DISPLAY_NAMES[agent];
+  }
+
+  if (agent === "microsoft-copilot") {
+    return MICROSOFT_COPILOT_NAME;
+  }
+
+  return apiProviderById(agent)?.displayName ?? agent;
 }
 
 function areaOf(step: WalkthroughStep) {

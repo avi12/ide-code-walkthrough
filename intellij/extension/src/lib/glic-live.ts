@@ -10,7 +10,7 @@ import { freshSession, type Session } from "./session-schema.ts";
 import { clearSession, loadSession, loadTabSession, saveSession, updateSession } from "./session.ts";
 import { typeText } from "./typing.ts";
 import { within } from "./within.ts";
-import { z } from "./zod.ts";
+import { zod } from "./zod.ts";
 
 /*
  * The worker: pairs with the plugin, opens the Gemini window, briefs Gemini once, keeps Live
@@ -54,18 +54,18 @@ const STARTED: StartResult = {
   detail: ""
 };
 
-const glicStateSchema = z.enum(GlicState);
-const bridgeFailureSchema = z.enum(BridgeFailure);
-const captionSchema = z.object({
-  line: z.string().max(64),
-  speaker: z.enum(CaptionSpeaker),
-  text: z.string().max(4000),
-  isFinal: z.boolean()
+const glicStateSchema = zod.enum(GlicState);
+const bridgeFailureSchema = zod.enum(BridgeFailure);
+const captionSchema = zod.object({
+  line: zod.string().max(64),
+  speaker: zod.enum(CaptionSpeaker),
+  text: zod.string().max(4000),
+  isFinal: zod.boolean()
 });
-const clipRequestSchema = z.object({ event: z.enum(ClipEvent) });
-const pairRequestSchema = z.object({
-  origin: z.string(),
-  code: z.string()
+const clipRequestSchema = zod.object({ event: zod.enum(ClipEvent) });
+const pairRequestSchema = zod.object({
+  origin: zod.string(),
+  code: zod.string()
 });
 
 let starting: Promise<StartResult> | null = null;
@@ -171,7 +171,7 @@ async function replaceSession({
   });
   const pairTabId = pairTab?.id;
   if (pairTabId !== undefined) {
-    setTimeout(() => void browser.tabs.remove(pairTabId).catch(() => {}), CLOSE_PAIR_TAB_MS);
+    setTimeout(() => browser.tabs.remove(pairTabId).catch(() => {}), CLOSE_PAIR_TAB_MS);
   }
 
   return STARTED;

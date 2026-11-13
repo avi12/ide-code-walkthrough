@@ -40,7 +40,11 @@ export function titleOf(turns: readonly ChatTurn[]) {
       .split(/\r\n|\n|\r/)
       .find(candidate => candidate.trim() !== "")
       ?.trim() ?? "";
-  return line.length > MAX_TITLE ? `${line.slice(0, MAX_TITLE).trimEnd()}…` : line === "" ? DEFAULT_TITLE : line;
+  if (line.length > MAX_TITLE) {
+    return `${line.slice(0, MAX_TITLE).trimEnd()}…`;
+  }
+
+  return line === "" ? DEFAULT_TITLE : line;
 }
 
 function rangeJson(range: LineRange) {

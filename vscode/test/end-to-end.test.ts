@@ -55,7 +55,7 @@ function lastState(chat: FakeWebview) {
     throw new Error("The chat got no state");
   }
 
-  const data: unknown = Reflect.get(last, "data");
+  const data: unknown = (last as Record<string, unknown>)["data"];
   if (typeof data !== "object" || data === null) {
     throw new Error("The state has no data");
   }
@@ -77,7 +77,8 @@ function stepViews() {
   return stepPanel()
     .webview.postedOfType("step")
     .map(message => {
-      const data: unknown = typeof message === "object" && message !== null ? Reflect.get(message, "data") : undefined;
+      const data: unknown =
+        typeof message === "object" && message !== null ? (message as Record<string, unknown>)["data"] : undefined;
       return typeof data === "object" && data !== null ? Object.fromEntries(Object.entries(data)) : {};
     });
 }
@@ -163,7 +164,7 @@ describe("a question answered with a walkthrough, end to end", () => {
   it("shows busy progress while the agent works", () => {
     const busy = harness.chat
       .postedOfType("state")
-      .map(message => Reflect.get(message as object, "data") as Record<string, unknown>);
+      .map(message => (message as Record<string, unknown>)["data"] as Record<string, unknown>);
     expect(busy.find(state => state["isBusy"] === true)?.["progress"]).toBe("Asking ollama");
     expect(busy.some(state => state["progress"] === "Reading the code")).toBe(true);
     expect(busy.some(state => state["streamingText"] === "Here is")).toBe(true);

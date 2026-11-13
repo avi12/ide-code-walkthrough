@@ -79,8 +79,21 @@ function globFilterOf(glob: string | undefined) {
   ) satisfies GlobFilter | undefined | "invalid";
 }
 
+function compareNames({ first, second }: { first: string; second: string }) {
+  if (first < second) {
+    return -1;
+  }
+
+  return first > second ? 1 : 0;
+}
+
 function sortedEntries(folder: string) {
-  return readdirSync(folder, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return readdirSync(folder, { withFileTypes: true }).sort((first, second) =>
+    compareNames({
+      first: first.name,
+      second: second.name
+    })
+  );
 }
 
 function messageOf(error: unknown) {

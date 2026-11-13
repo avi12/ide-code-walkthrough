@@ -1,4 +1,4 @@
-import os from "node:os";
+import operatingSystem from "node:os";
 
 import { epochMillis, PadeDetector } from "@ide-code-walkthrough/shared/node";
 
@@ -18,7 +18,7 @@ export async function detectPadeLink(projectRoot: string) {
     }),
     {
       variables: process.env,
-      home: os.homedir(),
+      home: operatingSystem.homedir(),
       isWindows: IS_WINDOWS,
       now: () => epochMillis(Date.now())
     }

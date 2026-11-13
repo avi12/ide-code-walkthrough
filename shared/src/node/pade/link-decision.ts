@@ -9,10 +9,14 @@ export const RECORD_RETENTION_MS = 14 * 24 * HOUR_MS;
 export const RECENT_ACTIVITY_MS = 8 * HOUR_MS;
 
 function newestBy<T>({ items, at }: { items: readonly T[]; at: (item: T) => number }) {
-  return items.reduce<T | undefined>(
-    (best, item) => (best === undefined || at(item) > at(best) ? item : best),
-    undefined
-  );
+  let best: T | undefined;
+  for (const item of items) {
+    const isNewest = best === undefined || at(item) > at(best);
+    if (isNewest) {
+      best = item;
+    }
+  }
+  return best;
 }
 
 function liveBridge(facts: DetectionFacts) {

@@ -10,7 +10,7 @@ import { ModelDiscovery } from "./model-discovery.ts";
 import { OpenAiCompatibleTransport } from "./openai-compatible-transport.ts";
 import { openAiChatBody, openAiChatBodyViolation } from "./openai-wire.ts";
 
-const OK: Canned = {
+const OK_RESPONSE: Canned = {
   status: 200,
   body: '{"choices":[{"message":{"role":"assistant","content":"hello"}}]}'
 };
@@ -58,7 +58,7 @@ describe("OpenAiCompatibleTransport", () => {
   it("answers with the first choice's text and sends model and message", async () => {
     await withServer({
       replies: {
-        [CHAT]: OK
+        [CHAT]: OK_RESPONSE
       },
       async body(server) {
         expect(
@@ -86,7 +86,7 @@ describe("OpenAiCompatibleTransport", () => {
   it("sends a key as a bearer token and no key sends no header", async () => {
     await withServer({
       replies: {
-        [CHAT]: OK
+        [CHAT]: OK_RESPONSE
       },
       async body(server) {
         await ask({ target: transport({ server }) });
@@ -107,7 +107,7 @@ describe("OpenAiCompatibleTransport", () => {
   it("sends reasoning effort only to OpenAI", async () => {
     await withServer({
       replies: {
-        [CHAT]: OK
+        [CHAT]: OK_RESPONSE
       },
       async body(server) {
         await ask({
@@ -234,7 +234,7 @@ describe("OpenAiCompatibleTransport", () => {
   it("fails fast on a request body that breaks its schema and never sends it", async () => {
     await withServer({
       replies: {
-        [CHAT]: OK
+        [CHAT]: OK_RESPONSE
       },
       async body(server) {
         const config: ApiConfig = {
@@ -307,7 +307,7 @@ describe("OpenAiCompatibleTransport", () => {
     };
     await withServer({
       replies: {
-        [CHAT]: OK,
+        [CHAT]: OK_RESPONSE,
         "/v1/models": models
       },
       async body(server) {
@@ -329,7 +329,7 @@ describe("OpenAiCompatibleTransport", () => {
     });
     await withServer({
       replies: {
-        [CHAT]: OK
+        [CHAT]: OK_RESPONSE
       },
       async body(server) {
         expect(
@@ -351,7 +351,7 @@ describe("OpenAiCompatibleTransport", () => {
   it("uses OpenAI's default model when none is chosen", async () => {
     await withServer({
       replies: {
-        [CHAT]: OK
+        [CHAT]: OK_RESPONSE
       },
       async body(server) {
         await ask({

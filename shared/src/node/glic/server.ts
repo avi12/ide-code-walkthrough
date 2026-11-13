@@ -87,12 +87,12 @@ export async function startBridgeServer(options: {
   readonly onError?: (error: unknown) => void;
 }) {
   const onError = options.onError ?? (() => undefined);
-  let router: BridgeRouter | undefined;
+  const bridge: { router: BridgeRouter | undefined } = { router: undefined };
   const server: Server = createServer((incoming, outgoing) => {
     void (async () => {
       try {
         const read = await readBody(incoming);
-        const active = router;
+        const active = bridge.router;
         if (active === undefined || read.kind === "too-large") {
           write({
             outgoing,
@@ -142,7 +142,7 @@ export async function startBridgeServer(options: {
     throw new Error("The bridge server did not get a port");
   }
 
-  router = options.routerFor(port);
+  bridge.router = options.routerFor(port);
   return {
     port,
     stop: () =>

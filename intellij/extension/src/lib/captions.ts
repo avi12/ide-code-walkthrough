@@ -37,8 +37,8 @@ interface Tracked {
 }
 
 /** Follows the caption lines over time and says which changed, keyed by the element (or any object) per line. */
-export class CaptionTracker<K extends object> {
-  private readonly lines = new Map<K, Tracked>();
+export class CaptionTracker<Key extends object> {
+  private readonly lines = new Map<Key, Tracked>();
   private nextLine = 0;
 
   constructor(
@@ -54,18 +54,18 @@ export class CaptionTracker<K extends object> {
     now
   }: {
     seen: {
-      key: K;
+      key: Key;
       raw: string;
     }[];
     now: number;
   }) {
     const reports: CaptionLine[] = [];
-    const present = new Set<K>();
-    seen.forEach(({ key, raw }, index) => {
+    const present = new Set<Key>();
+    for (const [index, { key, raw }] of seen.entries()) {
       present.add(key);
       const caption = parseCaption(raw);
       if (!caption?.text) {
-        return;
+        continue;
       }
 
       const isFollowed = index < seen.length - 1;
@@ -79,7 +79,7 @@ export class CaptionTracker<K extends object> {
       if (report) {
         reports.push(report);
       }
-    });
+    }
     for (const key of this.lines.keys()) {
       if (!present.has(key)) {
         this.lines.delete(key);
@@ -95,7 +95,7 @@ export class CaptionTracker<K extends object> {
     isFollowed,
     now
   }: {
-    key: K;
+    key: Key;
     speaker: CaptionSpeaker;
     text: string;
     isFollowed: boolean;

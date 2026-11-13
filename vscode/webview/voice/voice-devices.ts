@@ -125,10 +125,10 @@ export class VoiceDevices {
     const sources = [...this.#playing];
     this.#playing.clear();
     this.#nextStart = 0;
-    sources.forEach(source => {
+    for (const source of sources) {
       source.onended = null;
       source.stop();
-    });
+    }
 
     if (this.#playback.cleared()) {
       this.#handlers.onSpeaking(false);
@@ -137,7 +137,9 @@ export class VoiceDevices {
 
   close() {
     this.flush();
-    this.#stream?.getTracks().forEach(track => track.stop());
+    for (const track of this.#stream?.getTracks() ?? []) {
+      track.stop();
+    }
     this.#stream = undefined;
     void this.#capture?.close();
     void this.#speaker?.close();

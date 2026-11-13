@@ -86,18 +86,31 @@ interface RunContext {
   readonly onEvent: (event: AgentEvent) => void;
 }
 
-const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child: ChildProcess) => void) => {
+function execute({
+  context,
+  isCancelled,
+  adopt
+}: {
+  context: RunContext;
+  isCancelled: () => boolean;
+  adopt: (child: ChildProcess) => void;
+}) {
   const { tool, request, onEvent } = context;
   const name = CLI_DISPLAY_NAMES[tool];
   const transcript = new RunTranscript();
   function emit(events: readonly AgentEvent[]) {
-    return events.forEach(onEvent);
+    for (const item of events) {
+      onEvent(item);
+    }
   }
   const isWindows = process.platform === "win32";
-  const invocation = cliInvocation(tool, {
-    resume: request.resumeSessionId,
-    model: request.model,
-    effort: request.effort
+  const invocation = cliInvocation({
+    tool,
+    options: {
+      resume: request.resumeSessionId,
+      model: request.model,
+      effort: request.effort
+    }
   });
   const plan = spawnPlan({
     executable: context.executable ?? executableName(tool),
@@ -151,6 +164,25 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
   let exitCode: number | undefined;
   let isLinesClosed = false;
   let isEnded = false;
+  function endOfProcess() {
+    if (launchFailure !== undefined) {
+      return {
+        kind: "launch-failed",
+        message: `Could not start ${name}: ${launchFailure}`
+      } satisfies ProcessEnd;
+    }
+
+    if (isCancelled()) {
+      return { kind: "cancelled" } satisfies ProcessEnd;
+    }
+
+    return {
+      kind: "exited",
+      code: exitCode ?? -1,
+      stderrTail: stderr.text()
+    } satisfies ProcessEnd;
+  }
+
   function finish() {
     const isReady = (exitCode !== undefined || launchFailure !== undefined) && isLinesClosed;
     if (isEnded || !isReady) {
@@ -158,20 +190,7 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
     }
 
     isEnded = true;
-    const end: ProcessEnd =
-      launchFailure !== undefined
-        ? {
-            kind: "launch-failed",
-            message: `Could not start ${name}: ${launchFailure}`
-          }
-        : isCancelled()
-          ? { kind: "cancelled" }
-          : {
-              kind: "exited",
-              code: exitCode ?? -1,
-              stderrTail: stderr.text()
-            };
-    emit(transcript.end(end));
+    emit(transcript.end(endOfProcess()));
   }
 
   child.on("error", error => {
@@ -204,7 +223,7 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
     isLinesClosed = true;
     finish();
   });
-};
+}
 
 /** Runs one agent CLI as a child process: prompt on stdin, JSON lines on stdout. */
 export function createCliBackend({ tool, executable }: { tool: CliTool; executable: () => string | undefined }) {
@@ -213,22 +232,22 @@ export function createCliBackend({ tool, executable }: { tool: CliTool; executab
     start({ request, onEvent }: { request: AgentRequest; onEvent: (event: AgentEvent) => void }) {
       let isCancelled = false;
       let current: ChildProcess | undefined;
-      execute(
-        {
+      execute({
+        context: {
           tool,
           executable: executable(),
           request,
           onEvent
         },
-        () => isCancelled,
-        child => {
+        isCancelled: () => isCancelled,
+        adopt(child) {
           current = child;
 
           if (isCancelled) {
             killTree(child);
           }
         }
-      );
+      });
       return {
         cancel() {
           isCancelled = true;

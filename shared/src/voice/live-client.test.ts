@@ -39,7 +39,7 @@ function setUp() {
       onEvent: event => events.push(event),
       onClosed: closure => closures.push(closure)
     },
-    open(url, handlers) {
+    open({ url, handlers }) {
       const socket = new FakeSocket(url, handlers);
       sockets.push(socket);
       return socket;

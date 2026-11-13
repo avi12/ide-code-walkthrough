@@ -10,7 +10,7 @@ import { annotatedPageContent, byteStream } from "@/lib/page-content.ts";
 import type { Announcement, View } from "@/lib/plugin-api.ts";
 import { sleep } from "@/lib/sleep.ts";
 import { within } from "@/lib/within.ts";
-import { z } from "@/lib/zod.ts";
+import { zod } from "@/lib/zod.ts";
 
 /*
  * Runs in the page's own world on gemini.google.com/glic and plays the browser host that
@@ -132,7 +132,7 @@ declare global {
   }
 }
 
-const liveFlagSchema = z.looseObject({ key: z.string() });
+const liveFlagSchema = zod.looseObject({ key: zod.string() });
 
 interface LiveFlag {
   key: string;

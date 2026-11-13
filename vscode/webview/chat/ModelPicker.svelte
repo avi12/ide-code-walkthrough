@@ -35,7 +35,13 @@
         type="button"
       >
         <ModelIcon name={row.option.model || row.option.agent} />
-        <span>{isAuto(row.option) ? modelButtonLabel(row.option) : row.option.model || "Default"}</span>
+        <span>
+          {#if isAuto(row.option)}
+            {modelButtonLabel(row.option)}
+          {:else}
+            {row.option.model || "Default"}
+          {/if}
+        </span>
       </button>
     {/each}
   {/snippet}

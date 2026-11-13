@@ -38,7 +38,9 @@ window.Walkthrough = (() => {
   window.WalkthroughHost = {
     connect(postFunction) {
       post = postFunction;
-      outbox.splice(0).forEach(message => post(message));
+      for (const message of outbox.splice(0)) {
+        post(message);
+      }
     },
     receive(message) {
       const handler = handlers.get(message.type);
@@ -63,7 +65,9 @@ window.Walkthrough = (() => {
 
       if (hasChanged && mermaidLoad) {
         mermaidLoad = null;
-        document.querySelectorAll(".diagram[data-source]").forEach(diagram => drawDiagram(diagram));
+        for (const diagram of document.querySelectorAll(".diagram[data-source]")) {
+          drawDiagram(diagram);
+        }
       }
     }
   });
@@ -155,10 +159,10 @@ window.Walkthrough = (() => {
   function renderMarkdown({ element, markdown }) {
     element.classList.add("markdown");
     element.innerHTML = markdownToHtml(markdown);
-    element.querySelectorAll("pre > code.language-mermaid").forEach(code => {
+    for (const code of element.querySelectorAll("pre > code.language-mermaid")) {
       const diagram = createDiagram(code.textContent);
       code.parentElement.replaceWith(diagram);
-    });
+    }
   }
 
   // Mermaid is large, so it loads only when a diagram is on the page
@@ -226,11 +230,11 @@ window.Walkthrough = (() => {
       const { svg } = await mermaid.render(`diagram-${diagramCount}`, source);
       diagram.classList.remove("failed", "drawing");
       diagram.innerHTML = svg;
-      diagram
+      for (const [index, shape] of diagram
         .querySelectorAll(".node, .actor, .statediagram-state, .classGroup, .entityBox")
-        .forEach((shape, index) => {
-          shape.style.setProperty("--i", String(index));
-        });
+        .entries()) {
+        shape.style.setProperty("--i", String(index));
+      }
     } catch (error) {
       diagram.classList.remove("drawing");
       diagram.classList.add("failed");
@@ -322,7 +326,7 @@ window.Walkthrough = (() => {
         await this.audio.play();
         this.changed();
         return true;
-      } catch (error) {
+      } catch {
         this.changed();
         return false;
       }
@@ -487,9 +491,9 @@ window.Walkthrough = (() => {
    */
   function renderReplyTarget({ container, sendButton, view, chatLabel }) {
     container.hidden = !view.canReplyToPade;
-    container.querySelectorAll("button[data-target]").forEach(button => {
+    for (const button of container.querySelectorAll("button[data-target]")) {
       button.setAttribute("aria-pressed", String(button.dataset.target === view.replyTarget));
-    });
+    }
     sendButton.textContent = view.replyTarget === "PADE" ? "Send to PADE" : chatLabel;
   }
 

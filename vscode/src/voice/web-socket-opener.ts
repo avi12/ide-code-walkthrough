@@ -1,9 +1,9 @@
-import type { SocketOpener } from "@ide-code-walkthrough/shared/voice";
+import type { LiveSocket, SocketOpener } from "@ide-code-walkthrough/shared/voice";
 
 const decoder = new TextDecoder();
 
 /** The socket the Live API session runs on: Node's own WebSocket, since the host owns the key and the session. */
-export const openWebSocket: SocketOpener = (url, handlers) => {
+export function openWebSocket({ url, handlers }: Parameters<SocketOpener>[0]) {
   const socket = new WebSocket(url);
   socket.binaryType = "arraybuffer";
   socket.addEventListener("open", () => handlers.onOpen());
@@ -21,5 +21,5 @@ export const openWebSocket: SocketOpener = (url, handlers) => {
   return {
     send: text => socket.send(text),
     close: () => socket.close()
-  };
-};
+  } satisfies LiveSocket;
+}

@@ -14,15 +14,12 @@ import type { OpenSocket } from "./socket.ts";
 const MAX_CACHED_CLIPS = 64;
 const HTTP_OK = 200;
 
-export type FetchText = (
-  url: string,
-  userAgent: string
-) => Promise<{
+export type FetchText = (request: { url: string; userAgent: string }) => Promise<{
   status: number;
   body: string;
 }>;
 
-const fetchText: FetchText = async (url, userAgent) => {
+async function fetchText({ url, userAgent }: Parameters<FetchText>[0]) {
   const response = await fetch(url, {
     headers: {
       "User-Agent": userAgent
@@ -32,7 +29,7 @@ const fetchText: FetchText = async (url, userAgent) => {
     status: response.status,
     body: await response.text()
   };
-};
+}
 
 export interface NarrationEngine {
   speak({ request, signal }: { request: NarrationRequest; signal?: AbortSignal }): Promise<SynthesisOutcome>;
@@ -62,7 +59,10 @@ export function createEdgeEngine({
       body: string;
     };
     try {
-      response = await fetchVoiceText(`${VOICES_URL}?${query}`, EDGE_USER_AGENT);
+      response = await fetchVoiceText({
+        url: `${VOICES_URL}?${query}`,
+        userAgent: EDGE_USER_AGENT
+      });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       return {

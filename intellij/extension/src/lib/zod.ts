@@ -1,6 +1,6 @@
-import * as z from "zod";
+import * as zod from "zod";
 
 // No generated code: the bridge runs under Gemini's CSP, which forbids eval
-z.config({ jitless: true });
+zod.config({ jitless: true });
 
-export { z };
+export { zod };

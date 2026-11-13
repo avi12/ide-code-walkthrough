@@ -43,7 +43,10 @@ describe("the Copilot hub protocol", () => {
   });
 
   it("makes the chat call one invocation with no plugins", () => {
-    const record = chatCall(ids, 'Hello "you"');
+    const record = chatCall({
+      ids,
+      prompt: 'Hello "you"'
+    });
     expect(record.endsWith(RECORD_END)).toBe(true);
     const call = JSON.parse(record.slice(0, -1)) as {
       target: string;

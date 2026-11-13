@@ -1,5 +1,5 @@
 import { accessSync, constants, readdirSync, statSync } from "node:fs";
-import os from "node:os";
+import operatingSystem from "node:os";
 import path from "node:path";
 
 import type { AgentBackend, AgentChoice, AgentId } from "@/shared/src/agent-contract.ts";
@@ -73,7 +73,7 @@ export function searchEnvironment({
     .map(entry => entry.trim().replace(/^"|"$/g, ""))
     .filter(entry => entry.length > 0);
   const extra = extraDirectories({
-    home: os.homedir(),
+    home: operatingSystem.homedir(),
     environmentVariable: variable,
     isWindows
   });

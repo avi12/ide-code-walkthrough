@@ -1,5 +1,5 @@
 import net from "node:net";
-import os from "node:os";
+import operatingSystem from "node:os";
 import path from "node:path";
 
 import type { SessionId } from "@ide-code-walkthrough/shared";
@@ -196,7 +196,7 @@ describe("bridge client over a real pipe", () => {
   function endpointFor(name: string) {
     return process.platform === "win32"
       ? padeEndpoint(`\\\\.\\pipe\\pade-ide-bridge-${name}`)
-      : padeEndpoint(path.join(os.tmpdir(), `pade-ide-bridge-${name}.sock`));
+      : padeEndpoint(path.join(operatingSystem.tmpdir(), `pade-ide-bridge-${name}.sock`));
   }
 
   function linkTo(endpoint: ReturnType<typeof padeEndpoint>) {

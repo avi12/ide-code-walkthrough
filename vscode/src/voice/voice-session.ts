@@ -76,6 +76,8 @@ export class VoiceSession {
   }
 
   dispose() {
-    Object.values(this.#engines).forEach(engine => engine?.dispose());
+    for (const engine of Object.values(this.#engines)) {
+      engine?.dispose();
+    }
   }
 }

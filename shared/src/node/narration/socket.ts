@@ -30,7 +30,7 @@ export interface SpeechSocket {
 }
 
 /** The seam tests fake: opens a socket to `url` and reports into `handlers`. */
-export type OpenSocket = (url: string, handlers: SocketHandlers) => SpeechSocket;
+export type OpenSocket = (connection: { url: string; handlers: SocketHandlers }) => SpeechSocket;
 
 /** What one synthesis request came back with. */
 export type ChunkOutcome =
@@ -62,7 +62,7 @@ export function synthesizeUrl({ nowMilliseconds, connectionId }: { nowMillisecon
 }
 
 /** Node's global (undici) WebSocket, which alone takes the headers the gateway insists on. */
-export const openEdgeSocket: OpenSocket = (url, handlers) => {
+export function openEdgeSocket({ url, handlers }: Parameters<OpenSocket>[0]) {
   const socket = new WebSocket(url, {
     headers: {
       "User-Agent": EDGE_USER_AGENT
@@ -83,8 +83,8 @@ export const openEdgeSocket: OpenSocket = (url, handlers) => {
   return {
     send: text => socket.send(text),
     close: () => socket.close(NORMAL_CLOSURE_CODE)
-  };
-};
+  } satisfies SpeechSocket;
+}
 
 /** One socket per request, as Edge opens it: speech.config, then the SSML, then frames until turn.end. */
 export function synthesizeChunk({
@@ -105,7 +105,7 @@ export function synthesizeChunk({
   return new Promise<ChunkOutcome>(resolve => {
     const audioParts: Uint8Array[] = [];
     const words: SpokenWord[] = [];
-    let socket: SpeechSocket | undefined;
+    const link: { socket: SpeechSocket | undefined } = { socket: undefined };
     let isFinished = false;
 
     function finish(outcome: ChunkOutcome) {
@@ -115,7 +115,7 @@ export function synthesizeChunk({
 
       isFinished = true;
       signal?.removeEventListener("abort", onAbort);
-      socket?.close();
+      link.socket?.close();
       resolve(outcome);
     }
 
@@ -145,8 +145,8 @@ export function synthesizeChunk({
 
     const handlers: SocketHandlers = {
       onOpen() {
-        socket?.send(configMessage({ timestamp: frameTimestamp(now()) }));
-        socket?.send(
+        link.socket?.send(configMessage({ timestamp: frameTimestamp(now()) }));
+        link.socket?.send(
           ssmlMessage({
             requestId: createId(),
             ssml: buildSsml({
@@ -203,12 +203,12 @@ export function synthesizeChunk({
         });
       }
     };
-    socket = openSocket(
-      synthesizeUrl({
+    link.socket = openSocket({
+      url: synthesizeUrl({
         nowMilliseconds: now().getTime(),
         connectionId: createId()
       }),
       handlers
-    );
+    });
   });
 }

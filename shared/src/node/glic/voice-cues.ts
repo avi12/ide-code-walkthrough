@@ -55,7 +55,7 @@ function patternOf(cue: VoiceCue) {
 
 const PATTERNS: readonly (readonly [VoiceCue, RegExp])[] = VOICE_CUES.map(cue => [cue, patternOf(cue)] as const);
 
-const LEAD = /^[\s:,;\-–—]+/;
+const LEAD = /^[\s:,;\-\u{2013}\u{2014}]+/u;
 const LEADING_PREPOSITION = /^(about|on|for|of)\s+/i;
 const SENTENCE_END = /[.!?](?=\s|$)/;
 const TRAILING_FULL_STOP = /[.!]+$/;

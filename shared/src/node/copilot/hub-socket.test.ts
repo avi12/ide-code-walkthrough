@@ -21,7 +21,7 @@ class FakeHub {
   handlers: HubSocketHandlers | undefined;
   url = "";
 
-  readonly open: OpenHubSocket = (url, handlers) => {
+  readonly open: OpenHubSocket = ({ url, handlers }) => {
     this.url = url;
     this.handlers = handlers;
     return {

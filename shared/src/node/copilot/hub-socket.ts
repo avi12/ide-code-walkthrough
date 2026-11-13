@@ -24,7 +24,7 @@ export interface HubSocket {
 }
 
 /** The seam tests fake: opens a socket to `url` and reports into `handlers`. */
-export type OpenHubSocket = (url: string, handlers: HubSocketHandlers) => HubSocket;
+export type OpenHubSocket = (connection: { url: string; handlers: HubSocketHandlers }) => HubSocket;
 
 export interface HubTimings {
   /** Opening the socket, and the hub's handshake answer. */
@@ -42,7 +42,7 @@ export const DEFAULT_HUB_TIMINGS: HubTimings = {
 const NORMAL_CLOSURE_CODE = 1000;
 
 /** Node's global (undici) WebSocket, which alone takes the headers the hub insists on. */
-export const openNodeHubSocket: OpenHubSocket = (url, handlers) => {
+export function openNodeHubSocket({ url, handlers }: Parameters<OpenHubSocket>[0]) {
   const socket = new WebSocket(url, {
     headers: {
       Origin: HUB_ORIGIN,
@@ -61,8 +61,8 @@ export const openNodeHubSocket: OpenHubSocket = (url, handlers) => {
   return {
     send: text => socket.send(text),
     close: () => socket.close(NORMAL_CLOSURE_CODE)
-  };
-};
+  } satisfies HubSocket;
+}
 
 /**
  * One `chat` call per connection on the Copilot hub (it refuses a second call on the same socket): handshake, call,
@@ -90,7 +90,7 @@ export function chatOnHub({
       answer?: ReturnType<typeof setTimeout>;
       ping?: ReturnType<typeof setInterval>;
     } = {};
-    let socket: HubSocket | undefined;
+    const link: { socket: HubSocket | undefined } = { socket: undefined };
     let isOpen = false;
     let isFinished = false;
 
@@ -105,7 +105,7 @@ export function chatOnHub({
       clearInterval(timers.ping);
       signal.removeEventListener("abort", onAbort);
       try {
-        socket?.close();
+        link.socket?.close();
       } catch {
         // already closed
       }
@@ -122,7 +122,12 @@ export function chatOnHub({
       }
 
       clearTimeout(timers.handshake);
-      socket?.send(chatCall(ids, prompt));
+      link.socket?.send(
+        chatCall({
+          ids,
+          prompt
+        })
+      );
       timers.answer = setTimeout(
         () =>
           finish({
@@ -131,7 +136,7 @@ export function chatOnHub({
           }),
         timings.answerTimeoutMs
       );
-      timers.ping = setInterval(() => socket?.send(PING), timings.pingIntervalMs);
+      timers.ping = setInterval(() => link.socket?.send(PING), timings.pingIntervalMs);
     }
 
     if (signal.aborted) {
@@ -149,15 +154,15 @@ export function chatOnHub({
         }),
       timings.timeoutMs
     );
-    socket = openSocket(
-      chatUrl({
+    link.socket = openSocket({
+      url: chatUrl({
         ids,
         token
       }),
-      {
+      handlers: {
         onOpen() {
           isOpen = true;
-          socket?.send(HANDSHAKE);
+          link.socket?.send(HANDSHAKE);
         },
         onText(data) {
           for (const frame of hubFrames(data)) {
@@ -200,6 +205,6 @@ export function chatOnHub({
           );
         }
       }
-    );
+    });
   });
 }

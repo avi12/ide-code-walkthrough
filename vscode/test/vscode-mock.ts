@@ -113,7 +113,8 @@ export class FakeWebview {
 
   postedOfType(type: string) {
     return this.posted.filter(
-      message => typeof message === "object" && message !== null && Reflect.get(message, "type") === type
+      message =>
+        typeof message === "object" && message !== null && (message as Record<string, unknown>)["type"] === type
     );
   }
 }

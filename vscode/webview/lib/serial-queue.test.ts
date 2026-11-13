@@ -6,8 +6,8 @@ describe("createSerialQueue", () => {
   it("finishes jobs in order even when an earlier one is slower or fails", async () => {
     const enqueue = createSerialQueue();
     const finished: number[] = [];
-    function wait(ms: number) {
-      return new Promise(resolve => setTimeout(resolve, ms));
+    function wait(milliseconds: number) {
+      return new Promise(resolve => setTimeout(resolve, milliseconds));
     }
     const first = enqueue(async () => {
       await wait(20);

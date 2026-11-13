@@ -113,7 +113,11 @@ export class MicrosoftCopilotBackend implements AgentBackend {
     await agent.run({
       task,
       session: request.resumeSessionId,
-      emit: events => events.forEach(deliver),
+      emit(events) {
+        for (const item of events) {
+          deliver(item);
+        }
+      },
       signal
     });
   }

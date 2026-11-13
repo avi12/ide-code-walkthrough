@@ -7,8 +7,12 @@ function vaultOf(initial: Record<string, string>) {
   const data = new Map(Object.entries(initial));
   return {
     get: (name: string) => Promise.resolve(data.get(name)),
-    store: (name: string, value: string) => Promise.resolve(void data.set(name, value)),
-    delete: (name: string) => Promise.resolve(void data.delete(name))
+    async store(name: string, value: string) {
+      data.set(name, value);
+    },
+    async delete(name: string) {
+      data.delete(name);
+    }
   };
 }
 

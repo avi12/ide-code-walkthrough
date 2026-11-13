@@ -4,14 +4,14 @@ declare const brand: unique symbol;
 export type Brand<T, Name extends string> = T & { readonly [brand]: Name };
 
 /** Result of a check that can fail, instead of a null that means two things. */
-export type Result<T, E = string> =
+export type Result<T, Failure = string> =
   | {
       readonly ok: true;
       readonly value: T;
     }
   | {
       readonly ok: false;
-      readonly error: E;
+      readonly error: Failure;
     };
 
 export function ok<T>(value: T) {
@@ -20,9 +20,9 @@ export function ok<T>(value: T) {
     value
   } satisfies Result<T, never>;
 }
-export function fail<E>(error: E) {
+export function fail<Failure>(error: Failure) {
   return {
     ok: false,
     error
-  } satisfies Result<never, E>;
+  } satisfies Result<never, Failure>;
 }

@@ -155,15 +155,14 @@ describe("recent list", () => {
     function identity(id: ChatId) {
       return id;
     }
-    const full = ids.reduce<ChatId[]>(
-      (list, id) =>
-        upsertRecent({
-          list,
-          chat: id,
-          idOf: identity
-        }),
-      []
-    );
+    let full: ChatId[] = [];
+    for (const id of ids) {
+      full = upsertRecent({
+        list: full,
+        chat: id,
+        idOf: identity
+      });
+    }
     expect(full).toEqual([...ids].reverse());
     const again = upsertRecent({
       list: full,

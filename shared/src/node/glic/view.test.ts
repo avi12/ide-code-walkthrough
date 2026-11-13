@@ -244,17 +244,16 @@ describe("applyCaptionReport", () => {
   });
 
   it("adds new lines and keeps only the latest", () => {
-    const many = Array.from({ length: 20 }, (_, index) => index).reduce<readonly LineCaption[]>(
-      (lines, index) =>
-        applyCaptionReport({
-          lines,
-          report: report({
-            line: `p-${index}`,
-            text: `line ${index}`
-          })
-        }),
-      []
-    );
+    let many: readonly LineCaption[] = [];
+    for (let index = 0; index < 20; index += 1) {
+      many = applyCaptionReport({
+        lines: many,
+        report: report({
+          line: `p-${index}`,
+          text: `line ${index}`
+        })
+      });
+    }
     expect(many).toHaveLength(MAX_CAPTIONS);
     expect(many.at(-1)?.caption.text).toBe("line 19");
   });

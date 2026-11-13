@@ -19,15 +19,15 @@ describe("captions", () => {
     speaker: CaptionView["speaker"];
     parts: readonly string[];
   }) {
-    return parts.reduce(
-      (result, text) =>
-        appendCaption({
-          captions: result,
-          speaker,
-          text
-        }),
-      captions
-    );
+    let result = captions;
+    for (const text of parts) {
+      result = appendCaption({
+        captions: result,
+        speaker,
+        text
+      });
+    }
+    return result;
   }
 
   it("joins the fragments of one speaker into one line", () => {
@@ -61,17 +61,16 @@ describe("captions", () => {
   });
 
   it("starts a new line after the turn ends, and keeps only the latest lines", () => {
-    const captions = Array.from({ length: 20 }, (_, index) => `line ${index}`).reduce<readonly CaptionView[]>(
-      (result, text) =>
-        closeCaptions(
-          appendCaption({
-            captions: result,
-            speaker: "GEMINI",
-            text
-          })
-        ),
-      []
-    );
+    let captions: readonly CaptionView[] = [];
+    for (let index = 0; index < 20; index += 1) {
+      captions = closeCaptions(
+        appendCaption({
+          captions,
+          speaker: "GEMINI",
+          text: `line ${index}`
+        })
+      );
+    }
     expect(captions).toHaveLength(MAX_CAPTIONS);
     expect(captions.at(-1)?.text).toBe("line 19");
   });

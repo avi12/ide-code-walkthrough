@@ -293,7 +293,7 @@
     return first.agent === second.agent && first.model === second.model;
   }
 
-  function menuItem({ option, isSelected, label, onChoose }) {
+  function menuItem({ isSelected, label, onChoose }) {
     const item = document.createElement("li");
     item.role = "option";
     item.tabIndex = 0;
@@ -346,7 +346,6 @@
       lastAgent = option.agent;
       items.push(
         menuItem({
-          option,
           isSelected: sameOption({
             first: option,
             second: current
@@ -533,7 +532,7 @@
 
       return rendered.get(key);
     });
-    for (const key of [...rendered.keys()]) {
+    for (const key of rendered.keys()) {
       if (!keys.has(key)) {
         rendered.delete(key);
       }
@@ -613,7 +612,7 @@
     const list = document.createElement("ol");
     list.className = "steps";
     let lastArea = null;
-    walkthrough.steps.forEach((step, index) => {
+    for (const [index, step] of walkthrough.steps.entries()) {
       const label = step.area?.label ?? null;
       if (label !== lastArea) {
         lastArea = label;
@@ -652,14 +651,14 @@
       stepButtons.push(button);
       item.append(button);
       list.append(item);
-    });
+    }
     container.append(title, summary, list);
     return container;
   }
 
   function markCurrentStep({ turn, stepButtons }) {
     const cursor = state.cursor;
-    stepButtons.forEach((button, index) => {
+    for (const [index, button] of stepButtons.entries()) {
       const isCurrent =
         cursor !== null && cursor !== undefined && cursor.turn === turn.id && cursor.stepIndex === index;
       if (isCurrent) {
@@ -667,7 +666,7 @@
       } else {
         button.removeAttribute("aria-current");
       }
-    });
+    }
   }
 
   function renderBusy() {

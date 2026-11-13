@@ -27,57 +27,59 @@ function parsed(message: ClientMessage) {
   return JSON.parse(message);
 }
 
-function at({ value, path }: { value: unknown; path: readonly (string | number)[] }) {
-  return path.reduce<unknown>(
-    (current, key) => (typeof current === "object" && current !== null ? Reflect.get(current, key) : undefined),
-    value
-  );
+function valueAt({ value, path }: { value: unknown; path: readonly (string | number)[] }) {
+  let current = value;
+  for (const key of path) {
+    const isObject = typeof current === "object" && current !== null;
+    current = isObject ? (current as Record<string | number, unknown>)[key] : undefined;
+  }
+  return current;
 }
 
 describe("client messages", () => {
   it("setup asks for spoken audio in the chosen voice with transcripts both ways", () => {
-    const setup = at({
+    const setup = valueAt({
       value: parsed(setupMessage(options)),
       path: ["setup"]
     });
     expect(
-      at({
+      valueAt({
         value: setup,
         path: ["model"]
       })
     ).toBe("models/gemini-test");
     expect(
-      at({
+      valueAt({
         value: setup,
         path: ["generationConfig", "responseModalities"]
       })
     ).toEqual(["AUDIO"]);
     expect(
-      at({
+      valueAt({
         value: setup,
         path: ["generationConfig", "speechConfig", "voiceConfig", "prebuiltVoiceConfig", "voiceName"]
       })
     ).toBe("Kore");
     expect(
-      at({
+      valueAt({
         value: setup,
         path: ["systemInstruction", "parts", 0, "text"]
       })
     ).toBe("Be kind.");
     expect(
-      at({
+      valueAt({
         value: setup,
         path: ["inputAudioTranscription"]
       })
     ).toEqual({});
     expect(
-      at({
+      valueAt({
         value: setup,
         path: ["outputAudioTranscription"]
       })
     ).toEqual({});
     expect(
-      at({
+      valueAt({
         value: setup,
         path: ["contextWindowCompression"]
       })
@@ -88,7 +90,7 @@ describe("client messages", () => {
 
   it("setup resumes the earlier conversation when it has a handle", () => {
     expect(
-      at({
+      valueAt({
         value: parsed(setupMessage(options)),
         path: ["setup", "sessionResumption"]
       })
@@ -98,7 +100,7 @@ describe("client messages", () => {
       resumeHandle: resumeHandle("abc")
     });
     expect(
-      at({
+      valueAt({
         value: parsed(resumed),
         path: ["setup", "sessionResumption"]
       })
@@ -106,7 +108,7 @@ describe("client messages", () => {
   });
 
   it("setup declares the voice tools as functions with typed parameters", () => {
-    const declarations = at({
+    const declarations = valueAt({
       value: parsed(
         setupMessage({
           ...options,
@@ -118,7 +120,7 @@ describe("client messages", () => {
     const list = Array.isArray(declarations) ? declarations : [];
     const byName = new Map(
       list.map(declaration => [
-        at({
+        valueAt({
           value: declaration,
           path: ["name"]
         }),
@@ -126,40 +128,40 @@ describe("client messages", () => {
       ])
     );
     expect(new Set(byName.keys())).toEqual(new Set(VOICE_TOOLS.map(tool => tool.name)));
-    const walkThrough = at({
+    const walkThrough = valueAt({
       value: byName.get("walk_through"),
       path: ["parameters"]
     });
     expect(
-      at({
+      valueAt({
         value: walkThrough,
         path: ["type"]
       })
     ).toBe("OBJECT");
     expect(
-      at({
+      valueAt({
         value: walkThrough,
         path: ["properties", "question", "type"]
       })
     ).toBe("STRING");
     expect(
-      at({
+      valueAt({
         value: walkThrough,
         path: ["required"]
       })
     ).toEqual(["question"]);
-    const reply = at({
+    const reply = valueAt({
       value: byName.get("reply"),
       path: ["parameters"]
     });
     expect(
-      at({
+      valueAt({
         value: reply,
         path: ["required"]
       })
     ).toEqual(["text"]);
     expect(
-      at({
+      valueAt({
         value: reply,
         path: ["properties", "to_pade", "type"]
       })
@@ -181,18 +183,18 @@ describe("client messages", () => {
   });
 
   it("labels mic audio as 16 kHz PCM", () => {
-    const audio = at({
+    const audio = valueAt({
       value: parsed(audioMessage(bytesToBase64(new Uint8Array([0, 0])))),
       path: ["realtimeInput", "audio"]
     });
     expect(
-      at({
+      valueAt({
         value: audio,
         path: ["mimeType"]
       })
     ).toBe("audio/pcm;rate=16000");
     expect(
-      at({
+      valueAt({
         value: audio,
         path: ["data"]
       })
@@ -227,7 +229,7 @@ describe("client messages", () => {
       }
     });
     expect(
-      at({
+      valueAt({
         value: parsed(
           textMessage({
             text: "hello",

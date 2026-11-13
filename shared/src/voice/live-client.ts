@@ -35,7 +35,7 @@ export interface LiveSocket {
   close(): void;
 }
 
-export type SocketOpener = (url: string, handlers: SocketHandlers) => LiveSocket;
+export type SocketOpener = (connection: { url: string; handlers: SocketHandlers }) => LiveSocket;
 
 export interface LiveClientParts {
   readonly apiKey: GeminiApiKey;
@@ -114,7 +114,9 @@ export class LiveClient {
     const links = [this.#active, this.#resuming].filter(link => link !== undefined);
     this.#active = undefined;
     this.#resuming = undefined;
-    links.forEach(closeLink);
+    for (const item of links) {
+      closeLink(item);
+    }
     return links;
   }
 
@@ -125,32 +127,35 @@ export class LiveClient {
         reason: "Timed out connecting to the Gemini Live API"
       });
     }, this.#parts.connectTimeoutMs);
-    link.socket = this.#parts.open(socketUrl(this.#parts.apiKey), {
-      onOpen: () => {
-        clearTimeout(link.timer);
-        link.socket?.send(this.#parts.setup(this.#resumeHandle));
-      },
-      onMessage: text => {
-        if (!this.#isStopped) {
-          parseServerMessage(text).forEach(event =>
-            this.#handle({
-              link,
-              event
-            })
-          );
+    link.socket = this.#parts.open({
+      url: socketUrl(this.#parts.apiKey),
+      handlers: {
+        onOpen: () => {
+          clearTimeout(link.timer);
+          link.socket?.send(this.#parts.setup(this.#resumeHandle));
+        },
+        onMessage: text => {
+          if (!this.#isStopped) {
+            for (const event of parseServerMessage(text)) {
+              this.#handle({
+                link,
+                event
+              });
+            }
+          }
+        },
+        onClose: (code, reason) => {
+          this.#onLinkClosed({
+            link,
+            reason: reason === "" ? `${SESSION_ENDED} (code ${code})` : reason
+          });
+        },
+        onError: reason => {
+          this.#onLinkClosed({
+            link,
+            reason: `The Gemini connection failed: ${reason}`
+          });
         }
-      },
-      onClose: (code, reason) => {
-        this.#onLinkClosed({
-          link,
-          reason: reason === "" ? `${SESSION_ENDED} (code ${code})` : reason
-        });
-      },
-      onError: reason => {
-        this.#onLinkClosed({
-          link,
-          reason: `The Gemini connection failed: ${reason}`
-        });
       }
     });
   }

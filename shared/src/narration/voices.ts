@@ -198,10 +198,14 @@ export function detectScriptLanguage(text: string) {
       patterns: language.scripts
     })
   }));
-  const best = counted.reduce<(typeof counted)[number] | undefined>(
-    (leader, entry) => (leader === undefined || entry.letters > leader.letters ? entry : leader),
-    undefined
-  );
+  let best: (typeof counted)[number] | undefined;
+  for (const entry of counted) {
+    const isLeader = best === undefined || entry.letters > best.letters;
+    if (isLeader) {
+      best = entry;
+    }
+  }
+
   if (best === undefined) {
     return undefined;
   }
@@ -298,9 +302,9 @@ function toVoice(entry: unknown) {
     return undefined;
   }
 
-  const shortName: unknown = Reflect.get(entry, "ShortName");
-  const locale: unknown = Reflect.get(entry, "Locale");
-  const gender: unknown = Reflect.get(entry, "Gender");
+  const shortName: unknown = (entry as Record<string, unknown>)["ShortName"];
+  const locale: unknown = (entry as Record<string, unknown>)["Locale"];
+  const gender: unknown = (entry as Record<string, unknown>)["Gender"];
   if (typeof shortName !== "string" || typeof locale !== "string") {
     return undefined;
   }

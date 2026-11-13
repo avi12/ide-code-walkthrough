@@ -163,6 +163,36 @@ function fillRect({
   }
 }
 
+function drawGlyphColumn({
+  raster,
+  bits,
+  left,
+  top,
+  color
+}: {
+  raster: Raster;
+  bits: number;
+  left: number;
+  top: number;
+  color: Rgb;
+}) {
+  for (let row = 0; row < GLYPH_ROWS; row += 1) {
+    const isLit = (bits >> row) % 2 === 1;
+    if (isLit) {
+      fillRect({
+        raster,
+        rect: {
+          left,
+          top: top + row * SCALE,
+          width: SCALE,
+          height: SCALE
+        },
+        color
+      });
+    }
+  }
+}
+
 function drawText({
   raster,
   text,
@@ -177,26 +207,18 @@ function drawText({
   };
   color: Rgb;
 }) {
-  [...text].forEach((character, index) => {
+  for (const [index, character] of [...text].entries()) {
     const left = origin.left + index * CELL_WIDTH;
-    glyphColumns(character).forEach((bits, column) => {
-      for (let row = 0; row < GLYPH_ROWS; row += 1) {
-        const isLit = (bits >> row) % 2 === 1;
-        if (isLit) {
-          fillRect({
-            raster,
-            rect: {
-              left: left + column * SCALE,
-              top: origin.top + row * SCALE,
-              width: SCALE,
-              height: SCALE
-            },
-            color
-          });
-        }
-      }
-    });
-  });
+    for (const [column, bits] of glyphColumns(character).entries()) {
+      drawGlyphColumn({
+        raster,
+        bits,
+        left: left + column * SCALE,
+        top: origin.top,
+        color
+      });
+    }
+  }
 }
 
 /** The code with `highlighted` (1-based, inclusive) on a band; undefined when there is no code. */
@@ -240,7 +262,7 @@ export function renderCode({
     color: BACKGROUND
   });
   const glyphTop = (LINE_HEIGHT - GLYPH_ROWS * SCALE) / 2;
-  lines.forEach((line, index) => {
+  for (const [index, line] of lines.entries()) {
     const top = PADDING + index * LINE_HEIGHT;
     if (line.number >= highlighted.start && line.number <= highlighted.end) {
       fillRect({
@@ -273,7 +295,7 @@ export function renderCode({
       },
       color: TEXT
     });
-  });
+  }
   return raster;
 }
 

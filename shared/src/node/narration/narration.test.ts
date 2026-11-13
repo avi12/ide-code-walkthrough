@@ -9,7 +9,7 @@ import { secMsGec, TRUSTED_CLIENT_TOKEN } from "./constants.ts";
 import { createEdgeEngine, createNarrationService } from "./service.ts";
 import type { NarrationEngine } from "./service.ts";
 import { synthesizeChunk } from "./socket.ts";
-import type { OpenSocket, SocketHandlers } from "./socket.ts";
+import type { OpenSocket, SocketHandlers, SpeechSocket } from "./socket.ts";
 
 const NOW = new Date("2026-10-04T12:03:59Z");
 
@@ -46,7 +46,7 @@ interface FakeSocket {
 function fakeSocket(script: (handlers: SocketHandlers) => void) {
   const sent: string[] = [];
   const urls: string[] = [];
-  const open: OpenSocket = (url, handlers) => {
+  function open({ url, handlers }: Parameters<OpenSocket>[0]) {
     urls.push(url);
     setTimeout(() => {
       handlers.onOpen();
@@ -55,8 +55,8 @@ function fakeSocket(script: (handlers: SocketHandlers) => void) {
     return {
       send: text => sent.push(text),
       close: () => undefined
-    };
-  };
+    } satisfies SpeechSocket;
+  }
   return {
     sent,
     urls,

@@ -79,7 +79,7 @@ function setUp(lookup: KeyLookup = found()) {
     settings: () => settings,
     walkthrough,
     audio,
-    openSocket(url, handlers) {
+    openSocket({ url, handlers }) {
       const socket = new FakeSocket(url, handlers);
       sockets.push(socket);
       return socket;
@@ -295,14 +295,14 @@ describe("ApiKeyVoiceEngine", () => {
 
   it("a stop while the devices open closes them when they arrive", async () => {
     const { engine, audio, sockets } = setUp();
-    let release: () => void = () => undefined;
+    let release: (() => void) | undefined;
     audio.hold = new Promise(resolve => {
       release = resolve;
     });
     engine.start();
     await settle();
     engine.stop();
-    release();
+    release?.();
     await settle();
     expect(sockets).toHaveLength(0);
     expect(audio.closed).toBe(1);

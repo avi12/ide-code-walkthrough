@@ -161,6 +161,14 @@ function blocks(tokens: readonly Token[]) {
   return parsed;
 }
 
+function listStart({ isOrdered, start }: { isOrdered: boolean; start: number | "" }) {
+  if (!isOrdered) {
+    return undefined;
+  }
+
+  return start === "" ? 1 : start;
+}
+
 function block(token: Token) {
   switch (token.type) {
     case "heading": {
@@ -220,7 +228,10 @@ function block(token: Token) {
       return [
         {
           kind: "list",
-          start: ordered ? (start === "" ? 1 : start) : undefined,
+          start: listStart({
+            isOrdered: ordered,
+            start
+          }),
           items: items.map(item => blocks(item.tokens))
         }
       ] satisfies readonly Block[];

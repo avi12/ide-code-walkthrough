@@ -352,7 +352,10 @@ export class ProjectTools {
 
   async #search({ patternText, glob }: { patternText: string; glob: string | undefined }) {
     const pattern = patternOf(patternText);
-    const matchesGlob = glob === undefined ? () => true : globMatcher(glob);
+    const globFilter = glob === undefined ? undefined : globMatcher(glob);
+    function matchesGlob(path: string) {
+      return globFilter === undefined || globFilter(path);
+    }
     const matches: string[] = [];
     let filesSearched = 0;
     const isDone = () => matches.length >= this.#limits.maxMatches || filesSearched >= this.#limits.maxFilesSearched;

@@ -1,4 +1,4 @@
-import os from "node:os";
+import operatingSystem from "node:os";
 
 import type { WalkthroughStep } from "@ide-code-walkthrough/shared";
 import type { AgentId, ChatId, Effort, TurnId, VoiceName } from "@ide-code-walkthrough/shared";
@@ -326,7 +326,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     );
     const copilot: readonly AgentId[] = isWindows10OrLater({
       platform: process.platform,
-      release: os.release()
+      release: operatingSystem.release()
     })
       ? ["microsoft-copilot"]
       : [];

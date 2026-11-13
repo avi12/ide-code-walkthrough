@@ -34,8 +34,14 @@ const manifest = JSON.parse(
 
 const CHAT_VIEW = "codeWalkthrough.chat";
 
+function fieldOf({ item, key }: { item: unknown; key: string }) {
+  return (item as Record<string, unknown>)[key];
+}
+
 function stateMessages(page: FakeWebview) {
-  return page.postedOfType("state").map(message => Reflect.get(message as object, "data") as Record<string, unknown>);
+  return page
+    .postedOfType("state")
+    .map(message => (message as Record<string, unknown>)["data"] as Record<string, unknown>);
 }
 
 function activated(
@@ -305,13 +311,13 @@ describe("commands", () => {
 
   it("stores an API key in secret storage, never in settings, and clears it again", async () => {
     const context = activated();
-    fake.quickPickAnswers.push(items => items.find(item => Reflect.get(item as object, "id") === "openai-api"));
+    fake.quickPickAnswers.push(items => items.find(item => (item as Record<string, unknown>)["id"] === "openai-api"));
     fake.inputAnswers.push("sk-secret");
     await run("setApiKey");
     expect(await context.secrets.get(secretNameOf("openai-api"))).toBe("sk-secret");
     expect(JSON.stringify([...fake.config])).not.toContain("sk-secret");
     expect(fake.recorded.info.at(-1)).toContain("key saved");
-    fake.quickPickAnswers.push(items => items.find(item => Reflect.get(item as object, "id") === "openai-api"));
+    fake.quickPickAnswers.push(items => items.find(item => (item as Record<string, unknown>)["id"] === "openai-api"));
     await run("clearApiKey");
     expect(await context.secrets.get(secretNameOf("openai-api"))).toBeUndefined();
     expect(fake.recorded.info.at(-1)).toContain("key cleared");
@@ -328,17 +334,22 @@ describe("commands", () => {
   it("chooseVoice picks a language, then a voice, and saves the voice", async () => {
     activated({ narration: fakeNarration() });
     fake.quickPickAnswers.push(
-      items => items.find(item => Reflect.get(item as object, "locale") === "fr-FR"),
+      items => items.find(item => (item as Record<string, unknown>)["locale"] === "fr-FR"),
       items => items[0]
     );
     await run("chooseVoice");
     expect(fake.config.get("narration.voice")).toBe("fr-FR-DeniseNeural");
     const [languagePick, voicePick] = fake.recorded.quickPicks;
-    expect(languagePick?.items.map(item => Reflect.get(item as object, "label"))).toEqual([
+    expect(languagePick?.items.map(item => (item as Record<string, unknown>)["label"])).toEqual([
       "English (United States)",
       "French (France)"
     ]);
-    expect(Reflect.get(voicePick?.items[0] as object, "label")).toBe("Denise · Female");
+    expect(
+      fieldOf({
+        item: voicePick?.items[0],
+        key: "label"
+      })
+    ).toBe("Denise · Female");
   });
 });
 
@@ -376,7 +387,12 @@ describe("the voice picker", () => {
   it("lists the current voice's language first, marked", async () => {
     const { ports: picker } = ports();
     await chooseNarrationVoice(picker);
-    expect(Reflect.get(fake.recorded.quickPicks[0]?.items[0] as object, "description")).toBe("current");
+    expect(
+      fieldOf({
+        item: fake.recorded.quickPicks[0]?.items[0],
+        key: "description"
+      })
+    ).toBe("current");
   });
 });
 

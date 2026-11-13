@@ -147,7 +147,7 @@ function argumentsFor({ tool, id, tuning }: { tool: CliTool; id: string | undefi
   }
 }
 
-export const cliInvocation = (tool: CliTool, options: InvocationOptions = {}) => {
+export function cliInvocation({ tool, options = {} }: { tool: CliTool; options?: InvocationOptions }) {
   const model = options.model === undefined ? [] : [modelFlag(tool), options.model];
   const tuning = [
     ...model,
@@ -172,7 +172,7 @@ export const cliInvocation = (tool: CliTool, options: InvocationOptions = {}) =>
     environment,
     isWindowsAppsHidden: tool === "codex"
   } satisfies CliInvocation;
-};
+}
 
 export function cliParser({ tool, projectRoot }: { tool: CliTool; projectRoot: string }) {
   const activity = new ToolActivity(projectRoot);

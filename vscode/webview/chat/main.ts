@@ -9,4 +9,4 @@ if (!target) {
   throw new Error("The chat page has no #app element");
 }
 
-export default mount(App, { target });
+mount(App, { target });

@@ -8,7 +8,7 @@ export type PortProbe = (target: { host: string; port: number; timeoutMs: number
  * Any HTTP answer (even an error status) means a server listens; a refused or timed-out connection means none.
  * `fetch` has no raw TCP connect, so this also runs where only `fetch` exists.
  */
-export const httpPortProbe: PortProbe = async ({ host, port, timeoutMs }) => {
+export async function httpPortProbe({ host, port, timeoutMs }: Parameters<PortProbe>[0]) {
   const outcome = await send({
     url: `http://${host}:${port}/`,
     method: "GET",
@@ -16,7 +16,7 @@ export const httpPortProbe: PortProbe = async ({ host, port, timeoutMs }) => {
     timeoutMs
   });
   return outcome.kind === "response";
-};
+}
 
 /** Whether a local model server is running, by one quick probe of its address's host and port. */
 export async function isLocalServerReachable({

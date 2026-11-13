@@ -4,13 +4,15 @@ import { describe, expect, it } from "vitest";
 
 import { EMPTY_SNAPSHOT } from "@/vscode/src/session/snapshot.ts";
 
-import { answer, answered, asked, at, movedBy, question, turnOf, walkthrough } from "./test-support.ts";
+import { answer, answered, asked, movedBy, question, stepAt, turnOf, walkthrough } from "./test-support.ts";
 import { BriefingTracker, IDE_PREFIX, instructions, replySent, stepContext, stepMoved } from "./voice-brief.ts";
 
 describe("VoiceBrief", () => {
   it("the instructions name the tools and the language", () => {
     const text = instructions("he");
-    VOICE_TOOLS.forEach(tool => expect(text).toContain(tool.name));
+    for (const tool of VOICE_TOOLS) {
+      expect(text).toContain(tool.name);
+    }
     expect(text).toContain(IDE_PREFIX);
     expect(text.endsWith(liveLanguageById("he").rule)).toBe(true);
   });
@@ -18,7 +20,7 @@ describe("VoiceBrief", () => {
   it("the step context says where the step is and what it explains", () => {
     expect(
       stepContext(
-        at({
+        stepAt({
           snapshot: answered,
           cursor: {
             turn: turnOf(1),

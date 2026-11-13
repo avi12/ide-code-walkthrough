@@ -24,7 +24,9 @@ export function pcm16ToFloat(bytes: Uint8Array) {
 export function pcm16Bytes(pcm: Int16Array) {
   const bytes = new Uint8Array(pcm.length * BYTES_PER_SAMPLE);
   const view = new DataView(bytes.buffer);
-  pcm.forEach((sample, index) => view.setInt16(index * BYTES_PER_SAMPLE, sample, true));
+  for (const [index, sample] of pcm.entries()) {
+    view.setInt16(index * BYTES_PER_SAMPLE, sample, true);
+  }
   return bytes;
 }
 
