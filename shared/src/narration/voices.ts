@@ -1,5 +1,6 @@
-import { fail, ok } from "@/shared/src/brand.ts";
+import { brand, fail, ok } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
+import { isRecord } from "@/shared/src/walkthrough/fenced-blocks.ts";
 
 import type { Voice } from "./types.ts";
 
@@ -298,19 +299,19 @@ export async function voiceFor({
 }
 
 function toVoice(entry: unknown) {
-  if (typeof entry !== "object" || entry === null) {
+  if (!isRecord(entry)) {
     return undefined;
   }
 
-  const shortName: unknown = (entry as Record<string, unknown>)["ShortName"];
-  const locale: unknown = (entry as Record<string, unknown>)["Locale"];
-  const gender: unknown = (entry as Record<string, unknown>)["Gender"];
+  const shortName = entry["ShortName"];
+  const locale = entry["Locale"];
+  const gender = entry["Gender"];
   if (typeof shortName !== "string" || typeof locale !== "string") {
     return undefined;
   }
 
   return {
-    shortName: shortName as VoiceName,
+    shortName: brand<VoiceName>(shortName),
     locale,
     gender: typeof gender === "string" ? gender : ""
   } satisfies Voice | undefined;

@@ -1,3 +1,4 @@
+import { brand } from "@/shared/src/brand.ts";
 import type { AreaName, ProjectPath } from "@/shared/src/model.ts";
 
 /** The common parts of a system, which a step's area is inferred from when the agent names none. */
@@ -57,7 +58,7 @@ export function inferArea(file: ProjectPath) {
 /** The text trimmed and cut to 24 characters; blank is never an area name. */
 export function areaName(text: string | undefined) {
   const cut = text?.trim().slice(0, MAX_AREA_NAME_LENGTH);
-  return (cut === undefined || cut === "" ? undefined : (cut as AreaName)) satisfies AreaName | undefined;
+  return (cut === undefined || cut === "" ? undefined : brand<AreaName>(cut)) satisfies AreaName | undefined;
 }
 
 /** The common area an area name names (for its colour); undefined for a project's own part. */

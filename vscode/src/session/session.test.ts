@@ -10,6 +10,7 @@ import type {
 } from "@ide-code-walkthrough/shared";
 import { describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
 import { readSettings } from "@/vscode/src/settings/settings-model.ts";
 
 import { AgentConversation, NO_AGENT_MESSAGE } from "./agent-conversation.ts";
@@ -18,16 +19,16 @@ import { currentStep, EMPTY_SNAPSHOT, moveBy, moveTo, stepCount } from "./snapsh
 import { WalkthroughSession } from "./walkthrough-session.ts";
 
 const ids = {
-  turnId: (value: number) => value as TurnId,
-  newChatId: () => "chat-1" as ChatId
+  turnId: (value: number) => brand<TurnId>(value),
+  newChatId: () => brand<ChatId>("chat-1")
 };
 
 function step(title: string) {
   return {
-    file: "a.ts" as ProjectPath,
+    file: brand<ProjectPath>("a.ts"),
     lines: {
-      start: 1 as LineNumber,
-      end: 2 as LineNumber
+      start: brand<LineNumber>(1),
+      end: brand<LineNumber>(2)
     },
     title,
     explanation: "",

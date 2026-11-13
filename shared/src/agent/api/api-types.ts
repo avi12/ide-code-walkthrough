@@ -1,5 +1,5 @@
 import type { AgentId, Effort } from "@/shared/src/agent-contract.ts";
-import type { Brand } from "@/shared/src/brand.ts";
+import { type Brand, brand } from "@/shared/src/brand.ts";
 import type { ModelId } from "@/shared/src/model.ts";
 import { modelId } from "@/shared/src/walkthrough/index.ts";
 
@@ -11,7 +11,7 @@ export type BaseUrl = Brand<string, "BaseUrl">;
 
 export function apiKeyOrUndefined(text: string | undefined) {
   const trimmed = text?.trim();
-  return (trimmed === undefined || trimmed === "" ? undefined : (trimmed as ApiKey)) satisfies ApiKey | undefined;
+  return (trimmed === undefined || trimmed === "" ? undefined : brand<ApiKey>(trimmed)) satisfies ApiKey | undefined;
 }
 
 export function baseUrlOrUndefined(text: string | undefined) {
@@ -23,7 +23,7 @@ export function baseUrlOrUndefined(text: string | undefined) {
 
   const url = new URL(trimmed);
   const isWebAddress = (url.protocol === "http:" || url.protocol === "https:") && url.hostname !== "";
-  return (isWebAddress ? (trimmed as BaseUrl) : undefined) satisfies BaseUrl | undefined;
+  return (isWebAddress ? brand<BaseUrl>(trimmed) : undefined) satisfies BaseUrl | undefined;
 }
 
 export function baseUrl(text: string) {

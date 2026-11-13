@@ -1,4 +1,4 @@
-import type { Brand } from "@/shared/src/brand.ts";
+import { type Brand, brand } from "@/shared/src/brand.ts";
 
 /** An agent's id (`claude`, `codex`...), or {@link AUTO_AGENT_ID} for "pick one for me". */
 export type AgentId = Brand<string, "AgentId">;
@@ -11,25 +11,25 @@ export type AreaId = Brand<string, "AreaId">;
 export type EpochMilliseconds = Brand<number, "EpochMilliseconds">;
 export type Milliseconds = Brand<number, "Milliseconds">;
 
-export const AUTO_AGENT_ID = "auto" as AgentId;
-export const DEFAULT_EFFORT_ID = "" as EffortId;
-export const OWN_AREA_ID = "" as AreaId;
+export const AUTO_AGENT_ID = brand<AgentId>("auto");
+export const DEFAULT_EFFORT_ID = brand<EffortId>("");
+export const OWN_AREA_ID = brand<AreaId>("");
 
 export function agentId(value: string) {
-  return value as AgentId;
+  return brand<AgentId>(value);
 }
 export function effortId(value: string) {
-  return value as EffortId;
+  return brand<EffortId>(value);
 }
 export function stepKey(value: string) {
-  return value as StepKey;
+  return brand<StepKey>(value);
 }
 export function areaId(value: string) {
-  return value as AreaId;
+  return brand<AreaId>(value);
 }
 export function epochMilliseconds(value: number) {
-  return value as EpochMilliseconds;
+  return brand<EpochMilliseconds>(value);
 }
 export function milliseconds(value: number) {
-  return value as Milliseconds;
+  return brand<Milliseconds>(value);
 }

@@ -3,6 +3,7 @@ import { AgentRegistry } from "@ide-code-walkthrough/shared/node";
 import type { NarrationService } from "@ide-code-walkthrough/shared/node";
 import type * as vscode from "vscode";
 
+import { brand } from "@/shared/src/brand.ts";
 import type { WalkthroughHost } from "@/vscode/src/host/walkthrough-host.ts";
 
 import { FakeWebviewView } from "./vscode-mock.ts";
@@ -157,12 +158,12 @@ export function fakeNarration() {
     voices: () =>
       Promise.resolve([
         {
-          shortName: "en-US-AriaNeural" as VoiceName,
+          shortName: brand<VoiceName>("en-US-AriaNeural"),
           locale: "en-US",
           gender: "Female"
         },
         {
-          shortName: "fr-FR-DeniseNeural" as VoiceName,
+          shortName: brand<VoiceName>("fr-FR-DeniseNeural"),
           locale: "fr-FR",
           gender: "Female"
         }

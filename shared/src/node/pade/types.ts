@@ -1,23 +1,23 @@
 import type { AgentId } from "@/shared/src/agent-contract.ts";
-import type { Brand } from "@/shared/src/brand.ts";
+import { type Brand, brand } from "@/shared/src/brand.ts";
 import type { SessionId } from "@/shared/src/model.ts";
 
 /** Milliseconds since the Unix epoch. */
 export type EpochMillis = Brand<number, "EpochMillis">;
 export function epochMillis(value: number) {
-  return value as EpochMillis;
+  return brand<EpochMillis>(value);
 }
 
 /** The named pipe (Windows) or socket path (elsewhere) PADE's IDE bridge listens on. */
 export type PadeEndpoint = Brand<string, "PadeEndpoint">;
 export function padeEndpoint(value: string) {
-  return value as PadeEndpoint;
+  return brand<PadeEndpoint>(value);
 }
 
 /** PADE's id for the terminal session (not the agent's conversation id). */
 export type PadeSessionId = Brand<string, "PadeSessionId">;
 export function padeSessionId(value: string) {
-  return value as PadeSessionId;
+  return brand<PadeSessionId>(value);
 }
 
 const INSPECT = Symbol.for("nodejs.util.inspect.custom");

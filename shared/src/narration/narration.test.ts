@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
 import { assembleClip } from "./assemble.ts";
@@ -17,9 +18,9 @@ import { buildSsml, sanitizeText, unescapeXml } from "./ssml.ts";
 import { RATE_NORMAL, toRatePercent, toVoiceName } from "./types.ts";
 import type { RatePercent } from "./types.ts";
 
-const aria = "en-US-AriaNeural" as VoiceName;
+const aria = brand<VoiceName>("en-US-AriaNeural");
 function rate(value: number) {
-  return value as RatePercent;
+  return brand<RatePercent>(value);
 }
 
 describe("rate and voice brands", () => {
@@ -46,7 +47,7 @@ describe("ssml", () => {
   });
 
   it("writes the rate as a signed percentage", () => {
-    const voice = "de-DE-KatjaNeural" as VoiceName;
+    const voice = brand<VoiceName>("de-DE-KatjaNeural");
     expect(
       buildSsml({
         text: "x",

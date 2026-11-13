@@ -96,10 +96,8 @@ function stringOf({ json, key }: { json: JsonObject; key: string }) {
 
 function objectsOf({ json, key }: { json: JsonObject; key: string }) {
   const value = json[key];
-  const items: readonly unknown[] | undefined = Array.isArray(value) ? value : undefined;
-  return (items?.every(isRecord) === true ? (items as readonly JsonObject[]) : undefined) satisfies
-    | readonly JsonObject[]
-    | undefined;
+  const isObjectList = Array.isArray(value) && value.every(isRecord);
+  return (isObjectList ? value : undefined) satisfies readonly JsonObject[] | undefined;
 }
 
 function rangeOf(json: JsonObject) {

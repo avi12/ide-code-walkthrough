@@ -14,11 +14,13 @@ import {
   type TurnId
 } from "@ide-code-walkthrough/shared/protocol";
 
+import { brand } from "@/shared/src/brand.ts";
+
 function model({ agent, agentName, name = "" }: { agent: string; agentName: string; name?: string }) {
   return {
     agent: agentId(agent),
     agentName,
-    model: name as ModelId | ""
+    model: brand<ModelId | "">(name)
   } satisfies ModelOption;
 }
 
@@ -30,13 +32,13 @@ const HOUR = 3_600_000;
 export const chatView: ChatView = {
   turns: [
     {
-      id: 1 as TurnId,
+      id: brand<TurnId>(1),
       role: "user",
       text: "How does the chat talk to the extension host?",
       walkthrough: null
     },
     {
-      id: 2 as TurnId,
+      id: brand<TurnId>(2),
       role: "agent",
       text: 'The chat is a **webview** that posts typed messages. See [the docs](https://code.visualstudio.com/api/extension-guides/webview) and `postMessage`.\n\n- the host owns the session\n- the page only renders\n\n```ts\nsend({ type: "ask", text });\n```\n\n```mermaid\nsequenceDiagram\n  Page->>Host: ask\n  Host-->>Page: state\n```',
       walkthrough: {
@@ -80,7 +82,7 @@ export const chatView: ChatView = {
     }
   ],
   cursor: {
-    turn: 2 as TurnId,
+    turn: brand<TurnId>(2),
     stepIndex: 1
   },
   stepCount: 4,
@@ -171,13 +173,13 @@ export const chatView: ChatView = {
   },
   recents: [
     {
-      id: "a" as ChatId,
+      id: brand<ChatId>("a"),
       title: "How does narration stay in sync with subtitles?",
       updatedAt: epochMilliseconds(Date.now() - 2 * HOUR),
       agentName: "Claude"
     },
     {
-      id: "b" as ChatId,
+      id: brand<ChatId>("b"),
       title: "Where is the agent detected",
       updatedAt: epochMilliseconds(Date.now() - 30 * HOUR),
       agentName: "Codex"

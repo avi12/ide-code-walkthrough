@@ -50,9 +50,12 @@ export const FAILURE_DESCRIPTIONS = {
 } as const;
 export type PadeFailureReason = keyof typeof FAILURE_DESCRIPTIONS;
 
+function isFailureReason(name: string): name is PadeFailureReason {
+  return Object.hasOwn(FAILURE_DESCRIPTIONS, name);
+}
+
 function failureReasonOf(name: string | undefined) {
-  return ((Object.keys(FAILURE_DESCRIPTIONS) as PadeFailureReason[]).find(reason => reason === name) ??
-    "unknown") satisfies PadeFailureReason;
+  return (name !== undefined && isFailureReason(name) ? name : "unknown") satisfies PadeFailureReason;
 }
 
 function line(body: Readonly<Record<string, string | number>>) {

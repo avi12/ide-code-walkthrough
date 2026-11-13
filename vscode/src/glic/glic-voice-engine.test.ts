@@ -4,6 +4,7 @@ import type { NarrationService } from "@ide-code-walkthrough/shared/node";
 import { DEFAULT_LIVE_MODEL, DEFAULT_LIVE_VOICE } from "@ide-code-walkthrough/shared/voice";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
 import { EMPTY_SNAPSHOT } from "@/vscode/src/session/snapshot.ts";
 import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
 import type { ObservableWalkthrough } from "@/vscode/src/voice/api-key-voice-engine.ts";
@@ -14,8 +15,8 @@ import type { GlicEngineParts } from "./glic-voice-engine.ts";
 
 function range({ start, end }: { start: number; end: number }) {
   return {
-    start: start as LineNumber,
-    end: end as LineNumber
+    start: brand<LineNumber>(start),
+    end: brand<LineNumber>(end)
   };
 }
 
@@ -84,7 +85,7 @@ describe("nudgeSpeaker", () => {
                 kind,
                 outcome: {
                   kind: "spoken",
-                  voice: "v" as VoiceName,
+                  voice: brand<VoiceName>("v"),
                   clip: {
                     mimeType: "audio/mpeg",
                     audio: new Uint8Array([5]),
@@ -106,19 +107,19 @@ describe("nudgeSpeaker", () => {
       await nudgeSpeaker({
         narration: narration("ready"),
         isEnabled: () => true
-      })("hi", "v" as VoiceName)
+      })("hi", brand<VoiceName>("v"))
     ).toEqual(new Uint8Array([5]));
     expect(
       await nudgeSpeaker({
         narration: narration("ready"),
         isEnabled: () => false
-      })("hi", "v" as VoiceName)
+      })("hi", brand<VoiceName>("v"))
     ).toBeUndefined();
     expect(
       await nudgeSpeaker({
         narration: narration("failed"),
         isEnabled: () => true
-      })("hi", "v" as VoiceName)
+      })("hi", brand<VoiceName>("v"))
     ).toBeUndefined();
     expect(NORMAL_RATE).toBe(0);
   });
@@ -139,7 +140,7 @@ describe("GlicSubscriptionEngine, with the extension on the other end", () => {
       ...EMPTY_SNAPSHOT,
       turns: [
         {
-          id: 0 as TurnId,
+          id: brand<TurnId>(0),
           role: "user",
           text: "q",
           walkthrough: undefined

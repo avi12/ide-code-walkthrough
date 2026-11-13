@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { ToolCall } from "@/shared/src/agent/tool-protocol.ts";
+import { brand } from "@/shared/src/brand.ts";
 import type { ProjectPath } from "@/shared/src/model.ts";
 import { projectPath as brandProjectPath, lineRange } from "@/shared/src/walkthrough/brands.ts";
 
@@ -115,7 +116,7 @@ describe("project tools", () => {
       const escaping = path.relative(root, outside).replaceAll("\\", "/");
       const refusal = project.run({
         kind: "read",
-        path: escaping as ProjectPath,
+        path: brand<ProjectPath>(escaping),
         lines: undefined
       });
       expect(refusal.text).toContain("outside the project");

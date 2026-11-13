@@ -1,17 +1,19 @@
 import type { LineNumber, LineRange, ProjectPath, WalkthroughStep } from "@ide-code-walkthrough/shared";
 import { describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
+
 import { focusLines, NO_SENTENCE, spanOf } from "./line-math.ts";
 
 function range({ start, end }: { start: number; end: number }) {
   return {
-    start: start as LineNumber,
-    end: end as LineNumber
+    start: brand<LineNumber>(start),
+    end: brand<LineNumber>(end)
   } satisfies LineRange;
 }
 
 const step: WalkthroughStep = {
-  file: "a.ts" as ProjectPath,
+  file: brand<ProjectPath>("a.ts"),
   lines: range({
     start: 10,
     end: 20

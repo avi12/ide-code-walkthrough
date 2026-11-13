@@ -11,6 +11,12 @@
   ],
   "overrides": [
     {
+      "files": ["shared/src/brand.ts", "shared/src/trust.ts"],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
       "files": ["vscode/test/vscode-mock.ts"],
       "rules": {
         "house/positional-parameters": "off"

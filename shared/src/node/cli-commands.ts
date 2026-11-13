@@ -14,7 +14,7 @@ export const CLI_TOOLS = ["claude", "codex", "opencode", "copilot", "gemini"] as
 export type CliTool = (typeof CLI_TOOLS)[number];
 
 export function isCliTool(agent: AgentId): agent is CliTool {
-  return (CLI_TOOLS as readonly AgentId[]).includes(agent);
+  return CLI_TOOLS.some(tool => tool === agent);
 }
 
 export const CLI_DISPLAY_NAMES: Readonly<Record<CliTool, string>> = {

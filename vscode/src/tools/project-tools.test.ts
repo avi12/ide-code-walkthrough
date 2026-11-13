@@ -1,6 +1,8 @@
 import type { ProjectPath } from "@ide-code-walkthrough/shared";
 import { describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
+
 import { globMatcher, ProjectTools } from "./project-tools.ts";
 import type { ProjectFiles } from "./project-tools.ts";
 
@@ -41,7 +43,7 @@ const fakeFiles: ProjectFiles = {
 
 const tools = new ProjectTools(fakeFiles);
 function path(text: string) {
-  return text as ProjectPath;
+  return brand<ProjectPath>(text);
 }
 
 describe("ProjectTools", () => {

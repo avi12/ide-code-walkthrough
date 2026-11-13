@@ -1,4 +1,4 @@
-import type { Brand } from "@/shared/src/brand.ts";
+import { type Brand, brand, brandOptional } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
 /** A Gemini API key. Its text forms never show the key, so it cannot leak into a log or a message. */
@@ -41,20 +41,20 @@ function nonBlank(value: string) {
 }
 
 export function liveModel(value: string) {
-  return nonBlank(value) as LiveModel | undefined;
+  return brandOptional<LiveModel>(nonBlank(value));
 }
 export function liveVoice(value: string) {
-  return nonBlank(value) as LiveVoice | undefined;
+  return brandOptional<LiveVoice>(nonBlank(value));
 }
 export function toolCallId(value: string) {
-  return value as ToolCallId;
+  return brand<ToolCallId>(value);
 }
 export function resumeHandle(value: string) {
-  return value as ResumeHandle;
+  return brand<ResumeHandle>(value);
 }
 
-export const DEFAULT_LIVE_MODEL = "gemini-3.8-live" as LiveModel;
-export const DEFAULT_LIVE_VOICE = "Kore" as LiveVoice;
+export const DEFAULT_LIVE_MODEL = brand<LiveModel>("gemini-3.8-live");
+export const DEFAULT_LIVE_VOICE = brand<LiveVoice>("Kore");
 
 export interface LiveLanguage {
   readonly id: "en" | "he";
@@ -69,7 +69,7 @@ export const LIVE_LANGUAGES = [
     id: "en",
     displayName: "English",
     rule: "Speak English.",
-    nudgeVoice: "en-US-AndrewNeural" as VoiceName
+    nudgeVoice: brand<VoiceName>("en-US-AndrewNeural")
   },
   {
     id: "he",
@@ -77,7 +77,7 @@ export const LIVE_LANGUAGES = [
     rule:
       "Speak natural spoken Hebrew. Keep code, identifiers and technical terms in English. " +
       "If the user switches to English, follow them.",
-    nudgeVoice: "he-IL-AvriNeural" as VoiceName
+    nudgeVoice: brand<VoiceName>("he-IL-AvriNeural")
   }
 ] as const satisfies readonly LiveLanguage[];
 

@@ -1,10 +1,10 @@
-import type { Brand } from "@/shared/src/brand.ts";
+import { type Brand, brand } from "@/shared/src/brand.ts";
 
 /** A Microsoft account access token. Never logged, shown or put in an error message. */
 export type AccessToken = Brand<string, "AccessToken">;
 
 export function accessToken(value: string) {
-  return value as AccessToken;
+  return brand<AccessToken>(value);
 }
 
 export type TokenResult =

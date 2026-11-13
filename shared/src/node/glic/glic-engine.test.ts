@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
 import type {
   ChatTurn,
   LineNumber,
@@ -19,10 +20,10 @@ import { ENGLISH } from "./vocabulary.ts";
 import type { VoiceCommand, VoiceStatus } from "./vocabulary.ts";
 
 const step: WalkthroughStep = {
-  file: "src/a.ts" as ProjectPath,
+  file: brand<ProjectPath>("src/a.ts"),
   lines: {
-    start: 1 as LineNumber,
-    end: 2 as LineNumber
+    start: brand<LineNumber>(1),
+    end: brand<LineNumber>(2)
   },
   title: "A",
   explanation: "e",
@@ -38,7 +39,7 @@ const walkthrough: Walkthrough = {
 };
 function turn({ id, role, withWalkthrough }: { id: number; role: ChatTurn["role"]; withWalkthrough?: Walkthrough }) {
   return {
-    id: id as TurnId,
+    id: brand<TurnId>(id),
     role,
     text: "t",
     walkthrough: withWalkthrough
@@ -67,7 +68,7 @@ const answered: ViewSnapshot = {
     })
   ],
   cursor: {
-    turn: 1 as TurnId,
+    turn: brand<TurnId>(1),
     stepIndex: 0
   },
   isBusy: false

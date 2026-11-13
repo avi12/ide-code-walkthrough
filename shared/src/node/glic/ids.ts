@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 
-import type { Brand } from "@/shared/src/brand.ts";
+import { type Brand, brand } from "@/shared/src/brand.ts";
 
 /** The per-run secret the extension sends with every call. It lives in memory only. */
 export type BridgeToken = Brand<string, "BridgeToken">;
@@ -24,30 +24,30 @@ function urlSafe(bytes: number) {
 }
 
 export function newBridgeToken() {
-  return urlSafe(TOKEN_BYTES) as BridgeToken;
+  return brand<BridgeToken>(urlSafe(TOKEN_BYTES));
 }
 export function newPairingCode() {
-  return urlSafe(CODE_BYTES) as PairingCode;
+  return brand<PairingCode>(urlSafe(CODE_BYTES));
 }
 export function newRunId() {
-  return urlSafe(RUN_BYTES) as RunId;
+  return brand<RunId>(urlSafe(RUN_BYTES));
 }
 
 export function bridgeToken(value: string) {
-  return (value.trim() === "" ? undefined : (value as BridgeToken)) satisfies BridgeToken | undefined;
+  return (value.trim() === "" ? undefined : brand<BridgeToken>(value)) satisfies BridgeToken | undefined;
 }
 export function runId(value: string) {
-  return (value === "" ? undefined : (value as RunId)) satisfies RunId | undefined;
+  return (value === "" ? undefined : brand<RunId>(value)) satisfies RunId | undefined;
 }
 export function captionLineId(value: string) {
-  return (value === "" ? undefined : (value as CaptionLineId)) satisfies CaptionLineId | undefined;
+  return (value === "" ? undefined : brand<CaptionLineId>(value)) satisfies CaptionLineId | undefined;
 }
 export function bridgePort(value: number) {
   const isPort = Number.isInteger(value) && value >= 1 && value <= MAX_PORT;
-  return (isPort ? (value as BridgePort) : undefined) satisfies BridgePort | undefined;
+  return (isPort ? brand<BridgePort>(value) : undefined) satisfies BridgePort | undefined;
 }
 export function pairingCode(value: string) {
-  return (value === "" ? undefined : (value as PairingCode)) satisfies PairingCode | undefined;
+  return (value === "" ? undefined : brand<PairingCode>(value)) satisfies PairingCode | undefined;
 }
 
 /** Compares in constant time, so a guess learns nothing from how long the answer took. */

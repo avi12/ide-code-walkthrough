@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
+
 import { LiveClient } from "./live-client.ts";
 import type { LiveClosure, LiveConnection, LiveSocket, SocketHandlers } from "./live-client.ts";
 import type { ClientMessage } from "./live-messages.ts";
@@ -32,7 +34,7 @@ function setUp() {
     apiKey: new GeminiApiKey("k e/y"),
     setup(handle) {
       handles.push(handle);
-      return "setup" as ClientMessage;
+      return brand<ClientMessage>("setup");
     },
     events: {
       onConnection: connection => connections.push(connection),
@@ -79,9 +81,9 @@ describe("LiveClient", () => {
     socket.handlers.onOpen();
     expect(socket.sent).toEqual(["setup"]);
     expect(handles).toEqual([undefined]);
-    client.send("early" as ClientMessage);
+    client.send(brand<ClientMessage>("early"));
     socket.handlers.onMessage(SETUP_COMPLETE);
-    client.send("late" as ClientMessage);
+    client.send(brand<ClientMessage>("late"));
     expect(socket.sent).toEqual(["setup", "late"]);
     expect(connections).toEqual(["connecting", "ready"]);
   });
@@ -106,7 +108,7 @@ describe("LiveClient", () => {
     expect(socketAt(0).isClosed).toBe(true);
     socketAt(0).handlers.onClose(1000, "bye");
     expect(closures).toEqual([]);
-    client.send("hello" as ClientMessage);
+    client.send(brand<ClientMessage>("hello"));
     expect(socketAt(1).sent).toEqual(["setup", "hello"]);
     expect(connections).toEqual(["connecting", "ready", "reconnecting", "ready"]);
   });

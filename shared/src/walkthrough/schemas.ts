@@ -41,7 +41,10 @@ const SCHEMA_DOCUMENTS = {
 } as const;
 
 export type SchemaName = keyof typeof SCHEMA_DOCUMENTS;
-export const SCHEMA_NAMES = Object.keys(SCHEMA_DOCUMENTS) as readonly SchemaName[];
+function isSchemaName(name: string): name is SchemaName {
+  return Object.hasOwn(SCHEMA_DOCUMENTS, name);
+}
+export const SCHEMA_NAMES = Object.keys(SCHEMA_DOCUMENTS).filter(isSchemaName);
 
 /** One violation: `pointer` is the JSON Pointer to the offending value (empty for the root). */
 export interface SchemaViolation {

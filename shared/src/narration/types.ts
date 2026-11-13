@@ -1,5 +1,5 @@
 import type { Result } from "@/shared/src/brand.ts";
-import { fail, ok } from "@/shared/src/brand.ts";
+import { brand, fail, ok } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 import {
   DEFAULT_VOICE,
@@ -26,7 +26,7 @@ export function toRatePercent(value: number) {
 
 export function toVoiceName(value: string) {
   return (
-    value.trim() === "" ? fail("A voice name is never blank") : ok(value as VoiceName)
+    value.trim() === "" ? fail("A voice name is never blank") : ok(brand<VoiceName>(value))
   ) satisfies Result<VoiceName>;
 }
 

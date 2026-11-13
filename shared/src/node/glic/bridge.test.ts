@@ -2,19 +2,20 @@ import { request as httpRequest } from "node:http";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
 import { validateJson } from "@/shared/src/walkthrough/schemas.ts";
 import type { SchemaName } from "@/shared/src/walkthrough/schemas.ts";
 
 import { GlicBridge } from "./bridge.ts";
 import type { BridgeStart, GlicClient } from "./bridge.ts";
-import { bridgeToken, isAuthorized, newBridgeToken, newPairingCode, newRunId, runId } from "./ids.ts";
+import { bridgeToken, isAuthorized, newBridgeToken, newPairingCode, newRunId } from "./ids.ts";
 import type { RunId } from "./ids.ts";
 import { BridgePath, CODE_PARAMETER, INSTALLED_ATTRIBUTE, LIVE_STATES, MAX_BODY_BYTES } from "./protocol.ts";
 import type { BridgeReport, Picture, SessionState } from "./protocol.ts";
 import { parseQuery, parseReport, sessionJson, viewJson } from "./router.ts";
 import { buildView, EMPTY_VIEW_SNAPSHOT } from "./view.ts";
 
-const RUN = runId("run-1") as RunId;
+const RUN = brand<RunId>("run-1");
 
 class FakeClient implements GlicClient {
   readonly reports: {
@@ -650,7 +651,7 @@ describe("the bridge server, driven as the extension drives it", () => {
     const bridge = started.bridge;
     await bridge.attach({
       client: second,
-      run: runId("run-2") as RunId
+      run: brand<RunId>("run-2")
     });
     expect(first.detachedCount).toBe(1);
     bridge.detach(second);

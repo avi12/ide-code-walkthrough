@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
 import type { ChatTurn, LineNumber, ProjectPath, TurnId, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 
 import { captionLineId } from "./ids.ts";
@@ -11,10 +12,10 @@ import type { CodeLine, ViewSnapshot } from "./view.ts";
 import { MAX_CAPTIONS } from "./vocabulary.ts";
 
 const first: WalkthroughStep = {
-  file: "src/App.kt" as ProjectPath,
+  file: brand<ProjectPath>("src/App.kt"),
   lines: {
-    start: 10 as LineNumber,
-    end: 11 as LineNumber
+    start: brand<LineNumber>(10),
+    end: brand<LineNumber>(11)
   },
   title: "Entry point",
   explanation: "Starts here",
@@ -27,8 +28,8 @@ const second: WalkthroughStep = {
   ...first,
   title: "Router",
   lines: {
-    start: 30 as LineNumber,
-    end: 30 as LineNumber
+    start: brand<LineNumber>(30),
+    end: brand<LineNumber>(30)
   },
   explanation: "Routes the call"
 };
@@ -49,7 +50,7 @@ function turn({
   withWalkthrough?: Walkthrough;
 }) {
   return {
-    id: id as TurnId,
+    id: brand<TurnId>(id),
     role,
     text,
     walkthrough: withWalkthrough
@@ -70,7 +71,7 @@ const answered: ViewSnapshot = {
     })
   ],
   cursor: {
-    turn: 1 as TurnId,
+    turn: brand<TurnId>(1),
     stepIndex: 0
   },
   isBusy: false
@@ -139,7 +140,7 @@ describe("buildView", () => {
         snapshot: {
           ...answered,
           cursor: {
-            turn: 1 as TurnId,
+            turn: brand<TurnId>(1),
             stepIndex: 1
           }
         },

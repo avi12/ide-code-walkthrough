@@ -7,12 +7,14 @@ import { padeEndpoint, padeSessionId, PadeToken } from "@ide-code-walkthrough/sh
 import type { BridgeLink, PadeLink, PadeReplyOutcome, ResumeLink } from "@ide-code-walkthrough/shared/node";
 import { describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
+
 import { sendToBridge } from "./bridge-client.ts";
 import { NO_SESSION_NOTE, PadeReplies } from "./pade-replies.ts";
 import type { PadeReplySink } from "./pade-replies.ts";
 import { routingOf } from "./reply-routing.ts";
 
-const conversationId = "conv-1" as SessionId;
+const conversationId = brand<SessionId>("conv-1");
 
 describe("reply routing", () => {
   it("PADE is effective only when chosen, linked and enabled", () => {

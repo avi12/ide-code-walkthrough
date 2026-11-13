@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
 import type { Voice } from "./types.ts";
@@ -15,13 +16,13 @@ import {
 
 function voice({ shortName, locale, gender = "Female" }: { shortName: string; locale: string; gender?: string }) {
   return {
-    shortName: shortName as VoiceName,
+    shortName: brand<VoiceName>(shortName),
     locale,
     gender
   } satisfies Voice;
 }
 function name(value: string) {
-  return value as VoiceName;
+  return brand<VoiceName>(value);
 }
 
 describe("VoiceCatalog", () => {

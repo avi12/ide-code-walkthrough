@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
 import type { ChatId, ChatTurn, TurnId, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 
 import { areaName } from "./area.ts";
@@ -140,7 +141,7 @@ describe("recent list", () => {
     expect(titleOf(turns)).toBe('How does "startup" work?');
     const long: ChatTurn[] = [
       {
-        id: 0 as TurnId,
+        id: brand<TurnId>(0),
         role: "user",
         text: "x".repeat(200),
         walkthrough: undefined

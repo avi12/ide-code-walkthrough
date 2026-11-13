@@ -1,11 +1,13 @@
 import type { Voice, VoiceName } from "@ide-code-walkthrough/shared";
 import { describe, expect, it } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
+
 import { voiceChoices } from "./voice-choice.ts";
 
 function voice({ shortName, locale, gender }: { shortName: string; locale: string; gender: string }) {
   return {
-    shortName: shortName as VoiceName,
+    shortName: brand<VoiceName>(shortName),
     locale,
     gender
   } satisfies Voice;
@@ -33,7 +35,7 @@ const voices = [
     gender: "Male"
   })
 ];
-const aria = "en-US-AriaNeural" as VoiceName;
+const aria = brand<VoiceName>("en-US-AriaNeural");
 
 describe("voice choices", () => {
   const choices = voiceChoices(voices);
@@ -56,7 +58,7 @@ describe("voice choices", () => {
   });
 
   it("knows no language for a voice the service did not list", () => {
-    expect(choices.localeOf("xx-YY-NobodyNeural" as VoiceName)).toBeUndefined();
-    expect(choices.languages("xx-YY-NobodyNeural" as VoiceName)[0]?.description).toBeUndefined();
+    expect(choices.localeOf(brand<VoiceName>("xx-YY-NobodyNeural"))).toBeUndefined();
+    expect(choices.languages(brand<VoiceName>("xx-YY-NobodyNeural"))[0]?.description).toBeUndefined();
   });
 });

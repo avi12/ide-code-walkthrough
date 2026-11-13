@@ -11,6 +11,7 @@ import type {
   WalkthroughStep
 } from "@ide-code-walkthrough/shared";
 
+import { brand, brandOptional } from "@/shared/src/brand.ts";
 import { SessionStore } from "@/vscode/src/session/session-store.ts";
 import { EMPTY_SNAPSHOT, moveBy, moveTo } from "@/vscode/src/session/snapshot.ts";
 import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
@@ -18,20 +19,20 @@ import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
 import type { ObservableWalkthrough } from "./api-key-voice-engine.ts";
 
 export function turnOf(value: number) {
-  return value as TurnId;
+  return brand<TurnId>(value);
 }
 
 export const first: WalkthroughStep = {
-  file: "src/App.ts" as ProjectPath,
+  file: brand<ProjectPath>("src/App.ts"),
   lines: {
-    start: 10 as LineNumber,
-    end: 24 as LineNumber
+    start: brand<LineNumber>(10),
+    end: brand<LineNumber>(24)
   },
   title: "Entry point",
   explanation: "Starts **here**",
   mermaid: undefined,
   narration: "It starts here.",
-  area: undefined as AreaName | undefined,
+  area: brandOptional<AreaName>(undefined),
   focus: []
 };
 
@@ -39,8 +40,8 @@ export const second: WalkthroughStep = {
   ...first,
   title: "Router",
   lines: {
-    start: 30 as LineNumber,
-    end: 30 as LineNumber
+    start: brand<LineNumber>(30),
+    end: brand<LineNumber>(30)
   },
   narration: "Then it routes."
 };
@@ -107,7 +108,7 @@ export interface FakeWalkthrough extends ObservableWalkthrough {
 export function fakeWalkthrough() {
   const store = new SessionStore({
     turnId: turnOf,
-    newChatId: () => "chat" as ChatId
+    newChatId: () => brand<ChatId>("chat")
   });
   store.update(() => answered);
   const fake: FakeWalkthrough = {

@@ -1,6 +1,7 @@
 import { decodeChat, encodeChat, sessionId, titleOf, upsertRecent } from "@ide-code-walkthrough/shared";
 import type { ChatId, RecentChat, SessionId } from "@ide-code-walkthrough/shared";
 
+import { brand } from "@/shared/src/brand.ts";
 import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
 import { agentById } from "@/vscode/src/settings/settings-model.ts";
 
@@ -54,7 +55,7 @@ export class RecentChats {
 
   summaries() {
     return this.#items().map(item => ({
-      id: item.id as ChatId,
+      id: brand<ChatId>(item.id),
       title: item.title,
       updatedAt: item.updatedAt,
       agent: agentById(item.agent)
@@ -103,7 +104,7 @@ export class RecentChats {
       upsertRecent({
         list: this.#items(),
         chat: entry,
-        idOf: item => item.id as ChatId
+        idOf: item => brand<ChatId>(item.id)
       })
     );
   }

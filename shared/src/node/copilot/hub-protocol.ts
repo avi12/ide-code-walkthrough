@@ -165,7 +165,8 @@ function asObject(value: unknown) {
 }
 
 function asList(value: unknown) {
-  return (Array.isArray(value) ? (value as readonly unknown[]) : []) satisfies readonly unknown[];
+  const items: readonly unknown[] = Array.isArray(value) ? value : [];
+  return items;
 }
 function asString(value: unknown) {
   return typeof value === "string" ? value : undefined;

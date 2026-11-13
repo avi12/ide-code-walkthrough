@@ -1,3 +1,5 @@
+import { trusted } from "@/shared/src/trust.ts";
+import { brand } from "@/shared/src/brand.ts";
 // Reads a message that crossed the boundary as `unknown`; undefined for anything malformed or unknown.
 import type { ChatId, ModelId, TurnId } from "@/shared/src/model.ts";
 import { isRecord } from "@/shared/src/walkthrough/fenced-blocks.ts";
@@ -89,7 +91,7 @@ export function parseWebviewMessage(data: unknown) {
         isValid
           ? {
               type,
-              turn: turn as TurnId,
+              turn: brand<TurnId>(turn),
               stepIndex
             }
           : undefined
@@ -124,7 +126,7 @@ export function parseWebviewMessage(data: unknown) {
           : {
               type,
               agent: agentId(agent),
-              model: model as ModelId | ""
+              model: model === "" ? "" : brand<ModelId>(model)
             }
       ) satisfies WebviewMessage | undefined;
     }
@@ -153,7 +155,7 @@ export function parseWebviewMessage(data: unknown) {
           ? undefined
           : {
               type,
-              id: id as ChatId
+              id: brand<ChatId>(id)
             }
       ) satisfies WebviewMessage | undefined;
     }
@@ -297,12 +299,12 @@ export function parseChatHostMessage(data: unknown) {
     case "state":
       return {
         type,
-        data: payload as unknown as Extract<ChatHostMessage, { type: "state" }>["data"]
+        data: trusted<Extract<ChatHostMessage, { type: "state" }>["data"]>(payload)
       } satisfies ChatHostMessage | undefined;
     case "focusPrompt":
       return {
         type,
-        data: payload as unknown as Extract<ChatHostMessage, { type: "focusPrompt" }>["data"]
+        data: trusted<Extract<ChatHostMessage, { type: "focusPrompt" }>["data"]>(payload)
       } satisfies ChatHostMessage | undefined;
     default:
       return undefined;
@@ -330,17 +332,17 @@ export function parseStepHostMessage(data: unknown) {
     case "step":
       return {
         type,
-        data: payload as unknown as Extract<StepHostMessage, { type: "step" }>["data"]
+        data: trusted<Extract<StepHostMessage, { type: "step" }>["data"]>(payload)
       } satisfies StepHostMessage | undefined;
     case "narration":
       return {
         type,
-        data: payload as unknown as Extract<StepHostMessage, { type: "narration" }>["data"]
+        data: trusted<Extract<StepHostMessage, { type: "narration" }>["data"]>(payload)
       } satisfies StepHostMessage | undefined;
     case "narrationFailed":
       return {
         type,
-        data: payload as unknown as Extract<StepHostMessage, { type: "narrationFailed" }>["data"]
+        data: trusted<Extract<StepHostMessage, { type: "narrationFailed" }>["data"]>(payload)
       } satisfies StepHostMessage | undefined;
     default:
       return undefined;
