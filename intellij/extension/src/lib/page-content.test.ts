@@ -23,7 +23,7 @@ function readVarint({ bytes, offset }: { bytes: Uint8Array; offset: number }) {
   }
 }
 
-function decode(bytes: Uint8Array): Fields {
+function decode(bytes: Uint8Array) {
   const fields: Fields = new Map();
   let offset = 0;
   while (offset < bytes.length) {

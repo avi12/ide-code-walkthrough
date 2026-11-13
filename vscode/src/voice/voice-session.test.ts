@@ -11,7 +11,7 @@ class FakeEngine implements VoiceEngine {
   started = 0;
   stopped = 0;
   disposed = 0;
-  start(): void {
+  start() {
     this.started += 1;
     this.current = {
       state: "LISTENING",
@@ -19,11 +19,11 @@ class FakeEngine implements VoiceEngine {
       error: null
     };
   }
-  stop(): void {
+  stop() {
     this.stopped += 1;
     this.current = IDLE_VOICE;
   }
-  dispose(): void {
+  dispose() {
     this.disposed += 1;
   }
 }

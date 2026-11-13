@@ -5,7 +5,6 @@ import type { ProjectPath, VoiceName } from "@ide-code-walkthrough/shared";
 import { GlicBridge, GlicVoiceEngine } from "@ide-code-walkthrough/shared/node";
 import type { GlicEnginePorts, NarrationService } from "@ide-code-walkthrough/shared/node";
 import { liveLanguageById } from "@ide-code-walkthrough/shared/voice";
-import type { VoiceStatus } from "@ide-code-walkthrough/shared/voice";
 
 import type { LiveSettings } from "@/vscode/src/settings/settings-model.ts";
 import type { ObservableWalkthrough } from "@/vscode/src/voice/api-key-voice-engine.ts";
@@ -64,19 +63,19 @@ export class GlicSubscriptionEngine implements VoiceEngine {
     this.#unsubscribe = this.#engine.onChange(parts.onChange);
   }
 
-  get current(): VoiceStatus {
+  get current() {
     return this.#engine.current;
   }
 
-  start(): void {
+  start() {
     void this.#engine.start();
   }
 
-  stop(): void {
+  stop() {
     this.#engine.stop();
   }
 
-  dispose(): void {
+  dispose() {
     this.#unsubscribe();
     this.#engine.dispose();
     void this.#bridge.dispose();
@@ -85,8 +84,7 @@ export class GlicSubscriptionEngine implements VoiceEngine {
 
 /** Speaks a nudge at the normal rate, or nothing when narration is off (the extension then skips the nudge). */
 export const nudgeSpeaker =
-  (narration: NarrationService, isEnabled: () => boolean): GlicEngineParts["speak"] =>
-  async (text, voice) => {
+  (narration: NarrationService, isEnabled: () => boolean) => async (text: string, voice: VoiceName) => {
     if (!isEnabled()) {
       return undefined;
     }

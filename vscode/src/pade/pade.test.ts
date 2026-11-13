@@ -140,13 +140,14 @@ describe("bridge client over a real pipe", () => {
       ? padeEndpoint(`\\\\.\\pipe\\pade-ide-bridge-${name}`)
       : padeEndpoint(path.join(os.tmpdir(), `pade-ide-bridge-${name}.sock`));
 
-  const linkTo = (endpoint: ReturnType<typeof padeEndpoint>): BridgeLink => ({
-    kind: "bridge",
-    endpoint,
-    token: new PadeToken("secret"),
-    padeSessionId: padeSessionId("pane-9"),
-    agent: undefined
-  });
+  const linkTo = (endpoint: ReturnType<typeof padeEndpoint>) =>
+    ({
+      kind: "bridge",
+      endpoint,
+      token: new PadeToken("secret"),
+      padeSessionId: padeSessionId("pane-9"),
+      agent: undefined
+    }) satisfies BridgeLink;
 
   const serve = async (endpoint: ReturnType<typeof padeEndpoint>, answer: (line: string) => string[]) => {
     const received: string[] = [];

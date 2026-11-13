@@ -14,8 +14,8 @@ const LIST_BUFFER_BYTES = 16 * 1024 * 1024;
 const WINDOWS_LIST =
   "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name | ConvertTo-Csv -NoTypeInformation";
 
-const run = (command: string, args: readonly string[]): Promise<string | undefined> =>
-  new Promise(resolve => {
+const run = (command: string, args: readonly string[]) =>
+  new Promise<string | undefined>(resolve => {
     execFile(
       command,
       [...args],
@@ -31,7 +31,7 @@ const run = (command: string, args: readonly string[]): Promise<string | undefin
   });
 
 /** The running processes with their parents; empty when the operating system will not list them. */
-export const readProcessTable = async (isWindows: boolean): Promise<ProcessTable> => {
+export const readProcessTable = async (isWindows: boolean) => {
   if (isWindows) {
     const text = await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", WINDOWS_LIST]);
     return parseCsvTable(text ?? "");
@@ -41,8 +41,9 @@ export const readProcessTable = async (isWindows: boolean): Promise<ProcessTable
 };
 
 /** A snapshot of the process table, read once per detection, answering for the editor's own process. */
-export const processViewOf = (table: ProcessTable, ownPid: number): PadeProcessView => ({
-  isPadeRunning: () => isPadeRunning(table),
-  isPadeAlive: pid => isPadeAlive(table, pid),
-  hasPadeAncestor: () => hasPadeAncestor(table, ownPid)
-});
+export const processViewOf = (table: ProcessTable, ownPid: number) =>
+  ({
+    isPadeRunning: () => isPadeRunning(table),
+    isPadeAlive: pid => isPadeAlive(table, pid),
+    hasPadeAncestor: () => hasPadeAncestor(table, ownPid)
+  }) satisfies PadeProcessView;

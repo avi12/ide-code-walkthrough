@@ -9,7 +9,7 @@ import { ConversationMemory } from "./conversation-memory.ts";
 import { TextToolAgent } from "./text-tool-agent.ts";
 import type { ToolCall, ToolResult } from "./tool-protocol.ts";
 
-function freshSessionId(): SessionId {
+function freshSessionId() {
   const id = sessionId(crypto.randomUUID());
   if (id === undefined) {
     throw new Error("Could not create a session id");
@@ -55,10 +55,10 @@ export class ApiAgentBackend implements AgentBackend {
     this.memory = dependencies.memory ?? new ConversationMemory();
   }
 
-  start(request: AgentRequest, onEvent: (event: AgentEvent) => void): AgentRun {
+  start(request: AgentRequest, onEvent: (event: AgentEvent) => void) {
     const controller = new AbortController();
     let isEnded = false;
-    const deliver = (event: AgentEvent): void => {
+    const deliver = (event: AgentEvent) => {
       if (isEnded) {
         return;
       }
@@ -77,14 +77,10 @@ export class ApiAgentBackend implements AgentBackend {
         message: error instanceof Error ? error.message : "The agent failed"
       });
     });
-    return { cancel: () => controller.abort() };
+    return { cancel: () => controller.abort() } satisfies AgentRun;
   }
 
-  private async execute(
-    request: AgentRequest,
-    deliver: (event: AgentEvent) => void,
-    signal: AbortSignal
-  ): Promise<void> {
+  private async execute(request: AgentRequest, deliver: (event: AgentEvent) => void, signal: AbortSignal) {
     const { config } = this.dependencies;
     const { provider } = this;
     const baseUrl = config.baseUrl(provider);

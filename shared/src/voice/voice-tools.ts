@@ -40,12 +40,13 @@ export interface VoiceTool extends FunctionDeclaration {
   readonly parameters: readonly FunctionParameter[];
 }
 
-const required = (name: string, type: FunctionParameter["type"], description: string): FunctionParameter => ({
-  name,
-  type,
-  description,
-  isRequired: true
-});
+const required = (name: string, type: FunctionParameter["type"], description: string) =>
+  ({
+    name,
+    type,
+    description,
+    isRequired: true
+  }) satisfies FunctionParameter;
 
 /** The functions Gemini may call; `name` is what it calls them by. */
 export const VOICE_TOOLS = [
@@ -100,73 +101,78 @@ export const VOICE_TOOLS = [
 
 export type VoiceToolName = (typeof VOICE_TOOLS)[number]["name"];
 
-export const voiceToolByName = (name: string): (typeof VOICE_TOOLS)[number] | undefined =>
-  VOICE_TOOLS.find(tool => tool.name === name);
+export const voiceToolByName = (name: string) => VOICE_TOOLS.find(tool => tool.name === name);
 
 type Args = Readonly<Record<string, unknown>>;
 
-const textArg = (args: Args, name: string): string | undefined => {
+const textArg = (args: Args, name: string) => {
   const value = args[name];
   const text = typeof value === "string" ? value.trim() : "";
   return text === "" ? undefined : text;
 };
 
 /** Gemini may send a whole number as `2` or `2.0`. */
-const positiveWholeArg = (args: Args, name: string): number | undefined => {
+const positiveWholeArg = (args: Args, name: string) => {
   const value = args[name];
   const isPositiveWhole = typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 2_147_483_647;
   return isPositiveWhole ? value : undefined;
 };
 
-const commandOf = (name: VoiceToolName, args: Args): VoiceCommand | undefined => {
+const commandOf = (name: VoiceToolName, args: Args) => {
   switch (name) {
     case "walk_through": {
       const question = textArg(args, "question");
-      return question === undefined
-        ? undefined
-        : {
-            kind: "walkThrough",
-            question
-          };
+      return (
+        question === undefined
+          ? undefined
+          : {
+              kind: "walkThrough",
+              question
+            }
+      ) satisfies VoiceCommand | undefined;
     }
     case "next_step":
-      return { kind: "nextStep" };
+      return { kind: "nextStep" } satisfies VoiceCommand | undefined;
     case "previous_step":
-      return { kind: "previousStep" };
+      return { kind: "previousStep" } satisfies VoiceCommand | undefined;
     case "go_to_step": {
       const stepNumber = positiveWholeArg(args, "step_number");
-      return stepNumber === undefined
-        ? undefined
-        : {
-            kind: "goToStep",
-            stepIndex: stepNumber - 1
-          };
+      return (
+        stepNumber === undefined
+          ? undefined
+          : {
+              kind: "goToStep",
+              stepIndex: stepNumber - 1
+            }
+      ) satisfies VoiceCommand | undefined;
     }
     case "reply": {
       const text = textArg(args, "text");
-      return text === undefined
-        ? undefined
-        : {
-            kind: "reply",
-            text,
-            isToPade: args["to_pade"] === true
-          };
+      return (
+        text === undefined
+          ? undefined
+          : {
+              kind: "reply",
+              text,
+              isToPade: args["to_pade"] === true
+            }
+      ) satisfies VoiceCommand | undefined;
     }
     case "stop":
-      return { kind: "stop" };
+      return { kind: "stop" } satisfies VoiceCommand | undefined;
     case "end_voice_session":
-      return { kind: "endVoiceSession" };
+      return { kind: "endVoiceSession" } satisfies VoiceCommand | undefined;
   }
 };
 
 /** Reads Gemini's function calls into commands. */
-export const readToolCall = (call: FunctionCall): ToolCallReading => {
+export const readToolCall = (call: FunctionCall) => {
   const tool = voiceToolByName(call.name);
   if (tool === undefined) {
     return {
       kind: "invalid",
       reason: `There is no function named ${call.name}`
-    };
+    } satisfies ToolCallReading;
   }
 
   const command = commandOf(tool.name, call.args);
@@ -174,12 +180,12 @@ export const readToolCall = (call: FunctionCall): ToolCallReading => {
     return {
       kind: "command",
       command
-    };
+    } satisfies ToolCallReading;
   }
 
   const needed = tool.parameters.filter(parameter => parameter.isRequired).map(parameter => parameter.name);
   return {
     kind: "invalid",
     reason: `${tool.name} needs ${needed.join(", ")}`
-  };
+  } satisfies ToolCallReading;
 };

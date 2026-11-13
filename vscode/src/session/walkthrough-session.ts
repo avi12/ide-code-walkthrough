@@ -5,7 +5,6 @@ import type { PromptBuilder } from "@/vscode/src/ports/agent-ports.ts";
 import type { AgentConversation } from "./agent-conversation.ts";
 import type { SessionListener, SessionStore } from "./session-store.ts";
 import { currentStep, moveBy, moveTo } from "./snapshot.ts";
-import type { SessionSnapshot } from "./snapshot.ts";
 
 /** A chat kept from earlier. */
 export interface RecentChat {
@@ -36,15 +35,15 @@ export class WalkthroughSession {
     this.#parts = parts;
   }
 
-  get current(): SessionSnapshot {
+  get current() {
     return this.#parts.store.current;
   }
 
-  subscribe(listener: SessionListener): () => void {
+  subscribe(listener: SessionListener) {
     return this.#parts.store.subscribe(listener);
   }
 
-  async ask(question: string): Promise<void> {
+  async ask(question: string) {
     const text = question.trim();
     if (text === "") {
       return;
@@ -55,7 +54,7 @@ export class WalkthroughSession {
   }
 
   /** A reply to the walkthrough, about the step on screen when there is one. */
-  async reply(text: string): Promise<void> {
+  async reply(text: string) {
     const trimmed = text.trim();
     if (trimmed === "") {
       return;
@@ -66,7 +65,7 @@ export class WalkthroughSession {
     await this.#parts.conversation.send(this.#parts.prompts.followUp(trimmed, step));
   }
 
-  cancel(): void {
+  cancel() {
     this.#parts.conversation.cancel();
     this.#parts.store.update(snapshot => ({
       ...snapshot,
@@ -76,25 +75,25 @@ export class WalkthroughSession {
     }));
   }
 
-  next(): void {
+  next() {
     this.#parts.store.update(snapshot => moveBy(snapshot, 1));
   }
 
-  previous(): void {
+  previous() {
     this.#parts.store.update(snapshot => moveBy(snapshot, -1));
   }
 
-  goTo(cursor: StepCursor): void {
+  goTo(cursor: StepCursor) {
     this.#parts.store.update(snapshot => moveTo(snapshot, cursor));
   }
 
   /** Forgets the conversation; the next question starts a new agent session. */
-  reset(): void {
+  reset() {
     this.#parts.conversation.forget();
     this.#parts.store.clearTurns();
   }
 
-  async openChat(id: ChatId): Promise<boolean> {
+  async openChat(id: ChatId) {
     const chat = this.#parts.history.find(id);
     if (chat === undefined) {
       return false;
@@ -107,7 +106,7 @@ export class WalkthroughSession {
     return true;
   }
 
-  async refresh(): Promise<void> {
+  async refresh() {
     await this.#parts.conversation.refreshAgent();
   }
 }

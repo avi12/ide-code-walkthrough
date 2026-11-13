@@ -35,9 +35,9 @@ export class TextToolAgent {
     session: SessionId | undefined,
     emit: (events: readonly AgentEvent[]) => void,
     signal: AbortSignal
-  ): Promise<void> {
+  ) {
     const transcript = new RunTranscript();
-    const accept = (next: StreamSignal): void => emit(transcript.accept(next));
+    const accept = (next: StreamSignal) => emit(transcript.accept(next));
     const loop = new ToolLoop({
       task,
       maxRounds: this.maxRounds
@@ -90,7 +90,7 @@ export class TextToolAgent {
   }
 
   /** Handles one reply; true when the run has ended. */
-  private async step(loop: ToolLoop, reply: Answered, accept: (signal: StreamSignal) => void): Promise<boolean> {
+  private async step(loop: ToolLoop, reply: Answered, accept: (signal: StreamSignal) => void) {
     const step: LoopStep = loop.read(reply.text);
     switch (step.kind) {
       case "answer":
@@ -111,7 +111,7 @@ export class TextToolAgent {
     }
   }
 
-  private async explore(loop: ToolLoop, step: ExploreStep, accept: (signal: StreamSignal) => void): Promise<void> {
+  private async explore(loop: ToolLoop, step: ExploreStep, accept: (signal: StreamSignal) => void) {
     if (step.prose.trim() !== "") {
       accept({
         kind: "text-block",

@@ -46,18 +46,12 @@ export type ChunkOutcome =
 
 const NORMAL_CLOSURE_CODE = 1000;
 
-export function createId(): string {
+export function createId() {
   return randomUUID().replaceAll("-", "");
 }
 
 /** The three credentials ride the query string, which the gateway reads as readily as headers. */
-export function synthesizeUrl({
-  nowMilliseconds,
-  connectionId
-}: {
-  nowMilliseconds: number;
-  connectionId: string;
-}): string {
+export function synthesizeUrl({ nowMilliseconds, connectionId }: { nowMilliseconds: number; connectionId: string }) {
   const parameters = new URLSearchParams({
     "Ocp-Apim-Subscription-Key": TRUSTED_CLIENT_TOKEN,
     "Sec-MS-GEC": secMsGec(nowMilliseconds),
@@ -107,14 +101,14 @@ export function synthesizeChunk({
   openSocket?: OpenSocket;
   now?: () => Date;
   signal?: AbortSignal;
-}): Promise<ChunkOutcome> {
-  return new Promise(resolve => {
+}) {
+  return new Promise<ChunkOutcome>(resolve => {
     const audioParts: Uint8Array[] = [];
     const words: SpokenWord[] = [];
     let socket: SpeechSocket | undefined;
     let isFinished = false;
 
-    function finish(outcome: ChunkOutcome): void {
+    function finish(outcome: ChunkOutcome) {
       if (isFinished) {
         return;
       }
@@ -125,14 +119,14 @@ export function synthesizeChunk({
       resolve(outcome);
     }
 
-    function onAbort(): void {
+    function onAbort() {
       finish({
         kind: "failed",
         reason: "The narration was cancelled"
       });
     }
 
-    function concatenated(): Uint8Array {
+    function concatenated() {
       const audio = new Uint8Array(audioParts.reduce((total, part) => total + part.byteLength, 0));
       let position = 0;
       for (const part of audioParts) {

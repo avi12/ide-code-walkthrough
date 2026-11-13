@@ -11,20 +11,21 @@ export interface ToolUse {
   readonly targetNames: readonly string[];
 }
 
-export const toolUse = (action: ToolAction, ...targetNames: readonly string[]): ToolUse => ({
-  action,
-  targetNames
-});
+export const toolUse = (action: ToolAction, ...targetNames: readonly string[]) =>
+  ({
+    action,
+    targetNames
+  }) satisfies ToolUse;
 
 export type ToolVocabulary = Readonly<Record<string, ToolUse>>;
 
 const MAX_LENGTH = 80;
 
-const normalize = (path: string): string => path.trim().replaceAll("\\", "/");
+const normalize = (path: string) => path.trim().replaceAll("\\", "/");
 
-const trimTrailingSlashes = (path: string): string => path.replace(/\/+$/, "");
+const trimTrailingSlashes = (path: string) => path.replace(/\/+$/, "");
 
-const firstString = (input: JsonObject | undefined, names: readonly string[]): string | undefined => {
+const firstString = (input: JsonObject | undefined, names: readonly string[]) => {
   if (input === undefined) {
     return undefined;
   }
@@ -38,7 +39,7 @@ const firstString = (input: JsonObject | undefined, names: readonly string[]): s
   return undefined;
 };
 
-const shorten = (text: string): string => {
+const shorten = (text: string) => {
   const singleLine = text.split(/\r\n|\n|\r/)[0] ?? "";
   const isLong = singleLine.length > MAX_LENGTH || singleLine.length < text.length;
   return isLong ? `${singleLine.slice(0, MAX_LENGTH).trimEnd()}…` : singleLine;
@@ -53,17 +54,17 @@ export class ToolActivity {
   }
 
   /** The signals for a tool call: it ends the current message and shows a progress line. */
-  toolCall(tool: string, input: JsonObject | undefined, vocabulary: ToolVocabulary): readonly StreamSignal[] {
+  toolCall(tool: string, input: JsonObject | undefined, vocabulary: ToolVocabulary) {
     return [
       { kind: "block-end" },
       {
         kind: "progress",
         text: this.describe(tool, input, vocabulary)
       }
-    ];
+    ] satisfies readonly StreamSignal[];
   }
 
-  describe(tool: string, input: JsonObject | undefined, vocabulary: ToolVocabulary): string {
+  describe(tool: string, input: JsonObject | undefined, vocabulary: ToolVocabulary) {
     const use = Object.hasOwn(vocabulary, tool) ? vocabulary[tool] : undefined;
     if (use === undefined) {
       return this.using(tool);
@@ -82,27 +83,27 @@ export class ToolActivity {
     }
   }
 
-  reading(path: string | undefined): string {
+  reading(path: string | undefined) {
     return path === undefined ? "Reading a file" : `Reading ${this.relative(path)}`;
   }
 
-  searching(pattern: string | undefined): string {
+  searching(pattern: string | undefined) {
     return pattern === undefined ? "Searching" : `Searching for ${shorten(pattern)}`;
   }
 
-  listing(target: string | undefined): string {
+  listing(target: string | undefined) {
     return target === undefined ? "Listing files" : `Listing ${shorten(this.relative(target))}`;
   }
 
-  running(command: string): string {
+  running(command: string) {
     return `Running ${shorten(command.trim())}`;
   }
 
-  using(tool: string): string {
+  using(tool: string) {
     return `Using ${tool}`;
   }
 
-  relative(path: string): string {
+  relative(path: string) {
     const normalized = normalize(path);
     const prefix = `${this.root}/`;
     const lowered = normalized.toLowerCase();

@@ -41,7 +41,7 @@ const recorder = () => {
   };
 };
 
-const route = (data: unknown): string[] => {
+const route = (data: unknown) => {
   const { calls, actions } = recorder();
   const message: WebviewMessage | undefined = parseWebviewMessage(data);
   if (message !== undefined) {

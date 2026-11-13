@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import { voiceChoices } from "./voice-choice.ts";
 
-const voice = (shortName: string, locale: string, gender: string): Voice => ({
-  shortName: shortName as VoiceName,
-  locale,
-  gender
-});
+const voice = (shortName: string, locale: string, gender: string) =>
+  ({
+    shortName: shortName as VoiceName,
+    locale,
+    gender
+  }) satisfies Voice;
 
 const voices = [
   voice("fr-FR-DeniseNeural", "fr-FR", "Female"),

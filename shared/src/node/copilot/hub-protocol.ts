@@ -78,12 +78,13 @@ export interface CallIds {
   readonly conversation: string;
 }
 
-export const newCallIds = (): CallIds => ({
-  session: crypto.randomUUID().replaceAll("-", ""),
-  conversation: crypto.randomUUID()
-});
+export const newCallIds = () =>
+  ({
+    session: crypto.randomUUID().replaceAll("-", ""),
+    conversation: crypto.randomUUID()
+  }) satisfies CallIds;
 
-export const chatUrl = (ids: CallIds, token: AccessToken, sessionHeaderId: string = crypto.randomUUID()): string => {
+export const chatUrl = (ids: CallIds, token: AccessToken, sessionHeaderId: string = crypto.randomUUID()) => {
   const parameters: readonly (readonly [string, string])[] = [
     ["chatsessionid", ids.session],
     ["clientrequestid", ids.session],
@@ -96,7 +97,7 @@ export const chatUrl = (ids: CallIds, token: AccessToken, sessionHeaderId: strin
   return `${HUB}?${query}`;
 };
 
-const record = (json: unknown): string => `${JSON.stringify(json)}${RECORD_END}`;
+const record = (json: unknown) => `${JSON.stringify(json)}${RECORD_END}`;
 
 export const HANDSHAKE: string = record({
   protocol: "json",
@@ -105,7 +106,7 @@ export const HANDSHAKE: string = record({
 export const PING: string = record({ type: TYPE_PING });
 
 /** The least the hub accepts: no plugins (so no web search), one new conversation. */
-export const chatCall = (ids: CallIds, prompt: string): string =>
+export const chatCall = (ids: CallIds, prompt: string) =>
   record({
     arguments: [
       {
@@ -146,14 +147,17 @@ interface JsonObject {
   readonly [key: string]: unknown;
 }
 
-const asObject = (value: unknown): JsonObject | undefined =>
-  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as JsonObject) : undefined;
+const asObject = (value: unknown) =>
+  (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as JsonObject) : undefined) satisfies
+    | JsonObject
+    | undefined;
 
-const asList = (value: unknown): readonly unknown[] => (Array.isArray(value) ? (value as readonly unknown[]) : []);
-const asString = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
-const asNumber = (value: unknown): number | undefined => (typeof value === "number" ? value : undefined);
+const asList = (value: unknown) =>
+  (Array.isArray(value) ? (value as readonly unknown[]) : []) satisfies readonly unknown[];
+const asString = (value: unknown) => (typeof value === "string" ? value : undefined);
+const asNumber = (value: unknown) => (typeof value === "number" ? value : undefined);
 
-const parseRecord = (text: string): JsonObject | undefined => {
+const parseRecord = (text: string) => {
   try {
     return asObject(JSON.parse(text));
   } catch {
@@ -161,21 +165,21 @@ const parseRecord = (text: string): JsonObject | undefined => {
   }
 };
 
-const isAnswerMessage = (message: JsonObject): boolean => message["author"] === "bot" && !("messageType" in message);
+const isAnswerMessage = (message: JsonObject) => message["author"] === "bot" && !("messageType" in message);
 
-const epochMilliseconds = (text: string): number | undefined => {
+const epochMilliseconds = (text: string) => {
   const parsed = Date.parse(text);
   return Number.isNaN(parsed) ? undefined : parsed;
 };
 
 /** The answer is the last bot message with text and no `messageType` (the typed ones are hints and progress). */
-export const outcomeOfResult = (result: JsonObject): HubOutcome => {
+export const outcomeOfResult = (result: JsonObject) => {
   const item = asObject(result["item"]);
   if (item === undefined) {
     return {
       kind: "failed",
       reason: "The hub's result had no item"
-    };
+    } satisfies HubOutcome;
   }
 
   const status = asObject(item["result"]);
@@ -187,7 +191,7 @@ export const outcomeOfResult = (result: JsonObject): HubOutcome => {
     return {
       kind: "allowance-spent",
       resetAt: resetAt === undefined ? undefined : epochMilliseconds(resetAt)
-    };
+    } satisfies HubOutcome;
   }
 
   if (value !== SUCCESS) {
@@ -198,7 +202,7 @@ export const outcomeOfResult = (result: JsonObject): HubOutcome => {
     return {
       kind: "failed",
       reason: `Microsoft Copilot refused the message (${reason})`
-    };
+    } satisfies HubOutcome;
   }
 
   const answer = asList(item["messages"])
@@ -211,7 +215,7 @@ export const outcomeOfResult = (result: JsonObject): HubOutcome => {
     return {
       kind: "failed",
       reason: "Microsoft Copilot answered with no text"
-    };
+    } satisfies HubOutcome;
   }
 
   return {
@@ -219,17 +223,17 @@ export const outcomeOfResult = (result: JsonObject): HubOutcome => {
     text: answer,
     conversation: sessionId(asString(item["conversationId"])),
     remainingAllowance: asNumber(meter?.["remainingAllowance"])
-  };
+  } satisfies HubOutcome;
 };
 
-const frameOf = (text: string): HubFrame => {
+const frameOf = (text: string) => {
   const json = parseRecord(text);
   if (json === undefined) {
-    return { kind: "other" };
+    return { kind: "other" } satisfies HubFrame;
   }
 
   if (Object.keys(json).length === 0) {
-    return { kind: "handshake-accepted" };
+    return { kind: "handshake-accepted" } satisfies HubFrame;
   }
 
   const error = asString(json["error"]);
@@ -238,32 +242,34 @@ const frameOf = (text: string): HubFrame => {
       return {
         kind: "result",
         outcome: outcomeOfResult(json)
-      };
+      } satisfies HubFrame;
     case TYPE_COMPLETION:
       return {
         kind: "ended",
         reason: error ?? "The chat call ended without an answer"
-      };
+      } satisfies HubFrame;
     case TYPE_CLOSE:
       return {
         kind: "ended",
         reason: error ?? "The hub closed the connection"
-      };
+      } satisfies HubFrame;
     case TYPE_UPDATE:
     case TYPE_PING:
-      return { kind: "other" };
+      return { kind: "other" } satisfies HubFrame;
     default:
-      return error === undefined
-        ? { kind: "other" }
-        : {
-            kind: "ended",
-            reason: error
-          };
+      return (
+        error === undefined
+          ? { kind: "other" }
+          : {
+              kind: "ended",
+              reason: error
+            }
+      ) satisfies HubFrame;
   }
 };
 
 /** One WebSocket text message may hold several records. */
-export const hubFrames = (message: string): readonly HubFrame[] =>
+export const hubFrames = (message: string) =>
   message
     .split(RECORD_END)
     .filter(part => part.trim() !== "")

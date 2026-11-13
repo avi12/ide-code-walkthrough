@@ -1,5 +1,4 @@
 import { fail, ok } from "@/shared/src/brand.ts";
-import type { Result } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
 import type { Voice } from "./types.ts";
@@ -22,7 +21,7 @@ const englishLanguageNames = new Intl.DisplayNames("en", {
   languageDisplay: "standard"
 });
 
-function byLabel(first: { label: string }, second: { label: string }): number {
+function byLabel(first: { label: string }, second: { label: string }) {
   if (first.label === second.label) {
     return 0;
   }
@@ -31,7 +30,7 @@ function byLabel(first: { label: string }, second: { label: string }): number {
 }
 
 /** "English (United States)" for `en-US`. */
-export function languageLabel(locale: string): string {
+export function languageLabel(locale: string) {
   try {
     const name = englishLanguageNames.of(locale);
     return name === undefined || name.trim() === "" ? locale : name;
@@ -45,14 +44,14 @@ export function languageLabel(locale: string): string {
 }
 
 /** The name part of a short name, without the locale in front and `Neural` behind, words split. */
-export function personName(name: VoiceName): string {
+export function personName(name: VoiceName) {
   const afterLastDash = name.slice(name.lastIndexOf(LOCALE_SEPARATOR) + 1);
   const withoutSuffix = afterLastDash.endsWith("Neural") ? afterLastDash.slice(0, -"Neural".length) : afterLastDash;
   return withoutSuffix.replace(/(?<=[a-z])(?=[A-Z])/g, " ");
 }
 
 /** The voice's own name and its gender: "Andrew Multilingual · Male" for `en-US-AndrewMultilingualNeural`. */
-export function voiceLabel(voice: Voice): string {
+export function voiceLabel(voice: Voice) {
   return `${personName(voice.shortName)}${GENDER_SEPARATOR}${voice.gender}`;
 }
 
@@ -64,7 +63,7 @@ export interface VoiceCatalog {
   localeOf(name: VoiceName): string | undefined;
 }
 
-export function createVoiceCatalog(voices: readonly Voice[]): VoiceCatalog {
+export function createVoiceCatalog(voices: readonly Voice[]) {
   const locales = [...new Set(voices.map(voice => voice.locale))];
   const languages = locales
     .map(locale => ({
@@ -83,7 +82,7 @@ export function createVoiceCatalog(voices: readonly Voice[]): VoiceCatalog {
         }))
         .sort(byLabel),
     localeOf: name => voices.find(voice => voice.shortName === name)?.locale
-  };
+  } satisfies VoiceCatalog;
 }
 
 interface ScriptLanguage {
@@ -171,12 +170,12 @@ const LATIN_LIKELY_REGIONS: Readonly<Record<string, string>> = {
 const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[a-z\d]{2,8})*$/i;
 const LATIN_LETTER = /\p{Script=Latin}/u;
 
-function countMatching(characters: readonly string[], patterns: readonly RegExp[]): number {
+function countMatching(characters: readonly string[], patterns: readonly RegExp[]) {
   return characters.filter(character => patterns.some(pattern => pattern.test(character))).length;
 }
 
 /** The language whose script most letters are written in, or undefined when Latin (or nothing) wins. */
-export function detectScriptLanguage(text: string): ScriptLanguage | undefined {
+export function detectScriptLanguage(text: string) {
   const characters = [...text];
   const latinLetters = countMatching(characters, [LATIN_LETTER]);
   const counted = SCRIPT_LANGUAGES.map(language => ({
@@ -192,15 +191,15 @@ export function detectScriptLanguage(text: string): ScriptLanguage | undefined {
   }
 
   const isMostLetters = best.letters > latinLetters;
-  return isMostLetters ? best.language : undefined;
+  return (isMostLetters ? best.language : undefined) satisfies ScriptLanguage | undefined;
 }
 
-function languageOf(locale: string): string {
+function languageOf(locale: string) {
   return (locale.split(LOCALE_SEPARATOR)[0] ?? locale).toLowerCase();
 }
 
 /** A bare language means its main region, e.g. `fr` is `fr-FR` and `he` is `he-IL`. */
-function likelyLocale(locale: string): string {
+function likelyLocale(locale: string) {
   const isBareLanguage = LANGUAGE_TAG.test(locale) && !locale.includes(LOCALE_SEPARATOR);
   if (!isBareLanguage) {
     return locale;
@@ -224,7 +223,7 @@ export function pickVoice({
   voices: readonly Voice[];
   locale: string;
   preferredVoice: VoiceName;
-}): VoiceName {
+}) {
   const language = languageOf(locale);
   const exactLocale = likelyLocale(locale).toLowerCase();
   const preferred = voices.find(voice => voice.shortName === preferredVoice);
@@ -241,7 +240,7 @@ export function pickVoice({
     fluentVoices.find(isExactLocale) ??
     fluentVoices.find(isSameGender) ??
     fluentVoices[0];
-  return bestVoice?.shortName ?? preferredVoice;
+  return (bestVoice?.shortName ?? preferredVoice) satisfies VoiceName;
 }
 
 /**
@@ -256,7 +255,7 @@ export async function voiceFor({
   text: string;
   requested: VoiceName;
   voices: () => Promise<readonly Voice[] | undefined>;
-}): Promise<VoiceName> {
+}) {
   const language = detectScriptLanguage(text);
   if (language === undefined) {
     return requested;
@@ -274,7 +273,7 @@ export async function voiceFor({
   });
 }
 
-function toVoice(entry: unknown): Voice | undefined {
+function toVoice(entry: unknown) {
   if (typeof entry !== "object" || entry === null) {
     return undefined;
   }
@@ -290,10 +289,10 @@ function toVoice(entry: unknown): Voice | undefined {
     shortName: shortName as VoiceName,
     locale,
     gender: typeof gender === "string" ? gender : ""
-  };
+  } satisfies Voice | undefined;
 }
 
-export function parseVoiceList(body: string): Result<readonly Voice[]> {
+export function parseVoiceList(body: string) {
   let parsed: unknown;
   try {
     parsed = JSON.parse(body);

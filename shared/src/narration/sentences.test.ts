@@ -12,14 +12,15 @@ import {
 } from "./sentences.ts";
 import type { WordBoundary } from "./types.ts";
 
-const word = (text: string, textOffset: number, offsetMilliseconds = 0): WordBoundary => ({
-  offsetMilliseconds,
-  durationMilliseconds: 100,
-  text,
-  textOffset
-});
+const word = (text: string, textOffset: number, offsetMilliseconds = 0) =>
+  ({
+    offsetMilliseconds,
+    durationMilliseconds: 100,
+    text,
+    textOffset
+  }) satisfies WordBoundary;
 
-function wordsOf(text: string, step = 500): WordBoundary[] {
+function wordsOf(text: string, step = 500) {
   const words: WordBoundary[] = [];
   for (const match of text.matchAll(/\S+/g)) {
     words.push(word(match[0], match.index, words.length * step));

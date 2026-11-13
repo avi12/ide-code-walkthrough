@@ -22,25 +22,25 @@ export class SessionStore {
     this.#ids = ids;
   }
 
-  get current(): SessionSnapshot {
+  get current() {
     return this.#snapshot;
   }
 
-  subscribe(listener: SessionListener): () => void {
+  subscribe(listener: SessionListener) {
     this.#listeners.add(listener);
     return () => {
       this.#listeners.delete(listener);
     };
   }
 
-  update(change: (snapshot: SessionSnapshot) => SessionSnapshot): void {
+  update(change: (snapshot: SessionSnapshot) => SessionSnapshot) {
     this.#snapshot = change(this.#snapshot);
     for (const listener of this.#listeners) {
       listener(this.#snapshot);
     }
   }
 
-  addTurn(role: Role, text: string, walkthrough?: Walkthrough): ChatTurn {
+  addTurn(role: Role, text: string, walkthrough?: Walkthrough) {
     const id = this.#ids.turnId(this.#nextTurn);
     if (id === undefined) {
       throw new Error(`Turn number ${this.#nextTurn} is not a valid turn id`);
@@ -57,12 +57,12 @@ export class SessionStore {
     return turn;
   }
 
-  load(id: ChatId, turns: readonly ChatTurn[]): void {
+  load(id: ChatId, turns: readonly ChatTurn[]) {
     this.#nextTurn = nextTurnNumber(turns);
     this.update(snapshot => loaded(snapshot, id, turns));
   }
 
-  clearTurns(): void {
+  clearTurns() {
     this.#nextTurn = 0;
     this.update(cleared);
   }

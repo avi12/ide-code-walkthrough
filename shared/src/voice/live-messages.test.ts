@@ -7,7 +7,7 @@ import { GeminiApiKey, liveModel, liveVoice, resumeHandle, toolCallId } from "./
 import { parseServerMessage } from "./server-messages.ts";
 import { VOICE_TOOLS } from "./voice-tools.ts";
 
-const required = <T>(value: T | undefined): T => {
+const required = <T>(value: T | undefined) => {
   if (value === undefined) {
     throw new Error("expected a value");
   }
@@ -23,9 +23,9 @@ const options: SetupOptions = {
   resumeHandle: undefined
 };
 
-const parsed = (message: ClientMessage): unknown => JSON.parse(message);
+const parsed = (message: ClientMessage) => JSON.parse(message);
 
-const at = (value: unknown, ...path: readonly (string | number)[]): unknown =>
+const at = (value: unknown, ...path: readonly (string | number)[]) =>
   path.reduce<unknown>(
     (current, key) => (typeof current === "object" && current !== null ? Reflect.get(current, key) : undefined),
     value

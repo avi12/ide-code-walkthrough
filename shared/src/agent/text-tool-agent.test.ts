@@ -7,7 +7,7 @@ import { sessionId } from "@/shared/src/walkthrough/index.ts";
 import { CANCELLED_MESSAGE } from "./run-transcript.ts";
 import { TextToolAgent } from "./text-tool-agent.ts";
 
-function session(text: string): SessionId {
+function session(text: string) {
   const id = sessionId(text);
   if (id === undefined) {
     throw new Error("bad test id");
@@ -26,13 +26,7 @@ interface RunOptions {
   readonly aborted?: boolean;
 }
 
-async function run(
-  replies: readonly ChatReply[],
-  options: RunOptions = {}
-): Promise<{
-  events: AgentEvent[];
-  prompts: string[];
-}> {
+async function run(replies: readonly ChatReply[], options: RunOptions = {}) {
   const prompts: string[] = [];
   const remaining = [...replies];
   const agent = new TextToolAgent({
@@ -65,6 +59,9 @@ async function run(
   return {
     events,
     prompts
+  } satisfies {
+    events: AgentEvent[];
+    prompts: string[];
   };
 }
 

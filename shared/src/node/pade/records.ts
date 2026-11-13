@@ -1,6 +1,5 @@
 // Parsing of the files PADE and the agents leave on disk. Pure: callers read the files.
 import { AGENT_IDS } from "@/shared/src/agent-contract.ts";
-import type { AgentId } from "@/shared/src/agent-contract.ts";
 import { parseJson } from "@/shared/src/agent/json.ts";
 import type { SessionId } from "@/shared/src/model.ts";
 import { sessionId } from "@/shared/src/walkthrough/brands.ts";
@@ -36,26 +35,27 @@ const EXEC_SOURCE = "exec";
 const COPILOT_CWD_KEY = "cwd:";
 const YAML_QUOTES = new Set(['"', "'"]);
 
-export const asObject = (value: unknown): PadeJsonObject | undefined =>
-  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as PadeJsonObject) : undefined;
+export const asObject = (value: unknown) =>
+  (typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as PadeJsonObject)
+    : undefined) satisfies PadeJsonObject | undefined;
 
-export const parseObject = (text: string): PadeJsonObject | undefined => asObject(parseJson(text));
+export const parseObject = (text: string) => asObject(parseJson(text));
 
-export const stringField = (json: PadeJsonObject, key: string): string | undefined => {
+export const stringField = (json: PadeJsonObject, key: string) => {
   const value = json[key];
   return typeof value === "string" && value.trim() !== "" ? value : undefined;
 };
 
-export const integerField = (json: PadeJsonObject, key: string): number | undefined => {
+export const integerField = (json: PadeJsonObject, key: string) => {
   const value = json[key];
   return typeof value === "number" && Number.isSafeInteger(value) ? value : undefined;
 };
 
 /** The agent with this wire id, or undefined for one PADE knows and the extension does not. */
-export const agentIdOf = (text: string | undefined): AgentId | undefined =>
-  AGENT_IDS.find(candidate => candidate === text);
+export const agentIdOf = (text: string | undefined) => AGENT_IDS.find(candidate => candidate === text);
 
-export const parseModelState = (text: string): PadeModelState | undefined => {
+export const parseModelState = (text: string) => {
   const json = parseObject(text);
   if (json === undefined) {
     return undefined;
@@ -64,37 +64,39 @@ export const parseModelState = (text: string): PadeModelState | undefined => {
   return {
     transcript: stringField(json, "transcript"),
     agentSession: sessionId(stringField(json, "agentSession"))
-  };
+  } satisfies PadeModelState | undefined;
 };
 
-export const ownerOf = (transcript: string, stores: AgentStores): TranscriptOwner => {
+export const ownerOf = (transcript: string, stores: AgentStores) => {
   const path = comparablePath(transcript, stores.isCaseInsensitive);
   const claudeRoot = `${comparablePath(stores.claudeProjects, stores.isCaseInsensitive)}/`;
   const codexRoot = `${comparablePath(stores.codexSessions, stores.isCaseInsensitive)}/`;
   if (path.startsWith(codexRoot)) {
-    return { kind: "codex" };
+    return { kind: "codex" } satisfies TranscriptOwner;
   }
 
   if (!path.startsWith(claudeRoot)) {
-    return { kind: "unknown" };
+    return { kind: "unknown" } satisfies TranscriptOwner;
   }
 
   const rest = path.slice(claudeRoot.length);
   const projectName = rest.split("/")[0] ?? "";
   const isProjectFile = rest.includes("/") && projectName !== "";
-  return isProjectFile
-    ? {
-        kind: "claude",
-        projectName
-      }
-    : { kind: "unknown" };
+  return (
+    isProjectFile
+      ? {
+          kind: "claude",
+          projectName
+        }
+      : { kind: "unknown" }
+  ) satisfies TranscriptOwner;
 };
 
 /** Whether a Claude project folder name (as `ownerOf` read it, maybe lowercased) is `projectRoot`'s. */
-export const isClaudeProjectOf = (projectName: string, projectRoot: string): boolean =>
+export const isClaudeProjectOf = (projectName: string, projectRoot: string) =>
   claudeProjectName(projectRoot).toLowerCase() === projectName.toLowerCase();
 
-export const parseCodexRollout = (firstLine: string): CodexRollout | undefined => {
+export const parseCodexRollout = (firstLine: string) => {
   const payload = asObject(parseObject(firstLine)?.["payload"]);
   if (payload === undefined) {
     return undefined;
@@ -110,10 +112,10 @@ export const parseCodexRollout = (firstLine: string): CodexRollout | undefined =
     sessionId: id,
     cwd,
     isInteractive: stringField(payload, "source") !== EXEC_SOURCE
-  };
+  } satisfies CodexRollout | undefined;
 };
 
-const stripQuotes = (text: string): string => {
+const stripQuotes = (text: string) => {
   let start = 0;
   let end = text.length;
   while (start < end && YAML_QUOTES.has(text.charAt(start))) {
@@ -126,7 +128,7 @@ const stripQuotes = (text: string): string => {
 };
 
 /** The `cwd:` of a Copilot `session-state/<id>/workspace.yaml`. */
-export const parseCopilotWorkspaceCwd = (yaml: string): string | undefined => {
+export const parseCopilotWorkspaceCwd = (yaml: string) => {
   const line = yaml.split(/\r?\n/).find(candidate => candidate.startsWith(COPILOT_CWD_KEY));
   const cwd = line === undefined ? "" : stripQuotes(line.slice(COPILOT_CWD_KEY.length).trim());
   return cwd === "" ? undefined : cwd;

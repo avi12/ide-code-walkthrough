@@ -45,13 +45,13 @@ export class OpenAiCompatibleTransport implements ChatTransport {
     this.buildBody = options.buildBody ?? openAiChatBody;
   }
 
-  async ask(prompt: string, signal: AbortSignal): Promise<ChatReply> {
+  async ask(prompt: string, signal: AbortSignal) {
     const choice = await this.chooseModel();
     if (choice.kind === "none") {
       return {
         type: "failed",
         message: choice.reason
-      };
+      } satisfies ChatReply;
     }
 
     const body = this.buildBody(choice.model, prompt, this.config.provider, this.config.effort);
@@ -60,7 +60,7 @@ export class OpenAiCompatibleTransport implements ChatTransport {
       return {
         type: "failed",
         message: `Internal error, bad request body: ${violation}`
-      };
+      } satisfies ChatReply;
     }
 
     const { key } = this.config;
@@ -79,24 +79,24 @@ export class OpenAiCompatibleTransport implements ChatTransport {
     return this.reply(outcome, choice.model);
   }
 
-  private reply(outcome: HttpOutcome, model: ModelId): ChatReply {
+  private reply(outcome: HttpOutcome, model: ModelId) {
     const name = this.config.provider.displayName;
     switch (outcome.kind) {
       case "timeout":
         return {
           type: "failed",
           message: `${name} did not answer in time`
-        };
+        } satisfies ChatReply;
       case "cancelled":
         return {
           type: "failed",
           message: "The request was cancelled"
-        };
+        } satisfies ChatReply;
       case "unreachable":
         return {
           type: "failed",
           message: this.unreachable()
-        };
+        } satisfies ChatReply;
       case "response":
         break;
     }
@@ -105,23 +105,25 @@ export class OpenAiCompatibleTransport implements ChatTransport {
       return {
         type: "failed",
         message: openAiFailure(this.config.provider, outcome.status, outcome.body, model, this.config.key)
-      };
+      } satisfies ChatReply;
     }
 
     const parsed = parseOpenAiChat(outcome.body);
-    return parsed.kind === "parsed"
-      ? {
-          type: "answered",
-          text: parsed.value,
-          conversation: undefined
-        }
-      : {
-          type: "failed",
-          message: `${name} sent an unexpected reply`
-        };
+    return (
+      parsed.kind === "parsed"
+        ? {
+            type: "answered",
+            text: parsed.value,
+            conversation: undefined
+          }
+        : {
+            type: "failed",
+            message: `${name} sent an unexpected reply`
+          }
+    ) satisfies ChatReply;
   }
 
-  private unreachable(): string {
+  private unreachable() {
     const { provider, baseUrl, key } = this.config;
     if (!provider.isLocal) {
       return scrubKey(`Could not connect to ${baseUrl}`, key);
@@ -131,26 +133,28 @@ export class OpenAiCompatibleTransport implements ChatTransport {
     return `Could not connect to ${provider.displayName} at ${baseUrl}. Start ${product} and try again.`;
   }
 
-  private async chooseModel(): Promise<ModelChoice> {
+  private async chooseModel() {
     const { provider, model, baseUrl, key } = this.config;
     const known = model ?? provider.defaultModel;
     if (known !== undefined) {
       return {
         kind: "chosen",
         model: known
-      };
+      } satisfies ModelChoice;
     }
 
     const found = await this.discovery.models(provider, baseUrl, key);
     const first = found.kind === "found" ? found.models[0] : undefined;
-    return first === undefined
-      ? {
-          kind: "none",
-          reason: `Pick a model for ${provider.displayName} in the model picker: it listed none to use.`
-        }
-      : {
-          kind: "chosen",
-          model: first
-        };
+    return (
+      first === undefined
+        ? {
+            kind: "none",
+            reason: `Pick a model for ${provider.displayName} in the model picker: it listed none to use.`
+          }
+        : {
+            kind: "chosen",
+            model: first
+          }
+    ) satisfies ModelChoice;
   }
 }

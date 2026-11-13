@@ -65,7 +65,7 @@ export class GlicBridge {
   }
 
   /** Makes `client`'s session `run` the attached one, starting the server if needed. */
-  async attach(client: GlicClient, run: RunId): Promise<BridgeStart> {
+  async attach(client: GlicClient, run: RunId) {
     let server: BridgeServer;
     try {
       server = await this.#running();
@@ -76,7 +76,7 @@ export class GlicBridge {
       return {
         kind: "failed",
         reason: `Could not listen on 127.0.0.1: ${reason}`
-      };
+      } satisfies BridgeStart;
     }
     const code = newPairingCode();
     const previous = this.#attached;
@@ -93,23 +93,23 @@ export class GlicBridge {
     return {
       kind: "ready",
       url: pairPageUrl(server.port, code)
-    };
+    } satisfies BridgeStart;
   }
 
-  detach(client: GlicClient): void {
+  detach(client: GlicClient) {
     if (this.#attached?.client === client) {
       this.#attached = undefined;
     }
   }
 
-  async dispose(): Promise<void> {
+  async dispose() {
     this.#attached = undefined;
     const running = this.#server;
     this.#server = undefined;
     await (await running?.catch(() => undefined))?.stop();
   }
 
-  #running(): Promise<BridgeServer> {
+  #running() {
     this.#server ??= startBridgeServer({
       routerFor: port =>
         new BridgeRouter({
@@ -123,8 +123,8 @@ export class GlicBridge {
     return this.#server;
   }
 
-  #clientOf(run: RunId): GlicClient | undefined {
-    return this.#attached?.run === run ? this.#attached.client : undefined;
+  #clientOf(run: RunId) {
+    return (this.#attached?.run === run ? this.#attached.client : undefined) satisfies GlicClient | undefined;
   }
 
   readonly #handler: BridgeHandler = {

@@ -25,7 +25,7 @@ function range(start: number, end: number) {
   return parsed;
 }
 
-function calls(reply: string): Calls {
+function calls(reply: string) {
   const request = readToolRequest(reply);
   if (request.kind !== "calls") {
     throw new Error(`Expected calls, got ${request.kind}`);

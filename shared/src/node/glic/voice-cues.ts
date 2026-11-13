@@ -43,10 +43,10 @@ export type VoiceCue = (typeof VOICE_CUES)[number];
 
 const WORD_VARIANTS: Readonly<Record<string, string>> = { walkthrough: "walk[\\s-]?through" };
 
-const escapeRegex = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+const escapeRegex = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /** Case and spacing do not matter, and captions may write "walkthrough" as "walk-through" or "walk through". */
-const patternOf = (cue: VoiceCue): RegExp => {
+const patternOf = (cue: VoiceCue) => {
   const words = cue.phrase.split(" ").map(word => WORD_VARIANTS[word.toLowerCase()] ?? escapeRegex(word));
   return new RegExp(String.raw`\b${words.join(String.raw`\s+`)}\b`, "gi");
 };
@@ -92,7 +92,7 @@ interface Found {
 }
 
 /** The words after a cue up to the end of their sentence, keeping a question mark. */
-const sentence = (after: string): string | undefined => {
+const sentence = (after: string) => {
   const rest = after.replace(LEAD, "").replace(LEADING_PREPOSITION, "");
   const endMatch = SENTENCE_END.exec(rest);
   const end = endMatch === null ? rest.length : endMatch.index + 1;
@@ -100,7 +100,7 @@ const sentence = (after: string): string | undefined => {
   return text === "" ? undefined : text;
 };
 
-const stepNumber = (after: string): number | undefined => {
+const stepNumber = (after: string) => {
   const word = NUMBER.exec(after)?.[1]?.toLowerCase();
   if (word === undefined) {
     return undefined;
@@ -110,59 +110,67 @@ const stepNumber = (after: string): number | undefined => {
   return number !== undefined && number >= 1 ? number : undefined;
 };
 
-const commandOf = (cue: VoiceCue, after: string): VoiceCommand | undefined => {
+const commandOf = (cue: VoiceCue, after: string) => {
   switch (cue.id) {
     case "walkThrough": {
       const question = sentence(after);
-      return question === undefined
-        ? undefined
-        : {
-            kind: "walkThrough",
-            question
-          };
+      return (
+        question === undefined
+          ? undefined
+          : {
+              kind: "walkThrough",
+              question
+            }
+      ) satisfies VoiceCommand | undefined;
     }
     case "nextStep":
-      return { kind: "nextStep" };
+      return { kind: "nextStep" } satisfies VoiceCommand | undefined;
     case "previousStep":
-      return { kind: "previousStep" };
+      return { kind: "previousStep" } satisfies VoiceCommand | undefined;
     case "goToStep": {
       const number = stepNumber(after);
-      return number === undefined
-        ? undefined
-        : {
-            kind: "goToStep",
-            stepIndex: number - 1
-          };
+      return (
+        number === undefined
+          ? undefined
+          : {
+              kind: "goToStep",
+              stepIndex: number - 1
+            }
+      ) satisfies VoiceCommand | undefined;
     }
     case "askAgent": {
       const text = sentence(after);
-      return text === undefined
-        ? undefined
-        : {
-            kind: "reply",
-            text,
-            isToPade: false
-          };
+      return (
+        text === undefined
+          ? undefined
+          : {
+              kind: "reply",
+              text,
+              isToPade: false
+            }
+      ) satisfies VoiceCommand | undefined;
     }
     case "sendToPade": {
       const text = sentence(after);
-      return text === undefined
-        ? undefined
-        : {
-            kind: "reply",
-            text,
-            isToPade: true
-          };
+      return (
+        text === undefined
+          ? undefined
+          : {
+              kind: "reply",
+              text,
+              isToPade: true
+            }
+      ) satisfies VoiceCommand | undefined;
     }
     case "stop":
-      return { kind: "stop" };
+      return { kind: "stop" } satisfies VoiceCommand | undefined;
     case "endVoiceSession":
-      return { kind: "endVoiceSession" };
+      return { kind: "endVoiceSession" } satisfies VoiceCommand | undefined;
   }
 };
 
 /** Finds the cues in one of Gemini's caption lines, in the order Gemini said them. Pure. */
-export const parseCues = (line: string): readonly VoiceCommand[] => {
+export const parseCues = (line: string) => {
   const text = line.replaceAll(CURLY_APOSTROPHE, "'").replaceAll(/\s+/g, " ");
   const found: Found[] = PATTERNS.flatMap(([cue, pattern]) =>
     [...text.matchAll(pattern)].map(match => ({

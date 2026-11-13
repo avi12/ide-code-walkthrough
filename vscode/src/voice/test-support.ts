@@ -17,7 +17,7 @@ import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
 
 import type { ObservableWalkthrough } from "./api-key-voice-engine.ts";
 
-export const turnOf = (value: number): TurnId => value as TurnId;
+export const turnOf = (value: number) => value as TurnId;
 
 export const first: WalkthroughStep = {
   file: "src/App.ts" as ProjectPath,
@@ -77,8 +77,8 @@ export const answered: SessionSnapshot = {
   isBusy: false
 };
 
-export const movedBy = (snapshot: SessionSnapshot, delta: number): SessionSnapshot => moveBy(snapshot, delta);
-export const at = (snapshot: SessionSnapshot, cursor: StepCursor): SessionSnapshot => moveTo(snapshot, cursor);
+export const movedBy = (snapshot: SessionSnapshot, delta: number) => moveBy(snapshot, delta);
+export const at = (snapshot: SessionSnapshot, cursor: StepCursor) => moveTo(snapshot, cursor);
 
 export interface FakeWalkthrough extends ObservableWalkthrough {
   readonly store: SessionStore;
@@ -92,7 +92,7 @@ export interface FakeWalkthrough extends ObservableWalkthrough {
 }
 
 /** A store loaded with `answered`, behind the same port the host hands the voice engine. */
-export const fakeWalkthrough = (): FakeWalkthrough => {
+export const fakeWalkthrough = () => {
   const store = new SessionStore({
     turnId: turnOf,
     newChatId: () => "chat" as ChatId

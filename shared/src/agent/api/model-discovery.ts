@@ -24,15 +24,11 @@ interface Entry {
 
 const CACHE_LIFETIME_MS = 30_000;
 
-function cacheKey(provider: ApiProvider, baseUrl: BaseUrl): string {
+function cacheKey(provider: ApiProvider, baseUrl: BaseUrl) {
   return `${provider.id} ${baseUrl}`;
 }
 
-async function fetchModels(
-  url: string,
-  key: ApiKey | undefined,
-  parse: (body: string) => WireResult<ModelId[]>
-): Promise<DiscoveryResult> {
+async function fetchModels(url: string, key: ApiKey | undefined, parse: (body: string) => WireResult<ModelId[]>) {
   const outcome = await send({
     url,
     method: "GET",
@@ -46,34 +42,32 @@ async function fetchModels(
     return {
       kind: "unreachable",
       reason: outcome.kind
-    };
+    } satisfies DiscoveryResult;
   }
 
   if (outcome.status !== HTTP_STATUS.ok) {
     return {
       kind: "unreachable",
       reason: `HTTP ${outcome.status}`
-    };
+    } satisfies DiscoveryResult;
   }
 
   const parsed = parse(outcome.body);
-  return parsed.kind === "parsed"
-    ? {
-        kind: "found",
-        models: parsed.value
-      }
-    : {
-        kind: "unreachable",
-        reason: `unexpected reply: ${parsed.reason}`
-      };
+  return (
+    parsed.kind === "parsed"
+      ? {
+          kind: "found",
+          models: parsed.value
+        }
+      : {
+          kind: "unreachable",
+          reason: `unexpected reply: ${parsed.reason}`
+        }
+  ) satisfies DiscoveryResult;
 }
 
 /** One uncached lookup: OpenAI-style `GET {baseUrl}/models`, and for Ollama also `GET {origin}/api/tags`. */
-export async function discoverModels(
-  provider: ApiProvider,
-  baseUrl: BaseUrl,
-  key: ApiKey | undefined
-): Promise<DiscoveryResult> {
+export async function discoverModels(provider: ApiProvider, baseUrl: BaseUrl, key: ApiKey | undefined) {
   const openAiStyle = await fetchModels(resolveUrl(baseUrl, "models"), key, body => parseOpenAiModels(body));
   const isOllamaFallback = provider.id === "ollama" && openAiStyle.kind !== "found";
   if (!isOllamaFallback) {
@@ -81,7 +75,7 @@ export async function discoverModels(
   }
 
   const tags = await fetchModels(`${originOf(baseUrl)}/api/tags`, key, body => parseOllamaTags(body));
-  return tags.kind === "found" ? tags : openAiStyle;
+  return (tags.kind === "found" ? tags : openAiStyle) satisfies DiscoveryResult;
 }
 
 /** Lists the models a server offers, cached per provider and address for 30 seconds. */
@@ -92,12 +86,12 @@ export class ModelDiscovery {
   constructor(private readonly now: () => number = Date.now) {}
 
   /** The last result for `provider` at `baseUrl`, however old; undefined when never asked. Never waits. */
-  cached(provider: ApiProvider, baseUrl: BaseUrl): DiscoveryResult | undefined {
+  cached(provider: ApiProvider, baseUrl: BaseUrl) {
     return this.entries.get(cacheKey(provider, baseUrl))?.result;
   }
 
   /** The cached result when fresh, otherwise a new lookup (which is then cached). */
-  async models(provider: ApiProvider, baseUrl: BaseUrl, key: ApiKey | undefined): Promise<DiscoveryResult> {
+  async models(provider: ApiProvider, baseUrl: BaseUrl, key: ApiKey | undefined) {
     const entry = this.entries.get(cacheKey(provider, baseUrl));
     if (entry !== undefined && !this.isStale(entry)) {
       return entry.result;
@@ -107,7 +101,7 @@ export class ModelDiscovery {
   }
 
   /** Looks up again whatever the cache holds, and caches the answer. */
-  async refresh(provider: ApiProvider, baseUrl: BaseUrl, key: ApiKey | undefined): Promise<DiscoveryResult> {
+  async refresh(provider: ApiProvider, baseUrl: BaseUrl, key: ApiKey | undefined) {
     const result = await discoverModels(provider, baseUrl, key);
     this.entries.set(cacheKey(provider, baseUrl), {
       result,
@@ -117,7 +111,7 @@ export class ModelDiscovery {
   }
 
   /** True once for a caller that should refresh: the entry is missing or stale and nobody else is refreshing it. */
-  beginRefreshIfStale(provider: ApiProvider, baseUrl: BaseUrl): boolean {
+  beginRefreshIfStale(provider: ApiProvider, baseUrl: BaseUrl) {
     const id = cacheKey(provider, baseUrl);
     const entry = this.entries.get(id);
     const isDue = entry === undefined || this.isStale(entry);
@@ -129,21 +123,21 @@ export class ModelDiscovery {
     return true;
   }
 
-  finishRefresh(provider: ApiProvider, baseUrl: BaseUrl): void {
+  finishRefresh(provider: ApiProvider, baseUrl: BaseUrl) {
     this.refreshing.delete(cacheKey(provider, baseUrl));
   }
 
   /** Never waits: the last lookup's models, refreshed in the background when stale. */
-  cachedModels(provider: ApiProvider, baseUrl: BaseUrl, key: ApiKey | undefined): readonly ModelId[] | undefined {
+  cachedModels(provider: ApiProvider, baseUrl: BaseUrl, key: ApiKey | undefined) {
     if (this.beginRefreshIfStale(provider, baseUrl)) {
       void this.refresh(provider, baseUrl, key).finally(() => this.finishRefresh(provider, baseUrl));
     }
 
     const result = this.cached(provider, baseUrl);
-    return result?.kind === "found" ? result.models : undefined;
+    return (result?.kind === "found" ? result.models : undefined) satisfies readonly ModelId[] | undefined;
   }
 
-  private isStale(entry: Entry): boolean {
+  private isStale(entry: Entry) {
     return this.now() - entry.at >= CACHE_LIFETIME_MS;
   }
 }

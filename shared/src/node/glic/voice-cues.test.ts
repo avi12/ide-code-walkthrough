@@ -12,11 +12,12 @@ const BASE: BriefBase = {
   style: "How you talk: briefly."
 };
 
-const reply = (text: string, isToPade: boolean): VoiceCommand => ({
-  kind: "reply",
-  text,
-  isToPade
-});
+const reply = (text: string, isToPade: boolean) =>
+  ({
+    kind: "reply",
+    text,
+    isToPade
+  }) satisfies VoiceCommand;
 
 describe("parseCues", () => {
   it("reads every cue the brief teaches", () => {

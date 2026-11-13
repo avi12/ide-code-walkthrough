@@ -36,12 +36,12 @@
     return stop;
   });
 
-  function isTyping(target: EventTarget | null): boolean {
+  function isTyping(target: EventTarget | null) {
     return target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
   }
 
   // Arrow keys step through the walkthrough unless the user is typing; Escape stops a running answer
-  function onKeydown(event: KeyboardEvent): void {
+  function onKeydown(event: KeyboardEvent) {
     const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
     if (!view || hasModifier || event.defaultPrevented) {
       return;

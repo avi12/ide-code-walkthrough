@@ -178,16 +178,18 @@ const DEFAULT_MODEL_ICON: ModelIcon = {
   badge: undefined
 };
 
-export function modelIconFor(name: string): ModelIcon {
+export function modelIconFor(name: string) {
   const lowered = name.toLowerCase();
   const rule = MODEL_ICONS.find(({ pattern }) => pattern.test(lowered));
-  return rule
-    ? {
-        color: rule.color,
-        glyph: rule.glyph,
-        badge: rule.badge
-      }
-    : DEFAULT_MODEL_ICON;
+  return (
+    rule
+      ? {
+          color: rule.color,
+          glyph: rule.glyph,
+          badge: rule.badge
+        }
+      : DEFAULT_MODEL_ICON
+  ) satisfies ModelIcon;
 }
 
 /** Effort levels read as rising signal bars, cooler to hotter. */
@@ -209,5 +211,5 @@ const EFFORT_COLORS: Readonly<Record<string, string>> = {
   max: "var(--vscode-charts-red)"
 };
 
-export const effortColor = (id: string): string => EFFORT_COLORS[id] ?? EFFORT_COLORS[""] ?? "currentColor";
-export const effortBars = (id: string): number => EFFORT_BARS[id] ?? 0;
+export const effortColor = (id: string) => EFFORT_COLORS[id] ?? EFFORT_COLORS[""] ?? "currentColor";
+export const effortBars = (id: string) => EFFORT_BARS[id] ?? 0;

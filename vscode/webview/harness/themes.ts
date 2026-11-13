@@ -112,7 +112,7 @@ const VARIABLES: Readonly<Record<HarnessTheme, Readonly<Record<string, string>>>
   hc: HIGH_CONTRAST
 };
 
-export function applyTheme(theme: HarnessTheme): void {
+export function applyTheme(theme: HarnessTheme) {
   const root = document.documentElement;
   for (const [name, value] of Object.entries({
     ...COMMON,
@@ -123,6 +123,6 @@ export function applyTheme(theme: HarnessTheme): void {
   document.body.className = BODY_CLASS[theme];
 }
 
-export function themeFromQuery(value: string | null): HarnessTheme {
-  return value === "light" || value === "hc" ? value : "dark";
+export function themeFromQuery(value: string | null) {
+  return (value === "light" || value === "hc" ? value : "dark") satisfies HarnessTheme;
 }

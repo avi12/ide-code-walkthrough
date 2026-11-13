@@ -4,15 +4,15 @@ import type { SessionId } from "@/shared/src/model.ts";
 
 /** Milliseconds since the Unix epoch. */
 export type EpochMillis = Brand<number, "EpochMillis">;
-export const epochMillis = (value: number): EpochMillis => value as EpochMillis;
+export const epochMillis = (value: number) => value as EpochMillis;
 
 /** The named pipe (Windows) or socket path (elsewhere) PADE's IDE bridge listens on. */
 export type PadeEndpoint = Brand<string, "PadeEndpoint">;
-export const padeEndpoint = (value: string): PadeEndpoint => value as PadeEndpoint;
+export const padeEndpoint = (value: string) => value as PadeEndpoint;
 
 /** PADE's id for the terminal session (not the agent's conversation id). */
 export type PadeSessionId = Brand<string, "PadeSessionId">;
-export const padeSessionId = (value: string): PadeSessionId => value as PadeSessionId;
+export const padeSessionId = (value: string) => value as PadeSessionId;
 
 const INSPECT = Symbol.for("nodejs.util.inspect.custom");
 const REDACTED = "PadeToken(***)";
@@ -25,19 +25,19 @@ export class PadeToken {
     this.#value = value;
   }
 
-  reveal(): string {
+  reveal() {
     return this.#value;
   }
 
-  toString(): string {
+  toString() {
     return REDACTED;
   }
 
-  toJSON(): string {
+  toJSON() {
     return REDACTED;
   }
 
-  [INSPECT](): string {
+  [INSPECT]() {
     return REDACTED;
   }
 }

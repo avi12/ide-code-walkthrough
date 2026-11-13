@@ -3,8 +3,8 @@
   import { send } from "@/vscode/webview/lib/host.ts";
 
   const { view, cursor }: {
-     view: ChatView;
-     cursor: StepCursor 
+    view: ChatView;
+    cursor: StepCursor 
   } = $props();
   const position = $derived(
     `Step ${cursor.stepIndex + 1} of ${view.stepCount}` + (view.currentStepTitle ? ` · ${view.currentStepTitle}` : "")

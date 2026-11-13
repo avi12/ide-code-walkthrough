@@ -9,12 +9,12 @@ export type ApiKey = Brand<string, "ApiKey">;
 /** The root a provider's paths hang off, such as `http://localhost:11434/v1`; always http(s), never a trailing slash. */
 export type BaseUrl = Brand<string, "BaseUrl">;
 
-export function apiKeyOrUndefined(text: string | undefined): ApiKey | undefined {
+export function apiKeyOrUndefined(text: string | undefined) {
   const trimmed = text?.trim();
-  return trimmed === undefined || trimmed === "" ? undefined : (trimmed as ApiKey);
+  return (trimmed === undefined || trimmed === "" ? undefined : (trimmed as ApiKey)) satisfies ApiKey | undefined;
 }
 
-export function baseUrlOrUndefined(text: string | undefined): BaseUrl | undefined {
+export function baseUrlOrUndefined(text: string | undefined) {
   const trimmed = text?.trim().replace(/\/+$/, "");
   if (trimmed === undefined || !URL.canParse(trimmed)) {
     return undefined;
@@ -22,10 +22,10 @@ export function baseUrlOrUndefined(text: string | undefined): BaseUrl | undefine
 
   const url = new URL(trimmed);
   const isWebAddress = (url.protocol === "http:" || url.protocol === "https:") && url.hostname !== "";
-  return isWebAddress ? (trimmed as BaseUrl) : undefined;
+  return (isWebAddress ? (trimmed as BaseUrl) : undefined) satisfies BaseUrl | undefined;
 }
 
-export function baseUrl(text: string): BaseUrl {
+export function baseUrl(text: string) {
   const parsed = baseUrlOrUndefined(text);
   if (parsed === undefined) {
     throw new Error(`Not an http(s) address: ${text}`);
@@ -34,11 +34,11 @@ export function baseUrl(text: string): BaseUrl {
   return parsed;
 }
 
-export function resolveUrl(base: BaseUrl, path: string): string {
+export function resolveUrl(base: BaseUrl, path: string) {
   return `${base}/${path.replace(/^\/+/, "")}`;
 }
 
-export function originOf(base: BaseUrl): string {
+export function originOf(base: BaseUrl) {
   return new URL(base).origin;
 }
 
@@ -86,7 +86,7 @@ interface HostedSpec {
   readonly protocol?: ApiProtocol;
 }
 
-function requiredModel(text: string): ModelId {
+function requiredModel(text: string) {
   const model = modelId(text);
   if (model === undefined) {
     throw new Error("A default model cannot be blank");
@@ -95,7 +95,7 @@ function requiredModel(text: string): ModelId {
   return model;
 }
 
-function hosted(spec: HostedSpec): ApiProvider {
+function hosted(spec: HostedSpec) {
   return {
     id: spec.id,
     displayName: spec.displayName,
@@ -105,10 +105,10 @@ function hosted(spec: HostedSpec): ApiProvider {
     defaultBaseUrl: baseUrl(spec.address),
     defaultModel: requiredModel(spec.model),
     isLocal: false
-  };
+  } satisfies ApiProvider;
 }
 
-function local(id: ApiProviderId, displayName: string, address: string): ApiProvider {
+function local(id: ApiProviderId, displayName: string, address: string) {
   return {
     id,
     displayName,
@@ -118,7 +118,7 @@ function local(id: ApiProviderId, displayName: string, address: string): ApiProv
     defaultBaseUrl: baseUrl(address),
     defaultModel: undefined,
     isLocal: true
-  };
+  } satisfies ApiProvider;
 }
 
 export const API_PROVIDERS: readonly ApiProvider[] = [
@@ -202,11 +202,11 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
 
 const BY_ID: ReadonlyMap<string, ApiProvider> = new Map(API_PROVIDERS.map(provider => [provider.id, provider]));
 
-export function apiProviderById(id: string): ApiProvider | undefined {
+export function apiProviderById(id: string) {
   return BY_ID.get(id);
 }
 
-export function requireApiProvider(id: ApiProviderId): ApiProvider {
+export function requireApiProvider(id: ApiProviderId) {
   const provider = BY_ID.get(id);
   if (provider === undefined) {
     throw new Error(`No API provider ${id}`);
@@ -225,6 +225,6 @@ export interface ApiConfig {
 }
 
 /** Replaces the key wherever a message quotes it: servers sometimes echo it back. */
-export function scrubKey(text: string, key: ApiKey | undefined): string {
+export function scrubKey(text: string, key: ApiKey | undefined) {
   return key === undefined ? text : text.replaceAll(key, "***");
 }

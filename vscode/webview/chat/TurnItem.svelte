@@ -4,8 +4,8 @@
   import WalkthroughCard from "./WalkthroughCard.svelte";
 
   const { turn, cursor }: {
-     turn: TurnView;
-     cursor: StepCursor | null 
+    turn: TurnView;
+    cursor: StepCursor | null 
   } = $props();
 </script>
 

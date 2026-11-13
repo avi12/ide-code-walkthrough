@@ -8,7 +8,7 @@ import { CLI_TOOLS, cliInvocation, cliParser, pathWithoutWindowsApps } from "./c
 
 const id = sessionId("abc");
 const model = modelId("m1");
-const argumentsOf = (tool: CliTool, options: Parameters<typeof cliInvocation>[1] = {}): readonly string[] =>
+const argumentsOf = (tool: CliTool, options: Parameters<typeof cliInvocation>[1] = {}) =>
   cliInvocation(tool, options).arguments;
 
 describe("cli commands", () => {
@@ -94,7 +94,7 @@ describe("cli commands", () => {
 
   it("effort reaches each CLI in its own form and never reaches Gemini", () => {
     const effort: Effort = "high";
-    const withEffort = (tool: CliTool): readonly string[] => argumentsOf(tool, { effort });
+    const withEffort = (tool: CliTool) => argumentsOf(tool, { effort });
     const claude = withEffort("claude");
     expect(claude[claude.indexOf("--effort") + 1]).toBe("high");
     expect(withEffort("codex")).toEqual(expect.arrayContaining(["-c", "model_reasoning_effort=high"]));

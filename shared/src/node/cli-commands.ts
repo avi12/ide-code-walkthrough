@@ -1,7 +1,6 @@
 import type { AgentId, Effort } from "@/shared/src/agent-contract.ts";
 import type { ModelId, SessionId } from "@/shared/src/model.ts";
 
-import type { StreamParser } from "./stream-parser.ts";
 import {
   createClaudeParser,
   createCodexParser,
@@ -25,7 +24,7 @@ export const CLI_DISPLAY_NAMES: Readonly<Record<CliTool, string>> = {
 };
 
 /** The executable name searched for; the same as the agent id for every CLI. */
-export const executableName = (tool: CliTool): string => tool;
+export const executableName = (tool: CliTool) => tool;
 
 /** The arguments and environment for one headless, read-only CLI run; the prompt always goes to stdin. */
 export interface CliInvocation {
@@ -91,23 +90,23 @@ const GEMINI = ["--output-format", "stream-json", "--approval-mode", "default"];
 
 const COMMON_ENVIRONMENT: Readonly<Record<string, string>> = { NO_COLOR: "1" };
 
-const modelFlag = (tool: CliTool): string => (tool === "codex" || tool === "gemini" ? "-m" : "--model");
+const modelFlag = (tool: CliTool) => (tool === "codex" || tool === "gemini" ? "-m" : "--model");
 
-const effortArguments = (tool: CliTool, effort: Effort | undefined): readonly string[] => {
+const effortArguments = (tool: CliTool, effort: Effort | undefined) => {
   if (effort === undefined) {
-    return [];
+    return [] satisfies readonly string[];
   }
 
   switch (tool) {
     case "claude":
     case "copilot":
-      return ["--effort", effort];
+      return ["--effort", effort] satisfies readonly string[];
     case "codex":
-      return ["-c", `model_reasoning_effort=${effort}`];
+      return ["-c", `model_reasoning_effort=${effort}`] satisfies readonly string[];
     case "opencode":
-      return ["--variant", effort];
+      return ["--variant", effort] satisfies readonly string[];
     case "gemini":
-      return [];
+      return [] satisfies readonly string[];
   }
 };
 
@@ -117,24 +116,32 @@ export interface InvocationOptions {
   readonly effort?: Effort | undefined;
 }
 
-const argumentsFor = (tool: CliTool, id: string | undefined, tuning: readonly string[]): readonly string[] => {
+const argumentsFor = (tool: CliTool, id: string | undefined, tuning: readonly string[]) => {
   switch (tool) {
     case "claude":
-      return [...CLAUDE, ...tuning, ...(id === undefined ? [] : ["--resume", id])];
+      return [...CLAUDE, ...tuning, ...(id === undefined ? [] : ["--resume", id])] satisfies readonly string[];
     case "codex":
-      return id === undefined
-        ? ["exec", ...CODEX_OPTIONS, ...tuning, "-"]
-        : ["exec", "resume", ...CODEX_OPTIONS, ...tuning, id, "-"];
+      return (
+        id === undefined
+          ? ["exec", ...CODEX_OPTIONS, ...tuning, "-"]
+          : ["exec", "resume", ...CODEX_OPTIONS, ...tuning, id, "-"]
+      ) satisfies readonly string[];
     case "opencode":
-      return ["run", "--format", "json", ...tuning, ...(id === undefined ? [] : ["--session", id])];
+      return [
+        "run",
+        "--format",
+        "json",
+        ...tuning,
+        ...(id === undefined ? [] : ["--session", id])
+      ] satisfies readonly string[];
     case "copilot":
-      return [...COPILOT, ...tuning, ...(id === undefined ? [] : [`--resume=${id}`])];
+      return [...COPILOT, ...tuning, ...(id === undefined ? [] : [`--resume=${id}`])] satisfies readonly string[];
     case "gemini":
-      return [...GEMINI, ...tuning, ...(id === undefined ? [] : ["--resume", id])];
+      return [...GEMINI, ...tuning, ...(id === undefined ? [] : ["--resume", id])] satisfies readonly string[];
   }
 };
 
-export const cliInvocation = (tool: CliTool, options: InvocationOptions = {}): CliInvocation => {
+export const cliInvocation = (tool: CliTool, options: InvocationOptions = {}) => {
   const model = options.model === undefined ? [] : [modelFlag(tool), options.model];
   const tuning = [...model, ...effortArguments(tool, options.effort)];
   const environment =
@@ -148,10 +155,10 @@ export const cliInvocation = (tool: CliTool, options: InvocationOptions = {}): C
     arguments: argumentsFor(tool, options.resume, tuning),
     environment,
     isWindowsAppsHidden: tool === "codex"
-  };
+  } satisfies CliInvocation;
 };
 
-export const cliParser = (tool: CliTool, projectRoot: string): StreamParser => {
+export const cliParser = (tool: CliTool, projectRoot: string) => {
   const activity = new ToolActivity(projectRoot);
   switch (tool) {
     case "claude":
@@ -168,7 +175,7 @@ export const cliParser = (tool: CliTool, projectRoot: string): StreamParser => {
 };
 
 /** PATH without the WindowsApps folders that hold Store app aliases. */
-export const pathWithoutWindowsApps = (path: string, separator: string): string =>
+export const pathWithoutWindowsApps = (path: string, separator: string) =>
   path
     .split(separator)
     .filter(entry => !entry.toLowerCase().includes("windowsapps"))

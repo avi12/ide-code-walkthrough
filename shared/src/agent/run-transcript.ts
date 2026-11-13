@@ -68,9 +68,9 @@ export class RunTranscript {
   private lastWarning: string | undefined;
   private isEnded = false;
 
-  accept(signal: StreamSignal): AgentEvent[] {
+  accept(signal: StreamSignal) {
     if (this.isEnded) {
-      return [];
+      return [] satisfies AgentEvent[];
     }
 
     switch (signal.kind) {
@@ -82,16 +82,16 @@ export class RunTranscript {
             type: "progress",
             text: signal.text
           }
-        ];
+        ] satisfies AgentEvent[];
       case "text-delta":
         return this.appendDelta(signal.text);
       case "text-block":
         return this.appendBlock(signal.text);
       case "block-end":
         this.isBlockOpen = false;
-        return [];
+        return [] satisfies AgentEvent[];
       case "result":
-        return [this.finished(signal.text)];
+        return [this.finished(signal.text)] satisfies AgentEvent[];
       case "warning":
         this.lastWarning = signal.message;
         return [
@@ -99,28 +99,28 @@ export class RunTranscript {
             type: "progress",
             text: signal.message
           }
-        ];
+        ] satisfies AgentEvent[];
       case "failure":
-        return [this.failed(signal.message)];
+        return [this.failed(signal.message)] satisfies AgentEvent[];
     }
   }
 
-  end(end: ProcessEnd): AgentEvent[] {
+  end(end: ProcessEnd) {
     if (this.isEnded) {
-      return [];
+      return [] satisfies AgentEvent[];
     }
 
     switch (end.kind) {
       case "cancelled":
-        return [this.failed(CANCELLED_MESSAGE)];
+        return [this.failed(CANCELLED_MESSAGE)] satisfies AgentEvent[];
       case "launch-failed":
-        return [this.failed(end.message)];
+        return [this.failed(end.message)] satisfies AgentEvent[];
       case "exited":
-        return [this.exited(end)];
+        return [this.exited(end)] satisfies AgentEvent[];
     }
   }
 
-  private exited(end: Extract<ProcessEnd, { readonly kind: "exited" }>): AgentEvent {
+  private exited(end: Extract<ProcessEnd, { readonly kind: "exited" }>) {
     if (end.code === 0) {
       return this.finished(undefined);
     }
@@ -130,9 +130,9 @@ export class RunTranscript {
     return this.failed(reason ?? `The agent exited with code ${end.code}`);
   }
 
-  private session(id: SessionId): AgentEvent[] {
+  private session(id: SessionId) {
     if (id === this.sessionId) {
-      return [];
+      return [] satisfies AgentEvent[];
     }
 
     this.sessionId = id;
@@ -141,12 +141,12 @@ export class RunTranscript {
         type: "session",
         sessionId: id
       }
-    ];
+    ] satisfies AgentEvent[];
   }
 
-  private appendDelta(delta: string): AgentEvent[] {
+  private appendDelta(delta: string) {
     if (delta === "") {
-      return [];
+      return [] satisfies AgentEvent[];
     }
 
     const events: AgentEvent[] = [];
@@ -164,9 +164,9 @@ export class RunTranscript {
     return events;
   }
 
-  private appendBlock(block: string): AgentEvent[] {
+  private appendBlock(block: string) {
     if (block.trim() === "") {
-      return [];
+      return [] satisfies AgentEvent[];
     }
 
     const events = this.startBlock();
@@ -179,14 +179,14 @@ export class RunTranscript {
         type: "delta",
         text: block
       }
-    ];
+    ] satisfies AgentEvent[];
   }
 
-  private startBlock(): AgentEvent[] {
+  private startBlock() {
     this.lastBlock = "";
 
     if (this.text === "") {
-      return [];
+      return [] satisfies AgentEvent[];
     }
 
     this.text += BLOCK_BREAK;
@@ -195,38 +195,38 @@ export class RunTranscript {
         type: "delta",
         text: BLOCK_BREAK
       }
-    ];
+    ] satisfies AgentEvent[];
   }
 
-  private finished(reported: string | undefined): AgentEvent {
+  private finished(reported: string | undefined) {
     this.isEnded = true;
     const answer = this.finalAnswer(reported);
     if (answer.trim() === "") {
       return {
         type: "failed",
         message: this.lastWarning ?? "The agent returned no answer"
-      };
+      } satisfies AgentEvent;
     }
 
     return {
       type: "finished",
       text: answer,
       sessionId: this.sessionId
-    };
+    } satisfies AgentEvent;
   }
 
   /** The last message is the answer; earlier ones are narration such as "Let me read X", unless they hold the block. */
-  private finalAnswer(reported: string | undefined): string {
+  private finalAnswer(reported: string | undefined) {
     const candidate = reported !== undefined && reported.trim() !== "" ? reported : this.lastBlock;
     const isBlockOnlyInEarlierText = !candidate.includes(WALKTHROUGH_FENCE) && this.text.includes(WALKTHROUGH_FENCE);
     return isBlockOnlyInEarlierText ? this.text : candidate;
   }
 
-  private failed(message: string): AgentEvent {
+  private failed(message: string) {
     this.isEnded = true;
     return {
       type: "failed",
       message
-    };
+    } satisfies AgentEvent;
   }
 }

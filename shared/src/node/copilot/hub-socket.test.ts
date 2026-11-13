@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { accessToken } from "./access.ts";
-import type { HubOutcome } from "./hub-protocol.ts";
 import { HANDSHAKE, PING, RECORD_END } from "./hub-protocol.ts";
 import type { HubSocketHandlers, HubTimings, OpenHubSocket } from "./hub-socket.ts";
 import { chatOnHub } from "./hub-socket.ts";
@@ -32,7 +31,7 @@ class FakeHub {
   };
 }
 
-const chat = (hub: FakeHub, signal: AbortSignal = new AbortController().signal): Promise<HubOutcome> =>
+const chat = (hub: FakeHub, signal: AbortSignal = new AbortController().signal) =>
   chatOnHub({
     token: accessToken("tok"),
     prompt: "Hello",

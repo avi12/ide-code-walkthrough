@@ -1,5 +1,5 @@
 import { decodeChat, encodeChat, sessionId, titleOf, upsertRecent } from "@ide-code-walkthrough/shared";
-import type { ChatId, RecentChat, RecentSummary, SessionId } from "@ide-code-walkthrough/shared";
+import type { ChatId, RecentChat, SessionId } from "@ide-code-walkthrough/shared";
 
 import type { SessionSnapshot } from "@/vscode/src/session/snapshot.ts";
 import { agentById } from "@/vscode/src/settings/settings-model.ts";
@@ -47,12 +47,12 @@ export class RecentChats {
     this.#now = now;
   }
 
-  #items(): readonly StoredChat[] {
+  #items() {
     const stored = this.#store.get(STORE_KEY);
-    return Array.isArray(stored) ? stored.filter(isStoredChat) : [];
+    return (Array.isArray(stored) ? stored.filter(isStoredChat) : []) satisfies readonly StoredChat[];
   }
 
-  summaries(): readonly RecentSummary[] {
+  summaries() {
     return this.#items().map(item => ({
       id: item.id as ChatId,
       title: item.title,
@@ -61,7 +61,7 @@ export class RecentChats {
     }));
   }
 
-  find(id: ChatId): RecentChat | undefined {
+  find(id: ChatId) {
     const item = this.#items().find(candidate => candidate.id === id);
     if (item === undefined) {
       return undefined;
@@ -79,11 +79,11 @@ export class RecentChats {
       agent: agentById(item.agent),
       sessionId: item.sessionId === "" ? undefined : sessionId(item.sessionId),
       turns: decoded.value
-    };
+    } satisfies RecentChat | undefined;
   }
 
   /** Keeps the snapshot's chat, replacing its earlier version; a chat nobody answered is not worth keeping. */
-  async record(snapshot: SessionSnapshot, session: SessionId | undefined): Promise<void> {
+  async record(snapshot: SessionSnapshot, session: SessionId | undefined) {
     const id = snapshot.chatId;
     const hasAnswer = snapshot.turns.some(turn => turn.role === "agent");
     if (id === undefined || !hasAnswer) {
@@ -104,14 +104,14 @@ export class RecentChats {
     );
   }
 
-  async remove(id: ChatId): Promise<void> {
+  async remove(id: ChatId) {
     await this.#store.update(
       STORE_KEY,
       this.#items().filter(item => item.id !== id)
     );
   }
 
-  async clear(): Promise<void> {
+  async clear() {
     await this.#store.update(STORE_KEY, []);
   }
 }

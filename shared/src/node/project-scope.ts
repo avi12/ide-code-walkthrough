@@ -76,13 +76,13 @@ export const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
   "lock"
 ]);
 
-const isInside = (root: string, target: string): boolean => {
+const isInside = (root: string, target: string) => {
   const relative = path.relative(root, target);
   const isEscaping = relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
   return !isEscaping;
 };
 
-const realPathOrUndefined = (target: string): string | undefined => {
+const realPathOrUndefined = (target: string) => {
   try {
     return realpathSync(target);
   } catch {
@@ -90,7 +90,7 @@ const realPathOrUndefined = (target: string): string | undefined => {
   }
 };
 
-const exists = (target: string): boolean => {
+const exists = (target: string) => {
   try {
     statSync(target);
     return true;
@@ -99,7 +99,7 @@ const exists = (target: string): boolean => {
   }
 };
 
-export const isDirectory = (target: string): boolean => {
+export const isDirectory = (target: string) => {
   try {
     return statSync(target).isDirectory();
   } catch {
@@ -107,14 +107,14 @@ export const isDirectory = (target: string): boolean => {
   }
 };
 
-const isBinary = (bytes: Uint8Array): boolean => bytes.subarray(0, BINARY_SAMPLE_BYTES).includes(0);
+const isBinary = (bytes: Uint8Array) => bytes.subarray(0, BINARY_SAMPLE_BYTES).includes(0);
 
-const decode = (bytes: Uint8Array): FileText => {
+const decode = (bytes: Uint8Array) => {
   if (isBinary(bytes)) {
     return {
       kind: "unreadable",
       reason: "a binary file"
-    };
+    } satisfies FileText;
   }
 
   try {
@@ -127,13 +127,13 @@ const decode = (bytes: Uint8Array): FileText => {
     return {
       kind: "lines",
       lines: hasFinalNewline ? lines.slice(0, -1) : lines
-    };
+    } satisfies FileText;
   } catch (error) {
     if (error instanceof TypeError) {
       return {
         kind: "unreadable",
         reason: "not UTF-8 text (invalid bytes)"
-      };
+      } satisfies FileText;
     }
 
     throw error;
@@ -155,26 +155,26 @@ export class ProjectScope {
     this.root = path.resolve(root);
   }
 
-  private get realRoot(): string {
+  private get realRoot() {
     this.realRootCache ??= realPathOrUndefined(this.root) ?? this.root;
     return this.realRootCache;
   }
 
-  resolve(projectPath: ProjectPath | undefined): Resolved {
+  resolve(projectPath: ProjectPath | undefined) {
     const target = projectPath === undefined ? this.root : path.resolve(this.root, projectPath);
     const shown = this.display(projectPath);
     if (!isInside(this.root, target)) {
       return {
         kind: "refused",
         reason: `${shown} is outside the project`
-      };
+      } satisfies Resolved;
     }
 
     if (!exists(target)) {
       return {
         kind: "refused",
         reason: `${shown} does not exist`
-      };
+      } satisfies Resolved;
     }
 
     const real = realPathOrUndefined(target);
@@ -182,7 +182,7 @@ export class ProjectScope {
       return {
         kind: "refused",
         reason: `${shown} is outside the project`
-      };
+      } satisfies Resolved;
     }
 
     const isHidden = path
@@ -193,17 +193,17 @@ export class ProjectScope {
       return {
         kind: "refused",
         reason: `${shown} is in a folder the tools skip (build output, dependencies or VCS)`
-      };
+      } satisfies Resolved;
     }
 
     return {
       kind: "inside",
       path: target
-    };
+    } satisfies Resolved;
   }
 
   /** A folder the tools never enter, or a file kind they never show. */
-  isSkipped(target: string): boolean {
+  isSkipped(target: string) {
     const name = path.basename(target);
     const isSkippedFolder = SKIPPED_NAMES.has(name) && isDirectory(target);
     const dot = name.lastIndexOf(".");
@@ -211,29 +211,29 @@ export class ProjectScope {
     return isSkippedFolder || SKIPPED_EXTENSIONS.has(extension);
   }
 
-  relative(file: string): string {
+  relative(file: string) {
     return path.relative(this.root, file).split(path.sep).join("/");
   }
 
-  display(projectPath: ProjectPath | undefined): string {
+  display(projectPath: ProjectPath | undefined) {
     return projectPath ?? "the project root";
   }
 
-  readText(file: string): FileText {
+  readText(file: string) {
     try {
       const stats = statSync(file);
       if (!stats.isFile()) {
         return {
           kind: "unreadable",
           reason: "not a file"
-        };
+        } satisfies FileText;
       }
 
       if (stats.size > this.maxFileBytes) {
         return {
           kind: "unreadable",
           reason: `too large to show (${stats.size} bytes)`
-        };
+        } satisfies FileText;
       }
 
       return decode(readFileSync(file));
@@ -242,7 +242,7 @@ export class ProjectScope {
         return {
           kind: "unreadable",
           reason: `could not be read (${error.message})`
-        };
+        } satisfies FileText;
       }
 
       throw error;

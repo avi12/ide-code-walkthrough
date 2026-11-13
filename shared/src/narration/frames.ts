@@ -1,5 +1,4 @@
 import { fail, ok } from "@/shared/src/brand.ts";
-import type { Result } from "@/shared/src/brand.ts";
 
 import { unescapeXml } from "./ssml.ts";
 import type { SpokenWord } from "./types.ts";
@@ -38,16 +37,16 @@ export interface BinaryFrame {
   readonly audio: Uint8Array;
 }
 
-function toFramePath(value: string | undefined): FramePath | undefined {
+function toFramePath(value: string | undefined) {
   return Object.values(FramePath).find(path => path === value);
 }
 
 /** Edge sends `Date.toString()` with a stray "Z" appended, which the server accepts. */
-export function frameTimestamp(now: Date): string {
+export function frameTimestamp(now: Date) {
   return `${now.toString()}Z`;
 }
 
-function textFrame(headers: readonly (readonly [string, string])[], body: string): string {
+function textFrame(headers: readonly (readonly [string, string])[], body: string) {
   const head = headers.map(([name, value]) => `${name}${HEADER_SEPARATOR}${value}${LINE_BREAK}`).join("");
   return `${head}${LINE_BREAK}${body}`;
 }
@@ -59,7 +58,7 @@ export function configMessage({
 }: {
   timestamp: string;
   outputFormat?: string;
-}): string {
+}) {
   const config = {
     context: {
       synthesis: {
@@ -83,15 +82,7 @@ export function configMessage({
   );
 }
 
-export function ssmlMessage({
-  requestId,
-  ssml,
-  timestamp
-}: {
-  requestId: string;
-  ssml: string;
-  timestamp: string;
-}): string {
+export function ssmlMessage({ requestId, ssml, timestamp }: { requestId: string; ssml: string; timestamp: string }) {
   return textFrame(
     [
       [HEADER_REQUEST_ID, requestId],
@@ -103,7 +94,7 @@ export function ssmlMessage({
   );
 }
 
-function parseHeaders(block: string): Record<string, string> {
+function parseHeaders(block: string) {
   const headers: Record<string, string> = {};
   for (const line of block.split(LINE_BREAK)) {
     const iSeparator = line.indexOf(HEADER_SEPARATOR);
@@ -114,7 +105,7 @@ function parseHeaders(block: string): Record<string, string> {
   return headers;
 }
 
-export function parseTextFrame(data: string): TextFrame {
+export function parseTextFrame(data: string) {
   const iSeparator = data.indexOf(HEADER_BODY_SEPARATOR);
   const hasBody = iSeparator >= 0;
   const headers = parseHeaders(hasBody ? data.slice(0, iSeparator) : data);
@@ -122,11 +113,11 @@ export function parseTextFrame(data: string): TextFrame {
     path: toFramePath(headers[HEADER_PATH]),
     headers,
     body: hasBody ? data.slice(iSeparator + HEADER_BODY_SEPARATOR.length) : ""
-  };
+  } satisfies TextFrame;
 }
 
 /** Undefined when the frame is too short to hold the header length it claims. */
-export function parseBinaryFrame(data: Uint8Array): BinaryFrame | undefined {
+export function parseBinaryFrame(data: Uint8Array) {
   const isTooShortForLength = data.byteLength < BINARY_HEADER_LENGTH_BYTES;
   if (isTooShortForLength) {
     return undefined;
@@ -143,14 +134,14 @@ export function parseBinaryFrame(data: Uint8Array): BinaryFrame | undefined {
   return {
     path: toFramePath(parseHeaders(header)[HEADER_PATH]),
     audio: data.subarray(audioStart)
-  };
+  } satisfies BinaryFrame | undefined;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function toSpokenWord(entry: unknown): SpokenWord | undefined {
+function toSpokenWord(entry: unknown) {
   if (!isRecord(entry) || entry["Type"] !== WORD_BOUNDARY_TYPE) {
     return undefined;
   }
@@ -165,17 +156,19 @@ function toSpokenWord(entry: unknown): SpokenWord | undefined {
   const text = data["text"];
   const word = isRecord(text) ? text["Text"] : undefined;
   const isWellFormed = typeof offset === "number" && typeof duration === "number" && typeof word === "string";
-  return isWellFormed
-    ? {
-        offsetTicks: offset,
-        durationTicks: duration,
-        text: unescapeXml(word)
-      }
-    : undefined;
+  return (
+    isWellFormed
+      ? {
+          offsetTicks: offset,
+          durationTicks: duration,
+          text: unescapeXml(word)
+        }
+      : undefined
+  ) satisfies SpokenWord | undefined;
 }
 
 /** The WordBoundary entries of an audio.metadata body; every other metadata type is dropped. */
-export function parseWordMetadata(body: string): Result<readonly SpokenWord[]> {
+export function parseWordMetadata(body: string) {
   let parsed: unknown;
   try {
     parsed = JSON.parse(body);

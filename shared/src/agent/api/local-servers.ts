@@ -19,7 +19,7 @@ export const httpPortProbe: PortProbe = async (host, port, timeoutMs) => {
 };
 
 /** Whether a local model server is running, by one quick probe of its address's host and port. */
-export async function isLocalServerReachable(baseUrl: BaseUrl, probe: PortProbe = httpPortProbe): Promise<boolean> {
+export async function isLocalServerReachable(baseUrl: BaseUrl, probe: PortProbe = httpPortProbe) {
   const url = new URL(baseUrl);
   const defaultPort = url.protocol === "https:" ? 443 : 80;
   const port = url.port === "" ? defaultPort : Number(url.port);

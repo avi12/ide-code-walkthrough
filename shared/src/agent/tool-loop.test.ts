@@ -8,7 +8,7 @@ import type { ToolCall } from "./tool-protocol.ts";
 
 const READ = '```tools\n[{"tool":"read","path":"a.kt"}]\n```';
 
-function explore(loop: ToolLoop, result: string): void {
+function explore(loop: ToolLoop, result: string) {
   const step = loop.read(READ);
   if (step.kind !== "explore") {
     throw new Error(`Expected tool calls, got ${step.kind}`);

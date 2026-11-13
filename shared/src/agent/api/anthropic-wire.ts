@@ -28,7 +28,7 @@ export interface AnthropicBody {
 }
 
 /** Extended thinking budget for `effort`; undefined means no thinking. */
-export function thinkingBudget(effort: Effort | undefined): number | undefined {
+export function thinkingBudget(effort: Effort | undefined) {
   switch (effort) {
     case undefined:
       return undefined;
@@ -45,11 +45,7 @@ export function thinkingBudget(effort: Effort | undefined): number | undefined {
   }
 }
 
-export function anthropicRequestBody(
-  model: ModelId | undefined,
-  effort: Effort | undefined,
-  prompt: string
-): AnthropicBody {
+export function anthropicRequestBody(model: ModelId | undefined, effort: Effort | undefined, prompt: string) {
   const budget = thinkingBudget(effort);
   const chosen = model ?? requireApiProvider("anthropic-api").defaultModel;
   return {
@@ -69,11 +65,11 @@ export function anthropicRequestBody(
         content: prompt
       }
     ]
-  };
+  } satisfies AnthropicBody;
 }
 
 /** Undefined when `body` is a valid request; otherwise why not. Covers the budget-below-max_tokens rule too. */
-export function anthropicRequestProblem(body: AnthropicBody): string | undefined {
+export function anthropicRequestProblem(body: AnthropicBody) {
   const result = validate("anthropic-message-request", body);
   if (result.kind === "invalid") {
     return violationSummary(result.errors);
@@ -84,14 +80,14 @@ export function anthropicRequestProblem(body: AnthropicBody): string | undefined
   return isBelowMaxTokens ? undefined : "thinking budget must be below max_tokens";
 }
 
-function errorMessage(body: string): string | undefined {
+function errorMessage(body: string) {
   const root = parseJson(body);
   const error = isRecord(root) ? root["error"] : undefined;
   const message = isRecord(error) ? error["message"] : undefined;
   return typeof message === "string" ? message : undefined;
 }
 
-function failureMessage(status: number, body: string): string {
+function failureMessage(status: number, body: string) {
   const detail = errorMessage(body);
   const suffix = detail === undefined ? "" : `: ${detail}`;
   switch (status) {
@@ -107,14 +103,14 @@ function failureMessage(status: number, body: string): string {
   }
 }
 
-function success(body: string): ChatReply {
+function success(body: string) {
   const root = parseJson(body);
   const result = validate("anthropic-message-response", root);
   if (result.kind === "invalid") {
     return {
       type: "failed",
       message: `The Anthropic API sent an unexpected reply: ${violationSummary(result.errors)}`
-    };
+    } satisfies ChatReply;
   }
 
   const blocks = isRecord(root) && Array.isArray(root["content"]) ? root["content"] : [];
@@ -123,20 +119,22 @@ function success(body: string): ChatReply {
       isRecord(block) && block["type"] === "text" && typeof block["text"] === "string" ? [block["text"]] : []
     )
     .join("");
-  return text.trim() === ""
-    ? {
-        type: "failed",
-        message: "The Anthropic API replied with no text"
-      }
-    : {
-        type: "answered",
-        text,
-        conversation: undefined
-      };
+  return (
+    text.trim() === ""
+      ? {
+          type: "failed",
+          message: "The Anthropic API replied with no text"
+        }
+      : {
+          type: "answered",
+          text,
+          conversation: undefined
+        }
+  ) satisfies ChatReply;
 }
 
 /** Turns a finished HTTP exchange into a reply; `key` is scrubbed from any message that quotes the server. */
-export function anthropicReply(status: number, body: string, key: ApiKey | undefined): ChatReply {
+export function anthropicReply(status: number, body: string, key: ApiKey | undefined) {
   if (status === HTTP_STATUS.ok) {
     return success(body);
   }
@@ -144,5 +142,5 @@ export function anthropicReply(status: number, body: string, key: ApiKey | undef
   return {
     type: "failed",
     message: scrubKey(failureMessage(status, body), key)
-  };
+  } satisfies ChatReply;
 }

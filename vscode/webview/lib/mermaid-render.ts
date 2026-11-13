@@ -8,8 +8,8 @@ let diagramCount = 0;
 
 const loadMermaid = () => import("mermaid").then(module => module.default);
 
-function themeVariables(): Record<string, string> {
-  const color = (name: string, fallback: string): string =>
+function themeVariables() {
+  const color = (name: string, fallback: string) =>
     themeColor({
       name,
       fallback
@@ -25,11 +25,11 @@ function themeVariables(): Record<string, string> {
     tertiaryColor: color("--vscode-editor-background", "#1e1e1e"),
     noteBkgColor: color("--vscode-textCodeBlock-background", "#2a2a2a"),
     noteTextColor: color("--vscode-foreground", "#cccccc")
-  };
+  } satisfies Record<string, string>;
 }
 
 /** The SVG for a diagram source; rejects with Mermaid's own message when the source does not parse. */
-export function renderDiagram({ source, kind }: { source: string; kind: ThemeKind }): Promise<string> {
+export function renderDiagram({ source, kind }: { source: string; kind: ThemeKind }) {
   return enqueue(async () => {
     const mermaid = await loadMermaid();
     mermaid.initialize({

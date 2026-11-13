@@ -7,10 +7,10 @@
   const { recents }: { recents: readonly RecentView[] } = $props();
   const now = Date.now();
 
-  const detail = (recent: RecentView): string =>
+  const detail = (recent: RecentView) =>
     [recent.agentName, agoText({
-       time: recent.updatedAt,
-       now 
+      time: recent.updatedAt,
+      now 
     })].filter(Boolean).join(" · ");
 </script>
 

@@ -3,11 +3,11 @@
   import { theme } from "./theme.svelte.ts";
 
   type Drawing = { readonly state: "drawing" } | {
-     readonly state: "drawn";
-     readonly svg: string 
+    readonly state: "drawn";
+    readonly svg: string 
   } | {
-     readonly state: "failed";
-     readonly message: string 
+    readonly state: "failed";
+    readonly message: string 
   };
 
   const { source }: { source: string } = $props();
@@ -19,22 +19,22 @@
     let isStale = false;
     drawing = { state: "drawing" };
     renderDiagram({
-       source: currentSource,
-       kind 
+      source: currentSource,
+      kind 
     }).then(
       svg => {
         if (!isStale) {
           drawing = {
-             state: "drawn",
-             svg 
+            state: "drawn",
+            svg 
           };
         }
       },
       (error: unknown) => {
         if (!isStale) {
           drawing = {
-             state: "failed",
-             message: error instanceof Error ? error.message : String(error) 
+            state: "failed",
+            message: error instanceof Error ? error.message : String(error) 
           };
         }
       }

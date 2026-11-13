@@ -13,7 +13,7 @@ import type { OpenSocket, SocketHandlers } from "./socket.ts";
 
 const NOW = new Date("2026-10-04T12:03:59Z");
 
-function binaryFrame(audio: number[]): Uint8Array {
+function binaryFrame(audio: number[]) {
   const header = new TextEncoder().encode("Path:audio\r\n");
   const bytes = new Uint8Array(2 + header.length + audio.length);
   new DataView(bytes.buffer).setUint16(0, header.length);
@@ -22,7 +22,7 @@ function binaryFrame(audio: number[]): Uint8Array {
   return bytes;
 }
 
-function metadataFrame(words: readonly SpokenWord[]): string {
+function metadataFrame(words: readonly SpokenWord[]) {
   const metadata = words.map(entry => ({
     Type: "WordBoundary",
     Data: {
@@ -43,7 +43,7 @@ interface FakeSocket {
 }
 
 /** A socket that answers the way the service does, a tick after it opens. */
-function fakeSocket(script: (handlers: SocketHandlers) => void): FakeSocket {
+function fakeSocket(script: (handlers: SocketHandlers) => void) {
   const sent: string[] = [];
   const urls: string[] = [];
   const open: OpenSocket = (url, handlers) => {
@@ -61,7 +61,7 @@ function fakeSocket(script: (handlers: SocketHandlers) => void): FakeSocket {
     sent,
     urls,
     open
-  };
+  } satisfies FakeSocket;
 }
 
 const request: NarrationRequest = {

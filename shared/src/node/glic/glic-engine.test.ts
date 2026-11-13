@@ -36,12 +36,13 @@ const walkthrough: Walkthrough = {
   summary: "s",
   steps: [step]
 };
-const turn = (id: number, role: ChatTurn["role"], withWalkthrough?: Walkthrough): ChatTurn => ({
-  id: id as TurnId,
-  role,
-  text: "t",
-  walkthrough: withWalkthrough
-});
+const turn = (id: number, role: ChatTurn["role"], withWalkthrough?: Walkthrough) =>
+  ({
+    id: id as TurnId,
+    role,
+    text: "t",
+    walkthrough: withWalkthrough
+  }) satisfies ChatTurn;
 const quiet: ViewSnapshot = {
   turns: [turn(0, "user")],
   cursor: undefined,
@@ -68,7 +69,7 @@ interface Rig {
 
 const rigs: Rig[] = [];
 
-const rig = (overrides: Partial<GlicEnginePorts> = {}): Rig => {
+const rig = (overrides: Partial<GlicEnginePorts> = {}) => {
   let snapshot = quiet;
   const listeners = new Set<(next: ViewSnapshot) => void>();
   const bridge = new GlicBridge();

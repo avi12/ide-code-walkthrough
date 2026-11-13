@@ -28,13 +28,12 @@ export const isProjectPath = (value: unknown): value is ProjectPath =>
 export const isAreaName = (value: unknown): value is AreaName =>
   typeof value === "string" && value.trim() === value && value !== "" && value.length <= MAX_AREA_NAME_LENGTH;
 
-const isOptional = <T>(value: unknown, guard: (candidate: unknown) => candidate is T): boolean =>
+const isOptional = <T>(value: unknown, guard: (candidate: unknown) => candidate is T) =>
   value === undefined || guard(value);
 
 const isString = (value: unknown): value is string => typeof value === "string";
 
-const isContainedIn = (range: LineRange, outer: LineRange): boolean =>
-  range.start >= outer.start && range.end <= outer.end;
+const isContainedIn = (range: LineRange, outer: LineRange) => range.start >= outer.start && range.end <= outer.end;
 
 export const isWalkthroughStep = (value: unknown): value is WalkthroughStep => {
   if (!isRecord(value) || !isProjectPath(value["file"]) || !isLineRange(value["lines"])) {

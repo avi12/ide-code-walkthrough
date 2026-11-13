@@ -23,7 +23,7 @@ const LINE_FEED = "\n";
 const TAB = "\t";
 const CARRIAGE_RETURN_LINE_FEED = "\r\n";
 const CARRIAGE_RETURN = "\r";
-const isIsoControl = (character: string): boolean => {
+const isIsoControl = (character: string) => {
   const code = character.charCodeAt(0);
   return code <= 0x1f || (code >= 0x7f && code <= 0x9f);
 };
@@ -46,19 +46,20 @@ export const FAILURE_DESCRIPTIONS = {
 } as const;
 export type PadeFailureReason = keyof typeof FAILURE_DESCRIPTIONS;
 
-const failureReasonOf = (name: string | undefined): PadeFailureReason =>
-  (Object.keys(FAILURE_DESCRIPTIONS) as PadeFailureReason[]).find(reason => reason === name) ?? "unknown";
+const failureReasonOf = (name: string | undefined) =>
+  ((Object.keys(FAILURE_DESCRIPTIONS) as PadeFailureReason[]).find(reason => reason === name) ??
+    "unknown") satisfies PadeFailureReason;
 
-const line = (body: Readonly<Record<string, string | number>>): string => `${JSON.stringify(body)}${LINE_FEED}`;
+const line = (body: Readonly<Record<string, string | number>>) => `${JSON.stringify(body)}${LINE_FEED}`;
 
-export const helloLine = (token: PadeToken): string =>
+export const helloLine = (token: PadeToken) =>
   line({
     type: "hello",
     [PROTOCOL_VERSION_FIELD]: PROTOCOL_VERSION,
     token: token.reveal()
   });
 
-export const submitLine = (requestId: number, session: PadeSessionId, text: string): string =>
+export const submitLine = (requestId: number, session: PadeSessionId, text: string) =>
   line({
     type: "submit",
     requestId,
@@ -66,35 +67,38 @@ export const submitLine = (requestId: number, session: PadeSessionId, text: stri
     text
   });
 
-export const parseGreeting = (text: string): PadeGreeting => {
+export const parseGreeting = (text: string) => {
   const json = parseObject(text);
   if (json === undefined) {
-    return { kind: "unreadable" };
+    return { kind: "unreadable" } satisfies PadeGreeting;
   }
 
   const version = integerField(json, PROTOCOL_VERSION_FIELD);
   switch (stringField(json, "type")) {
     case "welcome":
-      return version === PROTOCOL_VERSION ? { kind: "welcome" } : { kind: "unreadable" };
+      return (version === PROTOCOL_VERSION ? { kind: "welcome" } : { kind: "unreadable" }) satisfies PadeGreeting;
     case "versionMismatch":
-      return version === undefined
-        ? { kind: "unreadable" }
-        : {
-            kind: "versionMismatch",
-            protocolVersion: version
-          };
+      return (
+        version === undefined
+          ? { kind: "unreadable" }
+          : {
+              kind: "versionMismatch",
+              protocolVersion: version
+            }
+      ) satisfies PadeGreeting;
     default:
-      return { kind: "unreadable" };
+      return { kind: "unreadable" } satisfies PadeGreeting;
   }
 };
 
-const failed = (message: string): PadeReplyOutcome => ({
-  kind: "failed",
-  message
-});
+const failed = (message: string) =>
+  ({
+    kind: "failed",
+    message
+  }) satisfies PadeReplyOutcome;
 
 /** PADE's answer to the submit `requestId`; a line for another request or of another shape is a protocol failure. */
-export const parseSubmitReply = (text: string, requestId: number): PadeReplyOutcome => {
+export const parseSubmitReply = (text: string, requestId: number) => {
   const json = parseObject(text);
   if (json === undefined) {
     return failed("PADE sent an unreadable reply");
@@ -106,9 +110,9 @@ export const parseSubmitReply = (text: string, requestId: number): PadeReplyOutc
 
   switch (stringField(json, "type")) {
     case "delivered":
-      return { kind: "delivered" };
+      return { kind: "delivered" } satisfies PadeReplyOutcome;
     case "sessionGone":
-      return { kind: "sessionGone" };
+      return { kind: "sessionGone" } satisfies PadeReplyOutcome;
     case "failed":
       return failed(FAILURE_DESCRIPTIONS[failureReasonOf(stringField(json, "reason"))]);
     default:
@@ -120,16 +124,16 @@ export const parseSubmitReply = (text: string, requestId: number): PadeReplyOutc
  * The text as PADE accepts it: line endings as `\n`, and no control character but newline and tab, so a reply can
  * never end PADE's bracketed paste early or type a key sequence into the agent.
  */
-export const sanitize = (text: string): string =>
+export const sanitize = (text: string) =>
   [...text.replaceAll(CARRIAGE_RETURN_LINE_FEED, LINE_FEED).replaceAll(CARRIAGE_RETURN, LINE_FEED)]
     .filter(character => character === LINE_FEED || character === TAB || !isIsoControl(character))
     .join("")
     .trim();
 
-export const isWithinSizeLimit = (text: string): boolean => Buffer.byteLength(text, "utf8") <= MAXIMUM_TEXT_BYTES;
+export const isWithinSizeLimit = (text: string) => Buffer.byteLength(text, "utf8") <= MAXIMUM_TEXT_BYTES;
 
 /** The file, or undefined when it is unreadable, of another protocol version, or missing a required field. */
-export const parseBridgeFile = (text: string): PadeBridgeFile | undefined => {
+export const parseBridgeFile = (text: string) => {
   const json = parseObject(text);
   if (json === undefined || integerField(json, PROTOCOL_VERSION_FIELD) !== PROTOCOL_VERSION) {
     return undefined;
@@ -161,11 +165,11 @@ export const parseBridgeFile = (text: string): PadeBridgeFile | undefined => {
     agent: agentIdOf(stringField(sessionFields, "agent")),
     conversationId: sessionId(stringField(sessionFields, "conversationId")),
     updatedAt: epochMillis(integerField(json, "updatedAt") ?? 0)
-  };
+  } satisfies PadeBridgeFile | undefined;
 };
 
 /** Whether `endpoint` is one PADE's bridge creates: its own pipe-name prefix on Windows, a socket path elsewhere. */
-export const isBridgeEndpoint = (endpoint: PadeEndpoint, isWindows: boolean): boolean => {
+export const isBridgeEndpoint = (endpoint: PadeEndpoint, isWindows: boolean) => {
   if (!isWindows) {
     return endpoint.startsWith(UNIX_ROOT);
   }

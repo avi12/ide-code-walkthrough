@@ -10,27 +10,29 @@ import { toolUse } from "./tool-activity.ts";
 const EMPTY: JsonObject = {};
 
 /** The session signal when the member `name` holds an id. */
-const sessionSignal = (json: JsonObject, name: string): readonly StreamSignal[] => {
+const sessionSignal = (json: JsonObject, name: string) => {
   const id = sessionId(stringOf(json, name));
-  return id === undefined
-    ? []
-    : [
-        {
-          kind: "session",
-          id
-        }
-      ];
+  return (
+    id === undefined
+      ? []
+      : [
+          {
+            kind: "session",
+            id
+          }
+        ]
+  ) satisfies readonly StreamSignal[];
 };
 
-const warningOf = (message: string | undefined): readonly StreamSignal[] =>
-  message === undefined
+const warningOf = (message: string | undefined) =>
+  (message === undefined
     ? []
     : [
         {
           kind: "warning",
           message
         }
-      ];
+      ]) satisfies readonly StreamSignal[];
 
 const CLAUDE_TOOLS: ToolVocabulary = {
   Read: toolUse("read", "file_path"),
@@ -40,30 +42,30 @@ const CLAUDE_TOOLS: ToolVocabulary = {
 };
 
 /** `claude -p --output-format stream-json --verbose --include-partial-messages`. */
-export const createClaudeParser = (activity: ToolActivity): StreamParser => {
+export const createClaudeParser = (activity: ToolActivity) => {
   let hasStreamedText = false;
 
-  const textBlock = (text: string): StreamSignal => {
+  const textBlock = (text: string) => {
     if (hasStreamedText) {
       hasStreamedText = false;
-      return { kind: "block-end" };
+      return { kind: "block-end" } satisfies StreamSignal;
     }
 
     return {
       kind: "text-block",
       text
-    };
+    } satisfies StreamSignal;
   };
 
-  const streamEvent = (json: JsonObject): readonly StreamSignal[] => {
+  const streamEvent = (json: JsonObject) => {
     const delta = childOf(childOf(json, "event") ?? EMPTY, "delta");
     if (delta === undefined) {
-      return [];
+      return [] satisfies readonly StreamSignal[];
     }
 
     const text = stringOf(delta, "text");
     if (stringOf(delta, "type") !== "text_delta" || text === undefined) {
-      return [];
+      return [] satisfies readonly StreamSignal[];
     }
 
     hasStreamedText = true;
@@ -72,22 +74,22 @@ export const createClaudeParser = (activity: ToolActivity): StreamParser => {
         kind: "text-delta",
         text
       }
-    ];
+    ] satisfies readonly StreamSignal[];
   };
 
-  const assistant = (json: JsonObject): readonly StreamSignal[] =>
-    listOf(childOf(json, "message") ?? EMPTY, "content").flatMap((block): readonly StreamSignal[] => {
+  const assistant = (json: JsonObject) =>
+    listOf(childOf(json, "message") ?? EMPTY, "content").flatMap<StreamSignal>(block => {
       switch (stringOf(block, "type")) {
         case "text":
-          return [textBlock(stringOf(block, "text") ?? "")];
+          return [textBlock(stringOf(block, "text") ?? "")] satisfies readonly StreamSignal[];
         case "tool_use":
           return activity.toolCall(stringOf(block, "name") ?? "", childOf(block, "input"), CLAUDE_TOOLS);
         default:
-          return [];
+          return [] satisfies readonly StreamSignal[];
       }
     });
 
-  const result = (json: JsonObject): readonly StreamSignal[] => {
+  const result = (json: JsonObject) => {
     const isError = booleanOf(json, "is_error") === true || stringOf(json, "subtype") !== "success";
     const text = stringOf(json, "result");
     const outcome: StreamSignal = isError
@@ -99,7 +101,7 @@ export const createClaudeParser = (activity: ToolActivity): StreamParser => {
           kind: "result",
           text
         };
-    return [...sessionSignal(json, "session_id"), outcome];
+    return [...sessionSignal(json, "session_id"), outcome] satisfies readonly StreamSignal[];
   };
 
   return {
@@ -122,16 +124,15 @@ export const createClaudeParser = (activity: ToolActivity): StreamParser => {
           return [];
       }
     }
-  };
+  } satisfies StreamParser;
 };
 
-const nonBlank = (text: string | undefined): string | undefined =>
-  text !== undefined && text.trim().length > 0 ? text : undefined;
+const nonBlank = (text: string | undefined) => (text !== undefined && text.trim().length > 0 ? text : undefined);
 
 const SHELL_WRAPPER = /\s-(?:Command|lc|c)\s+([\s\S]+)$/;
 
 /** `"C:\…\pwsh.exe" -Command 'Get-Content x'` or `/bin/zsh -lc 'rg x'` becomes the command the agent meant. */
-export const innerCommand = (command: string): string => {
+export const innerCommand = (command: string) => {
   const inner = SHELL_WRAPPER.exec(command)?.[1]?.trim();
   if (inner === undefined) {
     return command;
@@ -143,9 +144,9 @@ export const innerCommand = (command: string): string => {
 };
 
 /** `codex exec --json` (and `codex exec resume --json`). */
-export const createCodexParser = (activity: ToolActivity): StreamParser => {
-  const started = (item: JsonObject): readonly StreamSignal[] => {
-    const progress = ((): string | undefined => {
+export const createCodexParser = (activity: ToolActivity) => {
+  const started = (item: JsonObject) => {
+    const progress = (() => {
       switch (stringOf(item, "type")) {
         case "command_execution": {
           const command = stringOf(item, "command");
@@ -161,26 +162,30 @@ export const createCodexParser = (activity: ToolActivity): StreamParser => {
           return undefined;
       }
     })();
-    return progress === undefined
-      ? []
-      : [
-          {
-            kind: "progress",
-            text: progress
-          }
-        ];
+    return (
+      progress === undefined
+        ? []
+        : [
+            {
+              kind: "progress",
+              text: progress
+            }
+          ]
+    ) satisfies readonly StreamSignal[];
   };
 
-  const completed = (item: JsonObject): readonly StreamSignal[] => {
+  const completed = (item: JsonObject) => {
     const text = stringOf(item, "text");
-    return stringOf(item, "type") === "agent_message" && text !== undefined
-      ? [
-          {
-            kind: "text-block",
-            text
-          }
-        ]
-      : [];
+    return (
+      stringOf(item, "type") === "agent_message" && text !== undefined
+        ? [
+            {
+              kind: "text-block",
+              text
+            }
+          ]
+        : []
+    ) satisfies readonly StreamSignal[];
   };
 
   return {
@@ -218,7 +223,7 @@ export const createCodexParser = (activity: ToolActivity): StreamParser => {
           return [];
       }
     }
-  };
+  } satisfies StreamParser;
 };
 
 const OPENCODE_TOOLS: ToolVocabulary = {
@@ -230,8 +235,8 @@ const OPENCODE_TOOLS: ToolVocabulary = {
 };
 
 /** `opencode run --format json`; there is no final result line, the process exit ends the run. */
-export const createOpencodeParser = (activity: ToolActivity): StreamParser => {
-  const errorMessage = (json: JsonObject): string => {
+export const createOpencodeParser = (activity: ToolActivity) => {
+  const errorMessage = (json: JsonObject) => {
     const error = childOf(json, "error");
     if (error === undefined) {
       return "opencode reported an error";
@@ -250,7 +255,7 @@ export const createOpencodeParser = (activity: ToolActivity): StreamParser => {
       }
 
       const part = childOf(json, "part") ?? EMPTY;
-      const signals = ((): readonly StreamSignal[] => {
+      const signals = (() => {
         switch (stringOf(json, "type")) {
           case "tool_use":
             return activity.toolCall(
@@ -260,14 +265,16 @@ export const createOpencodeParser = (activity: ToolActivity): StreamParser => {
             );
           case "text": {
             const text = stringOf(part, "text");
-            return text === undefined
-              ? []
-              : [
-                  {
-                    kind: "text-block",
-                    text
-                  }
-                ];
+            return (
+              text === undefined
+                ? []
+                : [
+                    {
+                      kind: "text-block",
+                      text
+                    }
+                  ]
+            ) satisfies readonly StreamSignal[];
           }
           case "error":
             return [
@@ -275,14 +282,14 @@ export const createOpencodeParser = (activity: ToolActivity): StreamParser => {
                 kind: "failure",
                 message: errorMessage(json)
               }
-            ];
+            ] satisfies readonly StreamSignal[];
           default:
-            return [];
+            return [] satisfies readonly StreamSignal[];
         }
       })();
       return [...sessionSignal(json, "sessionID"), ...signals];
     }
-  };
+  } satisfies StreamParser;
 };
 
 const COPILOT_TOOLS: ToolVocabulary = {
@@ -294,13 +301,13 @@ const COPILOT_TOOLS: ToolVocabulary = {
 };
 
 /** `copilot --output-format json`; the session id arrives only on the closing `result` line. */
-export const createCopilotParser = (activity: ToolActivity): StreamParser => {
+export const createCopilotParser = (activity: ToolActivity) => {
   const streamedMessages = new Set<string>();
 
-  const delta = (data: JsonObject): readonly StreamSignal[] => {
+  const delta = (data: JsonObject) => {
     const text = stringOf(data, "deltaContent");
     if (text === undefined) {
-      return [];
+      return [] satisfies readonly StreamSignal[];
     }
 
     const messageId = stringOf(data, "messageId");
@@ -313,27 +320,29 @@ export const createCopilotParser = (activity: ToolActivity): StreamParser => {
         kind: "text-delta",
         text
       }
-    ];
+    ] satisfies readonly StreamSignal[];
   };
 
-  const message = (data: JsonObject): readonly StreamSignal[] => {
+  const message = (data: JsonObject) => {
     const messageId = stringOf(data, "messageId");
     if (messageId !== undefined && streamedMessages.has(messageId)) {
-      return [{ kind: "block-end" }];
+      return [{ kind: "block-end" }] satisfies readonly StreamSignal[];
     }
 
     const content = stringOf(data, "content") ?? "";
-    return content.trim().length === 0
-      ? []
-      : [
-          {
-            kind: "text-block",
-            text: content
-          }
-        ];
+    return (
+      content.trim().length === 0
+        ? []
+        : [
+            {
+              kind: "text-block",
+              text: content
+            }
+          ]
+    ) satisfies readonly StreamSignal[];
   };
 
-  const result = (json: JsonObject): readonly StreamSignal[] => {
+  const result = (json: JsonObject) => {
     const exitCode = Math.trunc(numberOf(json, "exitCode") ?? 0);
     const outcome: readonly StreamSignal[] =
       exitCode === 0
@@ -344,7 +353,7 @@ export const createCopilotParser = (activity: ToolActivity): StreamParser => {
             }
           ]
         : [];
-    return [...sessionSignal(json, "sessionId"), ...outcome];
+    return [...sessionSignal(json, "sessionId"), ...outcome] satisfies readonly StreamSignal[];
   };
 
   return {
@@ -370,7 +379,7 @@ export const createCopilotParser = (activity: ToolActivity): StreamParser => {
           return [];
       }
     }
-  };
+  } satisfies StreamParser;
 };
 
 const GEMINI_TOOLS: ToolVocabulary = {
@@ -385,36 +394,38 @@ const GEMINI_TOOLS: ToolVocabulary = {
 };
 
 /** `gemini --output-format stream-json` (init, message, tool_use, tool_result, error, result). */
-export const createGeminiParser = (activity: ToolActivity): StreamParser => {
-  const message = (json: JsonObject): readonly StreamSignal[] => {
+export const createGeminiParser = (activity: ToolActivity) => {
+  const message = (json: JsonObject) => {
     const content = stringOf(json, "content");
     if (stringOf(json, "role") !== "assistant" || content === undefined) {
-      return [];
+      return [] satisfies readonly StreamSignal[];
     }
 
-    return booleanOf(json, "delta") === true
-      ? [
-          {
-            kind: "text-delta",
-            text: content
-          }
-        ]
-      : [
-          {
-            kind: "text-block",
-            text: content
-          }
-        ];
+    return (
+      booleanOf(json, "delta") === true
+        ? [
+            {
+              kind: "text-delta",
+              text: content
+            }
+          ]
+        : [
+            {
+              kind: "text-block",
+              text: content
+            }
+          ]
+    ) satisfies readonly StreamSignal[];
   };
 
-  const result = (json: JsonObject): readonly StreamSignal[] => {
+  const result = (json: JsonObject) => {
     if (stringOf(json, "status") === "success") {
       return [
         {
           kind: "result",
           text: undefined
         }
-      ];
+      ] satisfies readonly StreamSignal[];
     }
 
     const message = stringOf(childOf(json, "error") ?? EMPTY, "message") ?? "Gemini CLI reported an error";
@@ -423,7 +434,7 @@ export const createGeminiParser = (activity: ToolActivity): StreamParser => {
         kind: "failure",
         message
       }
-    ];
+    ] satisfies readonly StreamSignal[];
   };
 
   return {
@@ -448,5 +459,5 @@ export const createGeminiParser = (activity: ToolActivity): StreamParser => {
           return [];
       }
     }
-  };
+  } satisfies StreamParser;
 };

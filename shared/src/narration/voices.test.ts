@@ -13,11 +13,12 @@ import {
   voiceLabel
 } from "./voices.ts";
 
-const voice = (shortName: string, locale: string, gender = "Female"): Voice => ({
-  shortName: shortName as VoiceName,
-  locale,
-  gender
-});
+const voice = (shortName: string, locale: string, gender = "Female") =>
+  ({
+    shortName: shortName as VoiceName,
+    locale,
+    gender
+  }) satisfies Voice;
 const name = (value: string) => value as VoiceName;
 
 describe("VoiceCatalog", () => {

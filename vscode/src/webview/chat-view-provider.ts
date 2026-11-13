@@ -17,7 +17,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
     this.#onMessage = onMessage;
   }
 
-  resolveWebviewView(view: vscode.WebviewView): void {
+  resolveWebviewView(view: vscode.WebviewView) {
     this.#view = view;
     view.webview.options = webviewOptions(this.#extensionUri);
     view.webview.html = shellFor(view.webview, this.#extensionUri, "chat");
@@ -33,19 +33,19 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
   }
 
   /** Where the page may load the microphone processor from; undefined while the chat has no page. */
-  workletUri(): string | undefined {
+  workletUri() {
     const view = this.#view;
     return view?.webview
       .asWebviewUri(vscode.Uri.joinPath(webviewRoot(this.#extensionUri), "mic-worklet.js"))
       .toString();
   }
 
-  post(message: ChatHostMessage | StepHostMessage): void {
+  post(message: ChatHostMessage | StepHostMessage) {
     void this.#view?.webview.postMessage(message);
   }
 
   /** Brings the chat into view; true once it has a page to talk to. */
-  async reveal(): Promise<boolean> {
+  async reveal() {
     await vscode.commands.executeCommand(`${CHAT_VIEW_ID}.focus`);
     return this.#view !== undefined;
   }

@@ -34,7 +34,7 @@ const manifest = JSON.parse(
 
 const CHAT_VIEW = "codeWalkthrough.chat";
 
-const stateMessages = (page: FakeWebview): Record<string, unknown>[] =>
+const stateMessages = (page: FakeWebview) =>
   page.postedOfType("state").map(message => Reflect.get(message as object, "data") as Record<string, unknown>);
 
 const activated = (
@@ -48,7 +48,7 @@ const activated = (
   return context;
 };
 
-const run = (command: string): Promise<unknown> => commands.executeCommand(`codeWalkthrough.${command}`);
+const run = (command: string) => commands.executeCommand(`codeWalkthrough.${command}`);
 
 beforeEach(() => {
   fake.reset();
@@ -222,7 +222,7 @@ describe("the chat page", () => {
 });
 
 describe("commands", () => {
-  const selectIn = (start: Position, end: Position): void => {
+  const selectIn = (start: Position, end: Position) => {
     const editor = new FakeTextEditor(new FakeDocument(Uri.file("/work/src/app.ts"), APP_LINES));
     editor.select(start, end);
     fake.activeTextEditor = editor;

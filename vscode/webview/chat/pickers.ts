@@ -7,13 +7,13 @@ import {
   type ModelOption
 } from "@ide-code-walkthrough/shared/protocol";
 
-export const isAuto = (option: ModelOption): boolean => option.agent === AUTO_AGENT_ID;
+export const isAuto = (option: ModelOption) => option.agent === AUTO_AGENT_ID;
 
-export const isSameOption = (first: ModelOption, second: ModelOption): boolean =>
+export const isSameOption = (first: ModelOption, second: ModelOption) =>
   first.agent === second.agent && first.model === second.model;
 
 /** The button reads "<agent> · <model>"; inside the menu the agent is the heading, so an entry is just its model. */
-export function modelButtonLabel(option: ModelOption): string {
+export function modelButtonLabel(option: ModelOption) {
   return isAuto(option) ? option.agentName : `${option.agentName} · ${option.model || "default"}`;
 }
 
@@ -24,7 +24,7 @@ export interface ModelRow {
 }
 
 /** Auto first, then one group per agent in the order given. */
-export function modelRows(options: readonly ModelOption[]): readonly ModelRow[] {
+export function modelRows(options: readonly ModelOption[]) {
   return options.map((option, index) => {
     const previous = options[index - 1];
     const startsGroup = !isAuto(option) && previous?.agent !== option.agent;
@@ -41,17 +41,17 @@ const DEFAULT_LEVEL: EffortLevel = {
 };
 
 /** Highest first, because the menu opens upward and the default then ends up beside the button. */
-export const effortMenuLevels = (effort: EffortView): readonly EffortLevel[] => [
-  ...[...effort.levels].reverse(),
-  DEFAULT_LEVEL
-];
+export const effortMenuLevels = (effort: EffortView) =>
+  [...[...effort.levels].reverse(), DEFAULT_LEVEL] satisfies readonly EffortLevel[];
 
-export function currentEffortLevel(effort: EffortView): EffortLevel {
+export function currentEffortLevel(effort: EffortView) {
   const current = effortMenuLevels(effort).find(level => level.id === effort.current) ?? DEFAULT_LEVEL;
-  return current.id === DEFAULT_EFFORT_ID
-    ? current
-    : {
-        ...current,
-        label: `${current.label} effort`
-      };
+  return (
+    current.id === DEFAULT_EFFORT_ID
+      ? current
+      : {
+          ...current,
+          label: `${current.label} effort`
+        }
+  ) satisfies EffortLevel;
 }

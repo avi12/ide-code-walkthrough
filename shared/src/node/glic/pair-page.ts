@@ -8,7 +8,7 @@ export const INSTALL_GUIDE_URL = "https://github.com/avi12/ide-code-walkthrough#
  * marks the page, trades the code in the address for the session, opens Gemini and closes this tab; without it, the
  * page shows how to install it. It loads nothing and holds no secret.
  */
-export const pairPageHtml = (): string => `<!doctype html>
+export const pairPageHtml = () => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">

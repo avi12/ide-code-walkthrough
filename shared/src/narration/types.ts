@@ -17,13 +17,17 @@ export const RATE_MINIMUM = MIN_RATE_PERCENT;
 export const RATE_MAXIMUM = MAX_RATE_PERCENT;
 export const RATE_NORMAL = NORMAL_RATE;
 
-export function toRatePercent(value: number): Result<RatePercent> {
+export function toRatePercent(value: number) {
   const rate = ratePercent(value);
-  return rate === undefined ? fail(`Rate ${value} is outside ${RATE_MINIMUM}..${RATE_MAXIMUM}`) : ok(rate);
+  return (
+    rate === undefined ? fail(`Rate ${value} is outside ${RATE_MINIMUM}..${RATE_MAXIMUM}`) : ok(rate)
+  ) satisfies Result<RatePercent>;
 }
 
-export function toVoiceName(value: string): Result<VoiceName> {
-  return value.trim() === "" ? fail("A voice name is never blank") : ok(value as VoiceName);
+export function toVoiceName(value: string) {
+  return (
+    value.trim() === "" ? fail("A voice name is never blank") : ok(value as VoiceName)
+  ) satisfies Result<VoiceName>;
 }
 
 /** When a spoken word starts, in milliseconds from the clip's start, and where it sits in the narrated text. */

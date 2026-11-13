@@ -40,11 +40,11 @@ export interface ToolLoopOptions {
   readonly maxPromptLength?: number;
 }
 
-function lineLabel(lines: LineRange): string {
+function lineLabel(lines: LineRange) {
   return lines.end === OPEN_END_LINE ? ` from line ${lines.start}` : ` lines ${lines.start}-${lines.end}`;
 }
 
-function label(call: ToolCall): string {
+function label(call: ToolCall) {
   switch (call.kind) {
     case "list":
       return `list ${call.directory ?? "."}`;
@@ -78,15 +78,15 @@ export class ToolLoop {
   }
 
   /** 1-based number of the message `prompt` builds. */
-  get round(): number {
+  get round() {
     return this.rounds.length + 1;
   }
 
-  private get isLastRound(): boolean {
+  private get isLastRound() {
     return this.round >= this.maxRounds;
   }
 
-  prompt(): string {
+  prompt() {
     const head = [toolPreamble(this.maxRounds), this.task];
     const tail = this.isLastRound ? [LAST_ROUND] : [];
     const fixedLength = [...head, ...tail].reduce((sum, part) => sum + part.length + SEPARATOR.length, 0);
@@ -94,17 +94,17 @@ export class ToolLoop {
     return [...head, ...(exploration === undefined ? [] : [exploration]), ...tail].join(SEPARATOR);
   }
 
-  read(reply: string): LoopStep {
+  read(reply: string) {
     const request = readToolRequest(reply);
     switch (request.kind) {
       case "answer":
         return {
           kind: "answer",
           text: request.text
-        };
+        } satisfies LoopStep;
       case "calls": {
         if (this.isLastRound) {
-          return { kind: "out-of-rounds" };
+          return { kind: "out-of-rounds" } satisfies LoopStep;
         }
 
         const isEmpty = request.calls.length === 0 && request.rejected.length === 0;
@@ -112,7 +112,7 @@ export class ToolLoop {
           return {
             kind: "answer",
             text: request.prose
-          };
+          } satisfies LoopStep;
         }
 
         return {
@@ -120,12 +120,12 @@ export class ToolLoop {
           calls: request.calls,
           rejected: request.rejected,
           prose: request.prose
-        };
+        } satisfies LoopStep;
       }
     }
   }
 
-  record(step: ExploreStep, results: readonly ToolResult[]): void {
+  record(step: ExploreStep, results: readonly ToolResult[]) {
     const calls = results
       .map(result => `### ${label(result.call)}\n\`\`\`text\n${result.text}\n\`\`\``)
       .join(SEPARATOR);
@@ -139,13 +139,13 @@ export class ToolLoop {
   }
 
   /** The newest rounds in full, older ones by their calls only, so the prompt fits `room`. */
-  private exploration(room: number): string | undefined {
+  private exploration(room: number) {
     if (this.rounds.length === 0) {
       return undefined;
     }
 
     const sections = this.rounds.map((round, index) => `## Round ${index + 1}: ${round.request}\n${round.results}`);
-    const total = (): number =>
+    const total = () =>
       sections.reduce((sum, section) => sum + section.length + SEPARATOR.length, 0) + EXPLORATION_HEADER.length;
     this.rounds.forEach((round, index) => {
       if (total() > room) {

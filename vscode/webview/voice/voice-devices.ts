@@ -26,7 +26,7 @@ export interface DeviceHandlers {
   readonly onSpeaking: (isSpeaking: boolean) => void;
 }
 
-const reasonOf = (error: unknown): string => {
+const reasonOf = (error: unknown) => {
   if (error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError")) {
     return "The microphone is blocked: VS Code did not give the chat page access to it.";
   }
@@ -51,7 +51,7 @@ export class VoiceDevices {
     this.#handlers = handlers;
   }
 
-  async open(workletUri: string): Promise<DevicesOpening> {
+  async open(workletUri: string) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -78,17 +78,17 @@ export class VoiceDevices {
       capture.createMediaStreamSource(stream).connect(node);
       this.#speaker = new AudioContext({ sampleRate: SPEAKER_SAMPLE_RATE });
       await Promise.all([capture.resume(), this.#speaker.resume()]);
-      return { kind: "opened" };
+      return { kind: "opened" } satisfies DevicesOpening;
     } catch (error) {
       this.close();
       return {
         kind: "unavailable",
         reason: reasonOf(error)
-      };
+      } satisfies DevicesOpening;
     }
   }
 
-  play(pcm: string): void {
+  play(pcm: string) {
     const speaker = this.#speaker;
     if (speaker === undefined) {
       return;
@@ -118,7 +118,7 @@ export class VoiceDevices {
   }
 
   /** Drops everything queued, as when the user talks over Gemini. */
-  flush(): void {
+  flush() {
     const sources = [...this.#playing];
     this.#playing.clear();
     this.#nextStart = 0;
@@ -132,7 +132,7 @@ export class VoiceDevices {
     }
   }
 
-  close(): void {
+  close() {
     this.flush();
     this.#stream?.getTracks().forEach(track => track.stop());
     this.#stream = undefined;

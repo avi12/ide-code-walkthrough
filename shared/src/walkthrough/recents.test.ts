@@ -7,7 +7,7 @@ import { chatId, lineRange, projectPath, turnId } from "./brands.ts";
 import { isChatTurn, isLineRange, isProjectPath, isWalkthrough } from "./guards.ts";
 import { decodeChat, encodeChat, MAX_RECENT_CHATS, titleOf, upsertRecent } from "./recents.ts";
 
-const required = <T>(value: T | undefined): T => {
+const required = <T>(value: T | undefined) => {
   if (value === undefined) {
     throw new Error("bad fixture");
   }

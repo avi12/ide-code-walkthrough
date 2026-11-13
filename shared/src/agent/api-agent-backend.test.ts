@@ -17,8 +17,8 @@ const REQUEST: AgentRequest = {
   effort: undefined
 };
 
-function runToEnd(backend: ApiAgentBackend, request: AgentRequest): Promise<AgentEvent[]> {
-  return new Promise(resolve => {
+function runToEnd(backend: ApiAgentBackend, request: AgentRequest) {
+  return new Promise<AgentEvent[]>(resolve => {
     const events: AgentEvent[] = [];
     backend.start(request, event => {
       events.push(event);
@@ -30,7 +30,7 @@ function runToEnd(backend: ApiAgentBackend, request: AgentRequest): Promise<Agen
   });
 }
 
-function backendFor(config: ApiConfigSource): ApiAgentBackend {
+function backendFor(config: ApiConfigSource) {
   return new ApiAgentBackend("openai-compatible", {
     config,
     projectTools: () => ({

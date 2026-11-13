@@ -12,25 +12,25 @@
     prompt = $bindable(),
     promptElement = $bindable()
   }: {
-     view: ChatView;
-     prompt: string;
-     promptElement: HTMLTextAreaElement | undefined 
+    view: ChatView;
+    prompt: string;
+    promptElement: HTMLTextAreaElement | undefined 
   } = $props();
 
   const sendLabel = $derived(view.replyTarget === "PADE" ? "Send to PADE" : "Send");
 
-  function submit(): void {
+  function submit() {
     const text = prompt.trim();
     if (text) {
       send({
-         type: "ask",
-         text 
+        type: "ask",
+        text 
       });
       prompt = "";
     }
   }
 
-  function toggleMic(): void {
+  function toggleMic() {
     // Voice typing types into the prompt; a Gemini Live conversation needs no focus
     if (!view.voice.isLive) {
       promptElement?.focus();

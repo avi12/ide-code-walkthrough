@@ -60,7 +60,7 @@ export const WALKTHROUGH_BLOCK_TAG = "walkthrough";
 const ROOT_NAMES: readonly string[] = ["", ".", "./"];
 const CALL_OPENERS: readonly string[] = ["[", "{"];
 
-export function toolPreamble(maxRounds: number): string {
+export function toolPreamble(maxRounds: number) {
   return [
     "## Your tools",
     "You cannot open the project's files yourself, but this conversation can do it for you. To look at the project,",
@@ -84,26 +84,26 @@ export function toolPreamble(maxRounds: number): string {
   ].join("\n");
 }
 
-function stringField(json: JsonObject, name: string): string | undefined {
+function stringField(json: JsonObject, name: string) {
   const value = json[name];
   return typeof value === "string" ? value : undefined;
 }
 
-function numberField(json: JsonObject, name: string): number | undefined {
+function numberField(json: JsonObject, name: string) {
   const value = json[name];
   return typeof value === "number" ? value : undefined;
 }
 
-function entries(content: string): unknown[] {
+function entries(content: string) {
   const value = lenientFirstJson(content, CALL_OPENERS);
   if (Array.isArray(value)) {
     return value;
   }
 
-  return isRecord(value) ? [value] : [];
+  return (isRecord(value) ? [value] : []) satisfies unknown[];
 }
 
-function rejectedIndexes(items: readonly unknown[]): Set<number> {
+function rejectedIndexes(items: readonly unknown[]) {
   const result = validate("tool-calls", items);
   if (result.kind === "valid") {
     return new Set();
@@ -114,26 +114,28 @@ function rejectedIndexes(items: readonly unknown[]): Set<number> {
 }
 
 /** The root for no path or `.`; undefined when the path is not one the project may show. */
-function listing(path: string | undefined): ToolCall | undefined {
+function listing(path: string | undefined) {
   const trimmed = path?.trim() ?? "";
   if (ROOT_NAMES.includes(trimmed)) {
     return {
       kind: "list",
       directory: undefined
-    };
+    } satisfies ToolCall | undefined;
   }
 
   const directory = projectPath(trimmed.replace(/\/+$/, ""));
-  return directory === undefined
-    ? undefined
-    : {
-        kind: "list",
-        directory
-      };
+  return (
+    directory === undefined
+      ? undefined
+      : {
+          kind: "list",
+          directory
+        }
+  ) satisfies ToolCall | undefined;
 }
 
 /** Undefined when neither end is given; an open end runs to the end of the file (the reader caps the length). */
-function lineRange(json: JsonObject): LineRange | undefined {
+function lineRange(json: JsonObject) {
   const start = numberField(json, "startLine");
   const end = numberField(json, "endLine");
   if (start === undefined && end === undefined) {
@@ -144,31 +146,35 @@ function lineRange(json: JsonObject): LineRange | undefined {
   return lineRangeOrUndefined(first, Math.max(first, end ?? OPEN_END_LINE));
 }
 
-function toCall(json: JsonObject): ToolCall | undefined {
+function toCall(json: JsonObject) {
   const path = stringField(json, "path");
   switch (stringField(json, "tool")) {
     case "list":
       return listing(path);
     case "read": {
       const readPath = path === undefined ? undefined : projectPath(path);
-      return readPath === undefined
-        ? undefined
-        : {
-            kind: "read",
-            path: readPath,
-            lines: lineRange(json)
-          };
+      return (
+        readPath === undefined
+          ? undefined
+          : {
+              kind: "read",
+              path: readPath,
+              lines: lineRange(json)
+            }
+      ) satisfies ToolCall | undefined;
     }
     case "grep": {
       const pattern = stringField(json, "pattern");
       const glob = stringField(json, "glob")?.trim();
-      return pattern === undefined
-        ? undefined
-        : {
-            kind: "search",
-            pattern,
-            glob: glob === "" ? undefined : glob
-          };
+      return (
+        pattern === undefined
+          ? undefined
+          : {
+              kind: "search",
+              pattern,
+              glob: glob === "" ? undefined : glob
+            }
+      ) satisfies ToolCall | undefined;
     }
     default:
       return undefined;
@@ -176,7 +182,7 @@ function toCall(json: JsonObject): ToolCall | undefined {
 }
 
 /** A reply with a walkthrough block is an answer even if it also called tools; so is one with no `tools` block. */
-export function readToolRequest(reply: string): ToolRequest {
+export function readToolRequest(reply: string) {
   const lines = splitLines(reply);
   const blocks = findFencedBlocks(lines);
   const isWalkthrough = blocks.some(block => block.tag.toLowerCase() === WALKTHROUGH_BLOCK_TAG);
@@ -185,7 +191,7 @@ export function readToolRequest(reply: string): ToolRequest {
     return {
       kind: "answer",
       text: reply
-    };
+    } satisfies ToolRequest;
   }
 
   const items = toolBlocks.flatMap(block => entries(block.content));
@@ -205,5 +211,5 @@ export function readToolRequest(reply: string): ToolRequest {
     calls,
     rejected,
     prose
-  };
+  } satisfies ToolRequest;
 }

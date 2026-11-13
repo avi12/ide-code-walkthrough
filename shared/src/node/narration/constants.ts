@@ -20,7 +20,7 @@ const TOKEN_WINDOW_SECONDS = 300n;
 const MILLISECONDS_PER_SECOND = 1000;
 
 /** SHA-256 of the Windows file time rounded down to 5 minutes (in 100 ns ticks) and the client token, upper-case hex. */
-export function secMsGec(nowMilliseconds: number): string {
+export function secMsGec(nowMilliseconds: number) {
   let seconds = BigInt(Math.floor(nowMilliseconds / MILLISECONDS_PER_SECOND)) + WINDOWS_EPOCH_OFFSET_SECONDS;
   seconds -= seconds % TOKEN_WINDOW_SECONDS;
   return createHash("sha256")

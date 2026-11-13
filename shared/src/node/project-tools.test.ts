@@ -14,7 +14,7 @@ import { createProjectTools, DEFAULT_TOOL_LIMITS } from "./project-tools.ts";
 
 const MAX_LINE = 2_147_483_647;
 
-const projectPath = (text: string): ProjectPath => {
+const projectPath = (text: string) => {
   const result = brandProjectPath(text);
   if (result === undefined) {
     throw new Error(`Not a project path: ${text}`);
@@ -23,11 +23,12 @@ const projectPath = (text: string): ProjectPath => {
   return result;
 };
 
-const read = (file: string, start?: number, end?: number): ToolCall => ({
-  kind: "read",
-  path: projectPath(file),
-  lines: start === undefined || end === undefined ? undefined : lineRange(start, end)
-});
+const read = (file: string, start?: number, end?: number) =>
+  ({
+    kind: "read",
+    path: projectPath(file),
+    lines: start === undefined || end === undefined ? undefined : lineRange(start, end)
+  }) satisfies ToolCall;
 
 describe("project tools", () => {
   let root = "";
@@ -146,7 +147,7 @@ describe("project tools", () => {
 
 describe("glob", () => {
   it("matches names, one path segment and any depth", () => {
-    const matches = (glob: string, text: string): boolean => globToRegExp(glob)?.test(text) === true;
+    const matches = (glob: string, text: string) => globToRegExp(glob)?.test(text) === true;
     expect(matches("*.kt", "Main.kt")).toBe(true);
     expect(matches("*.kt", "src/Main.kt")).toBe(false);
     expect(matches("src/*.kt", "src/Main.kt")).toBe(true);

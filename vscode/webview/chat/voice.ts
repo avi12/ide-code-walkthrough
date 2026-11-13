@@ -33,7 +33,6 @@ export const VOICE_WORDING: Readonly<Record<VoiceState, VoiceWording>> = {
 
 export const DICTATION_TITLE = "Dictate with voice typing";
 
-export const isVoiceRunning = (state: VoiceState): boolean => state !== "IDLE" && state !== "ERROR";
+export const isVoiceRunning = (state: VoiceState) => state !== "IDLE" && state !== "ERROR";
 
-export const micTitle = (voice: VoiceView): string =>
-  voice.isLive ? VOICE_WORDING[voice.state].micTitle : DICTATION_TITLE;
+export const micTitle = (voice: VoiceView) => (voice.isLive ? VOICE_WORDING[voice.state].micTitle : DICTATION_TITLE);

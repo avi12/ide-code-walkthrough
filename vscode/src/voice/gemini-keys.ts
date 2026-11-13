@@ -16,9 +16,11 @@ export type KeyLookup =
     }
   | { readonly kind: "missing" };
 
-const keyOrUndefined = (text: string | undefined): GeminiApiKey | undefined => {
+const keyOrUndefined = (text: string | undefined) => {
   const trimmed = text?.trim();
-  return trimmed === undefined || trimmed === "" ? undefined : new GeminiApiKey(trimmed);
+  return (trimmed === undefined || trimmed === "" ? undefined : new GeminiApiKey(trimmed)) satisfies
+    | GeminiApiKey
+    | undefined;
 };
 
 /** The Gemini Live key: `GEMINI_API_KEY` if set, otherwise the one in secret storage. Never in settings. */
@@ -31,31 +33,33 @@ export class GeminiKeys {
     this.#environment = environment;
   }
 
-  async lookup(): Promise<KeyLookup> {
+  async lookup() {
     const fromEnvironment = keyOrUndefined(this.#environment[GEMINI_KEY_VARIABLE]);
     if (fromEnvironment !== undefined) {
       return {
         kind: "found",
         key: fromEnvironment,
         source: "environment"
-      };
+      } satisfies KeyLookup;
     }
 
     const stored = keyOrUndefined(await this.#vault.get(GEMINI_KEY_SECRET));
-    return stored === undefined
-      ? { kind: "missing" }
-      : {
-          kind: "found",
-          key: stored,
-          source: "secret-storage"
-        };
+    return (
+      stored === undefined
+        ? { kind: "missing" }
+        : {
+            kind: "found",
+            key: stored,
+            source: "secret-storage"
+          }
+    ) satisfies KeyLookup;
   }
 
-  async set(key: string): Promise<void> {
+  async set(key: string) {
     await this.#vault.store(GEMINI_KEY_SECRET, key.trim());
   }
 
-  async clear(): Promise<void> {
+  async clear() {
     await this.#vault.delete(GEMINI_KEY_SECRET);
   }
 }

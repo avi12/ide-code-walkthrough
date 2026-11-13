@@ -24,11 +24,12 @@ const setUp = () => {
   };
 };
 
-const call = (name: string, args: Record<string, unknown> = {}): FunctionCall => ({
-  id: toolCallId("c1"),
-  name,
-  args
-});
+const call = (name: string, args: Record<string, unknown> = {}) =>
+  ({
+    id: toolCallId("c1"),
+    name,
+    args
+  }) satisfies FunctionCall;
 
 describe("VoiceCommandRunner", () => {
   it("asks the agent for a walkthrough", () => {

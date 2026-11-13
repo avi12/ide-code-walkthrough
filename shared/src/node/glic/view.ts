@@ -31,37 +31,43 @@ const ID_HEX_CHARS = 16;
 const MAX_FIELD_CHARS = 1500;
 
 /** The text trimmed and cut to `limit` characters, with an ellipsis when it was cut. */
-const capped = (text: string, limit: number = MAX_FIELD_CHARS): string => {
+const capped = (text: string, limit: number = MAX_FIELD_CHARS) => {
   const trimmed = text.trim();
   return trimmed.length > limit ? `${trimmed.slice(0, limit)}...` : trimmed;
 };
 
-const heading = (text: string): ViewBlock => ({
-  kind: "heading",
-  text
-});
-const paragraph = (text: string): ViewBlock => ({
-  kind: "paragraph",
-  text
-});
+const heading = (text: string) =>
+  ({
+    kind: "heading",
+    text
+  }) satisfies ViewBlock;
+const paragraph = (text: string) =>
+  ({
+    kind: "paragraph",
+    text
+  }) satisfies ViewBlock;
 
-const walkthroughOnScreen = (snapshot: ViewSnapshot): Walkthrough | undefined => {
+const walkthroughOnScreen = (snapshot: ViewSnapshot) => {
   const { cursor } = snapshot;
-  return cursor === undefined ? undefined : snapshot.turns.find(turn => turn.id === cursor.turn)?.walkthrough;
+  return (
+    cursor === undefined ? undefined : snapshot.turns.find(turn => turn.id === cursor.turn)?.walkthrough
+  ) satisfies Walkthrough | undefined;
 };
 
-export const stepOnScreen = (snapshot: ViewSnapshot): WalkthroughStep | undefined =>
-  snapshot.cursor === undefined ? undefined : walkthroughOnScreen(snapshot)?.steps[snapshot.cursor.stepIndex];
+export const stepOnScreen = (snapshot: ViewSnapshot) =>
+  (snapshot.cursor === undefined
+    ? undefined
+    : walkthroughOnScreen(snapshot)?.steps[snapshot.cursor.stepIndex]) satisfies WalkthroughStep | undefined;
 
-export const viewTitle = (snapshot: ViewSnapshot): string => {
+export const viewTitle = (snapshot: ViewSnapshot) => {
   const walkthrough = walkthroughOnScreen(snapshot);
   return walkthrough === undefined ? BASE_TITLE : `${BASE_TITLE}: ${walkthrough.title}`;
 };
 
-const lineSpan = (lines: LineRange): string =>
+const lineSpan = (lines: LineRange) =>
   lines.start === lines.end ? `line ${lines.start}` : `lines ${lines.start} to ${lines.end}`;
 
-const numbered = (code: readonly CodeLine[]): string => {
+const numbered = (code: readonly CodeLine[]) => {
   const shown = code.slice(0, MAX_CODE_LINES);
   const width = Math.max(...shown.map(line => String(line.number).length));
   const lines = shown.map(line => `${String(line.number).padStart(width)}  ${line.text}`);
@@ -69,14 +75,10 @@ const numbered = (code: readonly CodeLine[]): string => {
   return (hidden > 0 ? [...lines, `(${hidden} more lines)`] : lines).join("\n");
 };
 
-const stepSummary = (index: number, step: WalkthroughStep): string =>
+const stepSummary = (index: number, step: WalkthroughStep) =>
   `Step ${index + 1}: ${step.title}, in ${step.file}, ${lineSpan(step.lines)}. ${capped(step.explanation, STEP_SUMMARY_CHARS)}`;
 
-const walkthroughBlocks = (
-  walkthrough: Walkthrough,
-  snapshot: ViewSnapshot,
-  code: readonly CodeLine[] | undefined
-): ViewBlock[] => {
+const walkthroughBlocks = (walkthrough: Walkthrough, snapshot: ViewSnapshot, code: readonly CodeLine[] | undefined) => {
   const step = stepOnScreen(snapshot);
   const index = snapshot.cursor?.stepIndex ?? 0;
   const count = walkthrough.steps.length;
@@ -108,17 +110,19 @@ const walkthroughBlocks = (
 };
 
 /** The newest agent answer when it came without a walkthrough, e.g. a reply to a follow-up. */
-const latestAnswer = (snapshot: ViewSnapshot): ViewBlock[] => {
+const latestAnswer = (snapshot: ViewSnapshot) => {
   const answer = snapshot.turns.findLast(turn => turn.role === "agent");
   if (answer === undefined) {
-    return [];
+    return [] satisfies ViewBlock[];
   }
 
   const isPlainAnswer = answer.walkthrough === undefined && answer.id !== snapshot.cursor?.turn;
-  return isPlainAnswer ? [heading("The coding agent's latest answer"), paragraph(capped(answer.text))] : [];
+  return (
+    isPlainAnswer ? [heading("The coding agent's latest answer"), paragraph(capped(answer.text))] : []
+  ) satisfies ViewBlock[];
 };
 
-const idOf = (title: string, blocks: readonly ViewBlock[]): string => {
+const idOf = (title: string, blocks: readonly ViewBlock[]) => {
   const digest = createHash("sha256");
   digest.update(title);
   for (const block of blocks) {
@@ -131,7 +135,7 @@ const idOf = (title: string, blocks: readonly ViewBlock[]): string => {
 };
 
 /** The IDE as Gemini reads it, from the session and the code of the step on screen. Pure apart from hashing. */
-export const buildView = (snapshot: ViewSnapshot, code: readonly CodeLine[] | undefined): GlicView => {
+export const buildView = (snapshot: ViewSnapshot, code: readonly CodeLine[] | undefined) => {
   const walkthrough = walkthroughOnScreen(snapshot);
   const blocks: ViewBlock[] = [
     heading(`${BASE_TITLE}, in the user's IDE`),
@@ -146,5 +150,5 @@ export const buildView = (snapshot: ViewSnapshot, code: readonly CodeLine[] | un
     id: idOf(title, blocks),
     title,
     blocks
-  };
+  } satisfies GlicView;
 };

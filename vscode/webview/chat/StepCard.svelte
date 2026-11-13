@@ -24,11 +24,11 @@
   let reply = $state<ReturnType<typeof ReplyBox>>();
 
   const player = new NarrationPlayer(sentence => send({
-     type: "narrationFocus",
-     sentence 
+    type: "narrationFocus",
+    sentence 
   }));
 
-  function requestNarration(): void {
+  function requestNarration() {
     if (isRequested) {
       return;
     }
@@ -38,7 +38,7 @@
     send({ type: "narrate" });
   }
 
-  function togglePlay(): void {
+  function togglePlay() {
     if (player.isPlaying) {
       player.pause();
     } else if (player.isLoaded) {
@@ -105,14 +105,14 @@
     };
   });
 
-  function isInteractive(target: EventTarget | null): boolean {
+  function isInteractive(target: EventTarget | null) {
     return (
       target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement || target instanceof HTMLButtonElement
     );
   }
 
   // Space reads the step aloud, unless the user is typing or on a button; the chat page owns the arrow keys
-  function onKeydown(event: KeyboardEvent): void {
+  function onKeydown(event: KeyboardEvent) {
     const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
     if (step?.isNarrationEnabled && event.key === " " && !hasModifier && !isInteractive(event.target)) {
       event.preventDefault();

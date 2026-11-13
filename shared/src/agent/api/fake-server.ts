@@ -1,10 +1,8 @@
 import { createServer } from "node:http";
 import type { IncomingHttpHeaders, Server } from "node:http";
 
-import type { ModelId } from "@/shared/src/model.ts";
 import { modelId } from "@/shared/src/walkthrough/index.ts";
 
-import type { ApiKey, BaseUrl } from "./api-types.ts";
 import { apiKeyOrUndefined, baseUrl } from "./api-types.ts";
 
 export interface SeenRequest {
@@ -27,7 +25,7 @@ export class FakeServer {
     readonly seen: readonly SeenRequest[]
   ) {}
 
-  static async start(replies: Readonly<Record<string, Canned>>): Promise<FakeServer> {
+  static async start(replies: Readonly<Record<string, Canned>>) {
     const seen: SeenRequest[] = [];
     const server = createServer((request, response) => {
       const chunks: Buffer[] = [];
@@ -57,11 +55,11 @@ export class FakeServer {
     return new FakeServer(server, `http://127.0.0.1:${address.port}`, seen);
   }
 
-  get baseUrl(): BaseUrl {
+  get baseUrl() {
     return baseUrl(`${this.origin}/v1`);
   }
 
-  async close(): Promise<void> {
+  async close() {
     this.server.closeAllConnections();
     await new Promise<void>(resolve => this.server.close(() => resolve()));
   }
@@ -70,7 +68,7 @@ export class FakeServer {
 export async function withServer<T>(
   replies: Readonly<Record<string, Canned>>,
   body: (server: FakeServer) => Promise<T>
-): Promise<T> {
+) {
   const server = await FakeServer.start(replies);
   try {
     return await body(server);
@@ -80,11 +78,11 @@ export async function withServer<T>(
 }
 
 /** An address nothing listens on: a server that was started and stopped. */
-export async function closedBaseUrl(): Promise<BaseUrl> {
+export async function closedBaseUrl() {
   return withServer({}, async server => server.baseUrl);
 }
 
-export function testKey(text: string): ApiKey {
+export function testKey(text: string) {
   const key = apiKeyOrUndefined(text);
   if (key === undefined) {
     throw new Error("bad test key");
@@ -93,7 +91,7 @@ export function testKey(text: string): ApiKey {
   return key;
 }
 
-export function testModel(text: string): ModelId {
+export function testModel(text: string) {
   const model = modelId(text);
   if (model === undefined) {
     throw new Error("bad test model");

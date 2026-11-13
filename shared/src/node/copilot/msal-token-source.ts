@@ -16,16 +16,13 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 type Environment = Readonly<Record<string, string | undefined>>;
 
 /** Windows 10 is NT 10.0 (Windows 11 too): the lowest release `msalruntime` and the sign-in broker run on. */
-export const isWindows10OrLater = (platform: string, release: string): boolean => {
+export const isWindows10OrLater = (platform: string, release: string) => {
   const major = Number.parseInt(release.split(".")[0] ?? "", 10);
   return platform === "win32" && Number.isInteger(major) && major >= 10;
 };
 
 /** The dll `PADE_MSALRUNTIME` names, else the copy in Git for Windows (the first that exists). */
-export const msalRuntimePath = (
-  environment: Environment,
-  exists: (file: string) => boolean = existsSync
-): string | undefined => {
+export const msalRuntimePath = (environment: Environment, exists: (file: string) => boolean = existsSync) => {
   const named = environment[MSAL_RUNTIME_VARIABLE];
   if (named !== undefined && named !== "") {
     return named;
@@ -39,23 +36,23 @@ export const msalRuntimePath = (
   return roots.map(root => path.win32.join(root, "Git", "mingw64", "bin", "msalruntime.dll")).find(exists);
 };
 
-export const encodedPowerShell = (script: string): string => Buffer.from(script, "utf16le").toString("base64");
+export const encodedPowerShell = (script: string) => Buffer.from(script, "utf16le").toString("base64");
 
 /** What a finished helper run means: the token on stdout, else its stderr as the reason. */
-export const tokenOfHelperRun = (exitCode: number | null, stdout: string, stderr: string): TokenResult => {
+export const tokenOfHelperRun = (exitCode: number | null, stdout: string, stderr: string) => {
   const output = stdout.trim();
   if (exitCode === 0 && output !== "") {
     return {
       kind: "acquired",
       token: accessToken(output)
-    };
+    } satisfies TokenResult;
   }
 
   const reason = stderr.trim();
   return {
     kind: "unavailable",
     reason: reason === "" ? "The MSAL helper printed no token" : reason
-  };
+  } satisfies TokenResult;
 };
 
 export interface MsalTokenSourceOptions {
@@ -81,9 +78,9 @@ export class MsalRuntimeTokenSource implements AccessTokenSource {
     this.environment = options.environment ?? process.env;
   }
 
-  acquire(signal: AbortSignal): Promise<TokenResult> {
+  acquire(signal: AbortSignal) {
     if (this.platform !== "win32") {
-      return Promise.resolve({
+      return Promise.resolve<TokenResult>({
         kind: "unavailable",
         reason: "Signing in with MSAL needs Windows"
       });
@@ -91,7 +88,7 @@ export class MsalRuntimeTokenSource implements AccessTokenSource {
 
     const runtime = msalRuntimePath(this.environment);
     if (runtime === undefined) {
-      return Promise.resolve({
+      return Promise.resolve<TokenResult>({
         kind: "unavailable",
         reason: "msalruntime.dll was not found (install Git for Windows)"
       });
@@ -100,8 +97,8 @@ export class MsalRuntimeTokenSource implements AccessTokenSource {
     return this.run(runtime, signal);
   }
 
-  private run(runtime: string, signal: AbortSignal): Promise<TokenResult> {
-    return new Promise(resolve => {
+  private run(runtime: string, signal: AbortSignal) {
+    return new Promise<TokenResult>(resolve => {
       const child = spawn(POWERSHELL, [...POWERSHELL_FLAGS, encodedPowerShell(MSAL_TOKEN_SCRIPT)], {
         stdio: ["ignore", "pipe", "pipe"],
         windowsHide: true,
@@ -116,7 +113,7 @@ export class MsalRuntimeTokenSource implements AccessTokenSource {
       let stdout = "";
       let stderr = "";
       let isSettled = false;
-      const settle = (result: TokenResult): void => {
+      const settle = (result: TokenResult) => {
         if (isSettled) {
           return;
         }
@@ -127,7 +124,7 @@ export class MsalRuntimeTokenSource implements AccessTokenSource {
         child.kill();
         resolve(result);
       };
-      const onAbort = (): void =>
+      const onAbort = () =>
         settle({
           kind: "unavailable",
           reason: "The sign-in was cancelled"

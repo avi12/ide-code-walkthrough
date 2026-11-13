@@ -11,7 +11,7 @@ export interface MessageEventSource {
   removeEventListener(type: "message", listener: (event: { readonly data: unknown }) => void): void;
 }
 
-export const postMessage = <M extends HostMessage | WebviewMessage>(poster: MessagePoster<M>, message: M): void => {
+export const postMessage = <M extends HostMessage | WebviewMessage>(poster: MessagePoster<M>, message: M) => {
   poster.postMessage(message);
 };
 
@@ -20,8 +20,8 @@ export function onMessage<M extends HostMessage | WebviewMessage>(
   source: MessageEventSource,
   parse: (data: unknown) => M | undefined,
   handler: (message: M) => void
-): () => void {
-  const listener = (event: { readonly data: unknown }): void => {
+) {
+  const listener = (event: { readonly data: unknown }) => {
     const message = parse(event.data);
     if (message) {
       handler(message);

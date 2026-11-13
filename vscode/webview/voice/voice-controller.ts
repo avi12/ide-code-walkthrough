@@ -17,7 +17,7 @@ export const isVoiceHostMessage = (message: ChatHostMessage): message is VoiceHo
 
 let devices: VoiceDevices | undefined;
 
-const openDevices = async (workletUri: string): Promise<void> => {
+const openDevices = async (workletUri: string) => {
   devices?.close();
   const opened = new VoiceDevices({
     onChunk: pcm =>
@@ -47,7 +47,7 @@ const openDevices = async (workletUri: string): Promise<void> => {
 };
 
 /** What the host asks of the microphone and speakers; they live here because only a page can open them. */
-export const handleVoiceMessage = (message: VoiceHostMessage): void => {
+export const handleVoiceMessage = (message: VoiceHostMessage) => {
   switch (message.type) {
     case "voiceOpen":
       void openDevices(message.workletUri);

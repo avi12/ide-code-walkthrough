@@ -8,7 +8,6 @@ import { toolCallId } from "./live-types.ts";
 import type { FunctionCall } from "./server-messages.ts";
 import { isVoiceActive } from "./voice-status.ts";
 import { readToolCall, VOICE_TOOLS, voiceToolByName } from "./voice-tools.ts";
-import type { VoiceCommand } from "./voice-tools.ts";
 
 describe("captions", () => {
   const say = (captions: readonly CaptionView[], speaker: CaptionView["speaker"], parts: readonly string[]) =>
@@ -41,13 +40,14 @@ describe("captions", () => {
 });
 
 describe("voice tools", () => {
-  const call = (name: string, args: Record<string, unknown> = {}): FunctionCall => ({
-    id: toolCallId("c"),
-    name,
-    args
-  });
+  const call = (name: string, args: Record<string, unknown> = {}) =>
+    ({
+      id: toolCallId("c"),
+      name,
+      args
+    }) satisfies FunctionCall;
 
-  const command = (functionCall: FunctionCall): VoiceCommand => {
+  const command = (functionCall: FunctionCall) => {
     const reading = readToolCall(functionCall);
     if (reading.kind !== "command") {
       throw new Error(`Expected a command, got ${JSON.stringify(reading)}`);

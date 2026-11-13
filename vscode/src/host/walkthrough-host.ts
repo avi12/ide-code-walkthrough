@@ -1,7 +1,7 @@
 import os from "node:os";
 
 import type { WalkthroughStep } from "@ide-code-walkthrough/shared";
-import type { AgentId, ChatId, Effort, ModelId, TurnId, Voice, VoiceName } from "@ide-code-walkthrough/shared";
+import type { AgentId, ChatId, Effort, ModelId, TurnId, VoiceName } from "@ide-code-walkthrough/shared";
 import {
   API_PROVIDERS,
   ApiAgentBackend,
@@ -160,7 +160,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       },
       () => this.chat.workletUri()
     );
-    const publishVoice = (): void => {
+    const publishVoice = () => {
       this.#publishChat(this.session.current);
     };
     this.voice = new VoiceSession(
@@ -205,11 +205,11 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     void this.session.refresh();
   }
 
-  settings(): WalkthroughSettings {
+  settings() {
     return readSettings(this.#config);
   }
 
-  dispose(): void {
+  dispose() {
     this.voice.dispose();
     this.session.cancel();
     this.#presenter?.dispose();
@@ -219,12 +219,12 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     }
   }
 
-  async refreshAgents(): Promise<void> {
+  async refreshAgents() {
     this.#registry.refresh();
     await this.session.refresh();
   }
 
-  async narrateCurrentStep(): Promise<void> {
+  async narrateCurrentStep() {
     const snapshot = this.session.current;
     const step = currentStep(snapshot);
     const key = stepKeyOf(snapshot);
@@ -265,7 +265,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
 
   readonly #copilotState = newMicrosoftCopilotState();
 
-  #copilotBackend(): MicrosoftCopilotBackend | undefined {
+  #copilotBackend() {
     const root = this.#root;
     if (root === undefined) {
       return undefined;
@@ -278,7 +278,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     });
   }
 
-  #apiBackend(agent: string): ApiAgentBackend | undefined {
+  #apiBackend(agent: string) {
     const provider = API_PROVIDERS.find(candidate => candidate.id === agent);
     const root = this.#root;
     if (provider === undefined || root === undefined) {
@@ -297,18 +297,22 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     });
   }
 
-  async #offeredAgents(): Promise<readonly AgentId[]> {
+  async #offeredAgents() {
     const withKeys = await Promise.all(
       API_PROVIDERS.map(async provider =>
         (await this.apiKeys.sourceOf(provider)) === "none" ? undefined : provider.id
       )
     );
     const copilot: readonly AgentId[] = isWindows10OrLater(process.platform, os.release()) ? ["microsoft-copilot"] : [];
-    return [...this.#registry.installed(), ...withKeys.filter(id => id !== undefined), ...copilot];
+    return [
+      ...this.#registry.installed(),
+      ...withKeys.filter(id => id !== undefined),
+      ...copilot
+    ] satisfies readonly AgentId[];
   }
 
   /** What a voice command drives: the session, with replies routed as the chat box routes them. */
-  #voiceWalkthrough(): ObservableWalkthrough {
+  #voiceWalkthrough() {
     const { session } = this;
     const pade = this.#pade;
     return {
@@ -333,10 +337,10 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       },
       cancel: () => session.cancel(),
       subscribe: listener => session.subscribe(listener)
-    };
+    } satisfies ObservableWalkthrough;
   }
 
-  #handle(message: WebviewMessage): void {
+  #handle(message: WebviewMessage) {
     if (this.#voiceAudio.handle(message)) {
       return;
     }
@@ -344,14 +348,14 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     routeMessage(message, this);
   }
 
-  #publish(snapshot: SessionSnapshot): void {
+  #publish(snapshot: SessionSnapshot) {
     this.#publishChat(snapshot);
     this.#presentStep(snapshot, this.settings());
     this.#publishContext(snapshot);
   }
 
   /** The chat page alone: voice captions change often, and the step page need not hear about each one. */
-  #publishChat(snapshot: SessionSnapshot): void {
+  #publishChat(snapshot: SessionSnapshot) {
     const settings = this.settings();
     this.chat.post({
       type: "state",
@@ -371,7 +375,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     });
   }
 
-  #publishContext(snapshot: SessionSnapshot): void {
+  #publishContext(snapshot: SessionSnapshot) {
     const { cursor } = snapshot;
     const count = stepCount(snapshot);
     const canNext = cursor !== undefined && cursor.stepIndex < count - 1;
@@ -380,7 +384,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     void vscode.commands.executeCommand("setContext", CONTEXT_CAN_PREVIOUS, canPrevious);
   }
 
-  #presentStep(snapshot: SessionSnapshot, settings: WalkthroughSettings): void {
+  #presentStep(snapshot: SessionSnapshot, settings: WalkthroughSettings) {
     const step = currentStep(snapshot);
     const key = stepKeyOf(snapshot);
     if (step === undefined || key === undefined) {
@@ -414,7 +418,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     }
   }
 
-  ready(): void {
+  ready() {
     this.#publish(this.session.current);
     this.#panel.resend();
     void this.#pade.refresh();
@@ -430,7 +434,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
   }
 
   /** Puts the cursor in the chat's prompt, with `text` in it when given; held for a page that is still loading. */
-  focusPrompt(text: string | null): void {
+  focusPrompt(text: string | null) {
     const message = { text };
     this.#pendingFocus = message;
     setTimeout(() => {
@@ -445,19 +449,19 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
   }
 
   /** Brings the chat, where the step's card lives, into view. */
-  showStep(): void {
+  showStep() {
     void this.chat.reveal();
   }
 
-  narrationVoices(): Promise<readonly Voice[]> {
+  narrationVoices() {
     return this.#narration.voices();
   }
 
-  async chooseVoice(voice: VoiceName): Promise<void> {
+  async chooseVoice(voice: VoiceName) {
     await workspaceConfigWriter().update("narration.voice", voice);
   }
 
-  ask(text: string): void {
+  ask(text: string) {
     if (this.#pade.routing().effective === "PADE") {
       void this.#replyToPade(text, undefined);
       return;
@@ -466,7 +470,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     void this.session.ask(text);
   }
 
-  stepReply(text: string): void {
+  stepReply(text: string) {
     if (this.#pade.routing().effective === "PADE") {
       void this.#replyToPade(text, currentStep(this.session.current));
       return;
@@ -475,18 +479,18 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     void this.session.reply(text);
   }
 
-  setTarget(target: ReplyTarget): void {
+  setTarget(target: ReplyTarget) {
     this.#pade.setTarget(target);
   }
 
-  async #replyToPade(text: string, step: WalkthroughStep | undefined): Promise<void> {
+  async #replyToPade(text: string, step: WalkthroughStep | undefined) {
     const trimmed = text.trim();
     if (trimmed !== "") {
       await this.#pade.reply(trimmed, followUpPrompt(trimmed, step), this.#padeSink());
     }
   }
 
-  #padeSink(): PadeReplySink {
+  #padeSink() {
     return {
       addUserTurn: text => {
         this.#store.addTurn("user", text);
@@ -506,17 +510,17 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
           agent: link.agent,
           conversationId: link.conversationId
         })
-    };
+    } satisfies PadeReplySink;
   }
 
-  goTo(turn: TurnId, stepIndex: number): void {
+  goTo(turn: TurnId, stepIndex: number) {
     this.session.goTo({
       turn,
       stepIndex
     });
   }
 
-  setModel(choice: Parameters<HostActions["setModel"]>[0], model: ModelId | undefined): void {
+  setModel(choice: Parameters<HostActions["setModel"]>[0], model: ModelId | undefined) {
     const writer = workspaceConfigWriter();
     void (async () => {
       await writer.update("agent", choice.kind === "auto" ? "auto" : choice.agent);
@@ -527,54 +531,54 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     })();
   }
 
-  setEffort(effort: Effort | undefined): void {
+  setEffort(effort: Effort | undefined) {
     const agent = this.session.current.agent;
     if (agent !== undefined) {
       void chooseEffort(this.#config, workspaceConfigWriter(), agent, effort);
     }
   }
 
-  openRecent(id: ChatId): void {
+  openRecent(id: ChatId) {
     void this.session.openChat(id);
   }
 
-  deleteRecent(id: ChatId): void {
+  deleteRecent(id: ChatId) {
     void this.#recents.remove(id).then(() => {
       this.#publish(this.session.current);
     });
   }
 
-  clearRecents(): void {
+  clearRecents() {
     void this.#recents.clear().then(() => {
       this.#publish(this.session.current);
     });
   }
 
-  narrationFocus(sentence: number): void {
+  narrationFocus(sentence: number) {
     this.#presenter?.focusSentence(sentence);
   }
 
-  openLink(url: URL): void {
+  openLink(url: URL) {
     void vscode.env.openExternal(vscode.Uri.parse(url.toString()));
   }
 
-  next(): void {
+  next() {
     this.session.next();
   }
 
-  previous(): void {
+  previous() {
     this.session.previous();
   }
 
-  cancel(): void {
+  cancel() {
     this.session.cancel();
   }
 
-  reset(): void {
+  reset() {
     this.session.reset();
   }
 
-  mic(): void {
+  mic() {
     const { micMode } = this.settings();
     if (micMode === "geminiLive") {
       this.voice.toggle();
@@ -592,7 +596,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     }
   }
 
-  narrate(): void {
+  narrate() {
     void this.narrateCurrentStep();
   }
 }

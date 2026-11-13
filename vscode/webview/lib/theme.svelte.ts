@@ -1,12 +1,12 @@
 export type ThemeKind = "light" | "dark" | "high-contrast";
 
-function currentKind(): ThemeKind {
+function currentKind() {
   const { classList } = document.body;
   if (classList.contains("vscode-high-contrast") || classList.contains("vscode-high-contrast-light")) {
-    return "high-contrast";
+    return "high-contrast" satisfies ThemeKind;
   }
 
-  return classList.contains("vscode-light") ? "light" : "dark";
+  return (classList.contains("vscode-light") ? "light" : "dark") satisfies ThemeKind;
 }
 
 /** The theme VS Code applied to the body; follows a live theme switch. */
@@ -20,7 +20,7 @@ new MutationObserver(() => {
 });
 
 /** A VS Code theme variable's value as the browser resolved it, or the fallback when the theme has none. */
-export function themeColor({ name, fallback }: { name: string; fallback: string }): string {
+export function themeColor({ name, fallback }: { name: string; fallback: string }) {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return value === "" ? fallback : value;
 }

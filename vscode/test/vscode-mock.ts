@@ -10,25 +10,25 @@ export class Uri {
     this.path = path;
   }
 
-  get fsPath(): string {
+  get fsPath() {
     return this.path;
   }
 
-  static file(path: string): Uri {
+  static file(path: string) {
     return new Uri("file", path);
   }
 
-  static parse(text: string): Uri {
+  static parse(text: string) {
     const url = new URL(text);
     return new Uri(url.protocol.replace(":", ""), `${url.host}${url.pathname}`);
   }
 
-  static joinPath(base: Uri, ...segments: string[]): Uri {
+  static joinPath(base: Uri, ...segments: string[]) {
     const joined = [base.path, ...segments].join("/").replace(/\/+/g, "/");
     return new Uri(base.scheme, joined);
   }
 
-  toString(): string {
+  toString() {
     return `${this.scheme}://${this.path}`;
   }
 }
@@ -92,26 +92,26 @@ export class FakeWebview {
   readonly posted: unknown[] = [];
   #handler: MessageHandler | undefined;
 
-  asWebviewUri(uri: Uri): Uri {
+  asWebviewUri(uri: Uri) {
     return uri;
   }
 
-  postMessage(message: unknown): Promise<boolean> {
+  postMessage(message: unknown) {
     this.posted.push(message);
     return Promise.resolve(true);
   }
 
-  onDidReceiveMessage(handler: MessageHandler): Disposable {
+  onDidReceiveMessage(handler: MessageHandler) {
     this.#handler = handler;
-    return { dispose: () => undefined };
+    return { dispose: () => undefined } satisfies Disposable;
   }
 
   /** What the page would send with `postMessage`. */
-  receive(data: unknown): void {
+  receive(data: unknown) {
     this.#handler?.(data);
   }
 
-  postedOfType(type: string): unknown[] {
+  postedOfType(type: string) {
     return this.posted.filter(
       message => typeof message === "object" && message !== null && Reflect.get(message, "type") === type
     );
@@ -122,12 +122,12 @@ export class FakeWebviewView {
   readonly webview = new FakeWebview();
   #onDispose: (() => void) | undefined;
 
-  onDidDispose(handler: () => void): Disposable {
+  onDidDispose(handler: () => void) {
     this.#onDispose = handler;
-    return { dispose: () => undefined };
+    return { dispose: () => undefined } satisfies Disposable;
   }
 
-  close(): void {
+  close() {
     this.#onDispose?.();
   }
 }
@@ -147,19 +147,19 @@ export class FakeWebviewPanel {
     this.title = title;
   }
 
-  reveal(column?: number, preserveFocus?: boolean): void {
+  reveal(column?: number, preserveFocus?: boolean) {
     this.revealed.push({
       column,
       preserveFocus
     });
   }
 
-  onDidDispose(handler: () => void): Disposable {
+  onDidDispose(handler: () => void) {
     this.#onDispose = handler;
-    return { dispose: () => undefined };
+    return { dispose: () => undefined } satisfies Disposable;
   }
 
-  dispose(): void {
+  dispose() {
     this.#onDispose?.();
   }
 }
@@ -183,17 +183,17 @@ export class FakeDocument {
     this.#lines = lines;
   }
 
-  get lineCount(): number {
+  get lineCount() {
     return this.#lines.length;
   }
 
-  lineAt(line: number): { text: string } {
+  lineAt(line: number) {
     const text = this.#lines[line];
     if (text === undefined) {
       throw new RangeError(`Illegal value for line: ${line}`);
     }
 
-    return { text };
+    return { text } satisfies { text: string };
   }
 }
 
@@ -216,18 +216,18 @@ export class FakeTextEditor {
     };
   }
 
-  setDecorations(type: DecorationType, ranges: readonly Range[]): void {
+  setDecorations(type: DecorationType, ranges: readonly Range[]) {
     this.decorationCalls.push({
       options: type.options,
       ranges
     });
   }
 
-  revealRange(range: Range): void {
+  revealRange(range: Range) {
     this.revealed.push(range);
   }
 
-  select(start: Position, end: Position): void {
+  select(start: Position, end: Position) {
     this.selection = {
       start,
       end,
@@ -261,15 +261,16 @@ interface Recorded {
 
 const CONFIG_SECTION = "codeWalkthrough";
 
-const emptyRecorded = (): Recorded => ({
-  info: [],
-  warnings: [],
-  executed: [],
-  contexts: new Map(),
-  opened: [],
-  quickPicks: [],
-  inputBoxes: []
-});
+const emptyRecorded = () =>
+  ({
+    info: [],
+    warnings: [],
+    executed: [],
+    contexts: new Map(),
+    opened: [],
+    quickPicks: [],
+    inputBoxes: []
+  }) satisfies Recorded;
 
 /** The fake's state and its controls; `reset()` returns everything to a window with one open folder and no files. */
 class Fake {
@@ -290,7 +291,7 @@ class Fake {
   externalOpened: string[] = [];
   windowStateListeners: ((state: { focused: boolean }) => void)[] = [];
 
-  reset(): void {
+  reset() {
     this.commands = new Map();
     this.viewProviders = new Map();
     this.views = new Map();
@@ -311,7 +312,7 @@ class Fake {
   }
 
   /** The chat view VS Code would create when the sidebar first shows it. */
-  resolveChatView(id = "codeWalkthrough.chat"): FakeWebviewView {
+  resolveChatView(id = "codeWalkthrough.chat") {
     const existing = this.views.get(id);
     if (existing !== undefined) {
       return existing;
@@ -328,12 +329,12 @@ class Fake {
     return view;
   }
 
-  setConfig(key: string, value: unknown): void {
+  setConfig(key: string, value: unknown) {
     this.config.set(key, value);
     this.fireConfigChange();
   }
 
-  fireConfigChange(): void {
+  fireConfigChange() {
     for (const listener of this.configListeners) {
       listener({
         affectsConfiguration: section => section === CONFIG_SECTION || section.startsWith(`${CONFIG_SECTION}.`)
@@ -341,11 +342,11 @@ class Fake {
     }
   }
 
-  addFile(path: string, lines: readonly string[]): void {
+  addFile(path: string, lines: readonly string[]) {
     this.files.set(path, lines);
   }
 
-  executedCommands(name: string): readonly (readonly unknown[])[] {
+  executedCommands(name: string) {
     return this.recorded.executed.filter(call => call.command === name).map(call => call.args);
   }
 }
@@ -353,11 +354,11 @@ class Fake {
 export const fake = new Fake();
 
 export const commands = {
-  registerCommand(name: string, handler: Handler): Disposable {
+  registerCommand(name: string, handler: Handler) {
     fake.commands.set(name, handler);
-    return { dispose: () => fake.commands.delete(name) };
+    return { dispose: () => fake.commands.delete(name) } satisfies Disposable;
   },
-  async executeCommand(name: string, ...args: unknown[]): Promise<unknown> {
+  async executeCommand(name: string, ...args: unknown[]) {
     fake.recorded.executed.push({
       command: name,
       args
@@ -375,42 +376,42 @@ export const commands = {
     }
 
     const handler = fake.commands.get(name);
-    return handler === undefined ? undefined : await handler(...args);
+    return (handler === undefined ? undefined : await handler(...args)) satisfies unknown;
   }
 };
 
-const takeQuickPick = (items: readonly unknown[], options: unknown): unknown => {
+const takeQuickPick = (items: readonly unknown[], options: unknown) => {
   fake.recorded.quickPicks.push({
     items,
     options
   });
   const answer = fake.quickPickAnswers.shift();
-  return answer === undefined ? undefined : answer(items);
+  return (answer === undefined ? undefined : answer(items)) satisfies unknown;
 };
 
 export const window = {
-  get activeTextEditor(): FakeTextEditor | undefined {
+  get activeTextEditor() {
     return fake.activeTextEditor;
   },
-  onDidChangeWindowState(listener: (state: { focused: boolean }) => void): Disposable {
+  onDidChangeWindowState(listener: (state: { focused: boolean }) => void) {
     fake.windowStateListeners.push(listener);
     return {
       dispose() {
         fake.windowStateListeners = fake.windowStateListeners.filter(candidate => candidate !== listener);
       }
-    };
+    } satisfies Disposable;
   },
-  registerWebviewViewProvider(id: string, provider: ViewProvider): Disposable {
+  registerWebviewViewProvider(id: string, provider: ViewProvider) {
     fake.viewProviders.set(id, provider);
-    return { dispose: () => fake.viewProviders.delete(id) };
+    return { dispose: () => fake.viewProviders.delete(id) } satisfies Disposable;
   },
-  createWebviewPanel(viewType: string, title: string, _show: unknown, options: unknown): FakeWebviewPanel {
+  createWebviewPanel(viewType: string, title: string, _show: unknown, options: unknown) {
     const panel = new FakeWebviewPanel(viewType, title);
     panel.webview.options = options;
     fake.panels.push(panel);
     return panel;
   },
-  createTextEditorDecorationType(options: Readonly<Record<string, unknown>>): DecorationType {
+  createTextEditorDecorationType(options: Readonly<Record<string, unknown>>) {
     const type: DecorationType = {
       options,
       isDisposed: false,
@@ -421,74 +422,76 @@ export const window = {
     fake.decorationTypes.push(type);
     return type;
   },
-  showTextDocument(document: FakeDocument): Promise<FakeTextEditor> {
+  showTextDocument(document: FakeDocument) {
     const editor = new FakeTextEditor(document);
     fake.editors.push(editor);
     fake.activeTextEditor = editor;
     return Promise.resolve(editor);
   },
-  showInformationMessage(message: string): Promise<undefined> {
+  showInformationMessage(message: string) {
     fake.recorded.info.push(message);
     return Promise.resolve(undefined);
   },
-  showWarningMessage(message: string): Promise<undefined> {
+  showWarningMessage(message: string) {
     fake.recorded.warnings.push(message);
     return Promise.resolve(undefined);
   },
-  showQuickPick(items: readonly unknown[], options: unknown): Promise<unknown> {
+  showQuickPick(items: readonly unknown[], options: unknown) {
     return Promise.resolve(takeQuickPick(items, options));
   },
-  showInputBox(options: unknown): Promise<string | undefined> {
+  showInputBox(options: unknown) {
     fake.recorded.inputBoxes.push(options);
     return Promise.resolve(fake.inputAnswers.shift());
   }
 };
 
 export const workspace = {
-  get workspaceFolders(): { uri: Uri }[] | undefined {
+  get workspaceFolders() {
     return fake.folders;
   },
-  getConfiguration(section: string): {
-    get(key: string): unknown;
-    update(key: string, value: unknown): Promise<void>;
-  } {
-    const full = (key: string): string => (section === CONFIG_SECTION ? key : `${section}.${key}`);
+  getConfiguration(section: string) {
+    const full = (key: string) => (section === CONFIG_SECTION ? key : `${section}.${key}`);
     return {
       get: key => fake.config.get(full(key)),
       update(key, value) {
         fake.setConfig(full(key), value);
         return Promise.resolve();
       }
+    } satisfies {
+      get(key: string): unknown;
+      update(key: string, value: unknown): Promise<void>;
     };
   },
-  onDidChangeConfiguration(listener: ConfigListener): Disposable {
+  onDidChangeConfiguration(listener: ConfigListener) {
     fake.configListeners.push(listener);
     return {
       dispose() {
         fake.configListeners = fake.configListeners.filter(candidate => candidate !== listener);
       }
-    };
+    } satisfies Disposable;
   },
-  openTextDocument(uri: Uri): Promise<FakeDocument> {
+  openTextDocument(uri: Uri) {
     fake.recorded.opened.push(uri.path);
     const lines = fake.files.get(uri.path);
-    return lines === undefined
-      ? Promise.reject(new Error(`Cannot open ${uri.path}`))
-      : Promise.resolve(new FakeDocument(uri, lines));
+    return (
+      lines === undefined
+        ? Promise.reject(new Error(`Cannot open ${uri.path}`))
+        : Promise.resolve(new FakeDocument(uri, lines))
+    ) satisfies Promise<FakeDocument>;
   },
-  asRelativePath(uri: Uri): string {
+  asRelativePath(uri: Uri) {
     const root = fake.folders?.[0]?.uri.path ?? "";
     return uri.path.startsWith(`${root}/`) ? uri.path.slice(root.length + 1) : uri.path;
   },
   fs: {
-    readDirectory: (): Promise<[string, number][]> => Promise.resolve([]),
-    stat: (): Promise<{ type: number }> => Promise.resolve({ type: FileType.File }),
-    readFile: (): Promise<Uint8Array> => Promise.resolve(new Uint8Array())
+    readDirectory: () => Promise.resolve([]),
+    stat: () => Promise.resolve({ type: FileType.File }),
+    readFile: () => Promise.resolve(new Uint8Array())
   }
 };
 
 export const env = {
-  openExternal(uri: Uri): Promise<boolean> {
+  openExternal(uri: Uri) {
     fake.externalOpened.push(uri.toString());
     return Promise.resolve(true);
   }
@@ -501,19 +504,19 @@ export class FakeContext {
   readonly #secrets = new Map<string, string>();
   readonly #state = new Map<string, unknown>();
   readonly secrets = {
-    get: (name: string): Promise<string | undefined> => Promise.resolve(this.#secrets.get(name)),
-    store: (name: string, value: string): Promise<void> => {
+    get: (name: string) => Promise.resolve(this.#secrets.get(name)),
+    store: (name: string, value: string) => {
       this.#secrets.set(name, value);
       return Promise.resolve();
     },
-    delete: (name: string): Promise<void> => {
+    delete: (name: string) => {
       this.#secrets.delete(name);
       return Promise.resolve();
     }
   };
   readonly workspaceState = {
-    get: (key: string): unknown => this.#state.get(key),
-    update: (key: string, value: unknown): Promise<void> => {
+    get: (key: string) => this.#state.get(key),
+    update: (key: string, value: unknown) => {
       this.#state.set(key, value);
       return Promise.resolve();
     }

@@ -4,9 +4,9 @@
   import type { NarrationPlayer } from "@/vscode/webview/lib/narration.svelte.ts";
 
   const { step, player, onplay }: {
-     step: StepView;
-     player: NarrationPlayer;
-     onplay: () => void 
+    step: StepView;
+    player: NarrationPlayer;
+    onplay: () => void 
   } = $props();
 </script>
 

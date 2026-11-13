@@ -18,7 +18,7 @@ export interface LineCaption {
  * The chat's captions from the lines the extension reads off Gemini's page: a line that grows replaces itself, a new
  * line is added, and only the latest MAX_CAPTIONS stay. Pure.
  */
-export const applyCaptionReport = (lines: readonly LineCaption[], report: CaptionReport): readonly LineCaption[] => {
+export const applyCaptionReport = (lines: readonly LineCaption[], report: CaptionReport) => {
   const caption: CaptionView = {
     speaker: SPEAKERS_BY_WIRE[report.speaker],
     text: report.text,

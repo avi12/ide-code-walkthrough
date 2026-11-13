@@ -54,7 +54,7 @@ interface Link {
   timer: ReturnType<typeof setTimeout> | undefined;
 }
 
-const closeLink = (link: Link): void => {
+const closeLink = (link: Link) => {
   clearTimeout(link.timer);
   link.socket?.close();
 };
@@ -71,7 +71,7 @@ export class LiveClient {
     this.#parts = parts;
   }
 
-  start(): void {
+  start() {
     this.#parts.events.onConnection("connecting");
     const link: Link = {
       socket: undefined,
@@ -83,7 +83,7 @@ export class LiveClient {
   }
 
   /** Sends on the live connection once it is set up; dropped before that and after `close`, as in the reference. */
-  send(message: ClientMessage): void {
+  send(message: ClientMessage) {
     const socket = this.#isReady && !this.#isStopped ? this.#active?.socket : undefined;
     if (socket === undefined) {
       return;
@@ -101,13 +101,13 @@ export class LiveClient {
     }
   }
 
-  close(): void {
+  close() {
     this.#isStopped = true;
     this.#isReady = false;
     this.#closeAll();
   }
 
-  #closeAll(): readonly Link[] {
+  #closeAll() {
     const links = [this.#active, this.#resuming].filter(link => link !== undefined);
     this.#active = undefined;
     this.#resuming = undefined;
@@ -115,7 +115,7 @@ export class LiveClient {
     return links;
   }
 
-  #open(link: Link): void {
+  #open(link: Link) {
     link.timer = setTimeout(() => {
       this.#onLinkClosed(link, "Timed out connecting to the Gemini Live API");
     }, this.#parts.connectTimeoutMs);
@@ -138,7 +138,7 @@ export class LiveClient {
     });
   }
 
-  #handle(link: Link, event: ServerEvent): void {
+  #handle(link: Link, event: ServerEvent) {
     switch (event.kind) {
       case "setupComplete":
         this.#promote(link);
@@ -155,7 +155,7 @@ export class LiveClient {
   }
 
   /** A connection is set up: it becomes the live one, replacing the one it resumes. */
-  #promote(link: Link): void {
+  #promote(link: Link) {
     link.wasSetUp = true;
 
     if (this.#isStopped) {
@@ -178,7 +178,7 @@ export class LiveClient {
     this.#parts.events.onConnection("ready");
   }
 
-  #resume(): void {
+  #resume() {
     if (this.#resuming !== undefined || this.#isStopped) {
       return;
     }
@@ -194,7 +194,7 @@ export class LiveClient {
   }
 
   /** A connection ended: the session ends with it, unless it was an old one already replaced. */
-  #onLinkClosed(link: Link, reason: string): void {
+  #onLinkClosed(link: Link, reason: string) {
     const text = reason === "" ? SESSION_ENDED : reason;
     if (link === this.#resuming) {
       this.#finish(link, `Reconnect failed: ${text}`);
@@ -207,7 +207,7 @@ export class LiveClient {
     }
   }
 
-  #finish(link: Link | undefined, reason: string): void {
+  #finish(link: Link | undefined, reason: string) {
     if (this.#isStopped) {
       return;
     }

@@ -9,16 +9,16 @@
   let element = $state<HTMLTextAreaElement>();
   const sendLabel = $derived(step.replyTarget === "PADE" ? "Send to PADE" : "Reply");
 
-  export function focus(): void {
+  export function focus() {
     element?.focus();
   }
 
-  function submit(): void {
+  function submit() {
     const reply = text.trim();
     if (reply) {
       send({
-         type: "stepReply",
-         text: reply 
+        type: "stepReply",
+        text: reply 
       });
       text = "";
     }

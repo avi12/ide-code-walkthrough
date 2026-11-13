@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import type { SessionId } from "@/shared/src/model.ts";
 import { sessionId as brandSessionId } from "@/shared/src/walkthrough/brands.ts";
 
 import {
@@ -13,7 +12,7 @@ import {
 } from "./stream-parsers.ts";
 import { fixtureLines, replay, SMOKE_ROOT, smokeActivity } from "./test-support.ts";
 
-const sessionId = (text: string): SessionId => {
+const sessionId = (text: string) => {
   const id = brandSessionId(text);
   if (id === undefined) {
     throw new Error("blank session id");

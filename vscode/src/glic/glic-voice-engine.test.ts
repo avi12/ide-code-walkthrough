@@ -49,29 +49,30 @@ describe("codeLinesOf", () => {
 });
 
 describe("nudgeSpeaker", () => {
-  const narration = (kind: "ready" | "failed"): NarrationService => ({
-    narrate: () =>
-      Promise.resolve(
-        kind === "ready"
-          ? {
-              kind,
-              outcome: {
-                kind: "spoken",
-                voice: "v" as VoiceName,
-                clip: {
-                  mimeType: "audio/mpeg",
-                  audio: new Uint8Array([5]),
-                  words: []
+  const narration = (kind: "ready" | "failed") =>
+    ({
+      narrate: () =>
+        Promise.resolve(
+          kind === "ready"
+            ? {
+                kind,
+                outcome: {
+                  kind: "spoken",
+                  voice: "v" as VoiceName,
+                  clip: {
+                    mimeType: "audio/mpeg",
+                    audio: new Uint8Array([5]),
+                    words: []
+                  }
                 }
               }
-            }
-          : {
-              kind,
-              message: "no"
-            }
-      ),
-    voices: () => Promise.resolve([])
-  });
+            : {
+                kind,
+                message: "no"
+              }
+        ),
+      voices: () => Promise.resolve([])
+    }) satisfies NarrationService;
 
   it("speaks the MP3 when narration is on, and nothing when it is off or fails", async () => {
     expect(await nudgeSpeaker(narration("ready"), () => true)("hi", "v" as VoiceName)).toEqual(new Uint8Array([5]));

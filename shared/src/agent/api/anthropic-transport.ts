@@ -14,7 +14,7 @@ import { HTTP_TIMEOUTS_MS, send } from "./http.ts";
 
 const NAME = "the Anthropic API";
 
-function outcomeReply(outcome: HttpOutcome, config: ApiConfig): ChatReply {
+function outcomeReply(outcome: HttpOutcome, config: ApiConfig) {
   switch (outcome.kind) {
     case "response":
       return anthropicReply(outcome.status, outcome.body, config.key);
@@ -22,17 +22,17 @@ function outcomeReply(outcome: HttpOutcome, config: ApiConfig): ChatReply {
       return {
         type: "failed",
         message: `The request to ${NAME} timed out`
-      };
+      } satisfies ChatReply;
     case "cancelled":
       return {
         type: "failed",
         message: `The request to ${NAME} was cancelled`
-      };
+      } satisfies ChatReply;
     case "unreachable":
       return {
         type: "failed",
         message: `Could not reach ${NAME}`
-      };
+      } satisfies ChatReply;
   }
 }
 
@@ -40,13 +40,13 @@ function outcomeReply(outcome: HttpOutcome, config: ApiConfig): ChatReply {
 export class AnthropicTransport implements ChatTransport {
   constructor(private readonly config: ApiConfig) {}
 
-  async ask(prompt: string, signal: AbortSignal): Promise<ChatReply> {
+  async ask(prompt: string, signal: AbortSignal) {
     const { key } = this.config;
     if (key === undefined) {
       return {
         type: "failed",
         message: "The Anthropic API needs an API key"
-      };
+      } satisfies ChatReply;
     }
 
     const body = anthropicRequestBody(this.config.model, this.config.effort, prompt);
@@ -55,7 +55,7 @@ export class AnthropicTransport implements ChatTransport {
       return {
         type: "failed",
         message: `The request to the Anthropic API is invalid: ${problem}`
-      };
+      } satisfies ChatReply;
     }
 
     const outcome = await send({

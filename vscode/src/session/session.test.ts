@@ -90,13 +90,14 @@ describe("SessionStore", () => {
   });
 });
 
-const backendOf = (script: (onEvent: (event: AgentEvent) => void, request: AgentRequest) => void): AgentBackend => ({
-  agent: "claude",
-  start(request, onEvent) {
-    script(onEvent, request);
-    return { cancel: () => undefined };
-  }
-});
+const backendOf = (script: (onEvent: (event: AgentEvent) => void, request: AgentRequest) => void) =>
+  ({
+    agent: "claude",
+    start(request, onEvent) {
+      script(onEvent, request);
+      return { cancel: () => undefined };
+    }
+  }) satisfies AgentBackend;
 
 const sessionWith = (backend: AgentBackend | undefined) => {
   const store = new SessionStore(ids);

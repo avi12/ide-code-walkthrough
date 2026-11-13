@@ -12,11 +12,11 @@ export interface SubtitleSpan {
   readonly word: number;
 }
 
-function isWordSpan(span: SubtitleSpan): boolean {
+function isWordSpan(span: SubtitleSpan) {
   return Number.isInteger(span.word) && span.word >= 0;
 }
 
-function locateWord({ text, word, from }: { text: string; word: WordBoundary; from: number }): number {
+function locateWord({ text, word, from }: { text: string; word: WordBoundary; from: number }) {
   if (word.text === "") {
     return -1;
   }
@@ -29,7 +29,7 @@ function locateWord({ text, word, from }: { text: string; word: WordBoundary; fr
  * Splits `text` into spans, one per spoken word plus the text between them, so a page can highlight each word as it
  * is spoken. A word that cannot be found is skipped (its timing still counts, it just has no span).
  */
-export function buildSubtitleSpans(text: string, words: readonly WordBoundary[]): readonly SubtitleSpan[] {
+export function buildSubtitleSpans(text: string, words: readonly WordBoundary[]) {
   const spans: SubtitleSpan[] = [];
   let position = 0;
   words.forEach((word, index) => {
@@ -68,7 +68,7 @@ export function buildSubtitleSpans(text: string, words: readonly WordBoundary[])
 }
 
 /** The index of the first word of each sentence of the spoken text. */
-export function sentenceStartWords(spans: readonly SubtitleSpan[]): readonly number[] {
+export function sentenceStartWords(spans: readonly SubtitleSpan[]) {
   const words: number[] = [];
   let isSentenceStart = true;
   for (const span of spans) {
@@ -86,7 +86,7 @@ export function sentenceStartWords(spans: readonly SubtitleSpan[]): readonly num
 }
 
 /** The last word whose start is at or before the time, or -1 before the first word. */
-export function wordIndexAt(starts: readonly number[], milliseconds: number): number {
+export function wordIndexAt(starts: readonly number[], milliseconds: number) {
   let low = 0;
   let high = starts.length - 1;
   let found = -1;
@@ -109,17 +109,17 @@ export interface SentenceTimeline {
 }
 
 /** Sentences whose first word has no timing are left out, so both lists stay the same length. */
-export function buildSentenceTimeline(spans: readonly SubtitleSpan[], wordStarts: readonly number[]): SentenceTimeline {
+export function buildSentenceTimeline(spans: readonly SubtitleSpan[], wordStarts: readonly number[]) {
   const sentenceWords = sentenceStartWords(spans).filter(word => wordStarts[word] !== undefined);
   const sentenceStarts = sentenceWords.map(word => wordStarts[word] ?? 0);
   return {
     sentenceWords,
     sentenceStarts
-  };
+  } satisfies SentenceTimeline;
 }
 
 /** The sentence a word belongs to (its index into `sentenceWords`), or -1 before the first or with no word. */
-export function sentenceIndexOfWord(sentenceWords: readonly number[], wordIndex: number): number {
+export function sentenceIndexOfWord(sentenceWords: readonly number[], wordIndex: number) {
   if (wordIndex < 0) {
     return -1;
   }
@@ -128,11 +128,7 @@ export function sentenceIndexOfWord(sentenceWords: readonly number[], wordIndex:
 }
 
 /** The sentence being spoken at a playback time, or -1 before the first. */
-export function sentenceIndexAt(
-  timeline: SentenceTimeline,
-  wordStarts: readonly number[],
-  milliseconds: number
-): number {
+export function sentenceIndexAt(timeline: SentenceTimeline, wordStarts: readonly number[], milliseconds: number) {
   return sentenceIndexOfWord(timeline.sentenceWords, wordIndexAt(wordStarts, milliseconds));
 }
 
@@ -145,7 +141,7 @@ export function skipTarget({
   sentenceStarts: readonly number[];
   now: number;
   direction: 1 | -1;
-}): number {
+}) {
   if (direction > 0) {
     return sentenceStarts.find(start => start > now + 1) ?? sentenceStarts.at(-1) ?? 0;
   }
@@ -157,6 +153,6 @@ export function skipTarget({
 }
 
 /** The `focus` line range lit for a sentence: the one at the same index, else none. */
-export function focusForSentence<T>(focus: readonly T[], sentenceIndex: number): T | undefined {
-  return sentenceIndex < 0 ? undefined : focus[sentenceIndex];
+export function focusForSentence<T>(focus: readonly T[], sentenceIndex: number) {
+  return (sentenceIndex < 0 ? undefined : focus[sentenceIndex]) satisfies T | undefined;
 }

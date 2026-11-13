@@ -3,7 +3,7 @@ import type { Brand } from "@/shared/src/brand.ts";
 /** A Microsoft account access token. Never logged, shown or put in an error message. */
 export type AccessToken = Brand<string, "AccessToken">;
 
-export const accessToken = (value: string): AccessToken => value as AccessToken;
+export const accessToken = (value: string) => value as AccessToken;
 
 export type TokenResult =
   | {
@@ -35,24 +35,24 @@ export class CachedTokenSource implements AccessTokenSource {
     private readonly now: () => number = Date.now
   ) {}
 
-  async acquire(signal: AbortSignal): Promise<TokenResult> {
+  async acquire(signal: AbortSignal) {
     const now = this.now();
     if (this.minted !== undefined && now - this.minted.at < this.lifetimeMs) {
       return {
         kind: "acquired",
         token: this.minted.token
-      };
+      } satisfies TokenResult;
     }
 
     this.pending ??= this.mint(signal, now);
     return this.pending;
   }
 
-  invalidate(): void {
+  invalidate() {
     this.minted = undefined;
   }
 
-  private async mint(signal: AbortSignal, at: number): Promise<TokenResult> {
+  private async mint(signal: AbortSignal, at: number) {
     try {
       const result = await this.source.acquire(signal);
       this.minted =
@@ -81,13 +81,13 @@ export class AllowanceGate {
   ) {}
 
   /** When the allowance resets (epoch milliseconds), while it is spent; undefined when messages may be sent. */
-  spentUntil(): number | undefined {
+  spentUntil() {
     const until = this.spentUntilMs;
     return until !== undefined && this.now() < until ? until : undefined;
   }
 
   /** `resetAt` undefined (the hub did not say) parks it for the fallback pause. */
-  spend(resetAt: number | undefined): void {
+  spend(resetAt: number | undefined) {
     this.spentUntilMs = resetAt ?? this.now() + this.fallbackPauseMs;
   }
 }

@@ -11,7 +11,7 @@ export class StepPanel {
     this.#chat = chat;
   }
 
-  post(message: StepHostMessage): void {
+  post(message: StepHostMessage) {
     if (message.type === "step") {
       this.#lastStep = message;
     }
@@ -20,14 +20,14 @@ export class StepPanel {
   }
 
   /** Sends the current step again, for a page that has just (re)loaded. */
-  resend(): void {
+  resend() {
     if (this.#lastStep !== undefined) {
       this.#chat.post(this.#lastStep);
     }
   }
 
   /** The walkthrough ended: forget the step (the page drops the card when the chat state has no cursor). */
-  close(): void {
+  close() {
     this.#lastStep = undefined;
   }
 }

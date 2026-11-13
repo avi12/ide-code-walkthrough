@@ -19,24 +19,20 @@ export type InstalledClis = ReadonlyMap<CliTool, string>;
  * installed CLI. Auto never picks an API or web agent: they send the project's code out or need setup, so they
  * run only when the user names them.
  */
-export const chooseAgent = (
-  choice: AgentChoice,
-  preferred: AgentId | undefined,
-  installed: readonly CliTool[]
-): AgentId | undefined => {
+export const chooseAgent = (choice: AgentChoice, preferred: AgentId | undefined, installed: readonly CliTool[]) => {
   switch (choice.kind) {
     case "fixed": {
       const agent = choice.agent;
-      return !isCliTool(agent) || installed.includes(agent) ? agent : undefined;
+      return (!isCliTool(agent) || installed.includes(agent) ? agent : undefined) satisfies AgentId | undefined;
     }
     case "auto": {
       const isPreferredInstalled = preferred !== undefined && isCliTool(preferred) && installed.includes(preferred);
-      return isPreferredInstalled ? preferred : installed[0];
+      return (isPreferredInstalled ? preferred : installed[0]) satisfies AgentId | undefined;
     }
   }
 };
 
-const isRegularFile = (file: string): boolean => {
+const isRegularFile = (file: string) => {
   try {
     return statSync(file).isFile();
   } catch {
@@ -44,21 +40,21 @@ const isRegularFile = (file: string): boolean => {
   }
 };
 
-const subdirectories = (root: string): readonly string[] => {
+const subdirectories = (root: string) => {
   try {
     return readdirSync(root, { withFileTypes: true })
       .filter(entry => entry.isDirectory())
       .map(entry => path.join(root, entry.name));
   } catch {
-    return [];
+    return [] satisfies readonly string[];
   }
 };
 
 export const searchEnvironment = (
   environment: NodeJS.ProcessEnv = process.env,
   isWindows: boolean = process.platform === "win32"
-): SearchEnvironment => {
-  const variable = (name: string): string | undefined => environment[name];
+) => {
+  const variable = (name: string) => environment[name];
   const pathEntries = (variable("PATH") ?? "")
     .split(path.delimiter)
     .map(entry => entry.trim().replace(/^"|"$/g, ""))
@@ -68,31 +64,32 @@ export const searchEnvironment = (
     isWindows,
     directories: [...new Set([...pathEntries, ...extra])],
     packageRoots: packageRoots(variable, isWindows)
-  };
+  } satisfies SearchEnvironment;
 };
 
 /** Probes the real file system; on POSIX a file also has to be executable. */
-export const fileSystemProbe = (isWindows: boolean = process.platform === "win32"): FileProbe => ({
-  isFile(file) {
-    if (!isRegularFile(file)) {
-      return false;
-    }
+export const fileSystemProbe = (isWindows: boolean = process.platform === "win32") =>
+  ({
+    isFile(file) {
+      if (!isRegularFile(file)) {
+        return false;
+      }
 
-    if (isWindows) {
-      return true;
-    }
+      if (isWindows) {
+        return true;
+      }
 
-    try {
-      accessSync(file, constants.X_OK);
-      return true;
-    } catch {
-      return false;
-    }
-  },
-  children: subdirectories
-});
+      try {
+        accessSync(file, constants.X_OK);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    children: subdirectories
+  }) satisfies FileProbe;
 
-export const detectInstalledClis = (): InstalledClis => {
+export const detectInstalledClis = () => {
   const environment = searchEnvironment();
   const probe = fileSystemProbe(environment.isWindows);
   const found = new Map<CliTool, string>();
@@ -127,11 +124,11 @@ export class AgentRegistry {
   }
 
   /** The installed CLIs in `CLI_TOOLS` order. */
-  installed(): readonly CliTool[] {
-    return [...this.locations().keys()];
+  installed() {
+    return [...this.locations().keys()] satisfies readonly CliTool[];
   }
 
-  backend(agent: AgentId): AgentBackend | undefined {
+  backend(agent: AgentId) {
     if (!isCliTool(agent)) {
       return this.nonCliBackend(agent);
     }
@@ -139,17 +136,17 @@ export class AgentRegistry {
     return createCliBackend(agent, () => this.locations().get(agent));
   }
 
-  resolve(choice: AgentChoice, preferred: AgentId | undefined): AgentBackend | undefined {
+  resolve(choice: AgentChoice, preferred: AgentId | undefined) {
     const agent = chooseAgent(choice, preferred, this.installed());
-    return agent === undefined ? undefined : this.backend(agent);
+    return (agent === undefined ? undefined : this.backend(agent)) satisfies AgentBackend | undefined;
   }
 
   /** Forgets the cached detection, for after the user installs a CLI. */
-  refresh(): void {
+  refresh() {
     this.cachedAt = undefined;
   }
 
-  private locations(): InstalledClis {
+  private locations() {
     const now = this.now();
     const isFresh = this.cachedAt !== undefined && now - this.cachedAt < CACHE_LIFETIME_MS;
     if (isFresh) {

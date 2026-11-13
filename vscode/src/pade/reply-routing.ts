@@ -14,11 +14,11 @@ export const NO_PADE_ROUTING: ReplyRouting = {
   effective: "CHAT"
 };
 
-export const routingOf = (chosen: ReplyTarget, hasLink: boolean, isPadeReplyEnabled: boolean): ReplyRouting => {
+export const routingOf = (chosen: ReplyTarget, hasLink: boolean, isPadeReplyEnabled: boolean) => {
   const canReplyToPade = hasLink && isPadeReplyEnabled;
   return {
     chosen,
     canReplyToPade,
     effective: canReplyToPade ? chosen : "CHAT"
-  };
+  } satisfies ReplyRouting;
 };

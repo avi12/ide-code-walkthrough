@@ -3,7 +3,7 @@ import type { WalkthroughStep } from "@/shared/src/model.ts";
 
 export const BLOCK_TAG = "walkthrough";
 
-const joinLines = (...lines: readonly string[]): string => lines.join("\n");
+const joinLines = (...lines: readonly string[]) => lines.join("\n");
 
 const FORMAT = joinLines(
   "## Answer format",
@@ -69,12 +69,12 @@ const FOLLOW_UP = joinLines(
   "otherwise answer in prose with no block."
 );
 
-const sections = (...parts: readonly (string | undefined)[]): string =>
+const sections = (...parts: readonly (string | undefined)[]) =>
   parts.filter((part): part is string => part !== undefined).join("\n\n");
 
-export const questionPrompt = (text: string): string => sections(RULES, EXPLORE, FORMAT, `## The question\n${text}`);
+export const questionPrompt = (text: string) => sections(RULES, EXPLORE, FORMAT, `## The question\n${text}`);
 
-export const followUpPrompt = (text: string, step: WalkthroughStep | undefined): string => {
+export const followUpPrompt = (text: string, step: WalkthroughStep | undefined) => {
   const about =
     step === undefined
       ? undefined

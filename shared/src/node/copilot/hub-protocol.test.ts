@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { sessionId } from "@/shared/src/walkthrough/index.ts";
 
 import { accessToken } from "./access.ts";
-import type { HubFrame, HubOutcome } from "./hub-protocol.ts";
+import type { HubFrame } from "./hub-protocol.ts";
 import { chatCall, chatUrl, HANDSHAKE, hubFrames, outcomeOfResult, PING, RECORD_END } from "./hub-protocol.ts";
 
 const ids = {
@@ -11,9 +11,9 @@ const ids = {
   conversation: "conv"
 };
 
-const resultRecord = (item: string): string => `{"type":2,"invocationId":"0","item":${item}}${RECORD_END}`;
+const resultRecord = (item: string) => `{"type":2,"invocationId":"0","item":${item}}${RECORD_END}`;
 
-const outcomeOf = (item: string): HubOutcome => {
+const outcomeOf = (item: string) => {
   const frame = hubFrames(resultRecord(item))[0];
   if (frame?.kind !== "result") {
     throw new Error(`Expected a result, got ${JSON.stringify(frame)}`);

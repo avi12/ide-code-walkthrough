@@ -1,4 +1,4 @@
-import type { ChatTurn, StepCursor, Walkthrough, WalkthroughStep } from "@ide-code-walkthrough/shared";
+import type { StepCursor, Walkthrough, WalkthroughStep } from "@ide-code-walkthrough/shared";
 // The words Gemini is briefed with: its instructions, the step on screen, and what each tool call did. Pure.
 import { liveLanguageById } from "@ide-code-walkthrough/shared/voice";
 import type { LiveLanguageId } from "@ide-code-walkthrough/shared/voice";
@@ -51,22 +51,22 @@ export const STOPPED = "Stopped the coding agent's run.";
 
 export const ENDING = "The voice session ends after your goodbye.";
 
-export const instructions = (language: LiveLanguageId): string =>
+export const instructions = (language: LiveLanguageId) =>
   [VOICE_ROLE, TOOLS, CONTEXT, VOICE_STYLE, liveLanguageById(language).rule].join("\n");
 
-export const capped = (text: string, limit: number = MAX_FIELD_CHARS): string => {
+export const capped = (text: string, limit: number = MAX_FIELD_CHARS) => {
   const trimmed = text.trim();
   return trimmed.length > limit ? `${trimmed.slice(0, limit)}...` : trimmed;
 };
 
-const stepLine = (step: WalkthroughStep, index: number, count: number): string => {
+const stepLine = (step: WalkthroughStep, index: number, count: number) => {
   const { start, end } = step.lines;
   const lines = start === end ? `line ${start}` : `lines ${start} to ${end}`;
   return `Step ${index + 1} of ${count}: "${step.title}", in ${step.file}, ${lines}.`;
 };
 
 /** The step on screen as Gemini needs it: where it is, what it explains and how it would be read aloud. */
-export const stepContext = (snapshot: SessionSnapshot): string | undefined => {
+export const stepContext = (snapshot: SessionSnapshot) => {
   const { cursor } = snapshot;
   const step = currentStep(snapshot);
   const walkthrough =
@@ -84,7 +84,7 @@ export const stepContext = (snapshot: SessionSnapshot): string | undefined => {
 };
 
 /** The walkthrough that just arrived, for Gemini to introduce and then explain its first step. */
-export const walkthroughArrived = (walkthrough: Walkthrough, snapshot: SessionSnapshot): string =>
+export const walkthroughArrived = (walkthrough: Walkthrough, snapshot: SessionSnapshot) =>
   [
     `${IDE_PREFIX} The walkthrough the user asked for is on screen: "${walkthrough.title}", ` +
       `${walkthrough.steps.length} steps. Summary: ${capped(walkthrough.summary)}`,
@@ -94,19 +94,19 @@ export const walkthroughArrived = (walkthrough: Walkthrough, snapshot: SessionSn
     .filter(line => line !== "")
     .join("\n");
 
-export const answerArrived = (text: string): string =>
+export const answerArrived = (text: string) =>
   `${IDE_PREFIX} The coding agent answered: ${capped(text)}\nTell the user the gist briefly.`;
 
-export const stepShown = (snapshot: SessionSnapshot): string | undefined => {
+export const stepShown = (snapshot: SessionSnapshot) => {
   const context = stepContext(snapshot);
   return context === undefined ? undefined : `${IDE_PREFIX} The user is now looking at:\n${context}`;
 };
 
-const isSameCursor = (a: StepCursor | undefined, b: StepCursor | undefined): boolean =>
+const isSameCursor = (a: StepCursor | undefined, b: StepCursor | undefined) =>
   a === b || (a !== undefined && b !== undefined && a.turn === b.turn && a.stepIndex === b.stepIndex);
 
 /** The answer to a step move: the step now on screen to explain, or why the cursor did not move. */
-export const stepMoved = (before: SessionSnapshot, after: SessionSnapshot): string => {
+export const stepMoved = (before: SessionSnapshot, after: SessionSnapshot) => {
   const step = stepContext(after);
   if (step === undefined) {
     return "No walkthrough is on screen yet. Offer to walk through something.";
@@ -120,7 +120,7 @@ export const stepMoved = (before: SessionSnapshot, after: SessionSnapshot): stri
 };
 
 /** The answer to a reply: where it went, and that the agent's answer arrives later. */
-export const replySent = (isToPade: boolean, wasPadeRequested: boolean): string => {
+export const replySent = (isToPade: boolean, wasPadeRequested: boolean) => {
   if (isToPade) {
     return "Sent to the PADE session; the conversation continues there.";
   }
@@ -133,7 +133,7 @@ export const replySent = (isToPade: boolean, wasPadeRequested: boolean): string 
 };
 
 /** The newest agent turn in `after` that was not in `before`, if any: an answer that just arrived. */
-export const newAgentTurn = (before: SessionSnapshot, after: SessionSnapshot): ChatTurn | undefined => {
+export const newAgentTurn = (before: SessionSnapshot, after: SessionSnapshot) => {
   const known = new Set(before.turns.map(turn => turn.id));
   return after.turns.findLast(turn => turn.role === "agent" && !known.has(turn.id));
 };
@@ -152,11 +152,11 @@ export class BriefingTracker {
   }
 
   /** A step a tool call's answer already described, so the cursor moving there needs no briefing of its own. */
-  markBriefed(cursor: StepCursor | undefined): void {
+  markBriefed(cursor: StepCursor | undefined) {
     this.#briefedCursor = cursor;
   }
 
-  observe(next: SessionSnapshot): Briefing | undefined {
+  observe(next: SessionSnapshot) {
     const before = this.#previous;
     this.#previous = next;
     const arrived = newAgentTurn(before, next);
@@ -167,7 +167,7 @@ export class BriefingTracker {
       return {
         kind: "spoken",
         text
-      };
+      } satisfies Briefing | undefined;
     }
 
     const hasMoved = next.cursor !== undefined && !isSameCursor(next.cursor, this.#briefedCursor);
@@ -177,11 +177,13 @@ export class BriefingTracker {
 
     this.#briefedCursor = next.cursor;
     const text = stepShown(next);
-    return text === undefined
-      ? undefined
-      : {
-          kind: "quiet",
-          text
-        };
+    return (
+      text === undefined
+        ? undefined
+        : {
+            kind: "quiet",
+            text
+          }
+    ) satisfies Briefing | undefined;
   }
 }

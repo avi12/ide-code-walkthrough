@@ -59,7 +59,7 @@ export async function listTargets(debugPort: number | string) {
   });
 }
 
-export async function connect(wsUrl: string): Promise<Cdp> {
+export async function connect(wsUrl: string) {
   const socket = new WebSocket(wsUrl);
   let lastId = 0;
   const pending = new Map<number, (result: unknown) => void>();
@@ -135,5 +135,5 @@ export async function connect(wsUrl: string): Promise<Cdp> {
     evaluate,
     on: handler => handlers.push(handler),
     close: () => socket.close()
-  };
+  } satisfies Cdp;
 }

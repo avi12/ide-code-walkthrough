@@ -13,7 +13,7 @@ import { testKey, testModel, withServer } from "./fake-server.ts";
 const KEY = "sk-ant-secret-123";
 const MESSAGES = "/v1/messages";
 
-function configFor(server: FakeServer, overrides: Partial<ApiConfig> = {}): ApiConfig {
+function configFor(server: FakeServer, overrides: Partial<ApiConfig> = {}) {
   return {
     provider: requireApiProvider("anthropic-api"),
     baseUrl: baseUrl(server.origin),
@@ -21,10 +21,10 @@ function configFor(server: FakeServer, overrides: Partial<ApiConfig> = {}): ApiC
     model: undefined,
     effort: undefined,
     ...overrides
-  };
+  } satisfies ApiConfig;
 }
 
-function failureOf(reply: ChatReply): string {
+function failureOf(reply: ChatReply) {
   if (reply.type !== "failed") {
     throw new Error("Expected a failure");
   }
@@ -32,13 +32,13 @@ function failureOf(reply: ChatReply): string {
   return reply.message;
 }
 
-async function failure(canned: Canned): Promise<string> {
+async function failure(canned: Canned) {
   return withServer({ [MESSAGES]: canned }, async server =>
     failureOf(await new AnthropicTransport(configFor(server)).ask("hi", new AbortController().signal))
   );
 }
 
-function parsedBody(text: string | undefined): Record<string, unknown> {
+function parsedBody(text: string | undefined) {
   return JSON.parse(text ?? "{}") as Record<string, unknown>;
 }
 

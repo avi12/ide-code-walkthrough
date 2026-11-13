@@ -16,11 +16,12 @@ const settings: LiveSettings = {
   language: "en"
 };
 
-const found = (): KeyLookup => ({
-  kind: "found",
-  key: new GeminiApiKey("secret"),
-  source: "environment"
-});
+const found = () =>
+  ({
+    kind: "found",
+    key: new GeminiApiKey("secret"),
+    source: "environment"
+  }) satisfies KeyLookup;
 
 class FakeSocket implements LiveSocket {
   readonly sent: string[] = [];
@@ -29,10 +30,10 @@ class FakeSocket implements LiveSocket {
     readonly url: string,
     readonly handlers: SocketHandlers
   ) {}
-  send(text: string): void {
+  send(text: string) {
     this.sent.push(text);
   }
-  close(): void {
+  close() {
     this.isClosed = true;
   }
 }
@@ -45,22 +46,22 @@ class FakeAudio implements VoiceAudio {
   readonly played: string[] = [];
   flushed = 0;
   closed = 0;
-  open(handlers: AudioHandlers): Promise<DeviceOpening> {
+  open(handlers: AudioHandlers) {
     this.handlers = handlers;
     return (this.hold ?? Promise.resolve()).then(() => this.opening);
   }
-  play(pcm: string): void {
+  play(pcm: string) {
     this.played.push(pcm);
   }
-  flush(): void {
+  flush() {
     this.flushed += 1;
   }
-  close(): void {
+  close() {
     this.closed += 1;
   }
 }
 
-const settle = async (): Promise<void> => {
+const settle = async () => {
   await new Promise(resolve => setTimeout(resolve, 0));
 };
 
@@ -87,7 +88,7 @@ const setUp = (lookup: KeyLookup = found()) => {
     },
     warn: message => warnings.push(message)
   });
-  const socket = (): FakeSocket => {
+  const socket = () => {
     const [first] = sockets;
     if (first === undefined) {
       throw new Error("no socket");
@@ -95,7 +96,7 @@ const setUp = (lookup: KeyLookup = found()) => {
 
     return first;
   };
-  const connect = async (): Promise<FakeSocket> => {
+  const connect = async () => {
     engine.start();
     await settle();
     socket().handlers.onOpen();
@@ -114,7 +115,7 @@ const setUp = (lookup: KeyLookup = found()) => {
   };
 };
 
-const parsed = (text: string | undefined): unknown => JSON.parse(text ?? "null");
+const parsed = (text: string | undefined) => JSON.parse(text ?? "null");
 
 describe("ApiKeyVoiceEngine", () => {
   it("connects, listens, and tells Gemini quietly which step is on screen", async () => {
@@ -291,7 +292,7 @@ describe("ApiKeyVoiceEngine", () => {
 
   it("a stop while the devices open closes them when they arrive", async () => {
     const { engine, audio, sockets } = setUp();
-    let release = (): void => undefined;
+    let release: () => void = () => undefined;
     audio.hold = new Promise(resolve => {
       release = resolve;
     });

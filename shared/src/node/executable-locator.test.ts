@@ -10,7 +10,7 @@ const npm = win.join("C:/Users/me/AppData/Roaming/npm");
 const packages = win.join("C:/Users/me/AppData/Local/Microsoft/WinGet/Packages");
 const copilotPackage = win.join(packages, "GitHub.Copilot_Microsoft.Winget.Source_8wekyb3d8bbwe");
 
-const locate = (name: string, files: readonly string[]): string | undefined =>
+const locate = (name: string, files: readonly string[]) =>
   findExecutable(
     name,
     {
@@ -79,7 +79,7 @@ describe("executable locator", () => {
       LOCALAPPDATA: "C:/L",
       APPDATA: "C:/R"
     };
-    const lookup = (name: string): string | undefined => variables[name];
+    const lookup = (name: string) => variables[name];
     const folders = extraDirectories("C:/home", lookup, true);
     expect(folders).toContain(win.join("C:/L/Microsoft/WinGet/Links"));
     expect(folders).toContain(win.join("C:/R/npm"));

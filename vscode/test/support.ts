@@ -1,15 +1,14 @@
 import type { AgentBackend, AgentEvent, AgentRequest, NarrationClip, VoiceName } from "@ide-code-walkthrough/shared";
 import { AgentRegistry } from "@ide-code-walkthrough/shared/node";
-import type { NarrationOutcome, NarrationService } from "@ide-code-walkthrough/shared/node";
+import type { NarrationService } from "@ide-code-walkthrough/shared/node";
 import type * as vscode from "vscode";
 
 import type { WalkthroughHost } from "@/vscode/src/host/walkthrough-host.ts";
 
 import { FakeWebviewView } from "./vscode-mock.ts";
-import type { FakeContext, FakeWebview } from "./vscode-mock.ts";
+import type { FakeContext } from "./vscode-mock.ts";
 
-export const asExtensionContext = (context: FakeContext): vscode.ExtensionContext =>
-  context as unknown as vscode.ExtensionContext;
+export const asExtensionContext = (context: FakeContext) => context as unknown as vscode.ExtensionContext;
 
 const STEP_FILE = "src/app.ts";
 
@@ -56,7 +55,7 @@ export interface FakeBackend extends AgentBackend {
 }
 
 /** A backend that answers every prompt by streaming progress, a text delta and then `answer`. */
-export const fakeBackend = (answer: string, failure?: string): FakeBackend => {
+export const fakeBackend = (answer: string, failure?: string) => {
   const requests: AgentRequest[] = [];
   const cancelled = { count: 0 };
   return {
@@ -96,11 +95,11 @@ export const fakeBackend = (answer: string, failure?: string): FakeBackend => {
         }
       };
     }
-  };
+  } satisfies FakeBackend;
 };
 
 /** A backend whose run never ends until it is cancelled. */
-export const holdingBackend = (): FakeBackend => {
+export const holdingBackend = () => {
   const requests: AgentRequest[] = [];
   const cancelled = { count: 0 };
   return {
@@ -115,17 +114,17 @@ export const holdingBackend = (): FakeBackend => {
         }
       };
     }
-  };
+  } satisfies FakeBackend;
 };
 
 /** Only a non-CLI agent resolves, and always to `backend`; no CLI is installed. */
-export const registryFor = (backend: AgentBackend): AgentRegistry =>
+export const registryFor = (backend: AgentBackend) =>
   new AgentRegistry({
     detect: () => new Map(),
     nonCliBackend: () => backend
   });
 
-export const fakeNarration = (): NarrationService & { readonly texts: string[] } => {
+export const fakeNarration = () => {
   const texts: string[] = [];
   const clip: NarrationClip = {
     mimeType: "audio/mpeg",
@@ -141,7 +140,7 @@ export const fakeNarration = (): NarrationService & { readonly texts: string[] }
   };
   return {
     texts,
-    narrate(request): Promise<NarrationOutcome> {
+    narrate(request) {
       texts.push(request.text);
       return Promise.resolve({
         kind: "ready",
@@ -165,11 +164,11 @@ export const fakeNarration = (): NarrationService & { readonly texts: string[] }
           gender: "Female"
         }
       ])
-  };
+  } satisfies NarrationService & { readonly texts: string[] };
 };
 
 /** Shows the host's chat view the way VS Code does when the sidebar opens; returns the page's side of it. */
-export const attachChat = (host: WalkthroughHost): FakeWebview => {
+export const attachChat = (host: WalkthroughHost) => {
   const view = new FakeWebviewView();
   host.chat.resolveWebviewView(view as unknown as vscode.WebviewView);
   return view.webview;

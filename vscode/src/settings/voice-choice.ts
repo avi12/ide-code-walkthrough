@@ -22,24 +22,25 @@ export interface VoiceChoices {
   localeOf(voice: VoiceName): string | undefined;
 }
 
-export const voiceChoices = (voices: readonly Voice[]): VoiceChoices => {
+export const voiceChoices = (voices: readonly Voice[]) => {
   const catalog = createVoiceCatalog(voices);
-  const localeOf = (voice: VoiceName): string | undefined => catalog.localeOf(voice);
+  const localeOf = (voice: VoiceName) => catalog.localeOf(voice);
   return {
     localeOf,
     languages(current) {
       const currentLocale = localeOf(current);
-      const items = catalog.languages.map((language): LanguageChoice =>
-        language.locale === currentLocale
-          ? {
-              label: language.label,
-              locale: language.locale,
-              description: CURRENT_MARK
-            }
-          : {
-              label: language.label,
-              locale: language.locale
-            }
+      const items = catalog.languages.map(
+        language =>
+          (language.locale === currentLocale
+            ? {
+                label: language.label,
+                locale: language.locale,
+                description: CURRENT_MARK
+              }
+            : {
+                label: language.label,
+                locale: language.locale
+              }) satisfies LanguageChoice
       );
       return [
         ...items.filter(item => item.locale === currentLocale),
@@ -47,18 +48,19 @@ export const voiceChoices = (voices: readonly Voice[]): VoiceChoices => {
       ];
     },
     voicesIn: (locale, current) =>
-      catalog.voicesIn(locale).map((item): VoiceChoice =>
-        item.name === current
-          ? {
-              label: item.label,
-              voice: item.name,
-              description: `${CURRENT_MARK} · ${item.name}`
-            }
-          : {
-              label: item.label,
-              voice: item.name,
-              description: item.name
-            }
+      catalog.voicesIn(locale).map(
+        item =>
+          (item.name === current
+            ? {
+                label: item.label,
+                voice: item.name,
+                description: `${CURRENT_MARK} · ${item.name}`
+              }
+            : {
+                label: item.label,
+                voice: item.name,
+                description: item.name
+              }) satisfies VoiceChoice
       )
-  };
+  } satisfies VoiceChoices;
 };

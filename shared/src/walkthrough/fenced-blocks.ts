@@ -10,9 +10,9 @@ export type JsonObject = Readonly<Record<string, unknown>>;
 
 export const OPENING_FENCE = /^\s{0,3}(`{3,}|~{3,})\s*([\w-]*)[^`]*$/;
 
-export const splitLines = (text: string): string[] => text.replaceAll("\r\n", "\n").split(/\r\n|\n|\r/);
+export const splitLines = (text: string) => text.replaceAll("\r\n", "\n").split(/\r\n|\n|\r/);
 
-const closingLine = (lines: readonly string[], from: number, fence: string): number | undefined => {
+const closingLine = (lines: readonly string[], from: number, fence: string) => {
   const marker = fence.charAt(0);
   const closing = new RegExp(`^\\s{0,3}${marker}{${fence.length},}\\s*$`);
   for (let index = from; index < lines.length; index++) {
@@ -24,7 +24,7 @@ const closingLine = (lines: readonly string[], from: number, fence: string): num
 };
 
 /** The fenced code blocks of a markdown answer, for reading the machine-readable blocks an agent was asked for. */
-export const findFencedBlocks = (lines: readonly string[]): FencedBlock[] => {
+export const findFencedBlocks = (lines: readonly string[]) => {
   const blocks: FencedBlock[] = [];
   let index = 0;
   while (index < lines.length) {
@@ -53,7 +53,7 @@ export const isRecord = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The end (exclusive) of the object that starts at `start`, found by balancing braces outside strings. */
-const objectEnd = (text: string, start: number): number | undefined => {
+const objectEnd = (text: string, start: number) => {
   let depth = 0;
   let inString = false;
   let isEscaped = false;
@@ -89,7 +89,7 @@ const CONTROL_ESCAPES: Readonly<Record<string, string>> = {
 };
 
 /** Raw line breaks and tabs inside strings, which an agent often writes, escaped so strict JSON accepts them. */
-const escapeControlsInStrings = (json: string): string => {
+const escapeControlsInStrings = (json: string) => {
   let inString = false;
   let isEscaped = false;
   let escaped = "";
@@ -109,7 +109,7 @@ const escapeControlsInStrings = (json: string): string => {
 };
 
 /** Lenient JSON: skips text before the first `{`, ignores anything after the first object, takes raw line breaks in strings. */
-export const firstJsonObject = (content: string): JsonObject | undefined => {
+export const firstJsonObject = (content: string) => {
   const start = content.indexOf("{");
   const end = start < 0 ? undefined : objectEnd(content, start);
   if (end === undefined) {
@@ -118,7 +118,7 @@ export const firstJsonObject = (content: string): JsonObject | undefined => {
 
   try {
     const value: unknown = JSON.parse(escapeControlsInStrings(content.slice(start, end)));
-    return isRecord(value) ? value : undefined;
+    return (isRecord(value) ? value : undefined) satisfies JsonObject | undefined;
   } catch (error) {
     if (error instanceof SyntaxError) {
       return undefined;

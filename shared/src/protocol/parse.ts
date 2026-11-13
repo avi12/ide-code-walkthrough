@@ -7,15 +7,17 @@ import { REPLY_TARGETS, type ReplyTarget } from "./views.ts";
 
 type Fields = Readonly<Record<string, unknown>>;
 
-const asFields = (value: unknown): Fields | undefined =>
-  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : undefined;
+const asFields = (value: unknown) =>
+  (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : undefined) satisfies
+    | Fields
+    | undefined;
 
-const text = (fields: Fields, name: string): string | undefined => {
+const text = (fields: Fields, name: string) => {
   const value = fields[name];
   return typeof value === "string" ? value : undefined;
 };
 
-const whole = (fields: Fields, name: string): number | undefined => {
+const whole = (fields: Fields, name: string) => {
   const value = fields[name];
   return typeof value === "number" && Number.isInteger(value) ? value : undefined;
 };
@@ -37,7 +39,7 @@ const BARE_TYPES = [
 type BareType = (typeof BARE_TYPES)[number];
 const isBareType = (value: string): value is BareType => BARE_TYPES.some(type => type === value);
 
-export function parseWebviewMessage(data: unknown): WebviewMessage | undefined {
+export function parseWebviewMessage(data: unknown) {
   const fields = asFields(data);
   const type = fields && text(fields, "type");
   if (!fields || type === undefined) {
@@ -45,151 +47,178 @@ export function parseWebviewMessage(data: unknown): WebviewMessage | undefined {
   }
 
   if (isBareType(type)) {
-    return { type };
+    return { type } satisfies WebviewMessage | undefined;
   }
 
   switch (type) {
     case "ask":
     case "stepReply": {
       const body = text(fields, "text");
-      return body === undefined
-        ? undefined
-        : {
-            type,
-            text: body
-          };
+      return (
+        body === undefined
+          ? undefined
+          : {
+              type,
+              text: body
+            }
+      ) satisfies WebviewMessage | undefined;
     }
     case "goTo": {
       const turn = whole(fields, "turn");
       const stepIndex = whole(fields, "stepIndex");
       const isValid = turn !== undefined && stepIndex !== undefined && stepIndex >= 0;
-      return isValid
-        ? {
-            type,
-            turn: turn as TurnId,
-            stepIndex
-          }
-        : undefined;
+      return (
+        isValid
+          ? {
+              type,
+              turn: turn as TurnId,
+              stepIndex
+            }
+          : undefined
+      ) satisfies WebviewMessage | undefined;
     }
     case "setTarget": {
       const target = text(fields, "target");
-      return isReplyTarget(target)
-        ? {
-            type,
-            target
-          }
-        : undefined;
+      return (
+        isReplyTarget(target)
+          ? {
+              type,
+              target
+            }
+          : undefined
+      ) satisfies WebviewMessage | undefined;
     }
     case "setModel": {
       const agent = text(fields, "agent");
       const model = text(fields, "model");
-      return agent === undefined || model === undefined
-        ? undefined
-        : {
-            type,
-            agent: agentId(agent),
-            model: model as ModelId | ""
-          };
+      return (
+        agent === undefined || model === undefined
+          ? undefined
+          : {
+              type,
+              agent: agentId(agent),
+              model: model as ModelId | ""
+            }
+      ) satisfies WebviewMessage | undefined;
     }
     case "setEffort": {
       const effort = text(fields, "effort");
-      return effort === undefined
-        ? undefined
-        : {
-            type,
-            effort: effortId(effort)
-          };
+      return (
+        effort === undefined
+          ? undefined
+          : {
+              type,
+              effort: effortId(effort)
+            }
+      ) satisfies WebviewMessage | undefined;
     }
     case "openRecent":
     case "deleteRecent": {
       const id = text(fields, "id");
-      return id === undefined
-        ? undefined
-        : {
-            type,
-            id: id as ChatId
-          };
+      return (
+        id === undefined
+          ? undefined
+          : {
+              type,
+              id: id as ChatId
+            }
+      ) satisfies WebviewMessage | undefined;
     }
     case "narrationFocus": {
       const sentence = whole(fields, "sentence");
-      return sentence === undefined
-        ? undefined
-        : {
-            type,
-            sentence
-          };
+      return (
+        sentence === undefined
+          ? undefined
+          : {
+              type,
+              sentence
+            }
+      ) satisfies WebviewMessage | undefined;
     }
     case "openLink": {
       const url = text(fields, "url");
-      return url === undefined
-        ? undefined
-        : {
-            type,
-            url
-          };
+      return (
+        url === undefined
+          ? undefined
+          : {
+              type,
+              url
+            }
+      ) satisfies WebviewMessage | undefined;
     }
     case "voiceDevicesFailed": {
       const reason = text(fields, "reason");
-      return reason === undefined
-        ? undefined
-        : {
-            type,
-            reason
-          };
+      return (
+        reason === undefined
+          ? undefined
+          : {
+              type,
+              reason
+            }
+      ) satisfies WebviewMessage | undefined;
     }
     case "voiceMic": {
       const pcm = text(fields, "pcm");
-      return pcm === undefined
-        ? undefined
-        : {
-            type,
-            pcm
-          };
+      return (
+        pcm === undefined
+          ? undefined
+          : {
+              type,
+              pcm
+            }
+      ) satisfies WebviewMessage | undefined;
     }
     case "voiceSpeaking": {
       const isSpeaking = fields["isSpeaking"];
-      return typeof isSpeaking === "boolean"
-        ? {
-            type,
-            isSpeaking
-          }
-        : undefined;
+      return (
+        typeof isSpeaking === "boolean"
+          ? {
+              type,
+              isSpeaking
+            }
+          : undefined
+      ) satisfies WebviewMessage | undefined;
     }
     default:
       return undefined;
   }
 }
 
-const parseVoiceHostMessage = (fields: Fields, type: string): ChatHostMessage | undefined => {
+const parseVoiceHostMessage = (fields: Fields, type: string) => {
   switch (type) {
     case "voiceOpen": {
       const workletUri = text(fields, "workletUri");
-      return workletUri === undefined
-        ? undefined
-        : {
-            type,
-            workletUri
-          };
+      return (
+        workletUri === undefined
+          ? undefined
+          : {
+              type,
+              workletUri
+            }
+      ) satisfies ChatHostMessage | undefined;
     }
     case "voiceAudio": {
       const pcm = text(fields, "pcm");
-      return pcm === undefined
-        ? undefined
-        : {
-            type,
-            pcm
-          };
+      return (
+        pcm === undefined
+          ? undefined
+          : {
+              type,
+              pcm
+            }
+      ) satisfies ChatHostMessage | undefined;
     }
     case "voiceFlush":
+      return { type: "voiceFlush" } satisfies ChatHostMessage | undefined;
     case "voiceClose":
-      return { type };
+      return { type: "voiceClose" } satisfies ChatHostMessage | undefined;
     default:
       return undefined;
   }
 };
 
 /** The payload is trusted to be the view the host itself built; only the envelope is checked. */
-export function parseChatHostMessage(data: unknown): ChatHostMessage | undefined {
+export function parseChatHostMessage(data: unknown) {
   const fields = asFields(data);
   const type = fields && text(fields, "type");
   const voice = fields && type !== undefined ? parseVoiceHostMessage(fields, type) : undefined;
@@ -207,22 +236,22 @@ export function parseChatHostMessage(data: unknown): ChatHostMessage | undefined
       return {
         type,
         data: payload as unknown as Extract<ChatHostMessage, { type: "state" }>["data"]
-      };
+      } satisfies ChatHostMessage | undefined;
     case "focusPrompt":
       return {
         type,
         data: payload as unknown as Extract<ChatHostMessage, { type: "focusPrompt" }>["data"]
-      };
+      } satisfies ChatHostMessage | undefined;
     default:
       return undefined;
   }
 }
 
-export function parseStepHostMessage(data: unknown): StepHostMessage | undefined {
+export function parseStepHostMessage(data: unknown) {
   const fields = asFields(data);
   const type = fields && text(fields, "type");
   if (type === "focusReply") {
-    return { type };
+    return { type } satisfies StepHostMessage | undefined;
   }
 
   const payload = fields && asFields(fields["data"]);
@@ -235,17 +264,17 @@ export function parseStepHostMessage(data: unknown): StepHostMessage | undefined
       return {
         type,
         data: payload as unknown as Extract<StepHostMessage, { type: "step" }>["data"]
-      };
+      } satisfies StepHostMessage | undefined;
     case "narration":
       return {
         type,
         data: payload as unknown as Extract<StepHostMessage, { type: "narration" }>["data"]
-      };
+      } satisfies StepHostMessage | undefined;
     case "narrationFailed":
       return {
         type,
         data: payload as unknown as Extract<StepHostMessage, { type: "narrationFailed" }>["data"]
-      };
+      } satisfies StepHostMessage | undefined;
     default:
       return undefined;
   }

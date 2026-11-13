@@ -8,15 +8,15 @@ const PADE_EXECUTABLE = /^(pade(-\d+(\.\d+)*)?|pade-pty-host-[0-9a-f]+)(\.exe)?$
 const ASCII_LETTER_OR_DIGIT = /[a-zA-Z0-9]/;
 
 /** Forward slashes, no trailing slash, lowercased when the file system ignores case. */
-export const comparablePath = (path: string, isCaseInsensitive: boolean): string => {
+export const comparablePath = (path: string, isCaseInsensitive: boolean) => {
   const trimmed = path.replaceAll("\\", "/").replace(/\/+$/, "");
   return isCaseInsensitive ? trimmed.toLowerCase() : trimmed;
 };
 
-export const isSamePath = (left: string, right: string, isCaseInsensitive: boolean): boolean =>
+export const isSamePath = (left: string, right: string, isCaseInsensitive: boolean) =>
   comparablePath(left, isCaseInsensitive) === comparablePath(right, isCaseInsensitive);
 
-const javaStringHash = (text: string): number => {
+const javaStringHash = (text: string) => {
   let hash = 0;
   for (let index = 0; index < text.length; index += 1) {
     hash = (Math.imul(hash, 31) + text.charCodeAt(index)) | 0;
@@ -29,7 +29,7 @@ const javaStringHash = (text: string): number => {
  * that is not an ASCII letter or digit becomes `-`, and a name past 200 characters is cut and suffixed with the
  * base-36 Java string hash of the path.
  */
-export const claudeProjectName = (path: string): string => {
+export const claudeProjectName = (path: string) => {
   let encoded = "";
   for (let index = 0; index < path.length; index += 1) {
     const unit = path.charAt(index);
@@ -45,7 +45,7 @@ export const claudeProjectName = (path: string): string => {
 };
 
 /** `pade.exe` (installed or dev), the portable `PADE-<version>.exe`, or the PTY host's `pade-pty-host-<build>` copy. */
-export const isPadeExecutable = (fileName: string): boolean => PADE_EXECUTABLE.test(fileName.toLowerCase());
+export const isPadeExecutable = (fileName: string) => PADE_EXECUTABLE.test(fileName.toLowerCase());
 
-export const fileNameOf = (command: string): string =>
+export const fileNameOf = (command: string) =>
   command.slice(Math.max(command.lastIndexOf("\\"), command.lastIndexOf("/")) + 1);

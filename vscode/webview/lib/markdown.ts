@@ -57,24 +57,27 @@ export type Block =
 
 const WEB_LINK = /^https?:\/\//i;
 
-export const isWebLink = (href: string): boolean => WEB_LINK.test(href);
+export const isWebLink = (href: string) => WEB_LINK.test(href);
 
-function inlines(tokens: readonly Token[] | undefined, fallback: string): readonly Inline[] {
+function inlines(tokens: readonly Token[] | undefined, fallback: string) {
   if (!tokens || tokens.length === 0) {
-    return fallback === ""
-      ? []
-      : [
-          {
-            kind: "text",
-            text: fallback
-          }
-        ];
+    return (
+      fallback === ""
+        ? []
+        : [
+            {
+              kind: "text",
+              text: fallback
+            }
+          ]
+    ) satisfies readonly Inline[];
   }
 
-  return tokens.flatMap(inline);
+  const parsed: Inline[] = tokens.flatMap(inline);
+  return parsed;
 }
 
-function inline(token: Token): readonly Inline[] {
+function inline(token: Token) {
   switch (token.type) {
     case "strong":
     case "em":
@@ -85,7 +88,7 @@ function inline(token: Token): readonly Inline[] {
           kind: token.type,
           children: inlines(tokens, text)
         }
-      ];
+      ] satisfies readonly Inline[];
     }
     case "codespan":
       return [
@@ -93,19 +96,21 @@ function inline(token: Token): readonly Inline[] {
           kind: "code",
           text: (token as Tokens.Codespan).text
         }
-      ];
+      ] satisfies readonly Inline[];
     case "link": {
       const { href, tokens, text } = token as Tokens.Link;
       const children = inlines(tokens, text);
-      return isWebLink(href)
-        ? [
-            {
-              kind: "link",
-              href,
-              children
-            }
-          ]
-        : children;
+      return (
+        isWebLink(href)
+          ? [
+              {
+                kind: "link",
+                href,
+                children
+              }
+            ]
+          : children
+      ) satisfies readonly Inline[];
     }
     case "image":
       return [
@@ -113,20 +118,22 @@ function inline(token: Token): readonly Inline[] {
           kind: "text",
           text: (token as Tokens.Image).text
         }
-      ];
+      ] satisfies readonly Inline[];
     case "br":
-      return [{ kind: "break" }];
+      return [{ kind: "break" }] satisfies readonly Inline[];
     case "escape":
     case "text": {
       const { tokens, text } = token as Tokens.Text;
-      return tokens
-        ? inlines(tokens, text)
-        : [
-            {
-              kind: "text",
-              text
-            }
-          ];
+      return (
+        tokens
+          ? inlines(tokens, text)
+          : [
+              {
+                kind: "text",
+                text
+              }
+            ]
+      ) satisfies readonly Inline[];
     }
     default:
       return [
@@ -134,15 +141,16 @@ function inline(token: Token): readonly Inline[] {
           kind: "text",
           text: token.raw
         }
-      ];
+      ] satisfies readonly Inline[];
   }
 }
 
-function blocks(tokens: readonly Token[]): readonly Block[] {
-  return tokens.flatMap(block);
+function blocks(tokens: readonly Token[]) {
+  const parsed: Block[] = tokens.flatMap<Block>(block);
+  return parsed;
 }
 
-function block(token: Token): readonly Block[] {
+function block(token: Token) {
   switch (token.type) {
     case "heading": {
       const { depth, tokens, text } = token as Tokens.Heading;
@@ -152,7 +160,7 @@ function block(token: Token): readonly Block[] {
           depth,
           children: inlines(tokens, text)
         }
-      ];
+      ] satisfies readonly Block[];
     }
     case "paragraph": {
       const { tokens, text } = token as Tokens.Paragraph;
@@ -161,7 +169,7 @@ function block(token: Token): readonly Block[] {
           kind: "paragraph",
           children: inlines(tokens, text)
         }
-      ];
+      ] satisfies readonly Block[];
     }
     case "text": {
       const { tokens, text } = token as Tokens.Text;
@@ -170,7 +178,7 @@ function block(token: Token): readonly Block[] {
           kind: "paragraph",
           children: inlines(tokens, text)
         }
-      ];
+      ] satisfies readonly Block[];
     }
     case "code": {
       const { lang, text } = token as Tokens.Code;
@@ -185,7 +193,7 @@ function block(token: Token): readonly Block[] {
               kind: "code",
               text
             }
-      ];
+      ] satisfies readonly Block[];
     }
     case "list": {
       const { ordered, start, items } = token as Tokens.List;
@@ -195,7 +203,7 @@ function block(token: Token): readonly Block[] {
           start: ordered ? (start === "" ? 1 : start) : undefined,
           items: items.map(item => blocks(item.tokens))
         }
-      ];
+      ] satisfies readonly Block[];
     }
     case "blockquote":
       return [
@@ -203,23 +211,23 @@ function block(token: Token): readonly Block[] {
           kind: "quote",
           children: blocks((token as Tokens.Blockquote).tokens)
         }
-      ];
+      ] satisfies readonly Block[];
     case "table": {
       const { header, rows } = token as Tokens.Table;
-      const cell = (value: Tokens.TableCell): readonly Inline[] => inlines(value.tokens, value.text);
+      const cell = (value: Tokens.TableCell) => inlines(value.tokens, value.text);
       return [
         {
           kind: "table",
           head: header.map(cell),
           rows: rows.map(row => row.map(cell))
         }
-      ];
+      ] satisfies readonly Block[];
     }
     case "hr":
-      return [{ kind: "rule" }];
+      return [{ kind: "rule" }] satisfies readonly Block[];
     case "space":
     case "def":
-      return [];
+      return [] satisfies readonly Block[];
     default:
       return [
         {
@@ -231,11 +239,11 @@ function block(token: Token): readonly Block[] {
             }
           ]
         }
-      ];
+      ] satisfies readonly Block[];
   }
 }
 
-export function parseMarkdown(source: string): readonly Block[] {
+export function parseMarkdown(source: string) {
   return blocks(
     lexer(source, {
       gfm: true,

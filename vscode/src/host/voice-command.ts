@@ -13,7 +13,7 @@ export interface VoicePickerPorts {
 export const VOICES_UNAVAILABLE = "Couldn't get the Read Aloud voice list. Check the connection and try again.";
 
 /** Picks the narration voice by language, then by name; both lists filter as you type. */
-export const chooseNarrationVoice = async (ports: VoicePickerPorts): Promise<VoiceName | undefined> => {
+export const chooseNarrationVoice = async (ports: VoicePickerPorts) => {
   const voices = await ports.voices();
   if (voices.length === 0) {
     void vscode.window.showWarningMessage(VOICES_UNAVAILABLE);

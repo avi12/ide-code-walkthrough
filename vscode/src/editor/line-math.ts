@@ -7,7 +7,7 @@ export interface LineSpan {
 }
 
 /** `range` (1-based, inclusive) clamped to a document of `lineCount` lines; undefined for an empty document. */
-export const spanOf = (range: LineRange, lineCount: number): LineSpan | undefined => {
+export const spanOf = (range: LineRange, lineCount: number) => {
   if (lineCount <= 0) {
     return undefined;
   }
@@ -18,16 +18,16 @@ export const spanOf = (range: LineRange, lineCount: number): LineSpan | undefine
   return {
     startLine,
     endLine
-  };
+  } satisfies LineSpan | undefined;
 };
 
 export const NO_SENTENCE = -1;
 
 /** The lines lit while sentence `sentence` is spoken: its `focus` entry, else the whole step. */
-export const focusLines = (step: WalkthroughStep, sentence: number): LineRange => {
+export const focusLines = (step: WalkthroughStep, sentence: number) => {
   if (sentence === NO_SENTENCE) {
     return step.lines;
   }
 
-  return step.focus[sentence] ?? step.lines;
+  return (step.focus[sentence] ?? step.lines) satisfies LineRange;
 };

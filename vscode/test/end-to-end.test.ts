@@ -23,7 +23,7 @@ interface Harness {
   readonly narration: ReturnType<typeof fakeNarration>;
 }
 
-const startHost = (): Harness => {
+const startHost = () => {
   fake.reset();
   fake.setConfig("agent", "ollama");
   fake.addFile("/work/src/app.ts", APP_LINES);
@@ -39,10 +39,10 @@ const startHost = (): Harness => {
     chat: currentChat,
     backend,
     narration
-  };
+  } satisfies Harness;
 };
 
-const lastState = (chat: FakeWebview): Record<string, unknown> => {
+const lastState = (chat: FakeWebview) => {
   const states = chat.postedOfType("state");
   const last = states.at(-1);
   if (typeof last !== "object" || last === null) {
@@ -67,7 +67,7 @@ const stepPanel = () => {
   return { webview: currentChat };
 };
 
-const stepViews = (): Record<string, unknown>[] =>
+const stepViews = () =>
   stepPanel()
     .webview.postedOfType("step")
     .map(message => {
@@ -76,7 +76,7 @@ const stepViews = (): Record<string, unknown>[] =>
     });
 
 /** The editor the latest step opened in. */
-const editor = (): FakeTextEditor => {
+const editor = () => {
   const latest = fake.editors.at(-1);
   if (latest === undefined) {
     throw new Error("No editor was opened");
@@ -85,7 +85,7 @@ const editor = (): FakeTextEditor => {
   return latest;
 };
 
-const isStepDecoration = (options: Readonly<Record<string, unknown>>): boolean => options["border"] === undefined;
+const isStepDecoration = (options: Readonly<Record<string, unknown>>) => options["border"] === undefined;
 
 const stepRanges = (target: FakeTextEditor) =>
   target.decorationCalls

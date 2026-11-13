@@ -134,7 +134,7 @@ export interface Raster {
   readonly pixels: Uint8Array;
 }
 
-const glyphColumns = (character: string): readonly number[] => {
+const glyphColumns = (character: string) => {
   const code = character.codePointAt(0) ?? 0;
   const hex = GLYPHS[code - FIRST_GLYPH] ?? UNKNOWN_GLYPH;
   return Array.from({ length: GLYPH_COLUMNS }, (_, column) =>
@@ -142,11 +142,7 @@ const glyphColumns = (character: string): readonly number[] => {
   );
 };
 
-const fillRect = (
-  raster: Raster,
-  rect: { left: number; top: number; width: number; height: number },
-  color: Rgb
-): void => {
+const fillRect = (raster: Raster, rect: { left: number; top: number; width: number; height: number }, color: Rgb) => {
   for (let row = Math.max(0, rect.top); row < Math.min(raster.height, rect.top + rect.height); row += 1) {
     for (let column = Math.max(0, rect.left); column < Math.min(raster.width, rect.left + rect.width); column += 1) {
       raster.pixels.set(color, (row * raster.width + column) * 3);
@@ -154,7 +150,7 @@ const fillRect = (
   }
 };
 
-const drawText = (raster: Raster, text: string, origin: { left: number; top: number }, color: Rgb): void => {
+const drawText = (raster: Raster, text: string, origin: { left: number; top: number }, color: Rgb) => {
   [...text].forEach((character, index) => {
     const left = origin.left + index * CELL_WIDTH;
     glyphColumns(character).forEach((bits, column) => {
@@ -181,7 +177,7 @@ const drawText = (raster: Raster, text: string, origin: { left: number; top: num
 export const renderCode = (
   code: readonly CodeLine[],
   highlighted: { readonly start: number; readonly end: number }
-): Raster | undefined => {
+) => {
   const shown = code.slice(0, MAX_LINES);
   if (shown.length === 0) {
     return undefined;
@@ -257,7 +253,7 @@ const CRC_TABLE: readonly number[] = Array.from({ length: 256 }, (_, index) => {
   return value >>> 0;
 });
 
-const crc32 = (bytes: Uint8Array): number => {
+const crc32 = (bytes: Uint8Array) => {
   let crc = 0xff_ff_ff_ff;
   for (const byte of bytes) {
     crc = (CRC_TABLE[(crc ^ byte) & 0xff] ?? 0) ^ (crc >>> 8);
@@ -265,7 +261,7 @@ const crc32 = (bytes: Uint8Array): number => {
   return (crc ^ 0xff_ff_ff_ff) >>> 0;
 };
 
-const chunk = (type: string, data: Uint8Array): Buffer => {
+const chunk = (type: string, data: Uint8Array) => {
   const typed = Buffer.concat([Buffer.from(type, "ascii"), data]);
   const length = Buffer.alloc(4);
   length.writeUInt32BE(data.length);
@@ -279,7 +275,7 @@ const BIT_DEPTH = 8;
 const COLOR_TYPE_RGB = 2;
 
 /** An RGB raster as a PNG. */
-export const encodePng = (raster: Raster): Picture => {
+export const encodePng = (raster: Raster) => {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(raster.width, 0);
   header.writeUInt32BE(raster.height, 4);
@@ -301,14 +297,14 @@ export const encodePng = (raster: Raster): Picture => {
     mimeType: "image/png",
     width: raster.width,
     height: raster.height
-  };
+  } satisfies Picture;
 };
 
 /** The picture of a step's code, or undefined when there is none. */
 export const codePicture = (
   code: readonly CodeLine[],
   highlighted: { readonly start: number; readonly end: number }
-): Picture | undefined => {
+) => {
   const raster = renderCode(code, highlighted);
-  return raster === undefined ? undefined : encodePng(raster);
+  return (raster === undefined ? undefined : encodePng(raster)) satisfies Picture | undefined;
 };

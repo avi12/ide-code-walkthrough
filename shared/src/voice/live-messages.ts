@@ -40,7 +40,7 @@ export interface FunctionResponse {
 
 const MODEL_PREFIX = "models/";
 
-const message = (value: unknown): ClientMessage => JSON.stringify(value) as ClientMessage;
+const message = (value: unknown) => JSON.stringify(value) as ClientMessage;
 
 const textPart = (text: string) => ({ text });
 
@@ -72,7 +72,7 @@ const declarationOf = (declaration: FunctionDeclaration) => {
   };
 };
 
-export const setupMessage = (options: SetupOptions): ClientMessage =>
+export const setupMessage = (options: SetupOptions) =>
   message({
     setup: {
       model: `${MODEL_PREFIX}${options.model}`,
@@ -100,7 +100,7 @@ export const setupMessage = (options: SetupOptions): ClientMessage =>
   });
 
 /** Mic audio: base64 of 16-bit little-endian PCM at 16 kHz. */
-export const audioMessage = (pcmBase64: string): ClientMessage =>
+export const audioMessage = (pcmBase64: string) =>
   message({
     realtimeInput: {
       audio: {
@@ -110,7 +110,7 @@ export const audioMessage = (pcmBase64: string): ClientMessage =>
     }
   });
 
-export const audioEndMessage = (): ClientMessage =>
+export const audioEndMessage = () =>
   message({
     realtimeInput: {
       audioStreamEnd: true
@@ -121,7 +121,7 @@ export const audioEndMessage = (): ClientMessage =>
  * A text turn from the IDE. Without `isTurnComplete` it is context Gemini keeps without answering; with it,
  * Gemini answers it out loud.
  */
-export const textMessage = (text: string, isTurnComplete: boolean): ClientMessage =>
+export const textMessage = (text: string, isTurnComplete: boolean) =>
   message({
     clientContent: {
       turns: [
@@ -134,7 +134,7 @@ export const textMessage = (text: string, isTurnComplete: boolean): ClientMessag
     }
   });
 
-export const toolResponseMessage = (responses: readonly FunctionResponse[]): ClientMessage =>
+export const toolResponseMessage = (responses: readonly FunctionResponse[]) =>
   message({
     toolResponse: {
       functionResponses: responses.map(response => ({

@@ -11,27 +11,29 @@ const MERMAID_FENCE = /^\s*(```|~~~)\s*mermaid\s*\n(.*?)\n?\s*(```|~~~)\s*$/s;
 const DEFAULT_TITLE = "Walkthrough";
 const STEPS_POINTER = "/steps";
 
-const text = (json: JsonObject, name: string): string | undefined => {
+const text = (json: JsonObject, name: string) => {
   const value = json[name];
   const trimmed = typeof value === "string" ? value.trim() : "";
   return trimmed === "" ? undefined : trimmed;
 };
 
-const unfenceMermaid = (source: string): string | undefined => {
+const unfenceMermaid = (source: string) => {
   const inner = MERMAID_FENCE.exec(source)?.[2] ?? source;
   const trimmed = inner.trim();
   return trimmed === "" ? undefined : trimmed;
 };
 
 /** Undefined when the range ends before it starts; a missing `endLine` is the start line. */
-const rangeOf = (json: JsonObject): LineRange | undefined => {
+const rangeOf = (json: JsonObject) => {
   const start = json["startLine"];
   const end = json["endLine"] ?? start;
-  return typeof start === "number" && typeof end === "number" ? lineRange(start, end) : undefined;
+  return (typeof start === "number" && typeof end === "number" ? lineRange(start, end) : undefined) satisfies
+    | LineRange
+    | undefined;
 };
 
 /** The `focus` ranges that lie inside the step's own `lines`; one outside it (or ending before it starts) is dropped. */
-const focusRanges = (json: JsonObject, lines: LineRange): LineRange[] => {
+const focusRanges = (json: JsonObject, lines: LineRange) => {
   const focus = json["focus"];
   const items: readonly unknown[] = Array.isArray(focus) ? focus : [];
   return items
@@ -50,12 +52,13 @@ type StepOutcome =
       readonly reason: string;
     };
 
-const dropped = (reason: string): StepOutcome => ({
-  kind: "dropped",
-  reason
-});
+const dropped = (reason: string) =>
+  ({
+    kind: "dropped",
+    reason
+  }) satisfies StepOutcome;
 
-const toStep = (json: JsonObject): StepOutcome => {
+const toStep = (json: JsonObject) => {
   const rawFile = typeof json["file"] === "string" ? json["file"] : "";
   const file = projectPath(rawFile);
   if (file === undefined) {
@@ -90,7 +93,7 @@ const toStep = (json: JsonObject): StepOutcome => {
       area: areaName(text(json, "area")) ?? inferredAreaName(file),
       focus: focusRanges(json, lines)
     }
-  };
+  } satisfies StepOutcome;
 };
 
 /**
@@ -98,7 +101,7 @@ const toStep = (json: JsonObject): StepOutcome => {
  * the rules the schema cannot say (a path out of the project, an end line before the start), is dropped.
  * A missing title reads as "Walkthrough", a missing narration as the step title.
  */
-export const toWalkthrough = (json: JsonObject): Walkthrough | undefined => {
+export const toWalkthrough = (json: JsonObject) => {
   const result = validate("walkthrough", json);
   const errors = result.kind === "invalid" ? result.errors : [];
   const isBlockInvalid = errors.some(error => violationIndexUnder(error, STEPS_POINTER) === undefined);
@@ -108,14 +111,14 @@ export const toWalkthrough = (json: JsonObject): Walkthrough | undefined => {
   }
 
   const items: readonly unknown[] = rawSteps;
-  const steps = items.flatMap((item, index): WalkthroughStep[] => {
+  const steps = items.flatMap((item, index) => {
     const hasViolations = reasonsFor(errors, STEPS_POINTER, index).length > 0;
     if (hasViolations || !isRecord(item)) {
-      return [];
+      return [] satisfies WalkthroughStep[];
     }
 
     const outcome = toStep(item);
-    return outcome.kind === "kept" ? [outcome.step] : [];
+    return (outcome.kind === "kept" ? [outcome.step] : []) satisfies WalkthroughStep[];
   });
   if (steps.length === 0) {
     return undefined;
@@ -125,5 +128,5 @@ export const toWalkthrough = (json: JsonObject): Walkthrough | undefined => {
     title: text(json, "title") ?? DEFAULT_TITLE,
     summary: text(json, "summary") ?? "",
     steps
-  };
+  } satisfies Walkthrough | undefined;
 };

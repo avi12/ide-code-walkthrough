@@ -362,11 +362,11 @@ interface ContextOptions {
   annotatedPageContent?: boolean;
 }
 
-function tabContext(options?: ContextOptions): Json {
+function tabContext(options?: ContextOptions) {
   const tabData = currentTabData();
   const { view } = bridge;
   if (!options?.annotatedPageContent || !view) {
-    return { tabData };
+    return { tabData } satisfies Json;
   }
 
   const bytes = annotatedPageContent({
@@ -379,7 +379,7 @@ function tabContext(options?: ContextOptions): Json {
     annotatedPageData: {
       annotatedPageContent: byteStream(bytes)
     }
-  };
+  } satisfies Json;
 }
 
 function resolved(value: unknown) {
@@ -406,7 +406,7 @@ const host: Json = {
   getContextFromFocusedTab: (options?: ContextOptions) => Promise.resolve(tabContext(options)),
   captureScreenshot: () => captureFrame(),
   async getContextFromTab(_tabId: unknown, options?: ContextOptions) {
-    const context = tabContext(options);
+    const context: Json = tabContext(options);
     if (!options?.viewportScreenshot) {
       return context;
     }
@@ -496,8 +496,13 @@ function tryBootstrap() {
 
 type AddEventListener = typeof EventTarget.prototype.addEventListener;
 
-function remembered(add: AddEventListener): AddEventListener {
-  return function (this: EventTarget, type, listener, options) {
+function remembered(add: AddEventListener) {
+  return function (
+    this: EventTarget,
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions
+  ) {
     const isWindowMessage = this === window && type === "message" && typeof listener === "function";
     if (isWindowMessage && !bootstrapHandlers.includes(listener)) {
       bootstrapHandlers.push(listener);

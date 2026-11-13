@@ -2,8 +2,8 @@
   import type { SubtitleSpan } from "@ide-code-walkthrough/shared/protocol";
 
   const { spans, currentWord }: {
-     spans: readonly SubtitleSpan[];
-     currentWord: number 
+    spans: readonly SubtitleSpan[];
+    currentWord: number 
   } = $props();
 </script>
 

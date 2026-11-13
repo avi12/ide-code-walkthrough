@@ -62,9 +62,9 @@ const AUTO_OPTION: ModelOption = {
   model: NO_MODEL
 };
 
-export const locationOf = (step: WalkthroughStep): string => `${step.file}:${step.lines.start}-${step.lines.end}`;
+export const locationOf = (step: WalkthroughStep) => `${step.file}:${step.lines.start}-${step.lines.end}`;
 
-const modelViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, catalog: AgentCatalog): ModelView | null => {
+const modelViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, catalog: AgentCatalog) => {
   const resolved = snapshot.agent;
   if (resolved === undefined) {
     return null;
@@ -73,11 +73,14 @@ const modelViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, catalog: A
   const options = [
     AUTO_OPTION,
     ...snapshot.offeredAgents.flatMap(agent =>
-      [NO_MODEL, ...catalog.modelSuggestions(agent)].map((model): ModelOption => ({
-        agent: agentId(agent),
-        agentName: catalog.displayName(agent),
-        model
-      }))
+      [NO_MODEL, ...catalog.modelSuggestions(agent)].map(
+        model =>
+          ({
+            agent: agentId(agent),
+            agentName: catalog.displayName(agent),
+            model
+          }) satisfies ModelOption
+      )
     )
   ];
   const current: ModelOption =
@@ -92,14 +95,10 @@ const modelViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, catalog: A
   return {
     current,
     options: isListed ? options : [...options, current]
-  };
+  } satisfies ModelView | null;
 };
 
-const effortViewOf = (
-  agent: AgentId | undefined,
-  chosen: Effort | undefined,
-  catalog: AgentCatalog
-): EffortView | null => {
+const effortViewOf = (agent: AgentId | undefined, chosen: Effort | undefined, catalog: AgentCatalog) => {
   const levels = agent === undefined ? [] : catalog.supportedEfforts(agent);
   if (levels.length === 0) {
     return null;
@@ -111,59 +110,63 @@ const effortViewOf = (
       id: effortId(level),
       label: catalog.effortLabel(level)
     }))
-  };
+  } satisfies EffortView | null;
 };
 
-const stepLinkOf = (step: WalkthroughStep, catalog: AgentCatalog): StepLinkView => ({
-  title: step.title,
-  location: locationOf(step),
-  area: catalog.areaOf(step)
-});
+const stepLinkOf = (step: WalkthroughStep, catalog: AgentCatalog) =>
+  ({
+    title: step.title,
+    location: locationOf(step),
+    area: catalog.areaOf(step)
+  }) satisfies StepLinkView;
 
-const walkthroughViewOf = (walkthrough: Walkthrough, catalog: AgentCatalog): WalkthroughView => ({
-  title: walkthrough.title,
-  summary: walkthrough.summary,
-  steps: walkthrough.steps.map(step => stepLinkOf(step, catalog))
-});
+const walkthroughViewOf = (walkthrough: Walkthrough, catalog: AgentCatalog) =>
+  ({
+    title: walkthrough.title,
+    summary: walkthrough.summary,
+    steps: walkthrough.steps.map(step => stepLinkOf(step, catalog))
+  }) satisfies WalkthroughView;
 
-const turnViewOf = (turn: ChatTurn, catalog: AgentCatalog): TurnView => ({
-  id: turn.id,
-  role: turn.role,
-  text: turn.text,
-  walkthrough: turn.walkthrough === undefined ? null : walkthroughViewOf(turn.walkthrough, catalog)
-});
+const turnViewOf = (turn: ChatTurn, catalog: AgentCatalog) =>
+  ({
+    id: turn.id,
+    role: turn.role,
+    text: turn.text,
+    walkthrough: turn.walkthrough === undefined ? null : walkthroughViewOf(turn.walkthrough, catalog)
+  }) satisfies TurnView;
 
-export const chatViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, catalog: AgentCatalog): ChatView => ({
-  turns: snapshot.turns.map(turn => turnViewOf(turn, catalog)),
-  cursor: snapshot.cursor ?? null,
-  stepCount: stepCount(snapshot),
-  currentStepTitle: currentStep(snapshot)?.title ?? null,
-  isBusy: snapshot.isBusy,
-  progress: snapshot.progress ?? null,
-  streamingText: snapshot.streamingText,
-  agentName: snapshot.agent === undefined ? null : catalog.displayName(snapshot.agent),
-  model: modelViewOf(snapshot, choices, catalog),
-  effort: effortViewOf(
-    snapshot.agent,
-    snapshot.agent === undefined ? undefined : choices.effortOf(snapshot.agent),
-    catalog
-  ),
-  recents: choices.recents.map(recent => ({
-    id: recent.id,
-    title: recent.title,
-    updatedAt: recent.updatedAt as RecentView["updatedAt"],
-    agentName: recent.agent === undefined ? null : catalog.displayName(recent.agent)
-  })),
-  canReplyToPade: (choices.reply ?? NO_PADE_ROUTING).canReplyToPade,
-  replyTarget: (choices.reply ?? NO_PADE_ROUTING).chosen,
-  isMicEnabled: choices.isMicEnabled,
-  voice: choices.voice ?? {
-    isLive: false,
-    state: "IDLE",
-    captions: [],
-    error: null
-  }
-});
+export const chatViewOf = (snapshot: SessionSnapshot, choices: ChatChoices, catalog: AgentCatalog) =>
+  ({
+    turns: snapshot.turns.map(turn => turnViewOf(turn, catalog)),
+    cursor: snapshot.cursor ?? null,
+    stepCount: stepCount(snapshot),
+    currentStepTitle: currentStep(snapshot)?.title ?? null,
+    isBusy: snapshot.isBusy,
+    progress: snapshot.progress ?? null,
+    streamingText: snapshot.streamingText,
+    agentName: snapshot.agent === undefined ? null : catalog.displayName(snapshot.agent),
+    model: modelViewOf(snapshot, choices, catalog),
+    effort: effortViewOf(
+      snapshot.agent,
+      snapshot.agent === undefined ? undefined : choices.effortOf(snapshot.agent),
+      catalog
+    ),
+    recents: choices.recents.map(recent => ({
+      id: recent.id,
+      title: recent.title,
+      updatedAt: recent.updatedAt as RecentView["updatedAt"],
+      agentName: recent.agent === undefined ? null : catalog.displayName(recent.agent)
+    })),
+    canReplyToPade: (choices.reply ?? NO_PADE_ROUTING).canReplyToPade,
+    replyTarget: (choices.reply ?? NO_PADE_ROUTING).chosen,
+    isMicEnabled: choices.isMicEnabled,
+    voice: choices.voice ?? {
+      isLive: false,
+      state: "IDLE",
+      captions: [],
+      error: null
+    }
+  }) satisfies ChatView;
 
 export interface NarrationOptions {
   readonly isEnabled: boolean;
@@ -171,7 +174,7 @@ export interface NarrationOptions {
 }
 
 /** Names the step on screen so late narration for an earlier step can be dropped. */
-export const stepKeyOf = (snapshot: SessionSnapshot): StepView["key"] | undefined => {
+export const stepKeyOf = (snapshot: SessionSnapshot) => {
   const { cursor } = snapshot;
   const step = currentStep(snapshot);
   if (cursor === undefined || step === undefined) {
@@ -186,7 +189,7 @@ export const stepViewOf = (
   narration: NarrationOptions,
   catalog: AgentCatalog,
   reply: ReplyRouting = NO_PADE_ROUTING
-): StepView | undefined => {
+) => {
   const step = currentStep(snapshot);
   const key = stepKeyOf(snapshot);
   if (step === undefined || key === undefined || snapshot.cursor === undefined) {
@@ -206,5 +209,5 @@ export const stepViewOf = (
     isAutoPlay: narration.isAutoPlay,
     canReplyToPade: reply.canReplyToPade,
     replyTarget: reply.chosen
-  };
+  } satisfies StepView | undefined;
 };

@@ -72,11 +72,11 @@ let starting: Promise<StartResult> | null = null;
 let missedPolls = 0;
 let cachedView: View | null = null;
 
-function refused(detail: string): StartResult {
+function refused(detail: string) {
   return {
     isStarted: false,
     detail
-  };
+  } satisfies StartResult;
 }
 
 async function tell({ state, detail = "" }: { state: LiveState; detail?: string }) {
@@ -294,7 +294,7 @@ async function onState({ session, state }: { session: Session; state: GlicState 
 }
 
 /** The plugin's side of the session for the bridge; ends the session when the plugin stopped it or went away. */
-async function pollSession(session: Session): Promise<BridgeSession | null> {
+async function pollSession(session: Session) {
   const state = await fetchSessionState(session);
   if (!state) {
     missedPolls++;
@@ -326,7 +326,7 @@ async function pollSession(session: Session): Promise<BridgeSession | null> {
     title: state.title,
     announcement: state.announcement,
     view: cachedView
-  };
+  } satisfies BridgeSession | null;
 }
 
 async function resetSession() {

@@ -1,5 +1,5 @@
 /** The parsed value, or undefined when `text` is not JSON. */
-export function parseJson(text: string): unknown {
+export function parseJson(text: string) {
   try {
     return JSON.parse(text);
   } catch {
@@ -7,7 +7,7 @@ export function parseJson(text: string): unknown {
   }
 }
 
-function balancedEnd(text: string): number | undefined {
+function balancedEnd(text: string) {
   let depth = 0;
   let isInString = false;
   let isEscaped = false;
@@ -35,7 +35,7 @@ function balancedEnd(text: string): number | undefined {
 }
 
 /** Skips text before the first of `openers` and ignores anything after the first JSON value. */
-export function lenientFirstJson(content: string, openers: readonly string[]): unknown {
+export function lenientFirstJson(content: string, openers: readonly string[]) {
   const starts = openers.map(opener => content.indexOf(opener)).filter(position => position >= 0);
   if (starts.length === 0) {
     return undefined;
@@ -43,5 +43,5 @@ export function lenientFirstJson(content: string, openers: readonly string[]): u
 
   const rest = content.slice(Math.min(...starts));
   const end = balancedEnd(rest);
-  return end === undefined ? undefined : parseJson(rest.slice(0, end));
+  return (end === undefined ? undefined : parseJson(rest.slice(0, end))) satisfies unknown;
 }

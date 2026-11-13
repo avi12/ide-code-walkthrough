@@ -15,7 +15,7 @@ const CUES_INTRO =
 const THEN_EXPLAIN = "then explain that step from the page content.";
 
 /** When Gemini says [cue], and what follows it. */
-const usage = (cue: VoiceCue): string => {
+const usage = (cue: VoiceCue) => {
   switch (cue.id) {
     case "walkThrough":
       return (
@@ -58,7 +58,7 @@ export interface BriefBase {
   readonly style: string;
 }
 
-export const briefFor = (language: LiveLanguage, base: BriefBase): string =>
+export const briefFor = (language: LiveLanguage, base: BriefBase) =>
   [base.role, CUES, SEEING, base.style, language.rule, ACKNOWLEDGE].join("\n");
 
 const NUDGES: Readonly<Record<LiveLanguage["id"], Readonly<Record<ClipEvent, string>>>> = {
@@ -74,4 +74,4 @@ const NUDGES: Readonly<Record<LiveLanguage["id"], Readonly<Record<ClipEvent, str
 };
 
 /** What the user's side "says" to make Gemini speak about [event]. */
-export const nudgeText = (event: ClipEvent, language: LiveLanguage): string => NUDGES[language.id][event];
+export const nudgeText = (event: ClipEvent, language: LiveLanguage) => NUDGES[language.id][event];

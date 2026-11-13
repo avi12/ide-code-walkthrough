@@ -14,7 +14,7 @@ const TOKEN_REFUSED =
 /** One message through the hub, as `chatOnHub` or a fake. */
 export type HubChat = (request: { token: AccessToken; prompt: string; signal: AbortSignal }) => Promise<HubOutcome>;
 
-const shortLocalTime = (epochMilliseconds: number): string =>
+const shortLocalTime = (epochMilliseconds: number) =>
   new Date(epochMilliseconds).toLocaleString(undefined, {
     dateStyle: "short",
     timeStyle: "short"
@@ -31,14 +31,14 @@ export interface CopilotTransportOptions {
 export class MicrosoftCopilotTransport implements ChatTransport {
   constructor(private readonly options: CopilotTransportOptions) {}
 
-  async ask(prompt: string, signal: AbortSignal): Promise<ChatReply> {
+  async ask(prompt: string, signal: AbortSignal) {
     const { chat, tokens, allowance } = this.options;
     const spentUntil = allowance.spentUntil();
     if (spentUntil !== undefined) {
       return {
         type: "failed",
         message: this.spent(spentUntil)
-      };
+      } satisfies ChatReply;
     }
 
     for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
@@ -47,7 +47,7 @@ export class MicrosoftCopilotTransport implements ChatTransport {
         return {
           type: "failed",
           message: SIGN_IN + result.reason
-        };
+        } satisfies ChatReply;
       }
 
       const outcome = await chat({
@@ -65,13 +65,13 @@ export class MicrosoftCopilotTransport implements ChatTransport {
             type: "answered",
             text: outcome.text,
             conversation: outcome.conversation
-          };
+          } satisfies ChatReply;
         case "allowance-spent":
           allowance.spend(outcome.resetAt);
           return {
             type: "failed",
             message: this.spent(outcome.resetAt)
-          };
+          } satisfies ChatReply;
         case "token-refused":
           tokens.invalidate();
           break;
@@ -79,21 +79,21 @@ export class MicrosoftCopilotTransport implements ChatTransport {
           return {
             type: "failed",
             message: outcome.reason
-          };
+          } satisfies ChatReply;
         case "cancelled":
           return {
             type: "failed",
             message: CANCELLED_MESSAGE
-          };
+          } satisfies ChatReply;
       }
     }
     return {
       type: "failed",
       message: TOKEN_REFUSED
-    };
+    } satisfies ChatReply;
   }
 
-  private spent(resetAt: number | undefined): string {
+  private spent(resetAt: number | undefined) {
     const format = this.options.formatTime ?? shortLocalTime;
     const until = resetAt === undefined ? " for now" : ` until ${format(resetAt)}`;
     return `${MICROSOFT_COPILOT_NAME}'s free daily allowance (50 messages) is used up${until}`;

@@ -12,7 +12,6 @@ import {
   VOICE_TOOLS
 } from "@ide-code-walkthrough/shared/voice";
 import type {
-  ClientMessage,
   LiveClosure,
   LiveConnection,
   LiveEvents,
@@ -73,11 +72,11 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     this.#unsubscribe = parts.walkthrough.subscribe(snapshot => this.#observe(snapshot));
   }
 
-  get current(): VoiceStatus {
+  get current() {
     return this.#status;
   }
 
-  start(): void {
+  start() {
     if (isVoiceActive(this.#status.state)) {
       return;
     }
@@ -92,7 +91,7 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     void this.#open(this.#generation);
   }
 
-  stop(): void {
+  stop() {
     this.#generation += 1;
     this.#status = {
       ...this.#status,
@@ -103,13 +102,13 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     this.#publish();
   }
 
-  dispose(): void {
+  dispose() {
     this.#unsubscribe();
     this.#generation += 1;
     this.#closeRunning();
   }
 
-  #observe(snapshot: SessionSnapshot): void {
+  #observe(snapshot: SessionSnapshot) {
     const running = this.#running;
     const briefing = running?.tracker.observe(snapshot);
     if (running !== undefined && briefing !== undefined && !running.isRunningTool) {
@@ -117,7 +116,7 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     }
   }
 
-  #closeRunning(): void {
+  #closeRunning() {
     const running = this.#running;
     this.#running = undefined;
 
@@ -127,11 +126,11 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     }
   }
 
-  #publish(): void {
+  #publish() {
     this.#parts.onChange();
   }
 
-  #change(startGeneration: number, change: (status: VoiceStatus) => VoiceStatus): void {
+  #change(startGeneration: number, change: (status: VoiceStatus) => VoiceStatus) {
     if (this.#generation !== startGeneration) {
       return;
     }
@@ -140,7 +139,7 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     this.#publish();
   }
 
-  async #open(startGeneration: number): Promise<void> {
+  async #open(startGeneration: number) {
     const lookup = await this.#parts.keys.lookup();
     if (this.#generation !== startGeneration) {
       return;
@@ -172,7 +171,7 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
 
     const settings = this.#parts.settings();
     const system = instructions(settings.language);
-    const setup = (handle: ResumeHandle | undefined): ClientMessage =>
+    const setup = (handle: ResumeHandle | undefined) =>
       setupMessage({
         model: settings.model,
         voice: settings.voice,
@@ -206,7 +205,7 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     client.start();
   }
 
-  #fail(startGeneration: number, reason: string): void {
+  #fail(startGeneration: number, reason: string) {
     if (this.#generation !== startGeneration) {
       return;
     }
@@ -223,10 +222,11 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
   }
 
   /** One session's events, ignored once that session was stopped. */
-  #eventsFor(startGeneration: number): LiveEvents & { onSpeaking(isSpeaking: boolean): void } {
-    const active = (): Running | undefined => (this.#generation === startGeneration ? this.#running : undefined);
-    const change = (update: (status: VoiceStatus) => VoiceStatus): void => this.#change(startGeneration, update);
-    const endIfGoodbyeDone = (running: Running): void => {
+  #eventsFor(startGeneration: number) {
+    const active = () =>
+      (this.#generation === startGeneration ? this.#running : undefined) satisfies Running | undefined;
+    const change = (update: (status: VoiceStatus) => VoiceStatus) => this.#change(startGeneration, update);
+    const endIfGoodbyeDone = (running: Running) => {
       if (running.isEnding && !running.isSpeaking) {
         this.stop();
       }
@@ -305,11 +305,11 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
         }));
         endIfGoodbyeDone(running);
       }
-    };
+    } satisfies LiveEvents & { onSpeaking(isSpeaking: boolean): void };
   }
 
   /** Tells Gemini, quietly, which step is on screen when it first connects (a resumed one already knows). */
-  #briefOnce(running: Running): void {
+  #briefOnce(running: Running) {
     if (running.isBriefed) {
       return;
     }

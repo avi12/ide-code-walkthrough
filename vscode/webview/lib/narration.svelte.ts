@@ -12,7 +12,7 @@ const EMPTY_TIMELINE: SentenceTimeline = {
   sentenceStarts: []
 };
 
-function audioBlobUrl({ audio, mimeType }: NarrationView): string {
+function audioBlobUrl({ audio, mimeType }: NarrationView) {
   const bytes = Uint8Array.from(atob(audio), character => character.charCodeAt(0));
   return URL.createObjectURL(new Blob([bytes], { type: mimeType }));
 }
@@ -35,7 +35,7 @@ export class NarrationPlayer {
     this.#onSentence = onSentence;
   }
 
-  load(clip: NarrationView): void {
+  load(clip: NarrationView) {
     this.stop();
     this.#url = audioBlobUrl(clip);
     const audio = new Audio(this.#url);
@@ -52,7 +52,7 @@ export class NarrationPlayer {
   }
 
   /** Resolves false when the page may not play without a click. */
-  async play(): Promise<boolean> {
+  async play() {
     if (!this.#audio) {
       return false;
     }
@@ -67,11 +67,11 @@ export class NarrationPlayer {
     }
   }
 
-  pause(): void {
+  pause() {
     this.#audio?.pause();
   }
 
-  toggle(): void {
+  toggle() {
     if (this.isPlaying) {
       this.pause();
     } else {
@@ -80,7 +80,7 @@ export class NarrationPlayer {
   }
 
   /** The next sentence, or the one before (the current one restarts when it is well under way). */
-  skip(direction: 1 | -1): void {
+  skip(direction: 1 | -1) {
     const audio = this.#audio;
     if (!audio || this.#timeline.sentenceStarts.length === 0) {
       return;
@@ -95,7 +95,7 @@ export class NarrationPlayer {
     this.#highlight(wordIndexAt(this.#starts, target));
   }
 
-  stop(): void {
+  stop() {
     cancelAnimationFrame(this.#frame);
     this.#audio?.pause();
     this.#audio = undefined;
@@ -110,12 +110,12 @@ export class NarrationPlayer {
     this.#sync();
   }
 
-  #sync(): void {
+  #sync() {
     const audio = this.#audio;
     this.isPlaying = audio !== undefined && !audio.paused && !audio.ended;
   }
 
-  #tick(): void {
+  #tick() {
     const audio = this.#audio;
     if (!audio) {
       return;
@@ -129,7 +129,7 @@ export class NarrationPlayer {
     }
   }
 
-  #highlight(word: number): void {
+  #highlight(word: number) {
     this.currentWord = word;
     const sentence = sentenceIndexOfWord(this.#timeline.sentenceWords, word);
     if (sentence !== this.#sentence) {

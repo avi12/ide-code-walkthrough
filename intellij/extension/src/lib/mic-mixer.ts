@@ -31,7 +31,7 @@ function comfortNoise(context: AudioContext) {
   return noise;
 }
 
-export function mixMicrophone(microphone: MediaStream): MicMixer {
+export function mixMicrophone(microphone: MediaStream) {
   const context = new AudioContext();
   const destination = context.createMediaStreamDestination();
   const source = context.createMediaStreamSource(microphone);
@@ -86,5 +86,5 @@ export function mixMicrophone(microphone: MediaStream): MicMixer {
     isQuiet,
     setOpen,
     play
-  };
+  } satisfies MicMixer;
 }

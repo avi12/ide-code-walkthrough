@@ -25,11 +25,12 @@ export const newMicrosoftCopilotState = (
     clientId: COPILOT_CLIENT_ID,
     scope: COPILOT_SCOPE
   })
-): MicrosoftCopilotState => ({
-  tokens: new CachedTokenSource(source, TOKEN_LIFETIME_MS),
-  allowance: new AllowanceGate(),
-  memory: new ConversationMemory()
-});
+) =>
+  ({
+    tokens: new CachedTokenSource(source, TOKEN_LIFETIME_MS),
+    allowance: new AllowanceGate(),
+    memory: new ConversationMemory()
+  }) satisfies MicrosoftCopilotState;
 
 export interface MicrosoftCopilotDependencies {
   readonly projectTools: (projectRoot: string) => ProjectTools;
@@ -51,10 +52,10 @@ export class MicrosoftCopilotBackend implements AgentBackend {
     this.state = dependencies.state ?? newMicrosoftCopilotState();
   }
 
-  start(request: AgentRequest, onEvent: (event: AgentEvent) => void): AgentRun {
+  start(request: AgentRequest, onEvent: (event: AgentEvent) => void) {
     const controller = new AbortController();
     let isEnded = false;
-    const deliver = (event: AgentEvent): void => {
+    const deliver = (event: AgentEvent) => {
       if (isEnded) {
         return;
       }
@@ -73,14 +74,10 @@ export class MicrosoftCopilotBackend implements AgentBackend {
         message: error instanceof Error ? error.message : "The agent failed"
       });
     });
-    return { cancel: () => controller.abort() };
+    return { cancel: () => controller.abort() } satisfies AgentRun;
   }
 
-  private async execute(
-    request: AgentRequest,
-    deliver: (event: AgentEvent) => void,
-    signal: AbortSignal
-  ): Promise<void> {
+  private async execute(request: AgentRequest, deliver: (event: AgentEvent) => void, signal: AbortSignal) {
     const { tokens, allowance, memory } = this.state;
     const tools = this.dependencies.projectTools(request.projectRoot);
     const agent = new TextToolAgent({

@@ -9,24 +9,24 @@ export const EFFORT_LABELS: Readonly<Record<Effort, string>> = {
   max: "Max"
 };
 
-export function effortById(id: string | undefined): Effort | undefined {
+export function effortById(id: string | undefined) {
   return EFFORTS.find(effort => effort === id);
 }
 
 /** The levels `agent` takes; empty when it has no such setting. */
-export function supportedEfforts(agent: AgentId): readonly Effort[] {
+function effortsOf(agent: AgentId) {
   switch (agent) {
     case "claude":
       return EFFORTS;
     case "codex":
     case "copilot":
-      return ["low", "medium", "high", "xhigh"];
+      return ["low", "medium", "high", "xhigh"] satisfies readonly Effort[];
     case "opencode":
-      return ["high", "max"];
+      return ["high", "max"] satisfies readonly Effort[];
     case "anthropic-api":
-      return ["low", "medium", "high", "max"];
+      return ["low", "medium", "high", "max"] satisfies readonly Effort[];
     case "openai-api":
-      return ["low", "medium", "high"];
+      return ["low", "medium", "high"] satisfies readonly Effort[];
     case "gemini":
     case "gemini-api":
     case "meta-api":
@@ -39,6 +39,11 @@ export function supportedEfforts(agent: AgentId): readonly Effort[] {
     case "lm-studio":
     case "openai-compatible":
     case "microsoft-copilot":
-      return [];
+      return [] satisfies readonly Effort[];
   }
+}
+
+export function supportedEfforts(agent: AgentId) {
+  const supported: readonly Effort[] = effortsOf(agent);
+  return supported;
 }

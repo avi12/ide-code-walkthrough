@@ -82,8 +82,8 @@ export function chatOnHub({
   signal: AbortSignal;
   openSocket?: OpenHubSocket;
   timings?: HubTimings;
-}): Promise<HubOutcome> {
-  return new Promise(resolve => {
+}) {
+  return new Promise<HubOutcome>(resolve => {
     const ids = newCallIds();
     const timers: {
       handshake?: ReturnType<typeof setTimeout>;
@@ -94,7 +94,7 @@ export function chatOnHub({
     let isOpen = false;
     let isFinished = false;
 
-    function finish(outcome: HubOutcome): void {
+    function finish(outcome: HubOutcome) {
       if (isFinished) {
         return;
       }
@@ -112,11 +112,11 @@ export function chatOnHub({
       resolve(outcome);
     }
 
-    function onAbort(): void {
+    function onAbort() {
       finish({ kind: "cancelled" });
     }
 
-    function startCall(): void {
+    function startCall() {
       if (timers.ping !== undefined) {
         return;
       }

@@ -8,7 +8,7 @@ const WEBVIEW_NAMES = ["chat"] as const;
 type WebviewName = (typeof WEBVIEW_NAMES)[number];
 
 const isWebviewName = (value: string): value is WebviewName => WEBVIEW_NAMES.some(name => name === value);
-const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
+const here = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 
 export default defineConfig(({ mode }) => {
   const name: WebviewName = isWebviewName(mode) ? mode : "chat";

@@ -14,10 +14,10 @@ class FakeSocket implements LiveSocket {
     readonly url: string,
     readonly handlers: SocketHandlers
   ) {}
-  send(text: string): void {
+  send(text: string) {
     this.sent.push(text);
   }
-  close(): void {
+  close() {
     this.isClosed = true;
   }
 }
@@ -46,7 +46,7 @@ const setUp = () => {
     },
     connectTimeoutMs: 1000
   });
-  const socketAt = (index: number): FakeSocket => {
+  const socketAt = (index: number) => {
     const socket = sockets[index];
     if (socket === undefined) {
       throw new Error(`no socket ${index}`);

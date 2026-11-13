@@ -7,11 +7,12 @@ import type { VoiceEngine } from "./voice-engine.ts";
 
 export type VoiceEngines = Readonly<Partial<Record<VoiceEngineKind, VoiceEngine>>>;
 
-const unavailable = (kind: VoiceEngineKind): VoiceStatus => ({
-  state: "ERROR",
-  captions: [],
-  error: `The "${kind}" voice engine is not available in the VS Code extension yet. Set codeWalkthrough.voice.engine to apiKey.`
-});
+const unavailable = (kind: VoiceEngineKind) =>
+  ({
+    state: "ERROR",
+    captions: [],
+    error: `The "${kind}" voice engine is not available in the VS Code extension yet. Set codeWalkthrough.voice.engine to apiKey.`
+  }) satisfies VoiceStatus;
 
 /** The workspace's hands-free voice conversation, on whichever engine the settings pick when it starts. */
 export class VoiceSession {
@@ -28,16 +29,16 @@ export class VoiceSession {
   }
 
   /** The engine that ran last, so its status (or its last error) stays on screen after it stops. */
-  get current(): VoiceStatus {
+  get current() {
     if (this.#notice !== undefined) {
       return this.#notice;
     }
 
     const kind = this.#lastKind;
-    return (kind === undefined ? undefined : this.#engines[kind]?.current) ?? IDLE_VOICE;
+    return ((kind === undefined ? undefined : this.#engines[kind]?.current) ?? IDLE_VOICE) satisfies VoiceStatus;
   }
 
-  toggle(): void {
+  toggle() {
     if (isVoiceActive(this.current.state)) {
       this.stop();
     } else {
@@ -45,7 +46,7 @@ export class VoiceSession {
     }
   }
 
-  start(): void {
+  start() {
     const kind = this.#chosenKind();
     if (this.#lastKind !== undefined && this.#lastKind !== kind) {
       this.#engines[this.#lastKind]?.stop();
@@ -63,7 +64,7 @@ export class VoiceSession {
     engine.start();
   }
 
-  stop(): void {
+  stop() {
     this.#notice = undefined;
 
     if (this.#lastKind !== undefined) {
@@ -73,7 +74,7 @@ export class VoiceSession {
     this.#onChange();
   }
 
-  dispose(): void {
+  dispose() {
     Object.values(this.#engines).forEach(engine => engine?.dispose());
   }
 }

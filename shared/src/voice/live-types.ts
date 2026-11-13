@@ -14,15 +14,15 @@ export class GeminiApiKey {
   }
 
   /** The key itself; call it only where it goes on the wire. */
-  reveal(): string {
+  reveal() {
     return this.#value;
   }
 
-  toString(): string {
+  toString() {
     return "GeminiApiKey(hidden)";
   }
 
-  toJSON(): string {
+  toJSON() {
     return this.toString();
   }
 }
@@ -36,12 +36,12 @@ export type ToolCallId = Brand<string, "ToolCallId">;
 /** What the server hands out to resume the same conversation on a new connection. */
 export type ResumeHandle = Brand<string, "ResumeHandle">;
 
-const nonBlank = (value: string): string | undefined => (value.trim() === "" ? undefined : value.trim());
+const nonBlank = (value: string) => (value.trim() === "" ? undefined : value.trim());
 
-export const liveModel = (value: string): LiveModel | undefined => nonBlank(value) as LiveModel | undefined;
-export const liveVoice = (value: string): LiveVoice | undefined => nonBlank(value) as LiveVoice | undefined;
-export const toolCallId = (value: string): ToolCallId => value as ToolCallId;
-export const resumeHandle = (value: string): ResumeHandle => value as ResumeHandle;
+export const liveModel = (value: string) => nonBlank(value) as LiveModel | undefined;
+export const liveVoice = (value: string) => nonBlank(value) as LiveVoice | undefined;
+export const toolCallId = (value: string) => value as ToolCallId;
+export const resumeHandle = (value: string) => value as ResumeHandle;
 
 export const DEFAULT_LIVE_MODEL = "gemini-3.8-live" as LiveModel;
 export const DEFAULT_LIVE_VOICE = "Kore" as LiveVoice;
@@ -75,8 +75,8 @@ export type LiveLanguageId = (typeof LIVE_LANGUAGES)[number]["id"];
 
 export const ENGLISH: LiveLanguage = LIVE_LANGUAGES[0];
 
-export const liveLanguageById = (id: string | undefined): LiveLanguage =>
-  LIVE_LANGUAGES.find(language => language.id === id) ?? ENGLISH;
+export const liveLanguageById = (id: string | undefined) =>
+  (LIVE_LANGUAGES.find(language => language.id === id) ?? ENGLISH) satisfies LiveLanguage;
 
 /** The fixed facts of the Live API. */
 export const LIVE_DEFAULTS = {
@@ -88,5 +88,4 @@ export const LIVE_DEFAULTS = {
 } as const;
 
 /** The key rides the query string, as the Live API documents for WebSockets. Never log this address. */
-export const socketUrl = (key: GeminiApiKey): string =>
-  `${LIVE_DEFAULTS.endpoint}?key=${encodeURIComponent(key.reveal())}`;
+export const socketUrl = (key: GeminiApiKey) => `${LIVE_DEFAULTS.endpoint}?key=${encodeURIComponent(key.reveal())}`;

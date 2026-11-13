@@ -40,26 +40,29 @@ const PAGE_HEADERS: Readonly<Record<string, string>> = {
 const EMPTY = new Uint8Array(0);
 const encoder = new TextEncoder();
 
-export const statusResponse = (status: number): BridgeResponse => ({
-  status,
-  contentType: undefined,
-  body: EMPTY,
-  headers: NO_STORE
-});
+export const statusResponse = (status: number) =>
+  ({
+    status,
+    contentType: undefined,
+    body: EMPTY,
+    headers: NO_STORE
+  }) satisfies BridgeResponse;
 
-const jsonResponse = (value: unknown): BridgeResponse => ({
-  status: HttpStatus.OK,
-  contentType: "application/json; charset=utf-8",
-  body: encoder.encode(JSON.stringify(value)),
-  headers: NO_STORE
-});
+const jsonResponse = (value: unknown) =>
+  ({
+    status: HttpStatus.OK,
+    contentType: "application/json; charset=utf-8",
+    body: encoder.encode(JSON.stringify(value)),
+    headers: NO_STORE
+  }) satisfies BridgeResponse;
 
-const htmlResponse = (text: string): BridgeResponse => ({
-  status: HttpStatus.OK,
-  contentType: "text/html; charset=utf-8",
-  body: encoder.encode(text),
-  headers: PAGE_HEADERS
-});
+const htmlResponse = (text: string) =>
+  ({
+    status: HttpStatus.OK,
+    contentType: "text/html; charset=utf-8",
+    body: encoder.encode(text),
+    headers: PAGE_HEADERS
+  }) satisfies BridgeResponse;
 
 export const pairingJson = (pairing: Pairing) => ({
   token: pairing.token,
@@ -91,7 +94,7 @@ export const viewJson = (view: GlicView) => ({
 });
 
 /** `a=1&b=x%20y` as a map; the first value of a repeated name wins and a malformed escape such as `%zz` skips the part. */
-export const parseQuery = (raw: string | undefined): ReadonlyMap<string, string> => {
+export const parseQuery = (raw: string | undefined) => {
   const query = new Map<string, string>();
   for (const part of (raw ?? "").split("&")) {
     if (part === "") {
@@ -116,15 +119,13 @@ export const parseQuery = (raw: string | undefined): ReadonlyMap<string, string>
   return query;
 };
 
-const asObject = (value: unknown): Readonly<Record<string, unknown>> | undefined =>
-  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+const asObject = (value: unknown) =>
+  (typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined) satisfies Readonly<Record<string, unknown>> | undefined;
 
 /** The body as an object once it matches the schema; otherwise undefined and the reason goes to `onInvalid`. */
-const validObject = (
-  name: SchemaName,
-  body: string,
-  onInvalid: (reason: string) => void
-): Readonly<Record<string, unknown>> | undefined => {
+const validObject = (name: SchemaName, body: string, onInvalid: (reason: string) => void) => {
   const result = validateJson(name, body);
   if (result.kind === "invalid") {
     onInvalid(`${name}: ${violationSummary(result.errors)}`);
@@ -134,18 +135,10 @@ const validObject = (
   return asObject(JSON.parse(body));
 };
 
-const text = (value: unknown): string => (typeof value === "string" ? value : "");
+const text = (value: unknown) => (typeof value === "string" ? value : "");
 
 /** The run a report belongs to and the report; undefined for anything that breaks the schema. */
-export const parseReport = (
-  body: string,
-  onInvalid: (reason: string) => void = () => undefined
-):
-  | {
-      readonly run: RunId;
-      readonly report: BridgeReport;
-    }
-  | undefined => {
+export const parseReport = (body: string, onInvalid: (reason: string) => void = () => undefined) => {
   const json = validObject("bridge-report-request", body, onInvalid);
   const run = runId(text(json?.["run"]));
   if (json === undefined || run === undefined) {
@@ -155,16 +148,23 @@ export const parseReport = (
   switch (json["kind"]) {
     case "state": {
       const state = liveStateOf(text(json["state"]));
-      return state === undefined
-        ? undefined
-        : {
-            run,
-            report: {
-              kind: "state",
-              state,
-              detail: text(json["detail"]).slice(0, MAX_TEXT_CHARS)
+      return (
+        state === undefined
+          ? undefined
+          : {
+              run,
+              report: {
+                kind: "state",
+                state,
+                detail: text(json["detail"]).slice(0, MAX_TEXT_CHARS)
+              }
             }
-          };
+      ) satisfies
+        | {
+            readonly run: RunId;
+            readonly report: BridgeReport;
+          }
+        | undefined;
     }
     case "caption": {
       const line = captionLineId(text(json["line"]));
@@ -183,7 +183,12 @@ export const parseReport = (
       return {
         run,
         report
-      };
+      } satisfies
+        | {
+            readonly run: RunId;
+            readonly report: BridgeReport;
+          }
+        | undefined;
     }
     default:
       return {
@@ -191,7 +196,12 @@ export const parseReport = (
         report: {
           kind: "closed"
         }
-      };
+      } satisfies
+        | {
+            readonly run: RunId;
+            readonly report: BridgeReport;
+          }
+        | undefined;
   }
 };
 
@@ -216,7 +226,7 @@ export class BridgeRouter {
     this.#onInvalid = options.onInvalid ?? (() => undefined);
   }
 
-  async route(request: BridgeRequest): Promise<BridgeResponse> {
+  async route(request: BridgeRequest) {
     if (request.host !== this.#expectedHost) {
       return statusResponse(HttpStatus.FORBIDDEN);
     }
@@ -231,7 +241,7 @@ export class BridgeRouter {
     }
   }
 
-  async #authorized(request: BridgeRequest): Promise<BridgeResponse> {
+  async #authorized(request: BridgeRequest) {
     const routes: Readonly<Record<string, readonly [string, Answer]>> = {
       [BridgePath.SESSION]: ["GET", () => this.#session(request)],
       [BridgePath.VIEW]: ["GET", async () => jsonResponse(viewJson(await this.#handler.view()))],
@@ -251,11 +261,11 @@ export class BridgeRouter {
     return this.#onlyFor(request, route[0], route[1]);
   }
 
-  async #onlyFor(request: BridgeRequest, method: string, answer: Answer): Promise<BridgeResponse> {
+  async #onlyFor(request: BridgeRequest, method: string, answer: Answer) {
     return request.method === method ? answer() : statusResponse(HttpStatus.METHOD_NOT_ALLOWED);
   }
 
-  async #pair(body: string): Promise<BridgeResponse> {
+  async #pair(body: string) {
     const request = validObject("bridge-pair-request", body, this.#onInvalid);
     const code = request?.["code"];
     if (typeof code !== "string") {
@@ -263,17 +273,21 @@ export class BridgeRouter {
     }
 
     const pairing = await this.#handler.pair(code);
-    return pairing === undefined ? statusResponse(HttpStatus.FORBIDDEN) : jsonResponse(pairingJson(pairing));
+    return (
+      pairing === undefined ? statusResponse(HttpStatus.FORBIDDEN) : jsonResponse(pairingJson(pairing))
+    ) satisfies BridgeResponse;
   }
 
-  async #session(request: BridgeRequest): Promise<BridgeResponse> {
+  async #session(request: BridgeRequest) {
     const run = runId(request.query.get("run") ?? "");
-    return run === undefined
-      ? statusResponse(HttpStatus.BAD_REQUEST)
-      : jsonResponse(sessionJson(await this.#handler.session(run)));
+    return (
+      run === undefined
+        ? statusResponse(HttpStatus.BAD_REQUEST)
+        : jsonResponse(sessionJson(await this.#handler.session(run)))
+    ) satisfies BridgeResponse;
   }
 
-  async #picture(): Promise<BridgeResponse> {
+  async #picture() {
     const picture = await this.#handler.picture();
     if (picture === undefined) {
       return statusResponse(HttpStatus.NO_CONTENT);
@@ -288,27 +302,29 @@ export class BridgeRouter {
         [IMAGE_WIDTH_HEADER]: String(picture.width),
         [IMAGE_HEIGHT_HEADER]: String(picture.height)
       }
-    };
+    } satisfies BridgeResponse;
   }
 
-  async #nudge(request: BridgeRequest): Promise<BridgeResponse> {
+  async #nudge(request: BridgeRequest) {
     const event = clipEventOf(request.query.get("event"));
     if (event === undefined) {
       return statusResponse(HttpStatus.BAD_REQUEST);
     }
 
     const audio = await this.#handler.nudge(event);
-    return audio === undefined
-      ? statusResponse(HttpStatus.UNAVAILABLE)
-      : {
-          status: HttpStatus.OK,
-          contentType: "audio/mpeg",
-          body: audio,
-          headers: NO_STORE
-        };
+    return (
+      audio === undefined
+        ? statusResponse(HttpStatus.UNAVAILABLE)
+        : {
+            status: HttpStatus.OK,
+            contentType: "audio/mpeg",
+            body: audio,
+            headers: NO_STORE
+          }
+    ) satisfies BridgeResponse;
   }
 
-  #report(body: string): BridgeResponse {
+  #report(body: string) {
     const parsed = parseReport(body, this.#onInvalid);
     if (parsed === undefined) {
       return statusResponse(HttpStatus.BAD_REQUEST);

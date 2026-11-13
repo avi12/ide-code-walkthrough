@@ -14,14 +14,14 @@ export type ScopeResolution =
 const WINDOWS_DRIVE = /^[A-Za-z]:/;
 
 /** Forward-slash path of `relative` under `root`; refuses absolute paths and any `..` that leaves the root. */
-export const resolveInside = (root: string, relative: string): ScopeResolution => {
+export const resolveInside = (root: string, relative: string) => {
   const slashed = relative.trim().replaceAll("\\", "/");
   const isAbsolute = slashed.startsWith("/") || WINDOWS_DRIVE.test(slashed);
   if (isAbsolute) {
     return {
       kind: "outside",
       reason: `${relative} is not relative to the project`
-    };
+    } satisfies ScopeResolution;
   }
 
   const normalized = posix.normalize(slashed === "" ? "." : slashed);
@@ -30,7 +30,7 @@ export const resolveInside = (root: string, relative: string): ScopeResolution =
     return {
       kind: "outside",
       reason: `${relative} is outside the project`
-    };
+    } satisfies ScopeResolution;
   }
 
   const relativePath = normalized === "." ? "" : normalized;
@@ -39,5 +39,5 @@ export const resolveInside = (root: string, relative: string): ScopeResolution =
     kind: "inside",
     relativePath,
     absolutePath: relativePath === "" ? rootSlashed : `${rootSlashed}/${relativePath}`
-  };
+  } satisfies ScopeResolution;
 };

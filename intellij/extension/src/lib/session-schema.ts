@@ -22,9 +22,9 @@ const sessionSchema = z.object({
  */
 export type Session = z.infer<typeof sessionSchema>;
 
-export function parseSession(raw: unknown): Session | null {
+export function parseSession(raw: unknown) {
   const parsed = sessionSchema.safeParse(raw);
-  return parsed.success ? parsed.data : null;
+  return (parsed.success ? parsed.data : null) satisfies Session | null;
 }
 
 export function freshSession({
@@ -43,7 +43,7 @@ export function freshSession({
   brief: string;
   liveTab: number;
   liveWindow: number;
-}): Session {
+}) {
   return {
     origin,
     token,
@@ -57,7 +57,7 @@ export function freshSession({
     detail: "",
     liveTab,
     liveWindow
-  };
+  } satisfies Session;
 }
 
 export function isLiveTab({ session, tabId }: { session: Session | null; tabId: number | undefined }) {

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import type { AgentId } from "@/shared/src/agent-contract.ts";
-import type { SessionId } from "@/shared/src/model.ts";
 import { sessionId } from "@/shared/src/walkthrough/brands.ts";
 
 import { LineSplitter, prepareReply, runExchange } from "./bridge-exchange.ts";
@@ -35,7 +34,7 @@ import type {
   PadeSessionRecord
 } from "./types.ts";
 
-const id = (text: string): SessionId => {
+const id = (text: string) => {
   const value = sessionId(text);
   if (value === undefined) {
     throw new Error("blank id");
@@ -47,7 +46,7 @@ const HOUR = 3_600_000;
 const MINUTE = 60_000;
 const DAY = 24 * HOUR;
 const now = epochMillis(Date.parse("2026-11-10T12:00:00Z"));
-const ago = (age: number): EpochMillis => epochMillis(now - age);
+const ago = (age: number) => epochMillis(now - age);
 
 describe("link decision", () => {
   const nothing: DetectionFacts = {
@@ -58,24 +57,26 @@ describe("link decision", () => {
     records: [],
     now
   };
-  const bridge = (session: string, updatedAt: EpochMillis, isWriterAlive: boolean): BridgeCandidate => ({
-    file: {
-      projectRoot: "C:\\repositories\\avi\\pade",
-      endpoint: padeEndpoint(`\\\\.\\pipe\\pade-ide-bridge-${session}`),
-      token: new PadeToken("token"),
-      processId: 1,
-      session: padeSessionId(session),
-      agent: "codex",
-      conversationId: id(`conversation-${session}`),
-      updatedAt
-    },
-    isWriterAlive
-  });
-  const record = (name: string, age: number, agent: AgentId = "claude"): PadeSessionRecord => ({
-    conversationId: id(name),
-    agent,
-    lastActive: ago(age)
-  });
+  const bridge = (session: string, updatedAt: EpochMillis, isWriterAlive: boolean) =>
+    ({
+      file: {
+        projectRoot: "C:\\repositories\\avi\\pade",
+        endpoint: padeEndpoint(`\\\\.\\pipe\\pade-ide-bridge-${session}`),
+        token: new PadeToken("token"),
+        processId: 1,
+        session: padeSessionId(session),
+        agent: "codex",
+        conversationId: id(`conversation-${session}`),
+        updatedAt
+      },
+      isWriterAlive
+    }) satisfies BridgeCandidate;
+  const record = (name: string, age: number, agent: AgentId = "claude") =>
+    ({
+      conversationId: id(name),
+      agent,
+      lastActive: ago(age)
+    }) satisfies PadeSessionRecord;
 
   it("nothing tying the project to PADE is no link", () => {
     expect(decideLink(nothing)).toBeUndefined();
@@ -549,11 +550,12 @@ describe("detector", () => {
     firstLine: file => Promise.resolve(files.get(file)?.split("\n")[0]),
     modifiedAt: () => Promise.resolve(ago(HOUR))
   };
-  const processes = (isAlive: boolean): PadeProcessView => ({
-    isPadeRunning: () => isAlive,
-    isPadeAlive: () => isAlive,
-    hasPadeAncestor: () => false
-  });
+  const processes = (isAlive: boolean) =>
+    ({
+      isPadeRunning: () => isAlive,
+      isPadeAlive: () => isAlive,
+      hasPadeAncestor: () => false
+    }) satisfies PadeProcessView;
   const detector = (isAlive: boolean) =>
     new PadeDetector(fakeFiles, processes(isAlive), {
       variables: {

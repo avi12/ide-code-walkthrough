@@ -2,7 +2,6 @@ import type { BridgeLink, PadeLink, PadeReplyOutcome, ResumeLink } from "@ide-co
 import type { ReplyTarget } from "@ide-code-walkthrough/shared/protocol";
 
 import { routingOf } from "./reply-routing.ts";
-import type { ReplyRouting } from "./reply-routing.ts";
 
 export const NO_SESSION_NOTE = "No PADE session found for this project; reply to the chat instead";
 
@@ -23,7 +22,7 @@ export interface PadeReplyPorts {
   onChange(): void;
 }
 
-export const outcomeNote = (outcome: PadeReplyOutcome): string => {
+export const outcomeNote = (outcome: PadeReplyOutcome) => {
   switch (outcome.kind) {
     case "delivered":
       return "Sent to the PADE session; the answer continues there";
@@ -44,17 +43,17 @@ export class PadeReplies {
     this.#ports = ports;
   }
 
-  routing(): ReplyRouting {
+  routing() {
     return routingOf(this.#chosen, this.#link !== undefined, this.#ports.isEnabled());
   }
 
-  setTarget(target: ReplyTarget): void {
+  setTarget(target: ReplyTarget) {
     this.#chosen = target;
     this.#ports.onChange();
   }
 
   /** Looks again for the PADE session (it may open this project after the editor started). */
-  async refresh(): Promise<PadeLink | undefined> {
+  async refresh() {
     const link = await this.#ports.detect();
     const hasChanged = link?.kind !== this.#link?.kind || link?.agent !== this.#link?.agent;
     this.#link = link;
@@ -67,7 +66,7 @@ export class PadeReplies {
   }
 
   /** Sends `prompt` (the follow-up prompt for `text`) to the PADE session, adding `text` to the chat as the user's turn. */
-  async reply(text: string, prompt: string, sink: PadeReplySink): Promise<void> {
+  async reply(text: string, prompt: string, sink: PadeReplySink) {
     sink.addUserTurn(text);
     const link = await this.refresh();
     if (link === undefined) {

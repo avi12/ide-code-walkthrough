@@ -20,8 +20,8 @@ type BodyRead =
     }
   | { readonly kind: "too-large" };
 
-const readBody = (incoming: IncomingMessage): Promise<BodyRead> =>
-  new Promise((resolve, reject) => {
+const readBody = (incoming: IncomingMessage) =>
+  new Promise<BodyRead>((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
     incoming.on("data", (chunk: Buffer) => {
@@ -49,7 +49,7 @@ const readBody = (incoming: IncomingMessage): Promise<BodyRead> =>
     });
   });
 
-const requestOf = (incoming: IncomingMessage, body: string): BridgeRequest => {
+const requestOf = (incoming: IncomingMessage, body: string) => {
   const target = incoming.url ?? "/";
   const queryStart = target.indexOf("?");
   return {
@@ -59,10 +59,10 @@ const requestOf = (incoming: IncomingMessage, body: string): BridgeRequest => {
     authorization: incoming.headers.authorization,
     host: incoming.headers.host,
     body
-  };
+  } satisfies BridgeRequest;
 };
 
-const write = (outgoing: ServerResponse, response: BridgeResponse): void => {
+const write = (outgoing: ServerResponse, response: BridgeResponse) => {
   const headers: Record<string, string | number> = {
     ...response.headers,
     "Content-Length": response.body.length
@@ -84,7 +84,7 @@ export interface BridgeServer {
 export const startBridgeServer = async (options: {
   readonly routerFor: (port: BridgePort) => BridgeRouter;
   readonly onError?: (error: unknown) => void;
-}): Promise<BridgeServer> => {
+}) => {
   const onError = options.onError ?? (() => undefined);
   let router: BridgeRouter | undefined;
   const server: Server = createServer((incoming, outgoing) => {
@@ -140,5 +140,5 @@ export const startBridgeServer = async (options: {
         });
         server.closeAllConnections();
       })
-  };
+  } satisfies BridgeServer;
 };

@@ -7,7 +7,7 @@ import { isLocalServerReachable } from "./local-servers.ts";
 describe("local servers", () => {
   it("probes the address's host and port within the short timeout", async () => {
     const probes: [string, number, number][] = [];
-    const probe = async (host: string, port: number, timeout: number): Promise<boolean> => {
+    const probe = async (host: string, port: number, timeout: number) => {
       probes.push([host, port, timeout]);
       return true;
     };

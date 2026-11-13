@@ -21,10 +21,10 @@ export class WebviewVoiceAudio implements VoiceAudio {
     this.#workletUri = workletUri;
   }
 
-  open(handlers: AudioHandlers): Promise<DeviceOpening> {
+  open(handlers: AudioHandlers) {
     const workletUri = this.#workletUri();
     if (workletUri === undefined) {
-      return Promise.resolve({
+      return Promise.resolve<DeviceOpening>({
         kind: "unavailable",
         reason: "Open the Code Walkthrough chat to start a voice conversation."
       });
@@ -35,7 +35,7 @@ export class WebviewVoiceAudio implements VoiceAudio {
       reason: "The voice session was restarted."
     });
     this.#handlers = handlers;
-    return new Promise(resolve => {
+    return new Promise<DeviceOpening>(resolve => {
       const timer = setTimeout(() => {
         this.#settle({
           kind: "unavailable",
@@ -53,18 +53,18 @@ export class WebviewVoiceAudio implements VoiceAudio {
     });
   }
 
-  play(pcm: string): void {
+  play(pcm: string) {
     this.#post({
       type: "voiceAudio",
       pcm
     });
   }
 
-  flush(): void {
+  flush() {
     this.#post({ type: "voiceFlush" });
   }
 
-  close(): void {
+  close() {
     this.#handlers = undefined;
     this.#settle({
       kind: "unavailable",
@@ -74,7 +74,7 @@ export class WebviewVoiceAudio implements VoiceAudio {
   }
 
   /** The page's report; false for a message that is not about the voice devices. */
-  handle(message: WebviewMessage): boolean {
+  handle(message: WebviewMessage) {
     switch (message.type) {
       case "voiceDevicesReady":
         this.#settle({ kind: "opened" });
@@ -96,7 +96,7 @@ export class WebviewVoiceAudio implements VoiceAudio {
     }
   }
 
-  #settle(opening: DeviceOpening): void {
+  #settle(opening: DeviceOpening) {
     const pending = this.#opening;
     this.#opening = undefined;
 

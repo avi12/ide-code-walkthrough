@@ -4,7 +4,7 @@ import * as vscode from "vscode";
 import { focusLines, spanOf } from "./line-math.ts";
 import type { LineSpan } from "./line-math.ts";
 
-const toRange = (span: LineSpan, document: vscode.TextDocument): vscode.Range =>
+const toRange = (span: LineSpan, document: vscode.TextDocument) =>
   new vscode.Range(span.startLine, 0, span.endLine, document.lineAt(span.endLine).text.length);
 
 /**
@@ -35,7 +35,7 @@ export class StepPresenter implements vscode.Disposable {
   }
 
   /** Opens `step`'s file beside the focus of the user's work; a file that is gone is reported, not thrown. */
-  async show(step: WalkthroughStep): Promise<void> {
+  async show(step: WalkthroughStep) {
     this.#clearDecorations();
     this.#step = step;
     const uri = vscode.Uri.joinPath(this.#root, step.file);
@@ -62,7 +62,7 @@ export class StepPresenter implements vscode.Disposable {
   }
 
   /** Lights the lines of narrated sentence `sentence` (-1 for none: the whole step). */
-  focusSentence(sentence: number): void {
+  focusSentence(sentence: number) {
     const editor = this.#editor;
     const step = this.#step;
     if (editor === undefined || step === undefined) {
@@ -75,20 +75,20 @@ export class StepPresenter implements vscode.Disposable {
     }
   }
 
-  clear(): void {
+  clear() {
     this.#step = undefined;
     this.#clearDecorations();
     this.#editor = undefined;
   }
 
-  dispose(): void {
+  dispose() {
     this.clear();
     this.#stepDecoration.dispose();
     this.#focusDecoration.dispose();
   }
 
   /** Paints the step's lines and the sentence's on top; returns the sentence's lines when it narrows the step. */
-  #paint(document: vscode.TextDocument, step: WalkthroughStep, sentence: number | undefined): LineSpan | undefined {
+  #paint(document: vscode.TextDocument, step: WalkthroughStep, sentence: number | undefined) {
     const editor = this.#editor;
     if (editor === undefined) {
       return undefined;
@@ -99,10 +99,10 @@ export class StepPresenter implements vscode.Disposable {
     const focus = sentence === undefined ? undefined : spanOf(focusLines(step, sentence), document.lineCount);
     const isNarrowing = focus !== undefined && sentence !== undefined && step.focus[sentence] !== undefined;
     editor.setDecorations(this.#focusDecoration, isNarrowing ? [toRange(focus, document)] : []);
-    return isNarrowing ? focus : undefined;
+    return (isNarrowing ? focus : undefined) satisfies LineSpan | undefined;
   }
 
-  #clearDecorations(): void {
+  #clearDecorations() {
     this.#editor?.setDecorations(this.#stepDecoration, []);
     this.#editor?.setDecorations(this.#focusDecoration, []);
   }

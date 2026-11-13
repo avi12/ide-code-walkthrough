@@ -24,17 +24,17 @@ const SUGGESTIONS: Readonly<Partial<Record<AgentId, readonly string[]>>> = {
 /** The models a server lists, as last looked up (the host wires this to `ModelDiscovery`); never waits. */
 export type DiscoveredModels = (provider: ApiProvider) => readonly ModelId[] | undefined;
 
-function isDiscoverable(provider: ApiProvider): boolean {
+function isDiscoverable(provider: ApiProvider) {
   return provider.isLocal || provider.id === "openai-compatible";
 }
 
 /** The models worth suggesting per agent; the picker also takes any name the agent's own CLI accepts. */
-export function modelSuggestions(agent: AgentId, discovered: DiscoveredModels): readonly ModelId[] {
+export function modelSuggestions(agent: AgentId, discovered: DiscoveredModels) {
   const fixed = (SUGGESTIONS[agent] ?? []).flatMap(name => modelId(name) ?? []);
   const provider = apiProviderById(agent);
   if (provider === undefined || !isDiscoverable(provider)) {
     return fixed;
   }
 
-  return discovered(provider) ?? fixed;
+  return (discovered(provider) ?? fixed) satisfies readonly ModelId[];
 }

@@ -24,7 +24,7 @@ const LINE_FEED = 0x0a;
 export class LineSplitter {
   #pending: Buffer = Buffer.alloc(0);
 
-  push(chunk: Buffer): string[] {
+  push(chunk: Buffer) {
     const lines: string[] = [];
     let data = Buffer.concat([this.#pending, chunk]);
     let end = data.indexOf(LINE_FEED);
@@ -43,17 +43,13 @@ export class LineSplitter {
   }
 }
 
-const failed = (message: string): PadeReplyOutcome => ({
-  kind: "failed",
-  message
-});
+const failed = (message: string) =>
+  ({
+    kind: "failed",
+    message
+  }) satisfies PadeReplyOutcome;
 
-export const runExchange = async (
-  connection: BridgeConnection,
-  link: BridgeLink,
-  text: string,
-  requestId: number
-): Promise<PadeReplyOutcome> => {
+export const runExchange = async (connection: BridgeConnection, link: BridgeLink, text: string, requestId: number) => {
   await connection.write(helloLine(link.token));
   const greetingLine = await connection.readLine();
   if (greetingLine === undefined) {
@@ -89,31 +85,31 @@ export type PreparedReply =
     };
 
 /** The text PADE accepts for `text`, or why it will not be sent. */
-export const prepareReply = (link: BridgeLink, text: string, isWindows: boolean): PreparedReply => {
+export const prepareReply = (link: BridgeLink, text: string, isWindows: boolean) => {
   const sanitized = sanitize(text);
   if (sanitized === "") {
     return {
       kind: "refused",
       outcome: failed("The reply is empty")
-    };
+    } satisfies PreparedReply;
   }
 
   if (!isWithinSizeLimit(sanitized)) {
     return {
       kind: "refused",
       outcome: failed("The reply is longer than PADE accepts")
-    };
+    } satisfies PreparedReply;
   }
 
   if (!isBridgeEndpoint(link.endpoint, isWindows)) {
     return {
       kind: "refused",
       outcome: failed("The PADE bridge endpoint is not one PADE creates")
-    };
+    } satisfies PreparedReply;
   }
 
   return {
     kind: "ready",
     text: sanitized
-  };
+  } satisfies PreparedReply;
 };

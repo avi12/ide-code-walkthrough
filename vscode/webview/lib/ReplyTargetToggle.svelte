@@ -9,8 +9,8 @@
     PADE: "Send to the PADE session this IDE was opened from"
   };
   const LABELS: Readonly<Record<ReplyTarget, string>> = {
-     CHAT: "Chat",
-     PADE: "PADE" 
+    CHAT: "Chat",
+    PADE: "PADE" 
   };
 </script>
 

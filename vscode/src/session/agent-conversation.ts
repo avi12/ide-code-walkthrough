@@ -1,4 +1,4 @@
-import type { AgentBackend, AgentChoice, AgentEvent, AgentId, AgentRun, SessionId } from "@ide-code-walkthrough/shared";
+import type { AgentChoice, AgentEvent, AgentId, AgentRun, SessionId } from "@ide-code-walkthrough/shared";
 
 import type { AgentDirectory, AnswerParser } from "@/vscode/src/ports/agent-ports.ts";
 import type { WalkthroughSettings } from "@/vscode/src/settings/settings-model.ts";
@@ -37,7 +37,7 @@ export class AgentConversation {
     this.#deps = deps;
   }
 
-  async send(prompt: string, target?: ResumeTarget): Promise<void> {
+  async send(prompt: string, target?: ResumeTarget) {
     const { store, projectRoot, settings } = this.#deps;
     if (projectRoot === undefined) {
       store.addTurn("agent", NO_FOLDER_MESSAGE);
@@ -82,30 +82,30 @@ export class AgentConversation {
   }
 
   /** Works out which agent the next prompt goes to, so the chat can offer its models. */
-  async refreshAgent(): Promise<void> {
+  async refreshAgent() {
     await this.#resolve(this.#deps.settings().agent);
   }
 
   /** Continues an earlier chat's agent session (undefined starts a new one) on the next prompt. */
-  resume(sessionId: SessionId | undefined): void {
+  resume(sessionId: SessionId | undefined) {
     this.cancel();
     this.#ownSessionId = sessionId;
     this.#generation += 1;
   }
 
-  cancel(): void {
+  cancel() {
     this.#run?.cancel();
     this.#run = undefined;
     this.#generation += 1;
   }
 
   /** Forgets the conversation; the next prompt starts a new agent session. */
-  forget(): void {
+  forget() {
     this.cancel();
     this.#ownSessionId = undefined;
   }
 
-  async #resolve(choice: AgentChoice): Promise<AgentBackend | undefined> {
+  async #resolve(choice: AgentChoice) {
     const { directory, store } = this.#deps;
     const [backend, offeredAgents] = await Promise.all([directory.resolve(choice), directory.offered()]);
     store.update(snapshot => ({
@@ -116,7 +116,7 @@ export class AgentConversation {
     return backend;
   }
 
-  #onEvent(event: AgentEvent, runGeneration: number, isOwn: boolean): void {
+  #onEvent(event: AgentEvent, runGeneration: number, isOwn: boolean) {
     const isStale = runGeneration !== this.#generation;
     if (isStale) {
       return;
@@ -155,7 +155,7 @@ export class AgentConversation {
     }
   }
 
-  #finish(agentText: string): void {
+  #finish(agentText: string) {
     const { store, parser, onAnswered } = this.#deps;
     this.#run = undefined;
     store.update(snapshot => ({

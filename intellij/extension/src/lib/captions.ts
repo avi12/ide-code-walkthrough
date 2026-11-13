@@ -100,7 +100,7 @@ export class CaptionTracker<K extends object> {
     text: string;
     isFollowed: boolean;
     now: number;
-  }): CaptionLine | null {
+  }) {
     const known = this.lines.get(key);
     if (known?.isFinal) {
       return null;
@@ -131,6 +131,6 @@ export class CaptionTracker<K extends object> {
       speaker,
       text,
       isFinal: tracked.isFinal
-    };
+    } satisfies CaptionLine | null;
   }
 }

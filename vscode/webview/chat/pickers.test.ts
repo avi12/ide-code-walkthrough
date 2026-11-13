@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import { currentEffortLevel, effortMenuLevels, modelButtonLabel, modelRows } from "./pickers.ts";
 
-const option = (agent: string, agentName: string, model = ""): ModelOption => ({
-  agent: agentId(agent),
-  agentName,
-  model: model as ModelOption["model"]
-});
+const option = (agent: string, agentName: string, model = "") =>
+  ({
+    agent: agentId(agent),
+    agentName,
+    model: model as ModelOption["model"]
+  }) satisfies ModelOption;
 
 describe("modelRows", () => {
   it("puts a heading before each agent's first entry and none before Auto", () => {

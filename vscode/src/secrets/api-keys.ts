@@ -11,11 +11,11 @@ export type EnvironmentVariables = Readonly<Record<string, string | undefined>>;
 
 const SECRET_PREFIX = "codeWalkthrough.apiKey.";
 
-export const secretNameOf = (agent: ApiProvider["id"]): string => `${SECRET_PREFIX}${agent}`;
+export const secretNameOf = (agent: ApiProvider["id"]) => `${SECRET_PREFIX}${agent}`;
 
 export type KeySource = "environment" | "secret-storage" | "none";
 
-const presentOrUndefined = (text: string | undefined): string | undefined => {
+const presentOrUndefined = (text: string | undefined) => {
   const trimmed = text?.trim();
   return trimmed === undefined || trimmed === "" ? undefined : trimmed;
 };
@@ -29,29 +29,29 @@ export class ApiKeys {
     this.#environment = environment;
   }
 
-  #fromEnvironment(provider: ApiProvider): string | undefined {
+  #fromEnvironment(provider: ApiProvider) {
     return provider.keyVariable === undefined ? undefined : presentOrUndefined(this.#environment[provider.keyVariable]);
   }
 
-  async keyFor(provider: ApiProvider): Promise<string | undefined> {
+  async keyFor(provider: ApiProvider) {
     return this.#fromEnvironment(provider) ?? presentOrUndefined(await this.#vault.get(secretNameOf(provider.id)));
   }
 
-  async sourceOf(provider: ApiProvider): Promise<KeySource> {
+  async sourceOf(provider: ApiProvider) {
     if (this.#fromEnvironment(provider) !== undefined) {
-      return "environment";
+      return "environment" satisfies KeySource;
     }
 
-    return presentOrUndefined(await this.#vault.get(secretNameOf(provider.id))) === undefined
-      ? "none"
-      : "secret-storage";
+    return (
+      presentOrUndefined(await this.#vault.get(secretNameOf(provider.id))) === undefined ? "none" : "secret-storage"
+    ) satisfies KeySource;
   }
 
-  async set(provider: ApiProvider, key: string): Promise<void> {
+  async set(provider: ApiProvider, key: string) {
     await this.#vault.store(secretNameOf(provider.id), key.trim());
   }
 
-  async clear(provider: ApiProvider): Promise<void> {
+  async clear(provider: ApiProvider) {
     await this.#vault.delete(secretNameOf(provider.id));
   }
 }

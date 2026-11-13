@@ -28,11 +28,11 @@ const MAX_TITLE = 80;
 const DEFAULT_TITLE = "Chat";
 
 /** `chat` first, replacing its earlier version, the oldest dropped past `MAX_RECENT_CHATS`. */
-export const upsertRecent = <T>(list: readonly T[], chat: T, idOf: (item: T) => ChatId): T[] =>
+export const upsertRecent = <T>(list: readonly T[], chat: T, idOf: (item: T) => ChatId) =>
   [chat, ...list.filter(item => idOf(item) !== idOf(chat))].slice(0, MAX_RECENT_CHATS);
 
 /** The first question's first non-blank line, cut when long. */
-export const titleOf = (turns: readonly ChatTurn[]): string => {
+export const titleOf = (turns: readonly ChatTurn[]) => {
   const question = turns.find(turn => turn.role === "user")?.text ?? "";
   const line =
     question
@@ -72,25 +72,29 @@ const turnJson = (turn: ChatTurn) => ({
   ...(turn.walkthrough === undefined ? {} : { walkthrough: walkthroughJson(turn.walkthrough) })
 });
 
-export const encodeChat = (turns: readonly ChatTurn[]): string => JSON.stringify(turns.map(turnJson));
+export const encodeChat = (turns: readonly ChatTurn[]) => JSON.stringify(turns.map(turnJson));
 
-const stringOf = (json: JsonObject, key: string): string | undefined => {
+const stringOf = (json: JsonObject, key: string) => {
   const value = json[key];
   return typeof value === "string" ? value : undefined;
 };
 
-const objectsOf = (json: JsonObject, key: string): readonly JsonObject[] | undefined => {
+const objectsOf = (json: JsonObject, key: string) => {
   const value = json[key];
   const items: readonly unknown[] | undefined = Array.isArray(value) ? value : undefined;
-  return items?.every(isRecord) === true ? (items as readonly JsonObject[]) : undefined;
+  return (items?.every(isRecord) === true ? (items as readonly JsonObject[]) : undefined) satisfies
+    | readonly JsonObject[]
+    | undefined;
 };
 
-const rangeOf = (json: JsonObject): LineRange | undefined => {
+const rangeOf = (json: JsonObject) => {
   const { start, end } = json;
-  return typeof start === "number" && typeof end === "number" ? lineRange(start, end) : undefined;
+  return (typeof start === "number" && typeof end === "number" ? lineRange(start, end) : undefined) satisfies
+    | LineRange
+    | undefined;
 };
 
-const decodeStep = (json: JsonObject): WalkthroughStep | undefined => {
+const decodeStep = (json: JsonObject) => {
   const file = projectPath(stringOf(json, "file") ?? "");
   const lines = rangeOf(json);
   const focus = (objectsOf(json, "focus") ?? []).map(rangeOf);
@@ -117,30 +121,32 @@ const decodeStep = (json: JsonObject): WalkthroughStep | undefined => {
     narration,
     area: areaName(stringOf(json, "area")) ?? inferredAreaName(file),
     focus: focus.filter((range): range is LineRange => range !== undefined)
-  };
+  } satisfies WalkthroughStep | undefined;
 };
 
-const decodeWalkthrough = (json: JsonObject): Walkthrough | undefined => {
+const decodeWalkthrough = (json: JsonObject) => {
   const title = stringOf(json, "title");
   const summary = stringOf(json, "summary");
   const steps = (objectsOf(json, "steps") ?? []).map(decodeStep);
   const isReadable = title !== undefined && summary !== undefined && steps.every(step => step !== undefined);
-  return isReadable
-    ? {
-        title,
-        summary,
-        steps: steps.filter(step => step !== undefined)
-      }
-    : undefined;
+  return (
+    isReadable
+      ? {
+          title,
+          summary,
+          steps: steps.filter(step => step !== undefined)
+        }
+      : undefined
+  ) satisfies Walkthrough | undefined;
 };
 
 /** Accepts the upper-case role names the Kotlin plugin writes. */
-const roleOf = (value: string | undefined): Role | undefined => {
+const roleOf = (value: string | undefined) => {
   const lower = value?.toLowerCase();
-  return lower === "user" || lower === "agent" ? lower : undefined;
+  return (lower === "user" || lower === "agent" ? lower : undefined) satisfies Role | undefined;
 };
 
-const decodeTurn = (json: JsonObject): ChatTurn | undefined => {
+const decodeTurn = (json: JsonObject) => {
   const id = typeof json["id"] === "number" ? turnId(json["id"]) : undefined;
   const role = roleOf(stringOf(json, "role"));
   const text = stringOf(json, "text");
@@ -156,11 +162,11 @@ const decodeTurn = (json: JsonObject): ChatTurn | undefined => {
     role,
     text,
     walkthrough
-  };
+  } satisfies ChatTurn | undefined;
 };
 
 /** An error naming why the text is not a saved chat: it is not JSON, breaks the saved-chat schema, or holds a value the model refuses. */
-export const decodeChat = (json: string): Result<readonly ChatTurn[]> => {
+export const decodeChat = (json: string) => {
   const result = validateJson("recent-chat", json);
   if (result.kind === "invalid") {
     return fail(violationSummary(result.errors));
@@ -170,5 +176,7 @@ export const decodeChat = (json: string): Result<readonly ChatTurn[]> => {
   const records: readonly unknown[] = Array.isArray(items) ? items : [];
   const turns = records.map(item => (isRecord(item) ? decodeTurn(item) : undefined));
   const isReadable = turns.every(turn => turn !== undefined);
-  return isReadable ? ok(turns.filter(turn => turn !== undefined)) : fail("unreadable value in a saved turn");
+  return (
+    isReadable ? ok(turns.filter(turn => turn !== undefined)) : fail("unreadable value in a saved turn")
+  ) satisfies Result<readonly ChatTurn[]>;
 };

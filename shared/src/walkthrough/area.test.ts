@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import type { ProjectPath } from "@/shared/src/model.ts";
-
 import { areaById, areaName, inferArea, inferredAreaName, knownArea } from "./area.ts";
 import {
   chatId,
@@ -15,7 +13,7 @@ import {
   voiceName
 } from "./brands.ts";
 
-const path = (raw: string): ProjectPath => {
+const path = (raw: string) => {
   const value = projectPath(raw);
   if (value === undefined) {
     throw new Error(`not a project path: ${raw}`);

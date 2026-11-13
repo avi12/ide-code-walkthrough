@@ -3,13 +3,13 @@ export class PlaybackState {
   #queued = 0;
 
   /** True when this chunk made the speakers start. */
-  chunkQueued(): boolean {
+  chunkQueued() {
     this.#queued += 1;
     return this.#queued === 1;
   }
 
   /** True when this was the last queued chunk, so the speakers stopped. */
-  chunkEnded(): boolean {
+  chunkEnded() {
     if (this.#queued === 0) {
       return false;
     }
@@ -19,7 +19,7 @@ export class PlaybackState {
   }
 
   /** True when something was queued and is now dropped. */
-  cleared(): boolean {
+  cleared() {
     const wasSpeaking = this.#queued > 0;
     this.#queued = 0;
     return wasSpeaking;

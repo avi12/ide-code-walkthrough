@@ -30,16 +30,15 @@ export interface OpenAiChatBody {
 }
 
 /** The `reasoning_effort` values OpenAI accepts. */
-function reasoningEffort(effort: Effort | undefined): "low" | "medium" | "high" | undefined {
-  return effort === "low" || effort === "medium" || effort === "high" ? effort : undefined;
+function reasoningEffort(effort: Effort | undefined) {
+  return (effort === "low" || effort === "medium" || effort === "high" ? effort : undefined) satisfies
+    | "low"
+    | "medium"
+    | "high"
+    | undefined;
 }
 
-export function openAiChatBody(
-  model: ModelId,
-  prompt: string,
-  provider: ApiProvider,
-  effort: Effort | undefined
-): OpenAiChatBody {
+export function openAiChatBody(model: ModelId, prompt: string, provider: ApiProvider, effort: Effort | undefined) {
   const reasoning = provider.id === "openai-api" ? reasoningEffort(effort) : undefined;
   return {
     model,
@@ -50,11 +49,11 @@ export function openAiChatBody(
       }
     ],
     ...(reasoning === undefined ? {} : { reasoning_effort: reasoning })
-  };
+  } satisfies OpenAiChatBody;
 }
 
 /** Why a built request body breaks its schema, or undefined when it fits. A violation is a bug in the builder. */
-export function openAiChatBodyViolation(body: unknown): string | undefined {
+export function openAiChatBodyViolation(body: unknown) {
   const result = validate("openai-chat-request", body);
   return result.kind === "valid" ? undefined : violationSummary(result.errors);
 }
@@ -63,33 +62,35 @@ function parseWith<T>(
   schema: "openai-chat-response" | "openai-models-response" | "ollama-tags-response",
   json: string,
   read: (root: JsonObject) => T
-): WireResult<T> {
+) {
   const root = parseJson(json);
   if (!isRecord(root)) {
     return {
       kind: "malformed",
       reason: "not a JSON object"
-    };
+    } satisfies WireResult<T>;
   }
 
   const result = validate(schema, root);
-  return result.kind === "valid"
-    ? {
-        kind: "parsed",
-        value: read(root)
-      }
-    : {
-        kind: "malformed",
-        reason: violationSummary(result.errors)
-      };
+  return (
+    result.kind === "valid"
+      ? {
+          kind: "parsed",
+          value: read(root)
+        }
+      : {
+          kind: "malformed",
+          reason: violationSummary(result.errors)
+        }
+  ) satisfies WireResult<T>;
 }
 
-function itemsOf(root: JsonObject, field: string): readonly unknown[] {
+function itemsOf(root: JsonObject, field: string) {
   const items = root[field];
-  return Array.isArray(items) ? items : [];
+  return (Array.isArray(items) ? items : []) satisfies readonly unknown[];
 }
 
-function ids(items: readonly unknown[], field: string): ModelId[] {
+function ids(items: readonly unknown[], field: string) {
   const names = items.flatMap(item => {
     const name = isRecord(item) ? item[field] : undefined;
     return typeof name === "string" && name.trim() !== "" ? [name] : [];
@@ -97,7 +98,7 @@ function ids(items: readonly unknown[], field: string): ModelId[] {
   return [...new Set(names)].flatMap(name => modelId(name) ?? []);
 }
 
-export function parseOpenAiChat(json: string): WireResult<string> {
+export function parseOpenAiChat(json: string) {
   return parseWith("openai-chat-response", json, root => {
     const first = itemsOf(root, "choices")[0];
     const message = isRecord(first) ? first["message"] : undefined;
@@ -106,16 +107,16 @@ export function parseOpenAiChat(json: string): WireResult<string> {
   });
 }
 
-export function parseOpenAiModels(json: string): WireResult<ModelId[]> {
+export function parseOpenAiModels(json: string) {
   return parseWith("openai-models-response", json, root => ids(itemsOf(root, "data"), "id"));
 }
 
-export function parseOllamaTags(json: string): WireResult<ModelId[]> {
+export function parseOllamaTags(json: string) {
   return parseWith("ollama-tags-response", json, root => ids(itemsOf(root, "models"), "name"));
 }
 
 /** The `error.message` of an error body, or undefined when the body has none. */
-export function openAiErrorMessage(json: string): string | undefined {
+export function openAiErrorMessage(json: string) {
   const root = parseJson(json);
   if (!isRecord(root)) {
     return undefined;
@@ -133,7 +134,7 @@ export function openAiFailure(
   body: string,
   model: ModelId,
   key: ApiKey | undefined
-): string {
+) {
   const name = provider.displayName;
   const detail = openAiErrorMessage(body);
   switch (status) {

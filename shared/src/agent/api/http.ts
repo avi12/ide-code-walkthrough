@@ -34,7 +34,7 @@ export interface HttpRequestSpec {
   readonly signal?: AbortSignal;
 }
 
-export async function send(spec: HttpRequestSpec): Promise<HttpOutcome> {
+export async function send(spec: HttpRequestSpec) {
   const timeout = AbortSignal.timeout(spec.timeoutMs);
   const signal = spec.signal === undefined ? timeout : AbortSignal.any([spec.signal, timeout]);
   try {
@@ -56,12 +56,12 @@ export async function send(spec: HttpRequestSpec): Promise<HttpOutcome> {
       kind: "response",
       status: response.status,
       body: await response.text()
-    };
+    } satisfies HttpOutcome;
   } catch {
     if (spec.signal?.aborted === true) {
-      return { kind: "cancelled" };
+      return { kind: "cancelled" } satisfies HttpOutcome;
     }
 
-    return timeout.aborted ? { kind: "timeout" } : { kind: "unreachable" };
+    return (timeout.aborted ? { kind: "timeout" } : { kind: "unreachable" }) satisfies HttpOutcome;
   }
 }

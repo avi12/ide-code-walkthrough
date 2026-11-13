@@ -4,8 +4,8 @@
   import { splitStreaming, streamingNote } from "@/vscode/webview/lib/text.ts";
 
   const { progress, streamingText }: {
-     progress: string | null;
-     streamingText: string 
+    progress: string | null;
+    streamingText: string 
   } = $props();
   const split = $derived(splitStreaming(streamingText));
 </script>

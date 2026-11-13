@@ -10,7 +10,7 @@ import { CHAT_VIEW_ID } from "./webview/chat-view-provider.ts";
 
 const COMMAND_PREFIX = "codeWalkthrough";
 
-const pickProvider = async (placeHolder: string): Promise<ApiProvider | undefined> => {
+const pickProvider = async (placeHolder: string) => {
   const picked = await vscode.window.showQuickPick(
     API_PROVIDERS.filter(provider => provider.access === "key-required" || provider.id === "openai-compatible").map(
       provider => ({
@@ -20,10 +20,10 @@ const pickProvider = async (placeHolder: string): Promise<ApiProvider | undefine
     ),
     { placeHolder }
   );
-  return picked === undefined ? undefined : apiProviderById(picked.id);
+  return (picked === undefined ? undefined : apiProviderById(picked.id)) satisfies ApiProvider | undefined;
 };
 
-const setApiKey = async (host: WalkthroughHost): Promise<void> => {
+const setApiKey = async (host: WalkthroughHost) => {
   const provider = await pickProvider("Set the API key for which provider?");
   if (provider === undefined) {
     return;
@@ -43,7 +43,7 @@ const setApiKey = async (host: WalkthroughHost): Promise<void> => {
   void vscode.window.showInformationMessage(`${provider.displayName} key saved.`);
 };
 
-const setGeminiKey = async (host: WalkthroughHost): Promise<void> => {
+const setGeminiKey = async (host: WalkthroughHost) => {
   const key = await vscode.window.showInputBox({
     prompt: "Gemini API key for the voice conversation (kept in VS Code's secret storage; GEMINI_API_KEY overrides it)",
     password: true,
@@ -57,12 +57,12 @@ const setGeminiKey = async (host: WalkthroughHost): Promise<void> => {
   void vscode.window.showInformationMessage("Gemini API key saved.");
 };
 
-const clearGeminiKey = async (host: WalkthroughHost): Promise<void> => {
+const clearGeminiKey = async (host: WalkthroughHost) => {
   await host.geminiKeys.clear();
   void vscode.window.showInformationMessage("Gemini API key cleared.");
 };
 
-const clearApiKey = async (host: WalkthroughHost): Promise<void> => {
+const clearApiKey = async (host: WalkthroughHost) => {
   const provider = await pickProvider("Clear the API key for which provider?");
   if (provider === undefined) {
     return;
@@ -74,7 +74,7 @@ const clearApiKey = async (host: WalkthroughHost): Promise<void> => {
 };
 
 /** The chat's prompt gets focus; with code selected in the editor, it starts as a question about that code. */
-const askFromEditor = async (host: WalkthroughHost): Promise<void> => {
+const askFromEditor = async (host: WalkthroughHost) => {
   const editor = vscode.window.activeTextEditor;
   const selection = editor?.selection;
   const prefill =
@@ -92,7 +92,7 @@ const askFromEditor = async (host: WalkthroughHost): Promise<void> => {
   host.focusPrompt(prefill);
 };
 
-const replyFromPalette = async (host: WalkthroughHost): Promise<void> => {
+const replyFromPalette = async (host: WalkthroughHost) => {
   const reply = await vscode.window.showInputBox({
     prompt: "Reply about this step",
     ignoreFocusOut: true
@@ -103,9 +103,9 @@ const replyFromPalette = async (host: WalkthroughHost): Promise<void> => {
 };
 
 /** `options` is for tests; VS Code passes only the context. */
-export function activate(context: vscode.ExtensionContext, options: HostOptions = {}): void {
+export function activate(context: vscode.ExtensionContext, options: HostOptions = {}) {
   const host = new WalkthroughHost(context, options);
-  const command = (name: string, run: () => unknown): vscode.Disposable =>
+  const command = (name: string, run: () => unknown) =>
     vscode.commands.registerCommand(`${COMMAND_PREFIX}.${name}`, run);
   context.subscriptions.push(
     host,
@@ -156,4 +156,4 @@ export function activate(context: vscode.ExtensionContext, options: HostOptions 
   );
 }
 
-export function deactivate(): void {}
+export function deactivate() {}

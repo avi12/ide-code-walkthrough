@@ -33,8 +33,8 @@ class FakeClient implements GlicClient {
     };
   }
 
-  session(): Promise<SessionState> {
-    return Promise.resolve({
+  session() {
+    return Promise.resolve<SessionState>({
       isWanted: true,
       viewId: "v1",
       title: "Code Walkthrough",
@@ -57,14 +57,14 @@ class FakeClient implements GlicClient {
     return Promise.resolve(event === "walkthrough" ? new Uint8Array([1, 2, 3]) : undefined);
   }
 
-  report(run: RunId, report: BridgeReport): void {
+  report(run: RunId, report: BridgeReport) {
     this.reports.push({
       run,
       report
     });
   }
 
-  detached(): void {
+  detached() {
     this.detachedCount += 1;
   }
 }
@@ -136,7 +136,7 @@ const pairedSession = async (client: GlicClient) => {
   };
 };
 
-const expectSchema = (name: SchemaName, body: string): void => {
+const expectSchema = (name: SchemaName, body: string) => {
   expect(validateJson(name, body)).toEqual({ kind: "valid" });
 };
 

@@ -31,7 +31,7 @@ const LAST_CONTROL_BELOW_TAB = 0x08;
 const FIRST_CONTROL_AFTER_CARRIAGE_RETURN = 0x0e;
 const LAST_CONTROL = 0x1f;
 
-function isNonWhitespaceControl(character: string): boolean {
+function isNonWhitespaceControl(character: string) {
   const code = character.charCodeAt(0);
   return code <= LAST_CONTROL_BELOW_TAB || (code >= FIRST_CONTROL_AFTER_CARRIAGE_RETURN && code <= LAST_CONTROL);
 }
@@ -41,29 +41,29 @@ const LOCALE_SEPARATOR = "-";
 const VOICE_LOCALE_PARTS = 2;
 
 /** Same length in, same length out, so text offsets carry over from the sanitized text to the original. */
-export function sanitizeText(text: string): string {
+export function sanitizeText(text: string) {
   return [...text]
     .map(character => (isNonWhitespaceControl(character) ? " " : character))
     .join("")
     .replace(TYPOGRAPHIC_QUOTES, quote => STRAIGHT_QUOTES[quote] ?? quote);
 }
 
-export function escapeXml(text: string): string {
+export function escapeXml(text: string) {
   return text.replace(/[<>&"']/g, character => XML_ESCAPES[character] ?? character);
 }
 
 /** Word boundaries echo the spoken text as it was escaped in the SSML. */
-export function unescapeXml(text: string): string {
+export function unescapeXml(text: string) {
   return text.replace(XML_ENTITIES, entity => XML_UNESCAPES[entity] ?? entity);
 }
 
 /** A voice's short name starts with its locale, e.g. `en-US-AriaNeural`. */
-export function voiceLocale(voice: VoiceName): string {
+export function voiceLocale(voice: VoiceName) {
   return voice.split(LOCALE_SEPARATOR).slice(0, VOICE_LOCALE_PARTS).join(LOCALE_SEPARATOR);
 }
 
 /** The rate travels as the documented relative percentage; pitch and volume stay neutral. */
-export function buildSsml({ text, voice, rate }: { text: string; voice: VoiceName; rate: RatePercent }): string {
+export function buildSsml({ text, voice, rate }: { text: string; voice: VoiceName; rate: RatePercent }) {
   const sign = rate < 0 ? "" : "+";
   return (
     `<speak version='1.0' xmlns='${SSML_NAMESPACE}' xml:lang='${voiceLocale(voice)}'>` +

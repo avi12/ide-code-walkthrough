@@ -24,7 +24,7 @@ interface Setup {
   readonly effort?: ApiConfig["effort"];
 }
 
-function transport(server: FakeServer, setup: Setup = {}): OpenAiCompatibleTransport {
+function transport(server: FakeServer, setup: Setup = {}) {
   const config: ApiConfig = {
     provider: requireApiProvider(setup.provider ?? "openai-compatible"),
     baseUrl: server.baseUrl,
@@ -35,10 +35,9 @@ function transport(server: FakeServer, setup: Setup = {}): OpenAiCompatibleTrans
   return new OpenAiCompatibleTransport(config, { discovery: new ModelDiscovery() });
 }
 
-const ask = (target: OpenAiCompatibleTransport, prompt = "x"): Promise<ChatReply> =>
-  target.ask(prompt, new AbortController().signal);
+const ask = (target: OpenAiCompatibleTransport, prompt = "x") => target.ask(prompt, new AbortController().signal);
 
-function failureOf(reply: ChatReply): string {
+function failureOf(reply: ChatReply) {
   if (reply.type !== "failed") {
     throw new Error("Expected a failure");
   }
@@ -46,7 +45,7 @@ function failureOf(reply: ChatReply): string {
   return reply.message;
 }
 
-function sentBody(server: FakeServer, index = 0): Record<string, unknown> {
+function sentBody(server: FakeServer, index = 0) {
   return JSON.parse(server.seen[index]?.body ?? "{}") as Record<string, unknown>;
 }
 

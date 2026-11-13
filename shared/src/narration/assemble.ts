@@ -8,12 +8,12 @@ const MILLISECONDS_PER_SECOND = 1000;
 const TICKS_PER_MILLISECOND = 10_000;
 
 /** The mp3 format is constant bit rate (its name states the rate), so a byte count is a duration. */
-export function mp3Milliseconds(byteCount: number): number {
+export function mp3Milliseconds(byteCount: number) {
   return Math.floor((byteCount * BITS_PER_BYTE * MILLISECONDS_PER_SECOND) / MP3_BITS_PER_SECOND);
 }
 
 /** Joins the chunks' audio into one clip and puts every word on the joined timeline and in the original text. */
-export function assembleClip(text: string, chunks: readonly SpokenChunk[]): NarrationClip {
+export function assembleClip(text: string, chunks: readonly SpokenChunk[]) {
   // Boundaries spell words as they were sent, with straightened quotes: same length, so indexes carry over
   const spokenText = sanitizeText(text);
   const words: WordBoundary[] = [];
@@ -46,5 +46,5 @@ export function assembleClip(text: string, chunks: readonly SpokenChunk[]): Narr
     mimeType: "audio/mpeg",
     audio,
     words
-  };
+  } satisfies NarrationClip;
 }

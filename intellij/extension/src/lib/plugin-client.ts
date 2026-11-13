@@ -21,11 +21,11 @@ import type { Session } from "./session-schema.ts";
 const CALL_TIMEOUT_MS = 2500;
 const CLIP_TIMEOUT_MS = 20_000;
 
-function endpointOf(session: Session): Endpoint {
+function endpointOf(session: Session) {
   return {
     origin: session.origin,
     token: session.token
-  };
+  } satisfies Endpoint;
 }
 
 async function call({
@@ -61,8 +61,8 @@ async function call({
   return response?.ok ? response : null;
 }
 
-async function json(response: Response | null): Promise<unknown> {
-  return response ? response.json().catch(() => null) : null;
+async function json(response: Response | null) {
+  return (response ? response.json().catch(() => null) : null) satisfies unknown;
 }
 
 /** Trades the one-time code from the pairing page for the session's token, run and brief. */
@@ -123,7 +123,7 @@ function dimension({ response, header }: { response: Response; header: string })
 }
 
 /** The picture of the editor around the step, or null when the plugin has none. */
-export async function fetchFrame(session: Session): Promise<Frame | null> {
+export async function fetchFrame(session: Session) {
   const response = await call({
     endpoint: endpointOf(session),
     path: PluginPath.FRAME
@@ -150,7 +150,7 @@ export async function fetchFrame(session: Session): Promise<Frame | null> {
     mimeType: response.headers.get("content-type") ?? "image/jpeg",
     width,
     height
-  };
+  } satisfies Frame | null;
 }
 
 /** The spoken nudge for `event`, as base64 audio. */

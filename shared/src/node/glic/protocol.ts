@@ -24,23 +24,23 @@ export const IMAGE_HEIGHT_HEADER = "X-Image-Height";
 
 export const MAX_BODY_BYTES = 64 * 1024;
 
-export const pairPageUrl = (port: BridgePort, code: PairingCode): string =>
+export const pairPageUrl = (port: BridgePort, code: PairingCode) =>
   `http://${BRIDGE_HOST}:${port}${BridgePath.PAIR_PAGE}?${CODE_PARAMETER}=${code}`;
 
 /** What a spoken nudge is about. */
 export const CLIP_EVENTS = ["walkthrough", "answer"] as const;
 export type ClipEvent = (typeof CLIP_EVENTS)[number];
-export const clipEventOf = (id: string | undefined): ClipEvent | undefined => CLIP_EVENTS.find(event => event === id);
+export const clipEventOf = (id: string | undefined) => CLIP_EVENTS.find(event => event === id);
 
 /** The session as the extension's worker reports it. */
 export const LIVE_STATES = ["opening", "briefing", "live", "paused", "reconnecting", "failed"] as const;
 export type LiveState = (typeof LIVE_STATES)[number];
-export const liveStateOf = (id: string | undefined): LiveState | undefined => LIVE_STATES.find(state => state === id);
+export const liveStateOf = (id: string | undefined) => LIVE_STATES.find(state => state === id);
 
 /** Who spoke, as the extension names them on the wire. */
 export const SPEAKERS = ["user", "gemini"] as const;
 export type WireSpeaker = (typeof SPEAKERS)[number];
-export const speakerOf = (id: string | undefined): WireSpeaker | undefined => SPEAKERS.find(speaker => speaker === id);
+export const speakerOf = (id: string | undefined) => SPEAKERS.find(speaker => speaker === id);
 
 export type BridgeReport =
   | {

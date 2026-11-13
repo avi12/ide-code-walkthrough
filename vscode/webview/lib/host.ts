@@ -16,4 +16,4 @@ const eventPoster: VsCodeApi = {
 const hasVsCode = typeof acquireVsCodeApi === "function";
 const poster: MessagePoster<WebviewMessage> = hasVsCode ? acquireVsCodeApi() : eventPoster;
 
-export const send = (message: WebviewMessage): void => postMessage(poster, message);
+export const send = (message: WebviewMessage) => postMessage(poster, message);

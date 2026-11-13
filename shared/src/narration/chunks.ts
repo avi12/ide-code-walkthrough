@@ -4,7 +4,7 @@ export const MAX_CHUNK_LENGTH = 3000;
 const SENTENCE_ENDS = [". ", "! ", "? ", "\n"];
 const MIN_SENTENCE_CUT_RATIO = 0.5;
 
-function chunkEnd({ text, start, maxLength }: { text: string; start: number; maxLength: number }): number {
+function chunkEnd({ text, start, maxLength }: { text: string; start: number; maxLength: number }) {
   const limit = Math.min(start + maxLength, text.length);
   const isLastChunk = limit === text.length;
   if (isLastChunk) {
@@ -23,7 +23,7 @@ function chunkEnd({ text, start, maxLength }: { text: string; start: number; max
 }
 
 /** Our chunk size and cut points, not the service's: a sentence end past half the chunk beats the last space. */
-export function splitIntoChunks(text: string, maxLength = MAX_CHUNK_LENGTH): readonly TextChunk[] {
+export function splitIntoChunks(text: string, maxLength = MAX_CHUNK_LENGTH) {
   const chunks: TextChunk[] = [];
   let start = 0;
   while (start < text.length) {
@@ -46,9 +46,9 @@ export function splitIntoChunks(text: string, maxLength = MAX_CHUNK_LENGTH): rea
 }
 
 /** Word boundaries name the spoken word but not where it sits, so each is found after the previous one. */
-export function createWordLocator(text: string, start = 0): (word: string) => number | undefined {
+export function createWordLocator(text: string, start = 0) {
   let cursor = start;
-  return word => {
+  return (word: string) => {
     const index = text.indexOf(word, cursor);
     if (index < 0) {
       return undefined;
