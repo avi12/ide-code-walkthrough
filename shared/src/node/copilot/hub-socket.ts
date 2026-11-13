@@ -149,51 +149,57 @@ export function chatOnHub({
         }),
       timings.timeoutMs
     );
-    socket = openSocket(chatUrl(ids, token), {
-      onOpen() {
-        isOpen = true;
-        socket?.send(HANDSHAKE);
-      },
-      onText(data) {
-        for (const frame of hubFrames(data)) {
-          switch (frame.kind) {
-            case "handshake-accepted":
-              startCall();
-              break;
-            case "result":
-              finish(frame.outcome);
-              break;
-            case "ended":
-              finish({
-                kind: "failed",
-                reason: frame.reason
-              });
-              break;
-            case "other":
-              break;
+    socket = openSocket(
+      chatUrl({
+        ids,
+        token
+      }),
+      {
+        onOpen() {
+          isOpen = true;
+          socket?.send(HANDSHAKE);
+        },
+        onText(data) {
+          for (const frame of hubFrames(data)) {
+            switch (frame.kind) {
+              case "handshake-accepted":
+                startCall();
+                break;
+              case "result":
+                finish(frame.outcome);
+                break;
+              case "ended":
+                finish({
+                  kind: "failed",
+                  reason: frame.reason
+                });
+                break;
+              case "other":
+                break;
+            }
           }
+        },
+        onError(reason) {
+          finish(
+            isOpen
+              ? {
+                  kind: "failed",
+                  reason
+                }
+              : { kind: "token-refused" }
+          );
+        },
+        onClose(code, reason) {
+          finish(
+            isOpen
+              ? {
+                  kind: "failed",
+                  reason: `The Copilot hub closed the connection (${code} ${reason})`.trim()
+                }
+              : { kind: "token-refused" }
+          );
         }
-      },
-      onError(reason) {
-        finish(
-          isOpen
-            ? {
-                kind: "failed",
-                reason
-              }
-            : { kind: "token-refused" }
-        );
-      },
-      onClose(code, reason) {
-        finish(
-          isOpen
-            ? {
-                kind: "failed",
-                reason: `The Copilot hub closed the connection (${code} ${reason})`.trim()
-              }
-            : { kind: "token-refused" }
-        );
       }
-    });
+    );
   });
 }

@@ -128,7 +128,7 @@ export function audioEndMessage() {
  * A text turn from the IDE. Without `isTurnComplete` it is context Gemini keeps without answering; with it,
  * Gemini answers it out loud.
  */
-export function textMessage(text: string, isTurnComplete: boolean) {
+export function textMessage({ text, isTurnComplete }: { text: string; isTurnComplete: boolean }) {
   return message({
     clientContent: {
       turns: [

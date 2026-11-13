@@ -93,15 +93,15 @@ function textOf(value: unknown) {
   return typeof value === "string" ? value : undefined;
 }
 
-function flagOf(value: unknown, fallback: boolean) {
+function flagOf({ value, fallback }: { value: unknown; fallback: boolean }) {
   return typeof value === "boolean" ? value : fallback;
 }
 
-function oneOf<T extends string>(options: readonly T[], value: unknown, fallback: T) {
+function oneOf<T extends string>({ options, value, fallback }: { options: readonly T[]; value: unknown; fallback: T }) {
   return (options.find(option => option === value) ?? fallback) satisfies T;
 }
 
-function entryOf(value: unknown, key: string) {
+function entryOf({ value, key }: { value: unknown; key: string }) {
   return isRecord(value) ? textOf(value[key]) : undefined;
 }
 
@@ -150,53 +150,108 @@ export function readSettings(reader: ConfigReader) {
   return {
     agent: agentChoiceById(textOf(reader.get(CONFIG_KEYS.agent))),
     narration: {
-      isEnabled: flagOf(reader.get(CONFIG_KEYS.narrationEnabled), true),
-      isAutoPlay: flagOf(reader.get(CONFIG_KEYS.narrationAutoPlay), false),
+      isEnabled: flagOf({
+        value: reader.get(CONFIG_KEYS.narrationEnabled),
+        fallback: true
+      }),
+      isAutoPlay: flagOf({
+        value: reader.get(CONFIG_KEYS.narrationAutoPlay),
+        fallback: false
+      }),
       voice: voiceName(textOf(reader.get(CONFIG_KEYS.narrationVoice))) ?? DEFAULT_VOICE,
       rate: clampRate(reader.get(CONFIG_KEYS.narrationRate))
     },
-    micMode: oneOf(MIC_MODES, reader.get(CONFIG_KEYS.micMode), "windowsVoiceTyping"),
-    isPadeReplyEnabled: flagOf(reader.get(CONFIG_KEYS.padeReplyEnabled), true),
+    micMode: oneOf({
+      options: MIC_MODES,
+      value: reader.get(CONFIG_KEYS.micMode),
+      fallback: "windowsVoiceTyping"
+    }),
+    isPadeReplyEnabled: flagOf({
+      value: reader.get(CONFIG_KEYS.padeReplyEnabled),
+      fallback: true
+    }),
     live: {
-      engine: oneOf(VOICE_ENGINES, reader.get(CONFIG_KEYS.voiceEngine), DEFAULT_ENGINE),
+      engine: oneOf({
+        options: VOICE_ENGINES,
+        value: reader.get(CONFIG_KEYS.voiceEngine),
+        fallback: DEFAULT_ENGINE
+      }),
       model: liveModel(textOf(reader.get(CONFIG_KEYS.liveModel)) ?? "") ?? DEFAULT_LIVE_MODEL,
       voice: liveVoice(textOf(reader.get(CONFIG_KEYS.liveVoice)) ?? "") ?? DEFAULT_LIVE_VOICE,
       language: liveLanguageById(textOf(reader.get(CONFIG_KEYS.liveLanguage))).id
     },
     model(agent) {
-      const text = entryOf(models, agent)?.trim();
+      const text = entryOf({
+        value: models,
+        key: agent
+      })?.trim();
       return text === undefined || text === "" ? undefined : modelId(text);
     },
     effort(agent) {
-      const effort = effortById(entryOf(efforts, agent));
+      const effort = effortById(
+        entryOf({
+          value: efforts,
+          key: agent
+        })
+      );
       return effort !== undefined && supportedEfforts(agent).includes(effort) ? effort : undefined;
     },
-    baseUrl: agent => baseUrlOf(entryOf(baseUrls, agent))
+    baseUrl: agent =>
+      baseUrlOf(
+        entryOf({
+          value: baseUrls,
+          key: agent
+        })
+      )
   } satisfies WalkthroughSettings;
 }
 
 /** The map stored under `key` with `agent` set to `value`, or removed when `value` is undefined. */
-export function withEntry(current: unknown, agent: AgentId, value: string | undefined) {
+export function withEntry({ current, agent, value }: { current: unknown; agent: AgentId; value: string | undefined }) {
   const entries = Object.entries(isRecord(current) ? current : {}).flatMap(([key, entry]) =>
     typeof entry === "string" && key !== agent ? [[key, entry] as const] : []
   );
   return Object.fromEntries(value === undefined ? entries : [...entries, [agent, value] as const]);
 }
 
-export async function chooseModel(
-  reader: ConfigReader,
-  writer: ConfigWriter,
-  agent: AgentId,
-  model: ModelId | undefined
-) {
-  await writer.update(CONFIG_KEYS.models, withEntry(reader.get(CONFIG_KEYS.models), agent, model));
+export async function chooseModel({
+  reader,
+  writer,
+  agent,
+  model
+}: {
+  reader: ConfigReader;
+  writer: ConfigWriter;
+  agent: AgentId;
+  model: ModelId | undefined;
+}) {
+  await writer.update(
+    CONFIG_KEYS.models,
+    withEntry({
+      current: reader.get(CONFIG_KEYS.models),
+      agent,
+      value: model
+    })
+  );
 }
 
-export async function chooseEffort(
-  reader: ConfigReader,
-  writer: ConfigWriter,
-  agent: AgentId,
-  effort: Effort | undefined
-) {
-  await writer.update(CONFIG_KEYS.efforts, withEntry(reader.get(CONFIG_KEYS.efforts), agent, effort));
+export async function chooseEffort({
+  reader,
+  writer,
+  agent,
+  effort
+}: {
+  reader: ConfigReader;
+  writer: ConfigWriter;
+  agent: AgentId;
+  effort: Effort | undefined;
+}) {
+  await writer.update(
+    CONFIG_KEYS.efforts,
+    withEntry({
+      current: reader.get(CONFIG_KEYS.efforts),
+      agent,
+      value: effort
+    })
+  );
 }

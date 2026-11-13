@@ -57,14 +57,14 @@ export interface FakeBackend extends AgentBackend {
 }
 
 /** A backend that answers every prompt by streaming progress, a text delta and then `answer`. */
-export function fakeBackend(answer: string, failure?: string) {
+export function fakeBackend({ answer, failure }: { answer: string; failure?: string }) {
   const requests: AgentRequest[] = [];
   const cancelled = { count: 0 };
   return {
     agent: "ollama",
     requests,
     cancelled,
-    start(request, onEvent) {
+    start({ request, onEvent }: { request: AgentRequest; onEvent: (event: AgentEvent) => void }) {
       requests.push(request);
       const events: AgentEvent[] = [
         {
@@ -108,7 +108,7 @@ export function holdingBackend() {
     agent: "ollama",
     requests,
     cancelled,
-    start(request) {
+    start({ request }) {
       requests.push(request);
       return {
         cancel() {

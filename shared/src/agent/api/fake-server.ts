@@ -65,10 +65,13 @@ export class FakeServer {
   }
 }
 
-export async function withServer<T>(
-  replies: Readonly<Record<string, Canned>>,
-  body: (server: FakeServer) => Promise<T>
-) {
+export async function withServer<T>({
+  replies,
+  body
+}: {
+  replies: Readonly<Record<string, Canned>>;
+  body: (server: FakeServer) => Promise<T>;
+}) {
   const server = await FakeServer.start(replies);
   try {
     return await body(server);
@@ -79,7 +82,10 @@ export async function withServer<T>(
 
 /** An address nothing listens on: a server that was started and stopped. */
 export async function closedBaseUrl() {
-  return withServer({}, async server => server.baseUrl);
+  return withServer({
+    replies: {},
+    body: async server => server.baseUrl
+  });
 }
 
 export function testKey(text: string) {

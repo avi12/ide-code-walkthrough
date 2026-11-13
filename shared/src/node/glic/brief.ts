@@ -58,7 +58,7 @@ export interface BriefBase {
   readonly style: string;
 }
 
-export function briefFor(language: LiveLanguage, base: BriefBase) {
+export function briefFor({ language, base }: { language: LiveLanguage; base: BriefBase }) {
   return [base.role, CUES, SEEING, base.style, language.rule, ACKNOWLEDGE].join("\n");
 }
 
@@ -75,6 +75,6 @@ const NUDGES: Readonly<Record<LiveLanguage["id"], Readonly<Record<ClipEvent, str
 };
 
 /** What the user's side "says" to make Gemini speak about [event]. */
-export function nudgeText(event: ClipEvent, language: LiveLanguage) {
+export function nudgeText({ event, language }: { event: ClipEvent; language: LiveLanguage }) {
   return NUDGES[language.id][event];
 }

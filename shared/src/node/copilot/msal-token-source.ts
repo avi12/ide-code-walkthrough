@@ -16,13 +16,19 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 type Environment = Readonly<Record<string, string | undefined>>;
 
 /** Windows 10 is NT 10.0 (Windows 11 too): the lowest release `msalruntime` and the sign-in broker run on. */
-export function isWindows10OrLater(platform: string, release: string) {
+export function isWindows10OrLater({ platform, release }: { platform: string; release: string }) {
   const major = Number.parseInt(release.split(".")[0] ?? "", 10);
   return platform === "win32" && Number.isInteger(major) && major >= 10;
 }
 
 /** The dll `PADE_MSALRUNTIME` names, else the copy in Git for Windows (the first that exists). */
-export function msalRuntimePath(environment: Environment, exists: (file: string) => boolean = existsSync) {
+export function msalRuntimePath({
+  environment,
+  exists = existsSync
+}: {
+  environment: Environment;
+  exists?: (file: string) => boolean;
+}) {
   const named = environment[MSAL_RUNTIME_VARIABLE];
   if (named !== undefined && named !== "") {
     return named;
@@ -41,7 +47,15 @@ export function encodedPowerShell(script: string) {
 }
 
 /** What a finished helper run means: the token on stdout, else its stderr as the reason. */
-export function tokenOfHelperRun(exitCode: number | null, stdout: string, stderr: string) {
+export function tokenOfHelperRun({
+  exitCode,
+  stdout,
+  stderr
+}: {
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
+}) {
   const output = stdout.trim();
   if (exitCode === 0 && output !== "") {
     return {
@@ -88,7 +102,7 @@ export class MsalRuntimeTokenSource implements AccessTokenSource {
       });
     }
 
-    const runtime = msalRuntimePath(this.environment);
+    const runtime = msalRuntimePath({ environment: this.environment });
     if (runtime === undefined) {
       return Promise.resolve<TokenResult>({
         kind: "unavailable",
@@ -96,10 +110,13 @@ export class MsalRuntimeTokenSource implements AccessTokenSource {
       });
     }
 
-    return this.run(runtime, signal);
+    return this.run({
+      runtime,
+      signal
+    });
   }
 
-  private run(runtime: string, signal: AbortSignal) {
+  private run({ runtime, signal }: { runtime: string; signal: AbortSignal }) {
     return new Promise<TokenResult>(resolve => {
       const child = spawn(POWERSHELL, [...POWERSHELL_FLAGS, encodedPowerShell(MSAL_TOKEN_SCRIPT)], {
         stdio: ["ignore", "pipe", "pipe"],
@@ -150,7 +167,15 @@ export class MsalRuntimeTokenSource implements AccessTokenSource {
           reason: `PowerShell could not run the MSAL helper: ${error.message}`
         })
       );
-      child.on("close", code => settle(tokenOfHelperRun(code, stdout, stderr)));
+      child.on("close", code =>
+        settle(
+          tokenOfHelperRun({
+            exitCode: code,
+            stdout,
+            stderr
+          })
+        )
+      );
 
       if (signal.aborted) {
         onAbort();

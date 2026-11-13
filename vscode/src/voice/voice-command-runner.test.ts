@@ -24,7 +24,7 @@ function setUp() {
   };
 }
 
-function call(name: string, args: Record<string, unknown> = {}) {
+function call({ name, args = {} }: { name: string; args?: Record<string, unknown> }) {
   return {
     id: toolCallId("c1"),
     name,
@@ -107,7 +107,16 @@ describe("VoiceCommandRunner", () => {
 
   it("answers every call with its id and name, and says why an invalid one failed", () => {
     const { runner } = setUp();
-    const response = JSON.parse(runner.respond([call("next_step"), call("format_disk"), call("go_to_step", {})])) as {
+    const response = JSON.parse(
+      runner.respond([
+        call({ name: "next_step" }),
+        call({ name: "format_disk" }),
+        call({
+          name: "go_to_step",
+          args: {}
+        })
+      ])
+    ) as {
       toolResponse: {
         functionResponses: {
           id: string;

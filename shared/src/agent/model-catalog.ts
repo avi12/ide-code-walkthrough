@@ -29,7 +29,7 @@ function isDiscoverable(provider: ApiProvider) {
 }
 
 /** The models worth suggesting per agent; the picker also takes any name the agent's own CLI accepts. */
-export function modelSuggestions(agent: AgentId, discovered: DiscoveredModels) {
+export function modelSuggestions({ agent, discovered }: { agent: AgentId; discovered: DiscoveredModels }) {
   const fixed = (SUGGESTIONS[agent] ?? []).flatMap(name => modelId(name) ?? []);
   const provider = apiProviderById(agent);
   if (provider === undefined || !isDiscoverable(provider)) {

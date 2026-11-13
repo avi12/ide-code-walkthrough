@@ -10,69 +10,117 @@ const npm = win.join("C:/Users/me/AppData/Roaming/npm");
 const packages = win.join("C:/Users/me/AppData/Local/Microsoft/WinGet/Packages");
 const copilotPackage = win.join(packages, "GitHub.Copilot_Microsoft.Winget.Source_8wekyb3d8bbwe");
 
-function locate(name: string, files: readonly string[]) {
-  return findExecutable(
+function locate({ name, files }: { name: string; files: readonly string[] }) {
+  return findExecutable({
     name,
-    {
+    environment: {
       isWindows: true,
       directories: [links, npm],
       packageRoots: [packages]
     },
-    {
+    probe: {
       isFile: file => files.includes(file),
       children: folder => (folder === packages ? [copilotPackage, win.join(packages, "Other.Tool")] : [])
     }
-  );
+  });
 }
 
 describe("executable locator", () => {
   it("finds an exe on the path", () => {
     const claude = win.join(links, "claude.exe");
-    expect(locate("claude", [claude])).toBe(claude);
+    expect(
+      locate({
+        name: "claude",
+        files: [claude]
+      })
+    ).toBe(claude);
   });
 
   it("path order first, then exe before a cmd shim, and ps1 shims are found", () => {
     const exe = win.join(npm, "gemini.exe");
     const cmd = win.join(links, "gemini.cmd");
-    expect(locate("gemini", [cmd, exe])).toBe(cmd);
+    expect(
+      locate({
+        name: "gemini",
+        files: [cmd, exe]
+      })
+    ).toBe(cmd);
     const sameFolderExe = win.join(links, "gemini.exe");
-    expect(locate("gemini", [cmd, sameFolderExe])).toBe(sameFolderExe);
-    expect(locate("gemini", [cmd])).toBe(cmd);
+    expect(
+      locate({
+        name: "gemini",
+        files: [cmd, sameFolderExe]
+      })
+    ).toBe(sameFolderExe);
+    expect(
+      locate({
+        name: "gemini",
+        files: [cmd]
+      })
+    ).toBe(cmd);
     const ps1 = win.join(npm, "gemini.ps1");
-    expect(locate("gemini", [ps1])).toBe(ps1);
+    expect(
+      locate({
+        name: "gemini",
+        files: [ps1]
+      })
+    ).toBe(ps1);
   });
 
   it("finds a winget package folder named after the tool", () => {
     const copilot = win.join(copilotPackage, "copilot.exe");
-    expect(locate("copilot", [copilot])).toBe(copilot);
+    expect(
+      locate({
+        name: "copilot",
+        files: [copilot]
+      })
+    ).toBe(copilot);
   });
 
   it("bare names off windows, nothing when missing", () => {
     const bare = path.posix.join("/usr/local/bin", "codex");
-    const found = findExecutable(
-      "codex",
-      {
+    const found = findExecutable({
+      name: "codex",
+      environment: {
         isWindows: false,
         directories: ["/usr/local/bin"],
         packageRoots: []
       },
-      {
+      probe: {
         isFile: file => file === bare,
         children: () => []
       }
-    );
+    });
     expect(found).toBe(bare);
-    expect(locate("codex", [win.join(links, "codex")])).toBeUndefined();
-    expect(locate("opencode", [])).toBeUndefined();
+    expect(
+      locate({
+        name: "codex",
+        files: [win.join(links, "codex")]
+      })
+    ).toBeUndefined();
+    expect(
+      locate({
+        name: "opencode",
+        files: []
+      })
+    ).toBeUndefined();
   });
 
   it("powershell shims launch through powershell", () => {
     const script = win.join(npm, "gemini.ps1");
-    const command = launchCommand(script, ["--x"]);
+    const command = launchCommand({
+      executable: script,
+      args: ["--x"]
+    });
     expect(command.slice(0, 5)).toEqual(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]);
     expect(command.slice(-2)).toEqual([script, "--x"]);
     const exe = win.join(links, "claude.exe");
-    expect(launchCommand(exe, ["-p"])).toEqual([exe, "-p"]);
+    expect(
+      launchCommand({
+        executable: exe,
+        args: ["-p"]
+      })
+    ).toEqual([exe, "-p"]);
   });
 
   it("windows extra folders include winget links and npm", () => {
@@ -83,32 +131,68 @@ describe("executable locator", () => {
     function lookup(name: string) {
       return variables[name];
     }
-    const folders = extraDirectories("C:/home", lookup, true);
+    const folders = extraDirectories({
+      home: "C:/home",
+      environmentVariable: lookup,
+      isWindows: true
+    });
     expect(folders).toContain(win.join("C:/L/Microsoft/WinGet/Links"));
     expect(folders).toContain(win.join("C:/R/npm"));
     expect(folders).toContain(win.join("C:/L/pnpm"));
     expect(folders).toContain(win.join("C:/home/.volta/bin"));
-    expect(packageRoots(lookup, true)).toEqual([win.join("C:/L/Microsoft/WinGet/Packages")]);
-    expect(packageRoots(lookup, false)).toEqual([]);
+    expect(
+      packageRoots({
+        environmentVariable: lookup,
+        isWindows: true
+      })
+    ).toEqual([win.join("C:/L/Microsoft/WinGet/Packages")]);
+    expect(
+      packageRoots({
+        environmentVariable: lookup,
+        isWindows: false
+      })
+    ).toEqual([]);
   });
 
   it("posix extra folders include homebrew and the home bin folders", () => {
-    const folders = extraDirectories("/home/me", () => undefined, false);
+    const folders = extraDirectories({
+      home: "/home/me",
+      environmentVariable: () => undefined,
+      isWindows: false
+    });
     expect(folders).toEqual(expect.arrayContaining(["/opt/homebrew/bin", "/home/me/.local/bin"]));
   });
 
   it("cmd shims start through cmd.exe, other files directly", () => {
     const shim = win.join(npm, "claude.cmd");
-    expect(spawnPlan(shim, ["-p", "Read,Grep"], true)).toEqual({
+    expect(
+      spawnPlan({
+        executable: shim,
+        args: ["-p", "Read,Grep"],
+        isWindows: true
+      })
+    ).toEqual({
       command: "cmd.exe",
       args: ["/d", "/s", "/c", `"${shim} -p Read,Grep"`],
       isVerbatim: true
     });
-    expect(spawnPlan("/bin/claude", ["-p"], false)).toEqual({
+    expect(
+      spawnPlan({
+        executable: "/bin/claude",
+        args: ["-p"],
+        isWindows: false
+      })
+    ).toEqual({
       command: "/bin/claude",
       args: ["-p"],
       isVerbatim: false
     });
-    expect(spawnPlan(shim, ["a%PATH%"], true)).toHaveProperty("error");
+    expect(
+      spawnPlan({
+        executable: shim,
+        args: ["a%PATH%"],
+        isWindows: true
+      })
+    ).toHaveProperty("error");
   });
 });

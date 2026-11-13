@@ -93,7 +93,10 @@ export class LiveClient {
       socket.send(message);
     } catch (error) {
       if (error instanceof Error) {
-        this.#finish(undefined, `Couldn't send to Gemini: ${error.message}`);
+        this.#finish({
+          link: undefined,
+          reason: `Couldn't send to Gemini: ${error.message}`
+        });
         return;
       }
 
@@ -117,7 +120,10 @@ export class LiveClient {
 
   #open(link: Link) {
     link.timer = setTimeout(() => {
-      this.#onLinkClosed(link, "Timed out connecting to the Gemini Live API");
+      this.#onLinkClosed({
+        link,
+        reason: "Timed out connecting to the Gemini Live API"
+      });
     }, this.#parts.connectTimeoutMs);
     link.socket = this.#parts.open(socketUrl(this.#parts.apiKey), {
       onOpen: () => {
@@ -126,19 +132,30 @@ export class LiveClient {
       },
       onMessage: text => {
         if (!this.#isStopped) {
-          parseServerMessage(text).forEach(event => this.#handle(link, event));
+          parseServerMessage(text).forEach(event =>
+            this.#handle({
+              link,
+              event
+            })
+          );
         }
       },
       onClose: (code, reason) => {
-        this.#onLinkClosed(link, reason === "" ? `${SESSION_ENDED} (code ${code})` : reason);
+        this.#onLinkClosed({
+          link,
+          reason: reason === "" ? `${SESSION_ENDED} (code ${code})` : reason
+        });
       },
       onError: reason => {
-        this.#onLinkClosed(link, `The Gemini connection failed: ${reason}`);
+        this.#onLinkClosed({
+          link,
+          reason: `The Gemini connection failed: ${reason}`
+        });
       }
     });
   }
 
-  #handle(link: Link, event: ServerEvent) {
+  #handle({ link, event }: { link: Link; event: ServerEvent }) {
     switch (event.kind) {
       case "setupComplete":
         this.#promote(link);
@@ -194,20 +211,26 @@ export class LiveClient {
   }
 
   /** A connection ended: the session ends with it, unless it was an old one already replaced. */
-  #onLinkClosed(link: Link, reason: string) {
+  #onLinkClosed({ link, reason }: { link: Link; reason: string }) {
     const text = reason === "" ? SESSION_ENDED : reason;
     if (link === this.#resuming) {
-      this.#finish(link, `Reconnect failed: ${text}`);
+      this.#finish({
+        link,
+        reason: `Reconnect failed: ${text}`
+      });
       return;
     }
 
     const isActiveAlone = link === this.#active && this.#resuming === undefined;
     if (isActiveAlone) {
-      this.#finish(link, text);
+      this.#finish({
+        link,
+        reason: text
+      });
     }
   }
 
-  #finish(link: Link | undefined, reason: string) {
+  #finish({ link, reason }: { link: Link | undefined; reason: string }) {
     if (this.#isStopped) {
       return;
     }

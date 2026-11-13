@@ -6,7 +6,7 @@ export interface AnswerParser {
 
 export interface PromptBuilder {
   question(text: string): string;
-  followUp(text: string, step: WalkthroughStep | undefined): string;
+  followUp({ text, step }: { text: string; step: WalkthroughStep | undefined }): string;
 }
 
 /** Which agents are here and which one a prompt goes to. */

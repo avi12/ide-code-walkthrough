@@ -14,7 +14,7 @@ export function splitLines(text: string) {
   return text.replaceAll("\r\n", "\n").split(/\r\n|\n|\r/);
 }
 
-function closingLine(lines: readonly string[], from: number, fence: string) {
+function closingLine({ lines, from, fence }: { lines: readonly string[]; from: number; fence: string }) {
   const marker = fence.charAt(0);
   const closing = new RegExp(`^\\s{0,3}${marker}{${fence.length},}\\s*$`);
   for (let index = from; index < lines.length; index++) {
@@ -37,7 +37,11 @@ export function findFencedBlocks(lines: readonly string[]) {
       continue;
     }
 
-    const closing = closingLine(lines, index + 1, fence);
+    const closing = closingLine({
+      lines,
+      from: index + 1,
+      fence
+    });
     const content = lines.slice(index + 1, closing ?? lines.length).join("\n");
     const endLine = closing === undefined ? lines.length : closing + 1;
     blocks.push({
@@ -56,7 +60,7 @@ export function isRecord(value: unknown): value is JsonObject {
 }
 
 /** The end (exclusive) of the object that starts at `start`, found by balancing braces outside strings. */
-function objectEnd(text: string, start: number) {
+function objectEnd({ text, start }: { text: string; start: number }) {
   let depth = 0;
   let inString = false;
   let isEscaped = false;
@@ -114,7 +118,13 @@ function escapeControlsInStrings(json: string) {
 /** Lenient JSON: skips text before the first `{`, ignores anything after the first object, takes raw line breaks in strings. */
 export function firstJsonObject(content: string) {
   const start = content.indexOf("{");
-  const end = start < 0 ? undefined : objectEnd(content, start);
+  const end =
+    start < 0
+      ? undefined
+      : objectEnd({
+          text: content,
+          start
+        });
   if (end === undefined) {
     return undefined;
   }

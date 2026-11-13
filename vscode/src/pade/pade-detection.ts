@@ -10,11 +10,18 @@ export const isWindows = process.platform === "win32";
 /** Detects, from the extension host's environment and ancestry, the PADE session this workspace was opened from. */
 export async function detectPadeLink(projectRoot: string) {
   const table = await readProcessTable(isWindows);
-  const detector = new PadeDetector(nodePadeFiles, processViewOf(table, process.pid), {
-    variables: process.env,
-    home: os.homedir(),
-    isWindows,
-    now: () => epochMillis(Date.now())
-  });
+  const detector = new PadeDetector(
+    nodePadeFiles,
+    processViewOf({
+      table,
+      ownPid: process.pid
+    }),
+    {
+      variables: process.env,
+      home: os.homedir(),
+      isWindows,
+      now: () => epochMillis(Date.now())
+    }
+  );
   return detector.detect(projectRoot);
 }

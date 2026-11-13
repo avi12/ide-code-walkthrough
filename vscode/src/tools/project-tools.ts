@@ -109,7 +109,7 @@ type FileText =
       readonly reason: string;
     };
 
-function decodeText(bytes: Uint8Array, limits: ToolLimits) {
+function decodeText({ bytes, limits }: { bytes: Uint8Array; limits: ToolLimits }) {
   if (bytes.byteLength > limits.maxFileBytes) {
     return {
       kind: "unreadable",
@@ -170,11 +170,11 @@ function patternOf(text: string) {
   }
 }
 
-function footer(isShown: boolean, text: string) {
+function footer({ isShown, text }: { isShown: boolean; text: string }) {
   return isShown ? `\n${text}` : "";
 }
 
-function join(parent: string, name: string) {
+function join({ parent, name }: { parent: string; name: string }) {
   return parent === "" ? name : `${parent}/${name}`;
 }
 
@@ -188,8 +188,11 @@ type Inside =
       readonly reason: string;
     };
 
-function insideProject(requested: string, display: string) {
-  const scope = resolveInside("", requested);
+function insideProject({ requested, display }: { requested: string; display: string }) {
+  const scope = resolveInside({
+    root: "",
+    relative: requested
+  });
   if (scope.kind === "outside") {
     return {
       kind: "refused",
@@ -232,20 +235,36 @@ export class ProjectTools {
         return {
           call,
           progress: `Reading ${call.path}`,
-          text: this.#cap(await this.#read(call.path, call.lines))
+          text: this.#cap(
+            await this.#read({
+              file: call.path,
+              requested: call.lines
+            })
+          )
         } satisfies ToolResult;
       case "search":
         return {
           call,
           progress: `Searching for ${call.pattern}`,
-          text: this.#cap(await this.#search(call.pattern, call.glob))
+          text: this.#cap(
+            await this.#search({
+              patternText: call.pattern,
+              glob: call.glob
+            })
+          )
         } satisfies ToolResult;
     }
   }
 
   #cap(text: string) {
     const max = this.#limits.maxResultLength;
-    return text.slice(0, max) + footer(text.length > max, `… (cut to ${max} characters)`);
+    return (
+      text.slice(0, max) +
+      footer({
+        isShown: text.length > max,
+        text: `… (cut to ${max} characters)`
+      })
+    );
   }
 
   #clip(line: string) {
@@ -255,7 +274,10 @@ export class ProjectTools {
 
   async #list(directory: ProjectPath | undefined) {
     const display = directory ?? "the project root";
-    const resolved = insideProject(directory ?? "", display);
+    const resolved = insideProject({
+      requested: directory ?? "",
+      display
+    });
     if (resolved.kind === "refused") {
       return resolved.reason;
     }
@@ -271,11 +293,20 @@ export class ProjectTools {
       .toSorted();
     const shown = names.slice(0, this.#limits.maxListEntries);
     const more = names.length - shown.length;
-    return (shown.join("\n") || "(empty)") + footer(more > 0, `… and ${more} more`);
+    return (
+      (shown.join("\n") || "(empty)") +
+      footer({
+        isShown: more > 0,
+        text: `… and ${more} more`
+      })
+    );
   }
 
-  async #read(file: ProjectPath, requested: LineRange | undefined) {
-    const resolved = insideProject(file, file);
+  async #read({ file, requested }: { file: ProjectPath; requested: LineRange | undefined }) {
+    const resolved = insideProject({
+      requested: file,
+      display: file
+    });
     if (resolved.kind === "refused") {
       return resolved.reason;
     }
@@ -297,7 +328,10 @@ export class ProjectTools {
       .slice(first - 1, last)
       .map((line, offset) => `${first + offset}| ${this.#clip(line)}`)
       .join("\n");
-    const more = footer(last < requestedLast, `… (${lines.length} lines in all; read from line ${last + 1} for more)`);
+    const more = footer({
+      isShown: last < requestedLast,
+      text: `… (${lines.length} lines in all; read from line ${last + 1} for more)`
+    });
     return `${file} lines ${first}-${last} of ${lines.length}\n${numbered}${more}`;
   }
 
@@ -309,11 +343,14 @@ export class ProjectTools {
             kind: "unreadable",
             reason: "does not exist or is not a file"
           }
-        : decodeText(bytes, this.#limits)
+        : decodeText({
+            bytes,
+            limits: this.#limits
+          })
     ) satisfies FileText;
   }
 
-  async #search(patternText: string, glob: string | undefined) {
+  async #search({ patternText, glob }: { patternText: string; glob: string | undefined }) {
     const pattern = patternOf(patternText);
     const matchesGlob = glob === undefined ? () => true : globMatcher(glob);
     const matches: string[] = [];
@@ -330,12 +367,21 @@ export class ProjectTools {
           continue;
         }
 
-        const path = join(folder, entry.name);
+        const path = join({
+          parent: folder,
+          name: entry.name
+        });
         if (entry.isDirectory) {
           await walk(path);
         } else if (matchesGlob(path)) {
           filesSearched += 1;
-          matches.push(...(await this.#matchesIn(path, pattern, this.#limits.maxMatches - matches.length)));
+          matches.push(
+            ...(await this.#matchesIn({
+              path,
+              pattern,
+              room: this.#limits.maxMatches - matches.length
+            }))
+          );
         }
       }
     };
@@ -346,10 +392,16 @@ export class ProjectTools {
     }
 
     const isFull = matches.length >= this.#limits.maxMatches;
-    return matches.join("\n") + footer(isFull, `… (stopped at ${this.#limits.maxMatches} matches)`);
+    return (
+      matches.join("\n") +
+      footer({
+        isShown: isFull,
+        text: `… (stopped at ${this.#limits.maxMatches} matches)`
+      })
+    );
   }
 
-  async #matchesIn(path: string, pattern: RegExp, room: number) {
+  async #matchesIn({ path, pattern, room }: { path: string; pattern: RegExp; room: number }) {
     const text = await this.#fileText(path);
     if (text.kind === "unreadable") {
       return [] satisfies readonly string[];

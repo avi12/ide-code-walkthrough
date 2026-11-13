@@ -55,12 +55,12 @@ export function instructions(language: LiveLanguageId) {
   return [VOICE_ROLE, TOOLS, CONTEXT, VOICE_STYLE, liveLanguageById(language).rule].join("\n");
 }
 
-export function capped(text: string, limit: number = MAX_FIELD_CHARS) {
+export function capped({ text, limit = MAX_FIELD_CHARS }: { text: string; limit?: number }) {
   const trimmed = text.trim();
   return trimmed.length > limit ? `${trimmed.slice(0, limit)}...` : trimmed;
 }
 
-function stepLine(step: WalkthroughStep, index: number, count: number) {
+function stepLine({ step, index, count }: { step: WalkthroughStep; index: number; count: number }) {
   const { start, end } = step.lines;
   const lines = start === end ? `line ${start}` : `lines ${start} to ${end}`;
   return `Step ${index + 1} of ${count}: "${step.title}", in ${step.file}, ${lines}.`;
@@ -78,17 +78,21 @@ export function stepContext(snapshot: SessionSnapshot) {
 
   return [
     `Walkthrough "${walkthrough.title}".`,
-    stepLine(step, cursor.stepIndex, stepCount(snapshot)),
-    `Explanation: ${capped(step.explanation)}`,
-    `Spoken version: ${capped(step.narration)}`
+    stepLine({
+      step,
+      index: cursor.stepIndex,
+      count: stepCount(snapshot)
+    }),
+    `Explanation: ${capped({ text: step.explanation })}`,
+    `Spoken version: ${capped({ text: step.narration })}`
   ].join("\n");
 }
 
 /** The walkthrough that just arrived, for Gemini to introduce and then explain its first step. */
-export function walkthroughArrived(walkthrough: Walkthrough, snapshot: SessionSnapshot) {
+export function walkthroughArrived({ walkthrough, snapshot }: { walkthrough: Walkthrough; snapshot: SessionSnapshot }) {
   return [
     `${IDE_PREFIX} The walkthrough the user asked for is on screen: "${walkthrough.title}", ` +
-      `${walkthrough.steps.length} steps. Summary: ${capped(walkthrough.summary)}`,
+      `${walkthrough.steps.length} steps. Summary: ${capped({ text: walkthrough.summary })}`,
     stepContext(snapshot) ?? "",
     "Tell the user in one sentence what it covers, then explain the first step briefly."
   ]
@@ -97,7 +101,7 @@ export function walkthroughArrived(walkthrough: Walkthrough, snapshot: SessionSn
 }
 
 export function answerArrived(text: string) {
-  return `${IDE_PREFIX} The coding agent answered: ${capped(text)}\nTell the user the gist briefly.`;
+  return `${IDE_PREFIX} The coding agent answered: ${capped({ text })}\nTell the user the gist briefly.`;
 }
 
 export function stepShown(snapshot: SessionSnapshot) {
@@ -105,18 +109,23 @@ export function stepShown(snapshot: SessionSnapshot) {
   return context === undefined ? undefined : `${IDE_PREFIX} The user is now looking at:\n${context}`;
 }
 
-function isSameCursor(a: StepCursor | undefined, b: StepCursor | undefined) {
+function isSameCursor({ a, b }: { a: StepCursor | undefined; b: StepCursor | undefined }) {
   return a === b || (a !== undefined && b !== undefined && a.turn === b.turn && a.stepIndex === b.stepIndex);
 }
 
 /** The answer to a step move: the step now on screen to explain, or why the cursor did not move. */
-export function stepMoved(before: SessionSnapshot, after: SessionSnapshot) {
+export function stepMoved({ before, after }: { before: SessionSnapshot; after: SessionSnapshot }) {
   const step = stepContext(after);
   if (step === undefined) {
     return "No walkthrough is on screen yet. Offer to walk through something.";
   }
 
-  if (!isSameCursor(before.cursor, after.cursor)) {
+  if (
+    !isSameCursor({
+      a: before.cursor,
+      b: after.cursor
+    })
+  ) {
     return `Now on screen:\n${step}\nExplain this step to the user briefly.`;
   }
 
@@ -124,7 +133,7 @@ export function stepMoved(before: SessionSnapshot, after: SessionSnapshot) {
 }
 
 /** The answer to a reply: where it went, and that the agent's answer arrives later. */
-export function replySent(isToPade: boolean, wasPadeRequested: boolean) {
+export function replySent({ isToPade, wasPadeRequested }: { isToPade: boolean; wasPadeRequested: boolean }) {
   if (isToPade) {
     return "Sent to the PADE session; the conversation continues there.";
   }
@@ -137,7 +146,7 @@ export function replySent(isToPade: boolean, wasPadeRequested: boolean) {
 }
 
 /** The newest agent turn in `after` that was not in `before`, if any: an answer that just arrived. */
-export function newAgentTurn(before: SessionSnapshot, after: SessionSnapshot) {
+export function newAgentTurn({ before, after }: { before: SessionSnapshot; after: SessionSnapshot }) {
   const known = new Set(before.turns.map(turn => turn.id));
   return after.turns.findLast(turn => turn.role === "agent" && !known.has(turn.id));
 }
@@ -163,18 +172,31 @@ export class BriefingTracker {
   observe(next: SessionSnapshot) {
     const before = this.#previous;
     this.#previous = next;
-    const arrived = newAgentTurn(before, next);
+    const arrived = newAgentTurn({
+      before,
+      after: next
+    });
     if (arrived !== undefined) {
       this.#briefedCursor = next.cursor;
       const text =
-        arrived.walkthrough === undefined ? answerArrived(arrived.text) : walkthroughArrived(arrived.walkthrough, next);
+        arrived.walkthrough === undefined
+          ? answerArrived(arrived.text)
+          : walkthroughArrived({
+              walkthrough: arrived.walkthrough,
+              snapshot: next
+            });
       return {
         kind: "spoken",
         text
       } satisfies Briefing | undefined;
     }
 
-    const hasMoved = next.cursor !== undefined && !isSameCursor(next.cursor, this.#briefedCursor);
+    const hasMoved =
+      next.cursor !== undefined &&
+      !isSameCursor({
+        a: next.cursor,
+        b: this.#briefedCursor
+      });
     if (!hasMoved) {
       return undefined;
     }

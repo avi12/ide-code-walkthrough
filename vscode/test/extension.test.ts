@@ -45,7 +45,10 @@ function activated(
   }
 ) {
   const context = new FakeContext();
-  activate(asExtensionContext(context), options);
+  activate({
+    context: asExtensionContext(context),
+    options
+  });
   return context;
 }
 
@@ -139,7 +142,10 @@ describe("the chat page", () => {
       stepCount: 0
     });
     const before = stateMessages(page).length;
-    fake.setConfig("micMode", "off");
+    fake.setConfig({
+      key: "micMode",
+      value: "off"
+    });
     expect(stateMessages(page).length).toBeGreaterThan(before);
     expect(stateMessages(page).at(-1)?.["isMicEnabled"]).toBe(false);
   });
@@ -225,7 +231,7 @@ describe("the chat page", () => {
 });
 
 describe("commands", () => {
-  function selectIn(start: Position, end: Position) {
+  function selectIn({ start, end }: { start: Position; end: Position }) {
     const editor = new FakeTextEditor(new FakeDocument(Uri.file("/work/src/app.ts"), APP_LINES));
     editor.select(start, end);
     fake.activeTextEditor = editor;
@@ -233,7 +239,10 @@ describe("commands", () => {
 
   it("ask opens the chat and starts the prompt as a question about the selected code", async () => {
     activated();
-    selectIn(new Position(2, 4), new Position(5, 0));
+    selectIn({
+      start: new Position(2, 4),
+      end: new Position(5, 0)
+    });
     await run("ask");
     const page = fake.resolveChatView().webview;
     expect(page.postedOfType("focusPrompt").at(-1)).toEqual({
@@ -373,9 +382,15 @@ describe("the voice picker", () => {
 
 describe("a walkthrough through the activated extension", () => {
   it("answers a question from the palette flow into the chat", async () => {
-    fake.setConfig("agent", "ollama");
-    fake.addFile("/work/src/app.ts", APP_LINES);
-    const backend = fakeBackend(WALKTHROUGH_ANSWER);
+    fake.setConfig({
+      key: "agent",
+      value: "ollama"
+    });
+    fake.addFile({
+      path: "/work/src/app.ts",
+      lines: APP_LINES
+    });
+    const backend = fakeBackend({ answer: WALKTHROUGH_ANSWER });
     activated({
       registry: registryFor(backend),
       narration: fakeNarration()
@@ -400,7 +415,10 @@ describe("a walkthrough through the activated extension", () => {
     view.webview.receive({ type: "ready" });
     view.close();
     const before = view.webview.posted.length;
-    fake.setConfig("micMode", "off");
+    fake.setConfig({
+      key: "micMode",
+      value: "off"
+    });
     expect(view.webview.posted).toHaveLength(before);
   });
 });

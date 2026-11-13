@@ -36,7 +36,7 @@ const walkthrough: Walkthrough = {
   summary: "s",
   steps: [step]
 };
-function turn(id: number, role: ChatTurn["role"], withWalkthrough?: Walkthrough) {
+function turn({ id, role, withWalkthrough }: { id: number; role: ChatTurn["role"]; withWalkthrough?: Walkthrough }) {
   return {
     id: id as TurnId,
     role,
@@ -45,12 +45,27 @@ function turn(id: number, role: ChatTurn["role"], withWalkthrough?: Walkthrough)
   } satisfies ChatTurn;
 }
 const quiet: ViewSnapshot = {
-  turns: [turn(0, "user")],
+  turns: [
+    turn({
+      id: 0,
+      role: "user"
+    })
+  ],
   cursor: undefined,
   isBusy: false
 };
 const answered: ViewSnapshot = {
-  turns: [turn(0, "user"), turn(1, "agent", walkthrough)],
+  turns: [
+    turn({
+      id: 0,
+      role: "user"
+    }),
+    turn({
+      id: 1,
+      role: "agent",
+      withWalkthrough: walkthrough
+    })
+  ],
   cursor: {
     turn: 1 as TurnId,
     stepIndex: 0
@@ -174,7 +189,17 @@ async function pairExtension(opened: readonly string[]) {
   };
 }
 
-function caption(line: string, text: string, isFinal: boolean, speaker = "gemini") {
+function caption({
+  line,
+  text,
+  isFinal,
+  speaker = "gemini"
+}: {
+  line: string;
+  text: string;
+  isFinal: boolean;
+  speaker?: string;
+}) {
   return {
     kind: "caption",
     line,
@@ -219,7 +244,13 @@ describe("GlicVoiceEngine", () => {
       state: "live",
       detail: ""
     });
-    await extension.report(caption("p-0", "Showing the", false));
+    await extension.report(
+      caption({
+        line: "p-0",
+        text: "Showing the",
+        isFinal: false
+      })
+    );
     expect(engine.current.state).toBe("SPEAKING");
     expect(engine.current.captions).toEqual([
       {
@@ -228,9 +259,28 @@ describe("GlicVoiceEngine", () => {
         isOpen: true
       }
     ]);
-    await extension.report(caption("p-0", "Showing the next step. Showing step 3.", true));
-    await extension.report(caption("p-0", "Showing the next step. Showing step 3.", true));
-    await extension.report(caption("u-0", "Showing the previous step", true, "user"));
+    await extension.report(
+      caption({
+        line: "p-0",
+        text: "Showing the next step. Showing step 3.",
+        isFinal: true
+      })
+    );
+    await extension.report(
+      caption({
+        line: "p-0",
+        text: "Showing the next step. Showing step 3.",
+        isFinal: true
+      })
+    );
+    await extension.report(
+      caption({
+        line: "u-0",
+        text: "Showing the previous step",
+        isFinal: true,
+        speaker: "user"
+      })
+    );
     await new Promise(resolve => setTimeout(resolve, 10));
     expect(commands).toEqual([
       { kind: "nextStep" },
@@ -251,7 +301,13 @@ describe("GlicVoiceEngine", () => {
       state: "live",
       detail: ""
     });
-    await extension.report(caption("p-0", "Goodbye. Ending the voice session.", true));
+    await extension.report(
+      caption({
+        line: "p-0",
+        text: "Goodbye. Ending the voice session.",
+        isFinal: true
+      })
+    );
     await new Promise(resolve => setTimeout(resolve, 10));
     expect(engine.current.state).toBe("IDLE");
     expect(commands).toEqual([]);
@@ -280,7 +336,17 @@ describe("GlicVoiceEngine", () => {
     });
     setSnapshot({
       ...answered,
-      turns: [...answered.turns, turn(2, "user"), turn(3, "agent")]
+      turns: [
+        ...answered.turns,
+        turn({
+          id: 2,
+          role: "user"
+        }),
+        turn({
+          id: 3,
+          role: "agent"
+        })
+      ]
     });
     expect(await poll()).toEqual({
       id: 2,

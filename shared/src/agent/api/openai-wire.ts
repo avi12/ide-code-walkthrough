@@ -38,7 +38,17 @@ function reasoningEffort(effort: Effort | undefined) {
     | undefined;
 }
 
-export function openAiChatBody(model: ModelId, prompt: string, provider: ApiProvider, effort: Effort | undefined) {
+export function openAiChatBody({
+  model,
+  prompt,
+  provider,
+  effort
+}: {
+  model: ModelId;
+  prompt: string;
+  provider: ApiProvider;
+  effort: Effort | undefined;
+}) {
   const reasoning = provider.id === "openai-api" ? reasoningEffort(effort) : undefined;
   return {
     model,
@@ -54,15 +64,22 @@ export function openAiChatBody(model: ModelId, prompt: string, provider: ApiProv
 
 /** Why a built request body breaks its schema, or undefined when it fits. A violation is a bug in the builder. */
 export function openAiChatBodyViolation(body: unknown) {
-  const result = validate("openai-chat-request", body);
-  return result.kind === "valid" ? undefined : violationSummary(result.errors);
+  const result = validate({
+    name: "openai-chat-request",
+    value: body
+  });
+  return result.kind === "valid" ? undefined : violationSummary({ errors: result.errors });
 }
 
-function parseWith<T>(
-  schema: "openai-chat-response" | "openai-models-response" | "ollama-tags-response",
-  json: string,
-  read: (root: JsonObject) => T
-) {
+function parseWith<T>({
+  schema,
+  json,
+  read
+}: {
+  schema: "openai-chat-response" | "openai-models-response" | "ollama-tags-response";
+  json: string;
+  read: (root: JsonObject) => T;
+}) {
   const root = parseJson(json);
   if (!isRecord(root)) {
     return {
@@ -71,7 +88,10 @@ function parseWith<T>(
     } satisfies WireResult<T>;
   }
 
-  const result = validate(schema, root);
+  const result = validate({
+    name: schema,
+    value: root
+  });
   return (
     result.kind === "valid"
       ? {
@@ -80,17 +100,17 @@ function parseWith<T>(
         }
       : {
           kind: "malformed",
-          reason: violationSummary(result.errors)
+          reason: violationSummary({ errors: result.errors })
         }
   ) satisfies WireResult<T>;
 }
 
-function itemsOf(root: JsonObject, field: string) {
+function itemsOf({ root, field }: { root: JsonObject; field: string }) {
   const items = root[field];
   return (Array.isArray(items) ? items : []) satisfies readonly unknown[];
 }
 
-function ids(items: readonly unknown[], field: string) {
+function ids({ items, field }: { items: readonly unknown[]; field: string }) {
   const names = items.flatMap(item => {
     const name = isRecord(item) ? item[field] : undefined;
     return typeof name === "string" && name.trim() !== "" ? [name] : [];
@@ -99,20 +119,49 @@ function ids(items: readonly unknown[], field: string) {
 }
 
 export function parseOpenAiChat(json: string) {
-  return parseWith("openai-chat-response", json, root => {
-    const first = itemsOf(root, "choices")[0];
-    const message = isRecord(first) ? first["message"] : undefined;
-    const content = isRecord(message) ? message["content"] : undefined;
-    return typeof content === "string" ? content : "";
+  return parseWith({
+    schema: "openai-chat-response",
+    json,
+    read(root) {
+      const first = itemsOf({
+        root,
+        field: "choices"
+      })[0];
+      const message = isRecord(first) ? first["message"] : undefined;
+      const content = isRecord(message) ? message["content"] : undefined;
+      return typeof content === "string" ? content : "";
+    }
   });
 }
 
 export function parseOpenAiModels(json: string) {
-  return parseWith("openai-models-response", json, root => ids(itemsOf(root, "data"), "id"));
+  return parseWith({
+    schema: "openai-models-response",
+    json,
+    read: root =>
+      ids({
+        items: itemsOf({
+          root,
+          field: "data"
+        }),
+        field: "id"
+      })
+  });
 }
 
 export function parseOllamaTags(json: string) {
-  return parseWith("ollama-tags-response", json, root => ids(itemsOf(root, "models"), "name"));
+  return parseWith({
+    schema: "ollama-tags-response",
+    json,
+    read: root =>
+      ids({
+        items: itemsOf({
+          root,
+          field: "models"
+        }),
+        field: "name"
+      })
+  });
 }
 
 /** The `error.message` of an error body, or undefined when the body has none. */
@@ -128,13 +177,19 @@ export function openAiErrorMessage(json: string) {
 }
 
 /** The words for a failed call. Never includes `key`: servers sometimes echo it. */
-export function openAiFailure(
-  provider: ApiProvider,
-  status: number,
-  body: string,
-  model: ModelId,
-  key: ApiKey | undefined
-) {
+export function openAiFailure({
+  provider,
+  status,
+  body,
+  model,
+  key
+}: {
+  provider: ApiProvider;
+  status: number;
+  body: string;
+  model: ModelId;
+  key: ApiKey | undefined;
+}) {
   const name = provider.displayName;
   const detail = openAiErrorMessage(body);
   switch (status) {
@@ -145,6 +200,13 @@ export function openAiFailure(
     case HTTP_STATUS.tooManyRequests:
       return `${name} is rate limiting or out of quota (429). Wait a moment and try again.`;
     default:
-      return `${name} failed with HTTP ${status}${detail === undefined ? "" : `: ${scrubKey(detail, key)}`}`;
+      return `${name} failed with HTTP ${status}${
+        detail === undefined
+          ? ""
+          : `: ${scrubKey({
+              text: detail,
+              key
+            })}`
+      }`;
   }
 }

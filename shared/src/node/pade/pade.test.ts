@@ -59,7 +59,15 @@ describe("link decision", () => {
     records: [],
     now
   };
-  function bridge(session: string, updatedAt: EpochMillis, isWriterAlive: boolean) {
+  function bridge({
+    session,
+    updatedAt,
+    isWriterAlive
+  }: {
+    session: string;
+    updatedAt: EpochMillis;
+    isWriterAlive: boolean;
+  }) {
     return {
       file: {
         projectRoot: "C:\\repositories\\avi\\pade",
@@ -74,7 +82,7 @@ describe("link decision", () => {
       isWriterAlive
     } satisfies BridgeCandidate;
   }
-  function record(name: string, age: number, agent: AgentId = "claude") {
+  function record({ name, age, agent = "claude" }: { name: string; age: number; agent?: AgentId }) {
     return {
       conversationId: id(name),
       agent,
@@ -90,7 +98,12 @@ describe("link decision", () => {
     expect(
       decideLink({
         ...nothing,
-        records: [record("a", 5 * MINUTE)]
+        records: [
+          record({
+            name: "a",
+            age: 5 * MINUTE
+          })
+        ]
       })
     ).toBeUndefined();
   });
@@ -98,9 +111,30 @@ describe("link decision", () => {
   it("the newest live bridge wins over everything", () => {
     const link = decideLink({
       ...nothing,
-      bridges: [bridge("old", ago(2 * HOUR), true), bridge("new", ago(MINUTE), true), bridge("dead", now, false)],
+      bridges: [
+        bridge({
+          session: "old",
+          updatedAt: ago(2 * HOUR),
+          isWriterAlive: true
+        }),
+        bridge({
+          session: "new",
+          updatedAt: ago(MINUTE),
+          isWriterAlive: true
+        }),
+        bridge({
+          session: "dead",
+          updatedAt: now,
+          isWriterAlive: false
+        })
+      ],
       conversationFromEnvironment: id("a"),
-      records: [record("a", MINUTE)]
+      records: [
+        record({
+          name: "a",
+          age: MINUTE
+        })
+      ]
     });
 
     expect(link?.kind === "bridge" && link.padeSessionId).toBe("new");
@@ -111,7 +145,16 @@ describe("link decision", () => {
       ...nothing,
       conversationFromEnvironment: id("a"),
       launchEvidence: new Set(["agentTerminalEnvironment"]),
-      records: [record("a", 3 * DAY), record("b", MINUTE)]
+      records: [
+        record({
+          name: "a",
+          age: 3 * DAY
+        }),
+        record({
+          name: "b",
+          age: MINUTE
+        })
+      ]
     });
 
     expect(link).toEqual({
@@ -126,7 +169,12 @@ describe("link decision", () => {
       ...nothing,
       conversationFromEnvironment: id("elsewhere"),
       launchEvidence: new Set(["agentTerminalEnvironment"]),
-      records: [record("b", 2 * DAY)]
+      records: [
+        record({
+          name: "b",
+          age: 2 * DAY
+        })
+      ]
     });
 
     expect(link).toEqual({
@@ -139,7 +187,13 @@ describe("link decision", () => {
   it("a bridge whose PADE quit resumes its conversation", () => {
     const link = decideLink({
       ...nothing,
-      bridges: [bridge("dead", ago(HOUR), false)]
+      bridges: [
+        bridge({
+          session: "dead",
+          updatedAt: ago(HOUR),
+          isWriterAlive: false
+        })
+      ]
     });
 
     expect(link).toEqual({
@@ -155,7 +209,13 @@ describe("link decision", () => {
     expect(
       decideLink({
         ...nothing,
-        bridges: [bridge("dead", tooOld, false)]
+        bridges: [
+          bridge({
+            session: "dead",
+            updatedAt: tooOld,
+            isWriterAlive: false
+          })
+        ]
       })
     ).toBeUndefined();
   });
@@ -164,7 +224,21 @@ describe("link decision", () => {
     const link = decideLink({
       ...nothing,
       launchEvidence: new Set(["padeAppEnvironment"]),
-      records: [record("older", 3 * DAY), record("newer", DAY, "codex"), record("expired", 15 * DAY)]
+      records: [
+        record({
+          name: "older",
+          age: 3 * DAY
+        }),
+        record({
+          name: "newer",
+          age: DAY,
+          agent: "codex"
+        }),
+        record({
+          name: "expired",
+          age: 15 * DAY
+        })
+      ]
     });
 
     expect(link).toEqual({
@@ -178,12 +252,22 @@ describe("link decision", () => {
     const recent = decideLink({
       ...nothing,
       isPadeRunning: true,
-      records: [record("a", HOUR)]
+      records: [
+        record({
+          name: "a",
+          age: HOUR
+        })
+      ]
     });
     const stale = decideLink({
       ...nothing,
       isPadeRunning: true,
-      records: [record("a", 9 * HOUR)]
+      records: [
+        record({
+          name: "a",
+          age: 9 * HOUR
+        })
+      ]
     });
 
     expect(recent).toEqual({
@@ -197,11 +281,23 @@ describe("link decision", () => {
 
 describe("paths", () => {
   it("two spellings of one Windows folder are the same", () => {
-    expect(isSamePath("C:\\Repositories\\Avi\\pade\\", "c:/repositories/avi/pade", true)).toBe(true);
+    expect(
+      isSamePath({
+        left: "C:\\Repositories\\Avi\\pade\\",
+        right: "c:/repositories/avi/pade",
+        isCaseInsensitive: true
+      })
+    ).toBe(true);
   });
 
   it("case matters where the file system keeps it", () => {
-    expect(isSamePath("/home/avi/Pade", "/home/avi/pade", false)).toBe(false);
+    expect(
+      isSamePath({
+        left: "/home/avi/Pade",
+        right: "/home/avi/pade",
+        isCaseInsensitive: false
+      })
+    ).toBe(false);
   });
 
   it("a project folder name replaces every non alphanumeric unit", () => {
@@ -263,20 +359,48 @@ describe("records", () => {
   });
 
   it("a Claude transcript names its project folder", () => {
-    const owner = ownerOf("C:\\Users\\Avi\\.claude\\projects\\C--repositories-avi-pade\\x.jsonl", stores);
+    const owner = ownerOf({
+      transcript: "C:\\Users\\Avi\\.claude\\projects\\C--repositories-avi-pade\\x.jsonl",
+      stores
+    });
 
     expect(owner.kind).toBe("claude");
     const projectName = owner.kind === "claude" ? owner.projectName : "";
-    expect(isClaudeProjectOf(projectName, "C:\\repositories\\avi\\pade")).toBe(true);
-    expect(isClaudeProjectOf(projectName, "C:\\repositories\\avi\\pade\\src-tauri")).toBe(false);
+    expect(
+      isClaudeProjectOf({
+        projectName,
+        projectRoot: "C:\\repositories\\avi\\pade"
+      })
+    ).toBe(true);
+    expect(
+      isClaudeProjectOf({
+        projectName,
+        projectRoot: "C:\\repositories\\avi\\pade\\src-tauri"
+      })
+    ).toBe(false);
   });
 
   it("a Codex rollout and a stray file are told apart", () => {
     const rollout = "C:\\Users\\Avi\\.codex\\sessions\\2026\\11\\10\\rollout-2026-11-10T11-00-46-01a1.jsonl";
 
-    expect(ownerOf(rollout, stores)).toEqual({ kind: "codex" });
-    expect(ownerOf("C:\\temp\\x.jsonl", stores)).toEqual({ kind: "unknown" });
-    expect(ownerOf("C:\\Users\\Avi\\.claude\\projects\\x.jsonl", stores)).toEqual({ kind: "unknown" });
+    expect(
+      ownerOf({
+        transcript: rollout,
+        stores
+      })
+    ).toEqual({ kind: "codex" });
+    expect(
+      ownerOf({
+        transcript: "C:\\temp\\x.jsonl",
+        stores
+      })
+    ).toEqual({ kind: "unknown" });
+    expect(
+      ownerOf({
+        transcript: "C:\\Users\\Avi\\.claude\\projects\\x.jsonl",
+        stores
+      })
+    ).toEqual({ kind: "unknown" });
   });
 
   it("an interactive Codex rollout yields its id and cwd", () => {
@@ -341,7 +465,11 @@ describe("bridge protocol", () => {
   });
 
   it("a submit escapes the newlines of its text", () => {
-    const text = submitLine(3, padeSessionId("pane-7"), "a\nb");
+    const text = submitLine({
+      requestId: 3,
+      session: padeSessionId("pane-7"),
+      text: "a\nb"
+    });
 
     expect(text.split("\n")).toHaveLength(2);
     expect(JSON.parse(text)).toEqual({
@@ -363,16 +491,36 @@ describe("bridge protocol", () => {
   });
 
   it("submit replies map to outcomes", () => {
-    expect(parseSubmitReply('{"type":"delivered","requestId":4}', 4)).toEqual({ kind: "delivered" });
-    expect(parseSubmitReply('{"type":"sessionGone","requestId":4}', 4)).toEqual({ kind: "sessionGone" });
-    expect(parseSubmitReply('{"type":"failed","requestId":4,"reason":"tooLarge"}', 4)).toEqual({
+    expect(
+      parseSubmitReply({
+        text: '{"type":"delivered","requestId":4}',
+        requestId: 4
+      })
+    ).toEqual({ kind: "delivered" });
+    expect(
+      parseSubmitReply({
+        text: '{"type":"sessionGone","requestId":4}',
+        requestId: 4
+      })
+    ).toEqual({ kind: "sessionGone" });
+    expect(
+      parseSubmitReply({
+        text: '{"type":"failed","requestId":4,"reason":"tooLarge"}',
+        requestId: 4
+      })
+    ).toEqual({
       kind: "failed",
       message: FAILURE_DESCRIPTIONS.tooLarge
     });
   });
 
   it("a reply to another request is a failure", () => {
-    expect(parseSubmitReply('{"type":"delivered","requestId":5}', 4).kind).toBe("failed");
+    expect(
+      parseSubmitReply({
+        text: '{"type":"delivered","requestId":5}',
+        requestId: 4
+      }).kind
+    ).toBe("failed");
   });
 
   it("sanitizing keeps newlines and tabs and drops control characters", () => {
@@ -416,10 +564,30 @@ describe("bridge protocol", () => {
   });
 
   it("only PADE's own pipe names are endpoints", () => {
-    expect(isBridgeEndpoint(padeEndpoint("\\\\.\\pipe\\pade-ide-bridge-4d9d378c"), true)).toBe(true);
-    expect(isBridgeEndpoint(padeEndpoint("\\\\.\\pipe\\pade-pty-host-4d9d"), true)).toBe(false);
-    expect(isBridgeEndpoint(padeEndpoint("\\\\.\\pipe\\pade-ide-bridge-..\\x"), true)).toBe(false);
-    expect(isBridgeEndpoint(padeEndpoint("/home/avi/.pade/ide-bridge/b.sock"), false)).toBe(true);
+    expect(
+      isBridgeEndpoint({
+        endpoint: padeEndpoint("\\\\.\\pipe\\pade-ide-bridge-4d9d378c"),
+        isWindows: true
+      })
+    ).toBe(true);
+    expect(
+      isBridgeEndpoint({
+        endpoint: padeEndpoint("\\\\.\\pipe\\pade-pty-host-4d9d"),
+        isWindows: true
+      })
+    ).toBe(false);
+    expect(
+      isBridgeEndpoint({
+        endpoint: padeEndpoint("\\\\.\\pipe\\pade-ide-bridge-..\\x"),
+        isWindows: true
+      })
+    ).toBe(false);
+    expect(
+      isBridgeEndpoint({
+        endpoint: padeEndpoint("/home/avi/.pade/ide-bridge/b.sock"),
+        isWindows: false
+      })
+    ).toBe(true);
   });
 });
 
@@ -446,7 +614,12 @@ describe("bridge exchange", () => {
       readLine: () => Promise.resolve(incoming.shift())
     };
     return {
-      outcome: await runExchange(connection, link, "why?", 9),
+      outcome: await runExchange({
+        connection,
+        link,
+        text: "why?",
+        requestId: 9
+      }),
       sent
     };
   }
@@ -498,19 +671,37 @@ describe("bridge exchange", () => {
   });
 
   it("an empty or oversize reply is refused before connecting", () => {
-    expect(prepareReply(link, " \u0007 ", true).kind).toBe("refused");
-    expect(prepareReply(link, "a".repeat(MAXIMUM_TEXT_BYTES + 1), true).kind).toBe("refused");
     expect(
-      prepareReply(
-        {
+      prepareReply({
+        link,
+        text: " \u0007 ",
+        isWindows: true
+      }).kind
+    ).toBe("refused");
+    expect(
+      prepareReply({
+        link,
+        text: "a".repeat(MAXIMUM_TEXT_BYTES + 1),
+        isWindows: true
+      }).kind
+    ).toBe("refused");
+    expect(
+      prepareReply({
+        link: {
           ...link,
           endpoint: padeEndpoint("\\\\.\\pipe\\other")
         },
-        "hi",
-        true
-      ).kind
+        text: "hi",
+        isWindows: true
+      }).kind
     ).toBe("refused");
-    expect(prepareReply(link, "hi\r\n", true)).toEqual({
+    expect(
+      prepareReply({
+        link,
+        text: "hi\r\n",
+        isWindows: true
+      })
+    ).toEqual({
       kind: "ready",
       text: "hi"
     });
@@ -529,18 +720,48 @@ describe("processes", () => {
   it("a PADE executable is found among the ancestors", () => {
     const table = parseCsvTable(csv);
 
-    expect(hasPadeAncestor(table, 30)).toBe(true);
-    expect(hasPadeAncestor(table, 10)).toBe(false);
+    expect(
+      hasPadeAncestor({
+        table,
+        pid: 30
+      })
+    ).toBe(true);
+    expect(
+      hasPadeAncestor({
+        table,
+        pid: 10
+      })
+    ).toBe(false);
     expect(isPadeRunning(table)).toBe(true);
-    expect(isPadeAlive(table, 10)).toBe(true);
-    expect(isPadeAlive(table, 20)).toBe(false);
-    expect(isPadeAlive(table, 99)).toBe(false);
+    expect(
+      isPadeAlive({
+        table,
+        pid: 10
+      })
+    ).toBe(true);
+    expect(
+      isPadeAlive({
+        table,
+        pid: 20
+      })
+    ).toBe(false);
+    expect(
+      isPadeAlive({
+        table,
+        pid: 99
+      })
+    ).toBe(false);
   });
 
   it("ps output parses", () => {
     const table = parsePsTable("  1     0 init\n 50     1 /opt/pade/pade\n");
 
-    expect(isPadeAlive(table, 50)).toBe(true);
+    expect(
+      isPadeAlive({
+        table,
+        pid: 50
+      })
+    ).toBe(true);
   });
 });
 

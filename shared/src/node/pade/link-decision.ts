@@ -8,7 +8,7 @@ export const RECORD_RETENTION_MS = 14 * 24 * HOUR_MS;
 /** With no sign PADE launched this editor, only a conversation PADE ran this recently counts as "the" session. */
 export const RECENT_ACTIVITY_MS = 8 * HOUR_MS;
 
-function newestBy<T>(items: readonly T[], at: (item: T) => number) {
+function newestBy<T>({ items, at }: { items: readonly T[]; at: (item: T) => number }) {
   return items.reduce<T | undefined>(
     (best, item) => (best === undefined || at(item) > at(best) ? item : best),
     undefined
@@ -16,10 +16,10 @@ function newestBy<T>(items: readonly T[], at: (item: T) => number) {
 }
 
 function liveBridge(facts: DetectionFacts) {
-  const live = newestBy(
-    facts.bridges.filter(candidate => candidate.isWriterAlive),
-    candidate => candidate.file.updatedAt
-  );
+  const live = newestBy({
+    items: facts.bridges.filter(candidate => candidate.isWriterAlive),
+    at: candidate => candidate.file.updatedAt
+  });
   if (live === undefined) {
     return undefined;
   }
@@ -53,7 +53,10 @@ function staleBridgeConversation(facts: DetectionFacts) {
   function isStaleAndRecent(candidate: BridgeCandidate) {
     return !candidate.isWriterAlive && candidate.file.updatedAt > oldest;
   }
-  const stale = newestBy(facts.bridges.filter(isStaleAndRecent), candidate => candidate.file.updatedAt);
+  const stale = newestBy({
+    items: facts.bridges.filter(isStaleAndRecent),
+    at: candidate => candidate.file.updatedAt
+  });
   const conversationId = stale?.file.conversationId;
   const agent = stale?.file.agent;
   return (
@@ -74,10 +77,10 @@ function newestRecord(facts: DetectionFacts) {
   }
 
   const oldest = facts.now - (isLaunchedByPade ? RECORD_RETENTION_MS : RECENT_ACTIVITY_MS);
-  const record = newestBy(
-    facts.records.filter(candidate => candidate.lastActive > oldest),
-    candidate => candidate.lastActive
-  );
+  const record = newestBy({
+    items: facts.records.filter(candidate => candidate.lastActive > oldest),
+    at: candidate => candidate.lastActive
+  });
   return (
     record === undefined
       ? undefined

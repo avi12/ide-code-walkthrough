@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { voiceChoices } from "./voice-choice.ts";
 
-function voice(shortName: string, locale: string, gender: string) {
+function voice({ shortName, locale, gender }: { shortName: string; locale: string; gender: string }) {
   return {
     shortName: shortName as VoiceName,
     locale,
@@ -12,10 +12,26 @@ function voice(shortName: string, locale: string, gender: string) {
 }
 
 const voices = [
-  voice("fr-FR-DeniseNeural", "fr-FR", "Female"),
-  voice("en-US-AriaNeural", "en-US", "Female"),
-  voice("en-US-AndrewMultilingualNeural", "en-US", "Male"),
-  voice("he-IL-AvriNeural", "he-IL", "Male")
+  voice({
+    shortName: "fr-FR-DeniseNeural",
+    locale: "fr-FR",
+    gender: "Female"
+  }),
+  voice({
+    shortName: "en-US-AriaNeural",
+    locale: "en-US",
+    gender: "Female"
+  }),
+  voice({
+    shortName: "en-US-AndrewMultilingualNeural",
+    locale: "en-US",
+    gender: "Male"
+  }),
+  voice({
+    shortName: "he-IL-AvriNeural",
+    locale: "he-IL",
+    gender: "Male"
+  })
 ];
 const aria = "en-US-AriaNeural" as VoiceName;
 

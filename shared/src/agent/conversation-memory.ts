@@ -29,7 +29,7 @@ export class ConversationMemory {
   }
 
   /** `request` is the whole prompt; its end, where the question sits, is what is kept. */
-  remember(id: SessionId, request: string, answer: string) {
+  remember({ id, request, answer }: { id: SessionId; request: string; answer: string }) {
     const exchange: Exchange = {
       request: request.slice(-REQUEST_TAIL),
       answer: answer.slice(0, ANSWER_HEAD)
@@ -48,7 +48,7 @@ export class ConversationMemory {
   }
 
   /** `prompt` with the conversation's earlier turns in front, newest last; just `prompt` for a new conversation. */
-  withHistory(id: SessionId | undefined, prompt: string) {
+  withHistory({ id, prompt }: { id: SessionId | undefined; prompt: string }) {
     const exchanges = id === undefined ? [] : this.touch(id);
     const turns = exchanges.map(
       exchange => `### You were asked\n${exchange.request}\n\n### You answered\n${exchange.answer}`

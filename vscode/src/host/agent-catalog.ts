@@ -37,7 +37,11 @@ function areaOf(step: WalkthroughStep) {
 
 export const agentCatalog: AgentCatalog = {
   displayName: displayNameOf,
-  modelSuggestions: agent => modelSuggestions(agent, () => undefined),
+  modelSuggestions: agent =>
+    modelSuggestions({
+      agent,
+      discovered: () => undefined
+    }),
   supportedEfforts,
   effortLabel: effort => EFFORT_LABELS[effort],
   areaOf

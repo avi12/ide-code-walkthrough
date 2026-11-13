@@ -49,8 +49,11 @@ export class WalkthroughSession {
       return;
     }
 
-    this.#parts.store.addTurn("user", text);
-    await this.#parts.conversation.send(this.#parts.prompts.question(text));
+    this.#parts.store.addTurn({
+      role: "user",
+      text
+    });
+    await this.#parts.conversation.send({ prompt: this.#parts.prompts.question(text) });
   }
 
   /** A reply to the walkthrough, about the step on screen when there is one. */
@@ -61,8 +64,16 @@ export class WalkthroughSession {
     }
 
     const step = currentStep(this.current);
-    this.#parts.store.addTurn("user", trimmed);
-    await this.#parts.conversation.send(this.#parts.prompts.followUp(trimmed, step));
+    this.#parts.store.addTurn({
+      role: "user",
+      text: trimmed
+    });
+    await this.#parts.conversation.send({
+      prompt: this.#parts.prompts.followUp({
+        text: trimmed,
+        step
+      })
+    });
   }
 
   cancel() {
@@ -76,15 +87,30 @@ export class WalkthroughSession {
   }
 
   next() {
-    this.#parts.store.update(snapshot => moveBy(snapshot, 1));
+    this.#parts.store.update(snapshot =>
+      moveBy({
+        snapshot,
+        delta: 1
+      })
+    );
   }
 
   previous() {
-    this.#parts.store.update(snapshot => moveBy(snapshot, -1));
+    this.#parts.store.update(snapshot =>
+      moveBy({
+        snapshot,
+        delta: -1
+      })
+    );
   }
 
   goTo(cursor: StepCursor) {
-    this.#parts.store.update(snapshot => moveTo(snapshot, cursor));
+    this.#parts.store.update(snapshot =>
+      moveTo({
+        snapshot,
+        target: cursor
+      })
+    );
   }
 
   /** Forgets the conversation; the next question starts a new agent session. */
@@ -101,7 +127,10 @@ export class WalkthroughSession {
 
     await this.#parts.chooseAgent(chat.agent);
     this.#parts.conversation.resume(chat.sessionId);
-    this.#parts.store.load(chat.id, chat.turns);
+    this.#parts.store.load({
+      id: chat.id,
+      turns: chat.turns
+    });
     await this.#parts.conversation.refreshAgent();
     return true;
   }

@@ -92,12 +92,22 @@ describe("VoiceSession", () => {
 
 describe("voiceViewOf", () => {
   it("is live only when the mic mode is Gemini Live", () => {
-    expect(voiceViewOf(IDLE_VOICE, true)).toEqual({
+    expect(
+      voiceViewOf({
+        status: IDLE_VOICE,
+        isLive: true
+      })
+    ).toEqual({
       isLive: true,
       state: "IDLE",
       captions: [],
       error: null
     });
-    expect(voiceViewOf(IDLE_VOICE, false).isLive).toBe(false);
+    expect(
+      voiceViewOf({
+        status: IDLE_VOICE,
+        isLive: false
+      }).isLive
+    ).toBe(false);
   });
 });

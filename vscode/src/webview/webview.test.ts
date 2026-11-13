@@ -45,7 +45,10 @@ function route(data: unknown) {
   const { calls, actions } = recorder();
   const message: WebviewMessage | undefined = parseWebviewMessage(data);
   if (message !== undefined) {
-    routeMessage(message, actions);
+    routeMessage({
+      message,
+      actions
+    });
   }
 
   return calls;
@@ -78,7 +81,7 @@ describe("message validation and routing", () => {
         turn: 2,
         stepIndex: 1
       })
-    ).toEqual(["goTo 2 1"]);
+    ).toEqual(['goTo {"turn":2,"stepIndex":1}']);
     expect(
       route({
         type: "setTarget",
@@ -91,14 +94,14 @@ describe("message validation and routing", () => {
         agent: "claude",
         model: ""
       })
-    ).toEqual(['setModel {"kind":"fixed","agent":"claude"} undefined']);
+    ).toEqual(['setModel {"choice":{"kind":"fixed","agent":"claude"}}']);
     expect(
       route({
         type: "setModel",
         agent: "auto",
         model: "x"
       })
-    ).toEqual(['setModel {"kind":"auto"} "x"']);
+    ).toEqual(['setModel {"choice":{"kind":"auto"},"model":"x"}']);
     expect(
       route({
         type: "setEffort",
@@ -138,7 +141,10 @@ describe("message validation and routing", () => {
 
 describe("webview html", () => {
   it("allows scripts only by nonce or from the extension, and no network", () => {
-    const policy = contentSecurityPolicy("vscode-resource:", "abc");
+    const policy = contentSecurityPolicy({
+      cspSource: "vscode-resource:",
+      nonce: "abc"
+    });
     expect(policy).toContain("default-src 'none'");
     expect(policy).toContain("script-src 'nonce-abc' vscode-resource:");
     expect(policy).toContain("connect-src 'none'");

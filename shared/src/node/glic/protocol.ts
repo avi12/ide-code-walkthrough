@@ -24,7 +24,7 @@ export const IMAGE_HEIGHT_HEADER = "X-Image-Height";
 
 export const MAX_BODY_BYTES = 64 * 1024;
 
-export function pairPageUrl(port: BridgePort, code: PairingCode) {
+export function pairPageUrl({ port, code }: { port: BridgePort; code: PairingCode }) {
   return `http://${BRIDGE_HOST}:${port}${BridgePath.PAIR_PAGE}?${CODE_PARAMETER}=${code}`;
 }
 

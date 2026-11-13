@@ -14,10 +14,14 @@ import { HTTP_TIMEOUTS_MS, send } from "./http.ts";
 
 const NAME = "the Anthropic API";
 
-function outcomeReply(outcome: HttpOutcome, config: ApiConfig) {
+function outcomeReply({ outcome, config }: { outcome: HttpOutcome; config: ApiConfig }) {
   switch (outcome.kind) {
     case "response":
-      return anthropicReply(outcome.status, outcome.body, config.key);
+      return anthropicReply({
+        status: outcome.status,
+        body: outcome.body,
+        key: config.key
+      });
     case "timeout":
       return {
         type: "failed",
@@ -40,7 +44,7 @@ function outcomeReply(outcome: HttpOutcome, config: ApiConfig) {
 export class AnthropicTransport implements ChatTransport {
   constructor(private readonly config: ApiConfig) {}
 
-  async ask(prompt: string, signal: AbortSignal) {
+  async ask({ prompt, signal }: { prompt: string; signal: AbortSignal }) {
     const { key } = this.config;
     if (key === undefined) {
       return {
@@ -49,7 +53,11 @@ export class AnthropicTransport implements ChatTransport {
       } satisfies ChatReply;
     }
 
-    const body = anthropicRequestBody(this.config.model, this.config.effort, prompt);
+    const body = anthropicRequestBody({
+      model: this.config.model,
+      effort: this.config.effort,
+      prompt
+    });
     const problem = anthropicRequestProblem(body);
     if (problem !== undefined) {
       return {
@@ -59,7 +67,10 @@ export class AnthropicTransport implements ChatTransport {
     }
 
     const outcome = await send({
-      url: resolveUrl(this.config.baseUrl, ANTHROPIC_MESSAGES_PATH),
+      url: resolveUrl({
+        base: this.config.baseUrl,
+        path: ANTHROPIC_MESSAGES_PATH
+      }),
       method: "POST",
       headers: {
         "x-api-key": key,
@@ -70,6 +81,9 @@ export class AnthropicTransport implements ChatTransport {
       timeoutMs: HTTP_TIMEOUTS_MS.chatReply,
       signal
     });
-    return outcomeReply(outcome, this.config);
+    return outcomeReply({
+      outcome,
+      config: this.config
+    });
   }
 }

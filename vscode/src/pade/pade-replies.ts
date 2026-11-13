@@ -44,7 +44,11 @@ export class PadeReplies {
   }
 
   routing() {
-    return routingOf(this.#chosen, this.#link !== undefined, this.#ports.isEnabled());
+    return routingOf({
+      chosen: this.#chosen,
+      hasLink: this.#link !== undefined,
+      isPadeReplyEnabled: this.#ports.isEnabled()
+    });
   }
 
   setTarget(target: ReplyTarget) {
@@ -66,7 +70,7 @@ export class PadeReplies {
   }
 
   /** Sends `prompt` (the follow-up prompt for `text`) to the PADE session, adding `text` to the chat as the user's turn. */
-  async reply(text: string, prompt: string, sink: PadeReplySink) {
+  async reply({ text, prompt, sink }: { text: string; prompt: string; sink: PadeReplySink }) {
     sink.addUserTurn(text);
     const link = await this.refresh();
     if (link === undefined) {

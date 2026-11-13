@@ -74,7 +74,7 @@ export interface AgentRun {
 
 export interface AgentBackend {
   readonly agent: AgentId;
-  start(request: AgentRequest, onEvent: (event: AgentEvent) => void): AgentRun;
+  start({ request, onEvent }: { request: AgentRequest; onEvent: (event: AgentEvent) => void }): AgentRun;
 }
 
 /** One message to a chat service that cannot read files (an API): whole prompt in, whole reply out. */
@@ -90,5 +90,5 @@ export type ChatReply =
     };
 
 export interface ChatTransport {
-  ask(prompt: string, signal: AbortSignal): Promise<ChatReply>;
+  ask({ prompt, signal }: { prompt: string; signal: AbortSignal }): Promise<ChatReply>;
 }

@@ -40,7 +40,7 @@ export interface VoiceTool extends FunctionDeclaration {
   readonly parameters: readonly FunctionParameter[];
 }
 
-function required(name: string, type: FunctionParameter["type"], description: string) {
+function required({ name, type, description }: { name: string; type: FunctionParameter["type"]; description: string }) {
   return {
     name,
     type,
@@ -56,7 +56,13 @@ export const VOICE_TOOLS = [
     description:
       "Ask the coding agent, which reads the project's code, how something works. It answers with a step-by-step " +
       "walkthrough shown beside the code, after a minute or two. Use it for any question that needs the code.",
-    parameters: [required("question", "STRING", "The user's question, complete and self-contained, in English")]
+    parameters: [
+      required({
+        name: "question",
+        type: "STRING",
+        description: "The user's question, complete and self-contained, in English"
+      })
+    ]
   },
   {
     name: "next_step",
@@ -71,7 +77,13 @@ export const VOICE_TOOLS = [
   {
     name: "go_to_step",
     description: "Show one step of the walkthrough by its number.",
-    parameters: [required("step_number", "INTEGER", "The step's number as the user says it, starting at 1")]
+    parameters: [
+      required({
+        name: "step_number",
+        type: "INTEGER",
+        description: "The step's number as the user says it, starting at 1"
+      })
+    ]
   },
   {
     name: "reply",
@@ -79,7 +91,11 @@ export const VOICE_TOOLS = [
       "Send a follow-up about the step on screen to the coding agent, when the context you have cannot answer it. " +
       "Its answer arrives later.",
     parameters: [
-      required("text", "STRING", "The follow-up, complete and self-contained"),
+      required({
+        name: "text",
+        type: "STRING",
+        description: "The follow-up, complete and self-contained"
+      }),
       {
         name: "to_pade",
         type: "BOOLEAN",
@@ -108,23 +124,26 @@ export function voiceToolByName(name: string) {
 
 type Args = Readonly<Record<string, unknown>>;
 
-function textArg(args: Args, name: string) {
+function textArg({ args, name }: { args: Args; name: string }) {
   const value = args[name];
   const text = typeof value === "string" ? value.trim() : "";
   return text === "" ? undefined : text;
 }
 
 /** Gemini may send a whole number as `2` or `2.0`. */
-function positiveWholeArg(args: Args, name: string) {
+function positiveWholeArg({ args, name }: { args: Args; name: string }) {
   const value = args[name];
   const isPositiveWhole = typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 2_147_483_647;
   return isPositiveWhole ? value : undefined;
 }
 
-function commandOf(name: VoiceToolName, args: Args) {
+function commandOf({ name, args }: { name: VoiceToolName; args: Args }) {
   switch (name) {
     case "walk_through": {
-      const question = textArg(args, "question");
+      const question = textArg({
+        args,
+        name: "question"
+      });
       return (
         question === undefined
           ? undefined
@@ -139,7 +158,10 @@ function commandOf(name: VoiceToolName, args: Args) {
     case "previous_step":
       return { kind: "previousStep" } satisfies VoiceCommand | undefined;
     case "go_to_step": {
-      const stepNumber = positiveWholeArg(args, "step_number");
+      const stepNumber = positiveWholeArg({
+        args,
+        name: "step_number"
+      });
       return (
         stepNumber === undefined
           ? undefined
@@ -150,7 +172,10 @@ function commandOf(name: VoiceToolName, args: Args) {
       ) satisfies VoiceCommand | undefined;
     }
     case "reply": {
-      const text = textArg(args, "text");
+      const text = textArg({
+        args,
+        name: "text"
+      });
       return (
         text === undefined
           ? undefined
@@ -178,7 +203,10 @@ export function readToolCall(call: FunctionCall) {
     } satisfies ToolCallReading;
   }
 
-  const command = commandOf(tool.name, call.args);
+  const command = commandOf({
+    name: tool.name,
+    args: call.args
+  });
   if (command !== undefined) {
     return {
       kind: "command",

@@ -17,14 +17,17 @@ const REQUEST: AgentRequest = {
   effort: undefined
 };
 
-function runToEnd(backend: ApiAgentBackend, request: AgentRequest) {
+function runToEnd({ backend, request }: { backend: ApiAgentBackend; request: AgentRequest }) {
   return new Promise<AgentEvent[]>(resolve => {
     const events: AgentEvent[] = [];
-    backend.start(request, event => {
-      events.push(event);
+    backend.start({
+      request,
+      onEvent(event) {
+        events.push(event);
 
-      if (event.type === "finished" || event.type === "failed") {
-        resolve(events);
+        if (event.type === "finished" || event.type === "failed") {
+          resolve(events);
+        }
       }
     });
   });
@@ -49,21 +52,29 @@ describe("ApiAgentBackend", () => {
       status: 200,
       body: '{"choices":[{"message":{"content":"It works."}}]}'
     };
-    await withServer({ "/v1/chat/completions": reply }, async server => {
-      const backend = backendFor({
-        baseUrl: () => server.baseUrl,
-        key: async () => undefined,
-        model: () => testModel("m"),
-        effort: () => undefined
-      });
-      const events = await runToEnd(backend, REQUEST);
-      const last = events.at(-1);
-      expect(last?.type).toBe("finished");
-      expect(last).toMatchObject({
-        type: "finished",
-        text: "It works."
-      });
-      expect(events.filter(event => event.type === "finished")).toHaveLength(1);
+    await withServer({
+      replies: {
+        "/v1/chat/completions": reply
+      },
+      async body(server) {
+        const backend = backendFor({
+          baseUrl: () => server.baseUrl,
+          key: async () => undefined,
+          model: () => testModel("m"),
+          effort: () => undefined
+        });
+        const events = await runToEnd({
+          backend,
+          request: REQUEST
+        });
+        const last = events.at(-1);
+        expect(last?.type).toBe("finished");
+        expect(last).toMatchObject({
+          type: "finished",
+          text: "It works."
+        });
+        expect(events.filter(event => event.type === "finished")).toHaveLength(1);
+      }
     });
   });
 
@@ -74,7 +85,14 @@ describe("ApiAgentBackend", () => {
       model: () => undefined,
       effort: () => undefined
     });
-    expect((await runToEnd(noAddress, REQUEST)).at(-1)).toEqual({
+    expect(
+      (
+        await runToEnd({
+          backend: noAddress,
+          request: REQUEST
+        })
+      ).at(-1)
+    ).toEqual({
       type: "failed",
       message: "Set OpenAI-compatible endpoint's address in Settings"
     });
@@ -93,41 +111,54 @@ describe("ApiAgentBackend", () => {
         })
       })
     });
-    expect((await runToEnd(noKey, REQUEST)).at(-1)).toEqual({
+    expect(
+      (
+        await runToEnd({
+          backend: noKey,
+          request: REQUEST
+        })
+      ).at(-1)
+    ).toEqual({
       type: "failed",
       message: "Add Anthropic API's key in Settings (or set ANTHROPIC_API_KEY)"
     });
   });
 
   it("fails once when cancelled", async () => {
-    await withServer({}, async server => {
-      const backend = new ApiAgentBackend("anthropic-api", {
-        config: {
-          baseUrl: () => baseUrl(server.origin),
-          key: async () => testKey("k"),
-          model: () => undefined,
-          effort: () => undefined
-        },
-        projectTools: () => ({
-          run: async call => ({
-            call,
-            progress: "x",
-            text: "y"
+    await withServer({
+      replies: {},
+      async body(server) {
+        const backend = new ApiAgentBackend("anthropic-api", {
+          config: {
+            baseUrl: () => baseUrl(server.origin),
+            key: async () => testKey("k"),
+            model: () => undefined,
+            effort: () => undefined
+          },
+          projectTools: () => ({
+            run: async call => ({
+              call,
+              progress: "x",
+              text: "y"
+            })
           })
-        })
-      });
-      const events = new Promise<AgentEvent[]>(resolve => {
-        const seen: AgentEvent[] = [];
-        const run = backend.start(REQUEST, event => {
-          seen.push(event);
-
-          if (event.type === "failed" || event.type === "finished") {
-            resolve(seen);
-          }
         });
-        run.cancel();
-      });
-      expect((await events).at(-1)?.type).toBe("failed");
+        const events = new Promise<AgentEvent[]>(resolve => {
+          const seen: AgentEvent[] = [];
+          const run = backend.start({
+            request: REQUEST,
+            onEvent(event) {
+              seen.push(event);
+
+              if (event.type === "failed" || event.type === "finished") {
+                resolve(seen);
+              }
+            }
+          });
+          run.cancel();
+        });
+        expect((await events).at(-1)?.type).toBe("failed");
+      }
     });
   });
 
@@ -148,9 +179,29 @@ describe("efforts and models", () => {
 
   it("suggests fixed models, and discovered ones only for local or custom servers", () => {
     const discovered = [requireApiProvider("ollama").defaultModel].flatMap(model => model ?? []);
-    expect(modelSuggestions("claude", () => discovered)).toHaveLength(3);
-    expect(modelSuggestions("ollama", () => undefined)).toEqual([]);
-    expect(modelSuggestions("ollama", () => discovered)).toBe(discovered);
-    expect(modelSuggestions("openai-api", () => discovered)).toHaveLength(2);
+    expect(
+      modelSuggestions({
+        agent: "claude",
+        discovered: () => discovered
+      })
+    ).toHaveLength(3);
+    expect(
+      modelSuggestions({
+        agent: "ollama",
+        discovered: () => undefined
+      })
+    ).toEqual([]);
+    expect(
+      modelSuggestions({
+        agent: "ollama",
+        discovered: () => discovered
+      })
+    ).toBe(discovered);
+    expect(
+      modelSuggestions({
+        agent: "openai-api",
+        discovered: () => discovered
+      })
+    ).toHaveLength(2);
   });
 });

@@ -52,21 +52,27 @@ export function pairingCode(value: string) {
 }
 
 /** Compares in constant time, so a guess learns nothing from how long the answer took. */
-export function isSameSecret(known: string, given: string) {
+export function isSameSecret({ known, given }: { known: string; given: string }) {
   const knownBytes = Buffer.from(known, "utf8");
   const givenBytes = Buffer.from(given, "utf8");
   return knownBytes.length === givenBytes.length && timingSafeEqual(knownBytes, givenBytes);
 }
 
 /** True when an `Authorization` header carries exactly this token. */
-export function isAuthorized(token: BridgeToken, authorization: string | undefined) {
+export function isAuthorized({ token, authorization }: { token: BridgeToken; authorization: string | undefined }) {
   if (authorization === undefined || !authorization.startsWith(BEARER)) {
     return false;
   }
 
-  return isSameSecret(token, authorization.slice(BEARER.length));
+  return isSameSecret({
+    known: token,
+    given: authorization.slice(BEARER.length)
+  });
 }
 
-export function codeMatches(code: PairingCode, given: string) {
-  return isSameSecret(code, given);
+export function codeMatches({ code, given }: { code: PairingCode; given: string }) {
+  return isSameSecret({
+    known: code,
+    given
+  });
 }

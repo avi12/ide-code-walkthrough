@@ -27,15 +27,30 @@
   let stepKey = null;
   let isNarrationRequested = false;
 
-  const narration = new Narration(subtitles, renderPlayButton, sentence => send("narrationFocus", { sentence }));
-  const fitReply = bindComposer(replyText, submitReply);
+  const narration = new Narration(subtitles, renderPlayButton, sentence =>
+    send({
+      type: "narrationFocus",
+      data: {
+        sentence
+      }
+    })
+  );
+  const fitReply = bindComposer({
+    textarea: replyText,
+    submit: submitReply
+  });
   bindReplyTarget(replyTarget);
 
   // The IDE sizes the editor block to the card, so report every height change
   function reportHeight() {
     const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
     window.scrollTo(0, 0);
-    send("height", { px: height });
+    send({
+      type: "height",
+      data: {
+        px: height
+      }
+    });
   }
   new ResizeObserver(reportHeight).observe(document.documentElement);
 
@@ -45,14 +60,22 @@
     const cursor = getComputedStyle(event.target).cursor;
     if (cursor !== lastCursor) {
       lastCursor = cursor;
-      send("cursor", { cursor });
+      send({
+        type: "cursor",
+        data: {
+          cursor
+        }
+      });
     }
   });
   document.documentElement.addEventListener("mouseleave", () => {
     lastCursor = null;
   });
 
-  bindStepNav(byId("previous"), byId("next"));
+  bindStepNav({
+    previous: byId("previous"),
+    next: byId("next")
+  });
   byId("reply").addEventListener("submit", event => {
     event.preventDefault();
     submitReply();
@@ -79,7 +102,12 @@
       return;
     }
 
-    send("stepReply", { text });
+    send({
+      type: "stepReply",
+      data: {
+        text
+      }
+    });
     replyText.value = "";
     fitReply();
   }
@@ -91,7 +119,7 @@
 
     isNarrationRequested = true;
     showStatus("Preparing the voice...");
-    send("narrate");
+    send({ type: "narrate" });
   }
 
   function showStatus(text) {
@@ -110,68 +138,99 @@
     }
   }
 
-  on("step", step => {
-    const isNewStep = step.key !== stepKey;
-    if (isNewStep) {
-      stepKey = step.key;
-      narration.stop();
-      isNarrationRequested = false;
-      subtitles.hidden = true;
+  on({
+    type: "step",
+    handler(step) {
+      const isNewStep = step.key !== stepKey;
+      if (isNewStep) {
+        stepKey = step.key;
+        narration.stop();
+        isNarrationRequested = false;
+        subtitles.hidden = true;
+        showStatus(null);
+        byId("title").textContent = step.title;
+        byId("location").textContent = step.location;
+        const area = byId("area");
+        area.hidden = !step.area;
+
+        if (step.area) {
+          paintAreaChip({
+            chip: area,
+            area: step.area
+          });
+        }
+
+        renderMarkdown({
+          element: byId("explanation"),
+          markdown: step.explanation
+        });
+        const diagram = byId("diagram");
+        diagram.replaceChildren();
+
+        if (step.mermaid) {
+          renderMarkdown({
+            element: diagram,
+            markdown: "```mermaid\n" + step.mermaid + "\n```"
+          });
+        }
+      }
+
+      byId("position").textContent = `${step.index + 1} of ${step.count}`;
+      renderStepNav({
+        previous: byId("previous"),
+        next: byId("next"),
+        index: step.index,
+        count: step.count
+      });
+      playButton.hidden = !step.isNarrationEnabled;
+      renderReplyTarget({
+        container: replyTarget,
+        sendButton: byId("send"),
+        view: step,
+        chatLabel: "Reply"
+      });
+
+      if (isNewStep && step.isAutoPlay && step.isNarrationEnabled) {
+        requestNarration();
+      }
+
+      reportHeight();
+    }
+  });
+
+  on({
+    type: "narration",
+    async handler(clip) {
+      if (clip.key !== stepKey) {
+        return;
+      }
+
       showStatus(null);
-      byId("title").textContent = step.title;
-      byId("location").textContent = step.location;
-      const area = byId("area");
-      area.hidden = !step.area;
-
-      if (step.area) {
-        paintAreaChip(area, step.area);
-      }
-
-      renderMarkdown(byId("explanation"), step.explanation);
-      const diagram = byId("diagram");
-      diagram.replaceChildren();
-
-      if (step.mermaid) {
-        renderMarkdown(diagram, "```mermaid\n" + step.mermaid + "\n```");
+      narration.load(clip);
+      subtitles.hidden = false;
+      const isPlaying = await narration.play();
+      if (!isPlaying) {
+        showStatus("Press play to listen");
       }
     }
-
-    byId("position").textContent = `${step.index + 1} of ${step.count}`;
-    renderStepNav(byId("previous"), byId("next"), step.index, step.count);
-    playButton.hidden = !step.isNarrationEnabled;
-    renderReplyTarget(replyTarget, byId("send"), step, "Reply");
-
-    if (isNewStep && step.isAutoPlay && step.isNarrationEnabled) {
-      requestNarration();
-    }
-
-    reportHeight();
   });
 
-  on("narration", async clip => {
-    if (clip.key !== stepKey) {
-      return;
-    }
+  on({
+    type: "narrationFailed",
+    handler({ key, message }) {
+      if (key !== stepKey) {
+        return;
+      }
 
-    showStatus(null);
-    narration.load(clip);
-    subtitles.hidden = false;
-    const isPlaying = await narration.play();
-    if (!isPlaying) {
-      showStatus("Press play to listen");
+      isNarrationRequested = false;
+      showStatus(message);
     }
   });
 
-  on("narrationFailed", ({ key, message }) => {
-    if (key !== stepKey) {
-      return;
-    }
-
-    isNarrationRequested = false;
-    showStatus(message);
+  on({
+    type: "focusReply",
+    handler: () => replyText.focus()
   });
-
-  on("focusReply", () => replyText.focus());
 
   card.addEventListener("keydown", event => {
     const isEscape = event.key === "Escape" && event.target === replyText;

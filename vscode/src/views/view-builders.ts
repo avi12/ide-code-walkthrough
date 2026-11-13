@@ -66,7 +66,15 @@ export function locationOf(step: WalkthroughStep) {
   return `${step.file}:${step.lines.start}-${step.lines.end}`;
 }
 
-function modelViewOf(snapshot: SessionSnapshot, choices: ChatChoices, catalog: AgentCatalog) {
+function modelViewOf({
+  snapshot,
+  choices,
+  catalog
+}: {
+  snapshot: SessionSnapshot;
+  choices: ChatChoices;
+  catalog: AgentCatalog;
+}) {
   const resolved = snapshot.agent;
   if (resolved === undefined) {
     return null;
@@ -100,7 +108,15 @@ function modelViewOf(snapshot: SessionSnapshot, choices: ChatChoices, catalog: A
   } satisfies ModelView | null;
 }
 
-function effortViewOf(agent: AgentId | undefined, chosen: Effort | undefined, catalog: AgentCatalog) {
+function effortViewOf({
+  agent,
+  chosen,
+  catalog
+}: {
+  agent: AgentId | undefined;
+  chosen: Effort | undefined;
+  catalog: AgentCatalog;
+}) {
   const levels = agent === undefined ? [] : catalog.supportedEfforts(agent);
   if (levels.length === 0) {
     return null;
@@ -115,7 +131,7 @@ function effortViewOf(agent: AgentId | undefined, chosen: Effort | undefined, ca
   } satisfies EffortView | null;
 }
 
-function stepLinkOf(step: WalkthroughStep, catalog: AgentCatalog) {
+function stepLinkOf({ step, catalog }: { step: WalkthroughStep; catalog: AgentCatalog }) {
   return {
     title: step.title,
     location: locationOf(step),
@@ -123,26 +139,50 @@ function stepLinkOf(step: WalkthroughStep, catalog: AgentCatalog) {
   } satisfies StepLinkView;
 }
 
-function walkthroughViewOf(walkthrough: Walkthrough, catalog: AgentCatalog) {
+function walkthroughViewOf({ walkthrough, catalog }: { walkthrough: Walkthrough; catalog: AgentCatalog }) {
   return {
     title: walkthrough.title,
     summary: walkthrough.summary,
-    steps: walkthrough.steps.map(step => stepLinkOf(step, catalog))
+    steps: walkthrough.steps.map(step =>
+      stepLinkOf({
+        step,
+        catalog
+      })
+    )
   } satisfies WalkthroughView;
 }
 
-function turnViewOf(turn: ChatTurn, catalog: AgentCatalog) {
+function turnViewOf({ turn, catalog }: { turn: ChatTurn; catalog: AgentCatalog }) {
   return {
     id: turn.id,
     role: turn.role,
     text: turn.text,
-    walkthrough: turn.walkthrough === undefined ? null : walkthroughViewOf(turn.walkthrough, catalog)
+    walkthrough:
+      turn.walkthrough === undefined
+        ? null
+        : walkthroughViewOf({
+            walkthrough: turn.walkthrough,
+            catalog
+          })
   } satisfies TurnView;
 }
 
-export function chatViewOf(snapshot: SessionSnapshot, choices: ChatChoices, catalog: AgentCatalog) {
+export function chatViewOf({
+  snapshot,
+  choices,
+  catalog
+}: {
+  snapshot: SessionSnapshot;
+  choices: ChatChoices;
+  catalog: AgentCatalog;
+}) {
   return {
-    turns: snapshot.turns.map(turn => turnViewOf(turn, catalog)),
+    turns: snapshot.turns.map(turn =>
+      turnViewOf({
+        turn,
+        catalog
+      })
+    ),
     cursor: snapshot.cursor ?? null,
     stepCount: stepCount(snapshot),
     currentStepTitle: currentStep(snapshot)?.title ?? null,
@@ -150,12 +190,16 @@ export function chatViewOf(snapshot: SessionSnapshot, choices: ChatChoices, cata
     progress: snapshot.progress ?? null,
     streamingText: snapshot.streamingText,
     agentName: snapshot.agent === undefined ? null : catalog.displayName(snapshot.agent),
-    model: modelViewOf(snapshot, choices, catalog),
-    effort: effortViewOf(
-      snapshot.agent,
-      snapshot.agent === undefined ? undefined : choices.effortOf(snapshot.agent),
+    model: modelViewOf({
+      snapshot,
+      choices,
       catalog
-    ),
+    }),
+    effort: effortViewOf({
+      agent: snapshot.agent,
+      chosen: snapshot.agent === undefined ? undefined : choices.effortOf(snapshot.agent),
+      catalog
+    }),
     recents: choices.recents.map(recent => ({
       id: recent.id,
       title: recent.title,
@@ -190,12 +234,17 @@ export function stepKeyOf(snapshot: SessionSnapshot) {
   return stepKey(`${cursor.turn}:${cursor.stepIndex}:${locationOf(step)}`);
 }
 
-export function stepViewOf(
-  snapshot: SessionSnapshot,
-  narration: NarrationOptions,
-  catalog: AgentCatalog,
-  reply: ReplyRouting = NO_PADE_ROUTING
-) {
+export function stepViewOf({
+  snapshot,
+  narration,
+  catalog,
+  reply = NO_PADE_ROUTING
+}: {
+  snapshot: SessionSnapshot;
+  narration: NarrationOptions;
+  catalog: AgentCatalog;
+  reply?: ReplyRouting;
+}) {
   const step = currentStep(snapshot);
   const key = stepKeyOf(snapshot);
   if (step === undefined || key === undefined || snapshot.cursor === undefined) {

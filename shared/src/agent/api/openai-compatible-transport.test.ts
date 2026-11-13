@@ -24,7 +24,7 @@ interface Setup {
   readonly effort?: ApiConfig["effort"];
 }
 
-function transport(server: FakeServer, setup: Setup = {}) {
+function transport({ server, setup = {} }: { server: FakeServer; setup?: Setup }) {
   const config: ApiConfig = {
     provider: requireApiProvider(setup.provider ?? "openai-compatible"),
     baseUrl: server.baseUrl,
@@ -35,8 +35,11 @@ function transport(server: FakeServer, setup: Setup = {}) {
   return new OpenAiCompatibleTransport(config, { discovery: new ModelDiscovery() });
 }
 
-function ask(target: OpenAiCompatibleTransport, prompt = "x") {
-  return target.ask(prompt, new AbortController().signal);
+function ask({ target, prompt = "x" }: { target: OpenAiCompatibleTransport; prompt?: string }) {
+  return target.ask({
+    prompt,
+    signal: new AbortController().signal
+  });
 }
 
 function failureOf(reply: ChatReply) {
@@ -47,135 +50,219 @@ function failureOf(reply: ChatReply) {
   return reply.message;
 }
 
-function sentBody(server: FakeServer, index = 0) {
+function sentBody({ server, index = 0 }: { server: FakeServer; index?: number }) {
   return JSON.parse(server.seen[index]?.body ?? "{}") as Record<string, unknown>;
 }
 
 describe("OpenAiCompatibleTransport", () => {
   it("answers with the first choice's text and sends model and message", async () => {
-    await withServer({ [CHAT]: OK }, async server => {
-      expect(await ask(transport(server), "hi")).toEqual({
-        type: "answered",
-        text: "hello",
-        conversation: undefined
-      });
-      const body = sentBody(server);
-      expect(body["model"]).toBe("m1");
-      expect(body["messages"]).toEqual([
-        {
-          role: "user",
-          content: "hi"
-        }
-      ]);
+    await withServer({
+      replies: {
+        [CHAT]: OK
+      },
+      async body(server) {
+        expect(
+          await ask({
+            target: transport({ server }),
+            prompt: "hi"
+          })
+        ).toEqual({
+          type: "answered",
+          text: "hello",
+          conversation: undefined
+        });
+        const body = sentBody({ server });
+        expect(body["model"]).toBe("m1");
+        expect(body["messages"]).toEqual([
+          {
+            role: "user",
+            content: "hi"
+          }
+        ]);
+      }
     });
   });
 
   it("sends a key as a bearer token and no key sends no header", async () => {
-    await withServer({ [CHAT]: OK }, async server => {
-      await ask(transport(server));
-      await ask(transport(server, { key: SECRET }));
-      expect(server.seen[0]?.headers["authorization"]).toBeUndefined();
-      expect(server.seen[1]?.headers["authorization"]).toBe(`Bearer ${SECRET}`);
+    await withServer({
+      replies: {
+        [CHAT]: OK
+      },
+      async body(server) {
+        await ask({ target: transport({ server }) });
+        await ask({
+          target: transport({
+            server,
+            setup: {
+              key: SECRET
+            }
+          })
+        });
+        expect(server.seen[0]?.headers["authorization"]).toBeUndefined();
+        expect(server.seen[1]?.headers["authorization"]).toBe(`Bearer ${SECRET}`);
+      }
     });
   });
 
   it("sends reasoning effort only to OpenAI", async () => {
-    await withServer({ [CHAT]: OK }, async server => {
-      await ask(
-        transport(server, {
-          provider: "openai-api",
-          key: "k",
-          effort: "high"
-        })
-      );
-      await ask(
-        transport(server, {
-          provider: "ollama",
-          effort: "high"
-        })
-      );
-      await ask(
-        transport(server, {
-          provider: "openai-api",
-          key: "k"
-        })
-      );
-      expect(sentBody(server, 0)["reasoning_effort"]).toBe("high");
-      expect(sentBody(server, 1)).not.toHaveProperty("reasoning_effort");
-      expect(sentBody(server, 2)).not.toHaveProperty("reasoning_effort");
+    await withServer({
+      replies: {
+        [CHAT]: OK
+      },
+      async body(server) {
+        await ask({
+          target: transport({
+            server,
+            setup: {
+              provider: "openai-api",
+              key: "k",
+              effort: "high"
+            }
+          })
+        });
+        await ask({
+          target: transport({
+            server,
+            setup: {
+              provider: "ollama",
+              effort: "high"
+            }
+          })
+        });
+        await ask({
+          target: transport({
+            server,
+            setup: {
+              provider: "openai-api",
+              key: "k"
+            }
+          })
+        });
+        expect(
+          sentBody({
+            server,
+            index: 0
+          })["reasoning_effort"]
+        ).toBe("high");
+        expect(
+          sentBody({
+            server,
+            index: 1
+          })
+        ).not.toHaveProperty("reasoning_effort");
+        expect(
+          sentBody({
+            server,
+            index: 2
+          })
+        ).not.toHaveProperty("reasoning_effort");
+      }
     });
   });
 
   it("turns error statuses into human messages that never include the key", async () => {
     const echoing = '{"error":{"message":"Incorrect API key provided: sk-secret"}}';
-    await withServer(
-      {
+    await withServer({
+      replies: {
         [CHAT]: {
           status: 401,
           body: echoing
         }
       },
-      async server => {
-        const message = failureOf(await ask(transport(server, { key: SECRET })));
+      async body(server) {
+        const message = failureOf(
+          await ask({
+            target: transport({
+              server,
+              setup: {
+                key: SECRET
+              }
+            })
+          })
+        );
         expect(message).toContain("401");
         expect(message).not.toContain(SECRET);
       }
-    );
-    await withServer(
-      {
+    });
+    await withServer({
+      replies: {
         [CHAT]: {
           status: 404,
           body: "{}"
         }
       },
-      async server => {
-        expect(failureOf(await ask(transport(server)))).toContain('no model "m1"');
+      async body(server) {
+        expect(failureOf(await ask({ target: transport({ server }) }))).toContain('no model "m1"');
       }
-    );
-    await withServer(
-      {
+    });
+    await withServer({
+      replies: {
         [CHAT]: {
           status: 429,
           body: "{}"
         }
       },
-      async server => {
-        expect(failureOf(await ask(transport(server)))).toContain("429");
+      async body(server) {
+        expect(failureOf(await ask({ target: transport({ server }) }))).toContain("429");
       }
-    );
+    });
     const detail = {
       status: 500,
       body: '{"error":{"message":"boom with sk-secret"}}'
     };
-    await withServer({ [CHAT]: detail }, async server => {
-      const message = failureOf(await ask(transport(server, { key: SECRET })));
-      expect(message).toContain("boom");
-      expect(message).not.toContain(SECRET);
+    await withServer({
+      replies: {
+        [CHAT]: detail
+      },
+      async body(server) {
+        const message = failureOf(
+          await ask({
+            target: transport({
+              server,
+              setup: {
+                key: SECRET
+              }
+            })
+          })
+        );
+        expect(message).toContain("boom");
+        expect(message).not.toContain(SECRET);
+      }
     });
   });
 
   it("fails fast on a request body that breaks its schema and never sends it", async () => {
-    await withServer({ [CHAT]: OK }, async server => {
-      const config: ApiConfig = {
-        provider: requireApiProvider("ollama"),
-        baseUrl: server.baseUrl,
-        key: undefined,
-        model: testModel("m"),
-        effort: undefined
-      };
-      const bad = new OpenAiCompatibleTransport(config, {
-        buildBody: () => ({
-          model: "m",
-          extra: 1
-        })
-      });
-      expect(failureOf(await ask(bad))).toContain("bad request body");
-      expect(server.seen).toEqual([]);
+    await withServer({
+      replies: {
+        [CHAT]: OK
+      },
+      async body(server) {
+        const config: ApiConfig = {
+          provider: requireApiProvider("ollama"),
+          baseUrl: server.baseUrl,
+          key: undefined,
+          model: testModel("m"),
+          effort: undefined
+        };
+        const bad = new OpenAiCompatibleTransport(config, {
+          buildBody: () => ({
+            model: "m",
+            extra: 1
+          })
+        });
+        expect(failureOf(await ask({ target: bad }))).toContain("bad request body");
+        expect(server.seen).toEqual([]);
+      }
     });
   });
 
   it("builds bodies that satisfy the request schema", () => {
-    const body = openAiChatBody(testModel("m"), "hi", requireApiProvider("openai-api"), "high");
+    const body = openAiChatBody({
+      model: testModel("m"),
+      prompt: "hi",
+      provider: requireApiProvider("openai-api"),
+      effort: "high"
+    });
     expect(openAiChatBodyViolation(body)).toBeUndefined();
     expect(
       openAiChatBodyViolation({
@@ -186,17 +273,17 @@ describe("OpenAiCompatibleTransport", () => {
   });
 
   it("fails on a malformed success body", async () => {
-    await withServer(
-      {
+    await withServer({
+      replies: {
         [CHAT]: {
           status: 200,
           body: '{"choices":[]}'
         }
       },
-      async server => {
-        expect(failureOf(await ask(transport(server)))).toContain("unexpected reply");
+      async body(server) {
+        expect(failureOf(await ask({ target: transport({ server }) }))).toContain("unexpected reply");
       }
-    );
+    });
   });
 
   it("tells to start the server when a local port is closed", async () => {
@@ -207,7 +294,9 @@ describe("OpenAiCompatibleTransport", () => {
       model: testModel("m"),
       effort: undefined
     };
-    const message = failureOf(await ask(new OpenAiCompatibleTransport(config, { discovery: new ModelDiscovery() })));
+    const message = failureOf(
+      await ask({ target: new OpenAiCompatibleTransport(config, { discovery: new ModelDiscovery() }) })
+    );
     expect(message).toContain("Start Ollama");
   });
 
@@ -216,31 +305,67 @@ describe("OpenAiCompatibleTransport", () => {
       status: 200,
       body: '{"data":[{"id":"first"},{"id":"second"}]}'
     };
-    await withServer(
-      {
+    await withServer({
+      replies: {
         [CHAT]: OK,
         "/v1/models": models
       },
-      async server => {
-        await ask(transport(server, { model: null }));
-        expect(sentBody(server, server.seen.length - 1)["model"]).toBe("first");
+      async body(server) {
+        await ask({
+          target: transport({
+            server,
+            setup: {
+              model: null
+            }
+          })
+        });
+        expect(
+          sentBody({
+            server,
+            index: server.seen.length - 1
+          })["model"]
+        ).toBe("first");
       }
-    );
-    await withServer({ [CHAT]: OK }, async server => {
-      expect(failureOf(await ask(transport(server, { model: null })))).toContain("Pick a model");
+    });
+    await withServer({
+      replies: {
+        [CHAT]: OK
+      },
+      async body(server) {
+        expect(
+          failureOf(
+            await ask({
+              target: transport({
+                server,
+                setup: {
+                  model: null
+                }
+              })
+            })
+          )
+        ).toContain("Pick a model");
+      }
     });
   });
 
   it("uses OpenAI's default model when none is chosen", async () => {
-    await withServer({ [CHAT]: OK }, async server => {
-      await ask(
-        transport(server, {
-          provider: "openai-api",
-          key: "k",
-          model: null
-        })
-      );
-      expect(sentBody(server)["model"]).toBe(requireApiProvider("openai-api").defaultModel);
+    await withServer({
+      replies: {
+        [CHAT]: OK
+      },
+      async body(server) {
+        await ask({
+          target: transport({
+            server,
+            setup: {
+              provider: "openai-api",
+              key: "k",
+              model: null
+            }
+          })
+        });
+        expect(sentBody({ server })["model"]).toBe(requireApiProvider("openai-api").defaultModel);
+      }
     });
   });
 });

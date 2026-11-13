@@ -35,7 +35,7 @@ const fetchText: FetchText = async (url, userAgent) => {
 };
 
 export interface NarrationEngine {
-  speak(request: NarrationRequest, signal?: AbortSignal): Promise<SynthesisOutcome>;
+  speak({ request, signal }: { request: NarrationRequest; signal?: AbortSignal }): Promise<SynthesisOutcome>;
   voiceList(): Promise<VoiceListResult>;
 }
 
@@ -107,8 +107,8 @@ export function createEdgeEngine({
     return (result.kind === "voices" ? result.voices : undefined) satisfies readonly Voice[] | undefined;
   }
 
-  async function speak(request: NarrationRequest, signal?: AbortSignal) {
-    const chunks = splitIntoChunks(request.text);
+  async function speak({ request, signal }: { request: NarrationRequest; signal?: AbortSignal }) {
+    const chunks = splitIntoChunks({ text: request.text });
     if (chunks.length === 0) {
       return {
         kind: "failed",
@@ -141,7 +141,10 @@ export function createEdgeEngine({
         words: outcome.words
       });
     }
-    const clip = assembleClip(request.text, spoken);
+    const clip = assembleClip({
+      text: request.text,
+      chunks: spoken
+    });
     if (clip.audio.byteLength === 0) {
       return {
         kind: "failed",
@@ -188,7 +191,7 @@ export function createNarrationService(engine: NarrationEngine = createEdgeEngin
 
   async function synthesize(request: NarrationRequest) {
     try {
-      const outcome = await engine.speak(request);
+      const outcome = await engine.speak({ request });
       return (
         outcome.kind === "spoken"
           ? {

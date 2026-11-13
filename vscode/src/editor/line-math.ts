@@ -7,7 +7,7 @@ export interface LineSpan {
 }
 
 /** `range` (1-based, inclusive) clamped to a document of `lineCount` lines; undefined for an empty document. */
-export function spanOf(range: LineRange, lineCount: number) {
+export function spanOf({ range, lineCount }: { range: LineRange; lineCount: number }) {
   if (lineCount <= 0) {
     return undefined;
   }
@@ -24,7 +24,7 @@ export function spanOf(range: LineRange, lineCount: number) {
 export const NO_SENTENCE = -1;
 
 /** The lines lit while sentence `sentence` is spoken: its `focus` entry, else the whole step. */
-export function focusLines(step: WalkthroughStep, sentence: number) {
+export function focusLines({ step, sentence }: { step: WalkthroughStep; sentence: number }) {
   if (sentence === NO_SENTENCE) {
     return step.lines;
   }

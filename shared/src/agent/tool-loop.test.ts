@@ -8,20 +8,20 @@ import type { ToolCall } from "./tool-protocol.ts";
 
 const READ = '```tools\n[{"tool":"read","path":"a.kt"}]\n```';
 
-function explore(loop: ToolLoop, result: string) {
+function explore({ loop, result }: { loop: ToolLoop; result: string }) {
   const step = loop.read(READ);
   if (step.kind !== "explore") {
     throw new Error(`Expected tool calls, got ${step.kind}`);
   }
 
-  loop.record(
+  loop.record({
     step,
-    step.calls.map(call => ({
+    results: step.calls.map(call => ({
       call,
       progress: "Reading a.kt",
       text: result
     }))
-  );
+  });
 }
 
 describe("ToolLoop", () => {
@@ -33,7 +33,10 @@ describe("ToolLoop", () => {
     const first = loop.prompt();
     expect(first.startsWith("## Your tools")).toBe(true);
     expect(first.endsWith("## The question\nHow?")).toBe(true);
-    explore(loop, "a.kt lines 1-1 of 1\n1| val x = 1");
+    explore({
+      loop,
+      result: "a.kt lines 1-1 of 1\n1| val x = 1"
+    });
     const second = loop.prompt();
     expect(loop.round).toBe(2);
     expect(second).toContain("## Round 1: read a.kt\n### read a.kt\n```text\na.kt lines 1-1 of 1\n1| val x = 1\n```");
@@ -45,7 +48,10 @@ describe("ToolLoop", () => {
       maxRounds: 2
     });
     expect(loop.prompt()).not.toContain("last reply");
-    explore(loop, "x");
+    explore({
+      loop,
+      result: "x"
+    });
     expect(loop.prompt()).toContain("This is your last reply");
     expect(loop.read(READ)).toEqual({ kind: "out-of-rounds" });
     expect(loop.read("Here it is.")).toEqual({
@@ -60,8 +66,14 @@ describe("ToolLoop", () => {
       maxRounds: 6,
       maxPromptLength: 3_500
     });
-    explore(loop, "first ".repeat(200));
-    explore(loop, "second ".repeat(200));
+    explore({
+      loop,
+      result: "first ".repeat(200)
+    });
+    explore({
+      loop,
+      result: "second ".repeat(200)
+    });
     const prompt = loop.prompt();
     expect(prompt).toContain("## Round 1: read a.kt\n(Results left out to save space.)");
     expect(prompt).toContain("second second");
@@ -75,7 +87,10 @@ describe("ToolLoop", () => {
       throw new Error("Expected explore");
     }
 
-    loop.record(step, []);
+    loop.record({
+      step,
+      results: []
+    });
     expect(loop.prompt()).toContain('- Not a valid call: {"tool":"read","path":"../x"}');
   });
 
@@ -99,13 +114,16 @@ describe("ToolLoop", () => {
       rejected: [],
       prose: ""
     };
-    loop.record(step, [
-      {
-        call,
-        progress: "Listing src",
-        text: "Main.kt"
-      }
-    ]);
+    loop.record({
+      step,
+      results: [
+        {
+          call,
+          progress: "Listing src",
+          text: "Main.kt"
+        }
+      ]
+    });
     expect(loop.prompt()).toContain("## Round 1: list src");
   });
 

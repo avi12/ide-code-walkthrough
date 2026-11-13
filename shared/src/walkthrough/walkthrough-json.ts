@@ -11,7 +11,7 @@ const MERMAID_FENCE = /^\s*(```|~~~)\s*mermaid\s*\n(.*?)\n?\s*(```|~~~)\s*$/s;
 const DEFAULT_TITLE = "Walkthrough";
 const STEPS_POINTER = "/steps";
 
-function text(json: JsonObject, name: string) {
+function text({ json, name }: { json: JsonObject; name: string }) {
   const value = json[name];
   const trimmed = typeof value === "string" ? value.trim() : "";
   return trimmed === "" ? undefined : trimmed;
@@ -27,13 +27,18 @@ function unfenceMermaid(source: string) {
 function rangeOf(json: JsonObject) {
   const start = json["startLine"];
   const end = json["endLine"] ?? start;
-  return (typeof start === "number" && typeof end === "number" ? lineRange(start, end) : undefined) satisfies
-    | LineRange
-    | undefined;
+  return (
+    typeof start === "number" && typeof end === "number"
+      ? lineRange({
+          start,
+          end
+        })
+      : undefined
+  ) satisfies LineRange | undefined;
 }
 
 /** The `focus` ranges that lie inside the step's own `lines`; one outside it (or ending before it starts) is dropped. */
-function focusRanges(json: JsonObject, lines: LineRange) {
+function focusRanges({ json, lines }: { json: JsonObject; lines: LineRange }) {
   const focus = json["focus"];
   const items: readonly unknown[] = Array.isArray(focus) ? focus : [];
   return items
@@ -71,17 +76,26 @@ function toStep(json: JsonObject) {
     return dropped("/endLine: ends before the step starts");
   }
 
-  const title = text(json, "title");
+  const title = text({
+    json,
+    name: "title"
+  });
   if (title === undefined) {
     return dropped("/title: is blank");
   }
 
-  const explanation = text(json, "explanation");
+  const explanation = text({
+    json,
+    name: "explanation"
+  });
   if (explanation === undefined) {
     return dropped("/explanation: is blank");
   }
 
-  const mermaid = text(json, "mermaid");
+  const mermaid = text({
+    json,
+    name: "mermaid"
+  });
   return {
     kind: "kept",
     step: {
@@ -90,9 +104,22 @@ function toStep(json: JsonObject) {
       title,
       explanation,
       mermaid: mermaid === undefined ? undefined : unfenceMermaid(mermaid),
-      narration: text(json, "narration") ?? title,
-      area: areaName(text(json, "area")) ?? inferredAreaName(file),
-      focus: focusRanges(json, lines)
+      narration:
+        text({
+          json,
+          name: "narration"
+        }) ?? title,
+      area:
+        areaName(
+          text({
+            json,
+            name: "area"
+          })
+        ) ?? inferredAreaName(file),
+      focus: focusRanges({
+        json,
+        lines
+      })
     }
   } satisfies StepOutcome;
 }
@@ -103,9 +130,18 @@ function toStep(json: JsonObject) {
  * A missing title reads as "Walkthrough", a missing narration as the step title.
  */
 export function toWalkthrough(json: JsonObject) {
-  const result = validate("walkthrough", json);
+  const result = validate({
+    name: "walkthrough",
+    value: json
+  });
   const errors = result.kind === "invalid" ? result.errors : [];
-  const isBlockInvalid = errors.some(error => violationIndexUnder(error, STEPS_POINTER) === undefined);
+  const isBlockInvalid = errors.some(
+    error =>
+      violationIndexUnder({
+        error,
+        prefix: STEPS_POINTER
+      }) === undefined
+  );
   const rawSteps = json["steps"];
   if (isBlockInvalid || !Array.isArray(rawSteps)) {
     return undefined;
@@ -113,7 +149,12 @@ export function toWalkthrough(json: JsonObject) {
 
   const items: readonly unknown[] = rawSteps;
   const steps = items.flatMap((item, index) => {
-    const hasViolations = reasonsFor(errors, STEPS_POINTER, index).length > 0;
+    const hasViolations =
+      reasonsFor({
+        errors,
+        prefix: STEPS_POINTER,
+        index
+      }).length > 0;
     if (hasViolations || !isRecord(item)) {
       return [] satisfies WalkthroughStep[];
     }
@@ -126,8 +167,16 @@ export function toWalkthrough(json: JsonObject) {
   }
 
   return {
-    title: text(json, "title") ?? DEFAULT_TITLE,
-    summary: text(json, "summary") ?? "",
+    title:
+      text({
+        json,
+        name: "title"
+      }) ?? DEFAULT_TITLE,
+    summary:
+      text({
+        json,
+        name: "summary"
+      }) ?? "",
     steps
   } satisfies Walkthrough | undefined;
 }

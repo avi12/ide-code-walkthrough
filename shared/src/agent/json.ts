@@ -35,7 +35,7 @@ function balancedEnd(text: string) {
 }
 
 /** Skips text before the first of `openers` and ignores anything after the first JSON value. */
-export function lenientFirstJson(content: string, openers: readonly string[]) {
+export function lenientFirstJson({ content, openers }: { content: string; openers: readonly string[] }) {
   const starts = openers.map(opener => content.indexOf(opener)).filter(position => position >= 0);
   if (starts.length === 0) {
     return undefined;

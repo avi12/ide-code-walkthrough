@@ -40,7 +40,7 @@ export function asToolRunner(tools: ProjectTools) {
   return (call: ToolCall) => Promise.resolve(tools.run(call));
 }
 
-function footer(isShown: boolean, text: string) {
+function footer({ isShown, text }: { isShown: boolean; text: string }) {
   return isShown ? `\n${text}` : "";
 }
 
@@ -87,7 +87,13 @@ function messageOf(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function createProjectTools(rootPath: string, limits: ToolLimits = DEFAULT_TOOL_LIMITS) {
+export function createProjectTools({
+  rootPath,
+  limits = DEFAULT_TOOL_LIMITS
+}: {
+  rootPath: string;
+  limits?: ToolLimits;
+}) {
   const scope = new ProjectScope(rootPath, limits.maxFileBytes);
   const activity = new ToolActivity(scope.root);
 
@@ -98,7 +104,10 @@ export function createProjectTools(rootPath: string, limits: ToolLimits = DEFAUL
   function cap(text: string) {
     return (
       text.slice(0, limits.maxResultLength) +
-      footer(text.length > limits.maxResultLength, `… (cut to ${limits.maxResultLength} characters)`)
+      footer({
+        isShown: text.length > limits.maxResultLength,
+        text: `… (cut to ${limits.maxResultLength} characters)`
+      })
     );
   }
 
@@ -124,7 +133,13 @@ export function createProjectTools(rootPath: string, limits: ToolLimits = DEFAUL
     }
     const shown = names.slice(0, limits.maxListEntries);
     const more = names.length - shown.length;
-    return (shown.join("\n") || "(empty)") + footer(more > 0, `… and ${more} more`);
+    return (
+      (shown.join("\n") || "(empty)") +
+      footer({
+        isShown: more > 0,
+        text: `… and ${more} more`
+      })
+    );
   }
 
   function read(call: Extract<ToolCall, { kind: "read" }>) {
@@ -150,11 +165,14 @@ export function createProjectTools(rootPath: string, limits: ToolLimits = DEFAUL
     for (let number = first; number <= last; number += 1) {
       numbered.push(`${number}| ${clip(lines[number - 1] ?? "")}`);
     }
-    const more = footer(last < requestedLast, `… (${lines.length} lines in all; read from line ${last + 1} for more)`);
+    const more = footer({
+      isShown: last < requestedLast,
+      text: `… (${lines.length} lines in all; read from line ${last + 1} for more)`
+    });
     return `${call.path} lines ${first}-${last} of ${lines.length}\n${numbered.join("\n")}${more}`;
   }
 
-  function matchesIn(file: string, pattern: RegExp, room: number) {
+  function matchesIn({ file, pattern, room }: { file: string; pattern: RegExp; room: number }) {
     const text = scope.readText(file);
     if (text.kind === "unreadable") {
       return [] satisfies readonly string[];
@@ -208,7 +226,13 @@ export function createProjectTools(rootPath: string, limits: ToolLimits = DEFAUL
           }
         } else if (entry.isFile() && !scope.isSkipped(child) && isInGlob(child)) {
           filesSearched += 1;
-          matches.push(...matchesIn(child, pattern, limits.maxMatches - matches.length));
+          matches.push(
+            ...matchesIn({
+              file: child,
+              pattern,
+              room: limits.maxMatches - matches.length
+            })
+          );
         }
       }
     }
@@ -219,7 +243,13 @@ export function createProjectTools(rootPath: string, limits: ToolLimits = DEFAUL
     }
 
     const isFull = matches.length >= limits.maxMatches;
-    return matches.join("\n") + footer(isFull, `… (stopped at ${limits.maxMatches} matches)`);
+    return (
+      matches.join("\n") +
+      footer({
+        isShown: isFull,
+        text: `… (stopped at ${limits.maxMatches} matches)`
+      })
+    );
   }
 
   return {

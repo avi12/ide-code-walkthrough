@@ -25,9 +25,15 @@ interface Harness {
 
 function startHost() {
   fake.reset();
-  fake.setConfig("agent", "ollama");
-  fake.addFile("/work/src/app.ts", APP_LINES);
-  const backend = fakeBackend(WALKTHROUGH_ANSWER);
+  fake.setConfig({
+    key: "agent",
+    value: "ollama"
+  });
+  fake.addFile({
+    path: "/work/src/app.ts",
+    lines: APP_LINES
+  });
+  const backend = fakeBackend({ answer: WALKTHROUGH_ANSWER });
   const narration = fakeNarration();
   const host = new WalkthroughHost(asExtensionContext(new FakeContext()), {
     registry: registryFor(backend),
@@ -283,8 +289,14 @@ describe("a question answered with a walkthrough, end to end", () => {
 describe("failures and edge cases", () => {
   it("says so in the chat when the agent fails", async () => {
     fake.reset();
-    fake.setConfig("agent", "ollama");
-    const failing = fakeBackend("", "boom");
+    fake.setConfig({
+      key: "agent",
+      value: "ollama"
+    });
+    const failing = fakeBackend({
+      answer: "",
+      failure: "boom"
+    });
     const host = new WalkthroughHost(asExtensionContext(new FakeContext()), {
       registry: registryFor(failing),
       narration: fakeNarration()
@@ -312,7 +324,10 @@ describe("failures and edge cases", () => {
 
   it("cancels the running agent and stops showing it as busy", async () => {
     fake.reset();
-    fake.setConfig("agent", "ollama");
+    fake.setConfig({
+      key: "agent",
+      value: "ollama"
+    });
     const backend = holdingBackend();
     const host = new WalkthroughHost(asExtensionContext(new FakeContext()), {
       registry: registryFor(backend),
@@ -332,7 +347,10 @@ describe("failures and edge cases", () => {
 
   it("tells the user narration is off instead of doing nothing", async () => {
     const { host, chat } = startHost();
-    fake.setConfig("narration.enabled", false);
+    fake.setConfig({
+      key: "narration.enabled",
+      value: false
+    });
     chat.receive({
       type: "ask",
       text: "q"

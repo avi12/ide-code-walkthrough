@@ -185,8 +185,10 @@ describe("createEdgeEngine", () => {
       fetchVoiceText: () => Promise.reject(new Error("no voice list for Latin text"))
     });
     const outcome = await engine.speak({
-      ...request,
-      text: "Hello"
+      request: {
+        ...request,
+        text: "Hello"
+      }
     });
     expect(outcome.kind).toBe("spoken");
 
@@ -210,12 +212,14 @@ describe("createEdgeEngine", () => {
     expect(
       (
         await engine.speak({
-          ...request,
-          text: "  "
+          request: {
+            ...request,
+            text: "  "
+          }
         })
       ).kind
     ).toBe("failed");
-    expect((await engine.speak(request)).kind).toBe("failed");
+    expect((await engine.speak({ request })).kind).toBe("failed");
   });
 
   it("keeps the voice list once fetched and fetches again after a failure", async () => {

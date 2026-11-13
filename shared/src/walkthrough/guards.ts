@@ -22,7 +22,10 @@ export function isLineRange(value: unknown): value is LineRange {
     isRecord(value) &&
     isLineNumber(value["start"]) &&
     isLineNumber(value["end"]) &&
-    lineRange(value["start"], value["end"]) !== undefined
+    lineRange({
+      start: value["start"],
+      end: value["end"]
+    }) !== undefined
   );
 }
 
@@ -34,7 +37,7 @@ export function isAreaName(value: unknown): value is AreaName {
   return typeof value === "string" && value.trim() === value && value !== "" && value.length <= MAX_AREA_NAME_LENGTH;
 }
 
-function isOptional<T>(value: unknown, guard: (candidate: unknown) => candidate is T) {
+function isOptional<T>({ value, guard }: { value: unknown; guard: (candidate: unknown) => candidate is T }) {
   return value === undefined || guard(value);
 }
 
@@ -42,7 +45,7 @@ function isString(value: unknown): value is string {
   return typeof value === "string";
 }
 
-function isContainedIn(range: LineRange, outer: LineRange) {
+function isContainedIn({ range, outer }: { range: LineRange; outer: LineRange }) {
   return range.start >= outer.start && range.end <= outer.end;
 }
 
@@ -54,13 +57,27 @@ export function isWalkthroughStep(value: unknown): value is WalkthroughStep {
   const lines = value["lines"];
   const focus = value["focus"];
   const isFocusValid =
-    Array.isArray(focus) && focus.every((range: unknown) => isLineRange(range) && isContainedIn(range, lines));
+    Array.isArray(focus) &&
+    focus.every(
+      (range: unknown) =>
+        isLineRange(range) &&
+        isContainedIn({
+          range,
+          outer: lines
+        })
+    );
   return (
     isString(value["title"]) &&
     isString(value["explanation"]) &&
     isString(value["narration"]) &&
-    isOptional(value["mermaid"], isString) &&
-    isOptional(value["area"], isAreaName) &&
+    isOptional({
+      value: value["mermaid"],
+      guard: isString
+    }) &&
+    isOptional({
+      value: value["area"],
+      guard: isAreaName
+    }) &&
     isFocusValid
   );
 }
@@ -82,6 +99,9 @@ export function isChatTurn(value: unknown): value is ChatTurn {
     Number.isSafeInteger(value["id"]) &&
     (value["role"] === "user" || value["role"] === "agent") &&
     isString(value["text"]) &&
-    isOptional(value["walkthrough"], isWalkthrough)
+    isOptional({
+      value: value["walkthrough"],
+      guard: isWalkthrough
+    })
   );
 }

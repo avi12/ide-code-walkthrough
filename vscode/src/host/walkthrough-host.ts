@@ -1,7 +1,7 @@
 import os from "node:os";
 
 import type { WalkthroughStep } from "@ide-code-walkthrough/shared";
-import type { AgentId, ChatId, Effort, ModelId, TurnId, VoiceName } from "@ide-code-walkthrough/shared";
+import type { AgentId, ChatId, Effort, TurnId, VoiceName } from "@ide-code-walkthrough/shared";
 import {
   API_PROVIDERS,
   ApiAgentBackend,
@@ -113,7 +113,13 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       store,
       projectRoot: this.#root?.scheme === "file" ? this.#root.fsPath : undefined,
       directory: {
-        resolve: choice => Promise.resolve(this.#registry.resolve(choice, undefined)),
+        resolve: choice =>
+          Promise.resolve(
+            this.#registry.resolve({
+              choice,
+              preferred: undefined
+            })
+          ),
         offered: () => this.#offeredAgents()
       },
       parser: {
@@ -121,7 +127,10 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       },
       settings: () => this.settings(),
       onAnswered: (snapshot, sessionId) => {
-        void this.#recents.record(snapshot, sessionId);
+        void this.#recents.record({
+          snapshot,
+          session: sessionId
+        });
         this.#publish(this.session.current);
       }
     });
@@ -129,7 +138,12 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     this.#conversation = conversation;
     this.#pade = new PadeReplies({
       detect: () => (this.#root?.scheme === "file" ? detectPadeLink(this.#root.fsPath) : Promise.resolve(undefined)),
-      send: (link, text) => sendToBridge(link, text, isPadeHostWindows),
+      send: (link, text) =>
+        sendToBridge({
+          link,
+          text,
+          isWindows: isPadeHostWindows
+        }),
       isEnabled: () => this.settings().isPadeReplyEnabled,
       onChange: () => {
         this.#publish(this.session.current);
@@ -180,7 +194,10 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
           walkthrough: this.#voiceWalkthrough(),
           settings: () => this.settings().live,
           readLines: workspaceLineReader(this.#root),
-          speak: nudgeSpeaker(this.#narration, () => this.settings().narration.isEnabled),
+          speak: nudgeSpeaker({
+            narration: this.#narration,
+            isEnabled: () => this.settings().narration.isEnabled
+          }),
           openExternal: openInDefaultBrowser,
           onChange: publishVoice,
           warn(message) {
@@ -251,7 +268,11 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       result.kind === "ready"
         ? {
             type: "narration",
-            data: narrationViewOf(key, step.narration, result.outcome.clip)
+            data: narrationViewOf({
+              key,
+              text: step.narration,
+              clip: result.outcome.clip
+            })
           }
         : {
             type: "narrationFailed",
@@ -303,7 +324,12 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
         (await this.apiKeys.sourceOf(provider)) === "none" ? undefined : provider.id
       )
     );
-    const copilot: readonly AgentId[] = isWindows10OrLater(process.platform, os.release()) ? ["microsoft-copilot"] : [];
+    const copilot: readonly AgentId[] = isWindows10OrLater({
+      platform: process.platform,
+      release: os.release()
+    })
+      ? ["microsoft-copilot"]
+      : [];
     return [
       ...this.#registry.installed(),
       ...withKeys.filter(id => id !== undefined),
@@ -330,7 +356,10 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       goTo: cursor => session.goTo(cursor),
       reply: (text, target) => {
         if (target === "PADE") {
-          void this.#replyToPade(text, currentStep(session.current));
+          void this.#replyToPade({
+            text,
+            step: currentStep(session.current)
+          });
         } else {
           void session.reply(text);
         }
@@ -345,12 +374,18 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       return;
     }
 
-    routeMessage(message, this);
+    routeMessage({
+      message,
+      actions: this
+    });
   }
 
   #publish(snapshot: SessionSnapshot) {
     this.#publishChat(snapshot);
-    this.#presentStep(snapshot, this.settings());
+    this.#presentStep({
+      snapshot,
+      settings: this.settings()
+    });
     this.#publishContext(snapshot);
   }
 
@@ -359,19 +394,22 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     const settings = this.settings();
     this.chat.post({
       type: "state",
-      data: chatViewOf(
+      data: chatViewOf({
         snapshot,
-        {
+        choices: {
           choice: settings.agent,
           modelOf: agent => settings.model(agent),
           effortOf: agent => settings.effort(agent),
           recents: this.#recents.summaries(),
           isMicEnabled: settings.micMode !== "off",
           reply: this.#pade.routing(),
-          voice: voiceViewOf(this.voice.current, settings.micMode === "geminiLive")
+          voice: voiceViewOf({
+            status: this.voice.current,
+            isLive: settings.micMode === "geminiLive"
+          })
         },
-        agentCatalog
-      )
+        catalog: agentCatalog
+      })
     });
   }
 
@@ -384,7 +422,7 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     void vscode.commands.executeCommand("setContext", CONTEXT_CAN_PREVIOUS, canPrevious);
   }
 
-  #presentStep(snapshot: SessionSnapshot, settings: WalkthroughSettings) {
+  #presentStep({ snapshot, settings }: { snapshot: SessionSnapshot; settings: WalkthroughSettings }) {
     const step = currentStep(snapshot);
     const key = stepKeyOf(snapshot);
     if (step === undefined || key === undefined) {
@@ -401,15 +439,15 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
       void this.#presenter?.show(step);
     }
 
-    const view = stepViewOf(
+    const view = stepViewOf({
       snapshot,
-      {
+      narration: {
         isEnabled: settings.narration.isEnabled,
         isAutoPlay: settings.narration.isAutoPlay
       },
-      agentCatalog,
-      this.#pade.routing()
-    );
+      catalog: agentCatalog,
+      reply: this.#pade.routing()
+    });
     if (view !== undefined) {
       this.#panel.post({
         type: "step",
@@ -463,7 +501,10 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
 
   ask(text: string) {
     if (this.#pade.routing().effective === "PADE") {
-      void this.#replyToPade(text, undefined);
+      void this.#replyToPade({
+        text,
+        step: undefined
+      });
       return;
     }
 
@@ -472,7 +513,10 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
 
   stepReply(text: string) {
     if (this.#pade.routing().effective === "PADE") {
-      void this.#replyToPade(text, currentStep(this.session.current));
+      void this.#replyToPade({
+        text,
+        step: currentStep(this.session.current)
+      });
       return;
     }
 
@@ -483,20 +527,33 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
     this.#pade.setTarget(target);
   }
 
-  async #replyToPade(text: string, step: WalkthroughStep | undefined) {
+  async #replyToPade({ text, step }: { text: string; step: WalkthroughStep | undefined }) {
     const trimmed = text.trim();
     if (trimmed !== "") {
-      await this.#pade.reply(trimmed, followUpPrompt(trimmed, step), this.#padeSink());
+      await this.#pade.reply({
+        text: trimmed,
+        prompt: followUpPrompt({
+          text: trimmed,
+          step
+        }),
+        sink: this.#padeSink()
+      });
     }
   }
 
   #padeSink() {
     return {
       addUserTurn: text => {
-        this.#store.addTurn("user", text);
+        this.#store.addTurn({
+          role: "user",
+          text
+        });
       },
       addAgentNote: text => {
-        this.#store.addTurn("agent", text);
+        this.#store.addTurn({
+          role: "agent",
+          text
+        });
       },
       setBusy: progress => {
         this.#store.update(snapshot => ({
@@ -506,27 +563,35 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
         }));
       },
       resume: (prompt, link) =>
-        this.#conversation.send(prompt, {
-          agent: link.agent,
-          conversationId: link.conversationId
+        this.#conversation.send({
+          prompt,
+          target: {
+            agent: link.agent,
+            conversationId: link.conversationId
+          }
         })
     } satisfies PadeReplySink;
   }
 
-  goTo(turn: TurnId, stepIndex: number) {
+  goTo({ turn, stepIndex }: { turn: TurnId; stepIndex: number }) {
     this.session.goTo({
       turn,
       stepIndex
     });
   }
 
-  setModel(choice: Parameters<HostActions["setModel"]>[0], model: ModelId | undefined) {
+  setModel({ choice, model }: Parameters<HostActions["setModel"]>[0]) {
     const writer = workspaceConfigWriter();
     void (async () => {
       await writer.update("agent", choice.kind === "auto" ? "auto" : choice.agent);
 
       if (choice.kind === "fixed") {
-        await chooseModel(this.#config, writer, choice.agent, model);
+        await chooseModel({
+          reader: this.#config,
+          writer,
+          agent: choice.agent,
+          model
+        });
       }
     })();
   }
@@ -534,7 +599,12 @@ export class WalkthroughHost implements HostActions, vscode.Disposable {
   setEffort(effort: Effort | undefined) {
     const agent = this.session.current.agent;
     if (agent !== undefined) {
-      void chooseEffort(this.#config, workspaceConfigWriter(), agent, effort);
+      void chooseEffort({
+        reader: this.#config,
+        writer: workspaceConfigWriter(),
+        agent,
+        effort
+      });
     }
   }
 

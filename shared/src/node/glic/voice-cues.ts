@@ -112,7 +112,7 @@ function stepNumber(after: string) {
   return number !== undefined && number >= 1 ? number : undefined;
 }
 
-function commandOf(cue: VoiceCue, after: string) {
+function commandOf({ cue, after }: { cue: VoiceCue; after: string }) {
   switch (cue.id) {
     case "walkThrough": {
       const question = sentence(after);
@@ -183,7 +183,10 @@ export function parseCues(line: string) {
   ).toSorted((first, second) => first.start - second.start);
   return found.flatMap((cue, index) => {
     const nextStart = found[index + 1]?.start ?? text.length;
-    const command = commandOf(cue.cue, text.slice(cue.end, nextStart));
+    const command = commandOf({
+      cue: cue.cue,
+      after: text.slice(cue.end, nextStart)
+    });
     return command === undefined ? [] : [command];
   });
 }

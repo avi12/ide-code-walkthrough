@@ -35,7 +35,7 @@ function connectOnce(endpoint: PadeEndpoint) {
 }
 
 /** Opens the endpoint, retrying within the window; undefined means nothing listens (PADE closed the bridge or quit). */
-async function open(endpoint: PadeEndpoint, isWindows: boolean) {
+async function open({ endpoint, isWindows }: { endpoint: PadeEndpoint; isWindows: boolean }) {
   const deadline = Date.now() + BUSY_RETRY_WINDOW_MS;
   for (;;) {
     const socket = await connectOnce(endpoint);
@@ -126,13 +126,20 @@ function connectionOf(socket: net.Socket) {
 let nextRequestId = 1;
 
 /** Types a reply into the PADE agent session over PADE's IDE bridge; one connection per reply. Never logs the token. */
-export async function sendToBridge(link: BridgeLink, text: string, isWindows: boolean) {
-  const prepared = prepareReply(link, text, isWindows);
+export async function sendToBridge({ link, text, isWindows }: { link: BridgeLink; text: string; isWindows: boolean }) {
+  const prepared = prepareReply({
+    link,
+    text,
+    isWindows
+  });
   if (prepared.kind === "refused") {
     return prepared.outcome;
   }
 
-  const socket = await open(link.endpoint, isWindows);
+  const socket = await open({
+    endpoint: link.endpoint,
+    isWindows
+  });
   if (socket === undefined) {
     return { kind: "sessionGone" } satisfies PadeReplyOutcome;
   }
@@ -145,7 +152,12 @@ export async function sendToBridge(link: BridgeLink, text: string, isWindows: bo
       resolve(failed(`PADE did not answer in ${EXCHANGE_TIMEOUT_MS / 1000} seconds`));
     }, EXCHANGE_TIMEOUT_MS);
   });
-  const exchange = runExchange(connectionOf(socket), link, prepared.text, requestId).catch((error: unknown) =>
+  const exchange = runExchange({
+    connection: connectionOf(socket),
+    link,
+    text: prepared.text,
+    requestId
+  }).catch((error: unknown) =>
     failed(`The PADE bridge broke: ${error instanceof Error ? error.name : "unknown error"}`)
   );
   try {

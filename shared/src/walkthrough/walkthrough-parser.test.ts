@@ -13,7 +13,7 @@ const step =
   '{"file":"src/Main.kt","startLine":3,"endLine":9,"title":"Entry","explanation":"Starts **here**.",' +
   '"narration":"The app starts here."}';
 
-function answer(block: string, fence = "```walkthrough") {
+function answer({ block, fence = "```walkthrough" }: { block: string; fence?: string }) {
   return `The big picture.\n\n${fence}\n${block}\n\`\`\`\n`;
 }
 
@@ -27,7 +27,7 @@ describe("parseAnswer", () => {
       `{"title":"How it works","summary":"In short.","steps":[${step},` +
       '{"file":"src/Api.kt","startLine":10,"endLine":12,"title":"Api","explanation":"Calls out.",' +
       '"mermaid":"sequenceDiagram\\n  A->>B: hi","narration":"Then it calls the server."}]}';
-    const parsed = parseAnswer(answer(json));
+    const parsed = parseAnswer(answer({ block: json }));
     expect(parsed.prose).toBe("The big picture.");
     const walkthrough = parsed.walkthrough;
     expect(walkthrough?.title).toBe("How it works");
@@ -35,7 +35,12 @@ describe("parseAnswer", () => {
     expect(walkthrough?.steps.length).toBe(2);
     const first = walkthrough?.steps[0];
     expect(first?.file).toBe(projectPath("src/Main.kt"));
-    expect(first?.lines).toEqual(lineRange(3, 9));
+    expect(first?.lines).toEqual(
+      lineRange({
+        start: 3,
+        end: 9
+      })
+    );
     expect(first?.explanation).toBe("Starts **here**.");
     expect(first?.mermaid).toBeUndefined();
     expect(first?.narration).toBe("The app starts here.");
@@ -50,15 +55,29 @@ describe("parseAnswer", () => {
   });
 
   it("invalid json leaves the text untouched", () => {
-    const text = answer("{not json at all");
+    const text = answer({ block: "{not json at all" });
     const parsed = parseAnswer(text);
     expect(parsed.walkthrough).toBeUndefined();
     expect(parsed.prose).toBe(text.trim());
   });
 
   it("untagged or json fence with steps is accepted", () => {
-    expect(parseAnswer(answer(`{"steps":[${step}]}`, "```")).walkthrough).toBeDefined();
-    expect(parseAnswer(answer(`{"steps":[${step}]}`, "```json")).walkthrough).toBeDefined();
+    expect(
+      parseAnswer(
+        answer({
+          block: `{"steps":[${step}]}`,
+          fence: "```"
+        })
+      ).walkthrough
+    ).toBeDefined();
+    expect(
+      parseAnswer(
+        answer({
+          block: `{"steps":[${step}]}`,
+          fence: "```json"
+        })
+      ).walkthrough
+    ).toBeDefined();
   });
 
   it("untagged fence without steps is ignored", () => {
@@ -117,21 +136,26 @@ describe("parseAnswer", () => {
       '"not an object"'
     ];
     const json = `{"title":"T","steps":[${bad.join(",")},${step}]}`;
-    expect(stepsOf(answer(json))?.map(each => each.file)).toEqual([projectPath("src/Main.kt")]);
+    expect(stepsOf(answer({ block: json }))?.map(each => each.file)).toEqual([projectPath("src/Main.kt")]);
   });
 
   it("no valid step means no walkthrough", () => {
-    expect(parseAnswer(answer('{"title":"T","steps":[{"file":"a.kt"}]}')).walkthrough).toBeUndefined();
-    expect(parseAnswer(answer('{"title":"T"}')).walkthrough).toBeUndefined();
+    expect(parseAnswer(answer({ block: '{"title":"T","steps":[{"file":"a.kt"}]}' })).walkthrough).toBeUndefined();
+    expect(parseAnswer(answer({ block: '{"title":"T"}' })).walkthrough).toBeUndefined();
   });
 
   it("lenient values are normalized", () => {
     const json =
       '{"steps":[{"file":".\\\\src\\\\win\\\\File.kt","startLine":4,"endLine":7.0,"title":" T ",' +
       '"explanation":"E","mermaid":"```mermaid\\nflowchart LR\\n  A-->B\\n```","narration":"  "}]}';
-    const parsed = stepsOf(answer(json))?.[0];
+    const parsed = stepsOf(answer({ block: json }))?.[0];
     expect(parsed?.file).toBe("src/win/File.kt");
-    expect(parsed?.lines).toEqual(lineRange(4, 7));
+    expect(parsed?.lines).toEqual(
+      lineRange({
+        start: 4,
+        end: 7
+      })
+    );
     expect(parsed?.title).toBe("T");
     expect(parsed?.mermaid).toBe("flowchart LR\n  A-->B");
     expect(parsed?.narration).toBe("T");
@@ -139,7 +163,7 @@ describe("parseAnswer", () => {
 
   it("a block that breaks the schema as a whole is prose", () => {
     for (const block of ['{"title":"T","steps":{"file":"a.kt"}}', `{"title":7,"steps":[${step}]}`]) {
-      const parsed = parseAnswer(answer(block));
+      const parsed = parseAnswer(answer({ block }));
       expect(parsed.walkthrough, block).toBeUndefined();
       expect(parsed.prose.includes(block), block).toBe(true);
     }
@@ -149,15 +173,25 @@ describe("parseAnswer", () => {
     const prompt = questionPrompt("How does it start?");
     const example = findFencedBlocks(splitLines(prompt)).filter(block => block.tag === BLOCK_TAG);
     expect(example.length).toBe(1);
-    expect(validateJson("walkthrough", example[0]?.content ?? "").kind).toBe("valid");
+    expect(
+      validateJson({
+        name: "walkthrough",
+        json: example[0]?.content ?? ""
+      }).kind
+    ).toBe("valid");
     expect(parseAnswer(prompt).walkthrough).toBeDefined();
   });
 
   it("missing end line means a one-line range, missing title means the default", () => {
     const walkthrough = parseAnswer(
-      answer('{"steps":[{"file":"a.kt","startLine":8,"title":"t","explanation":"e"}]}')
+      answer({ block: '{"steps":[{"file":"a.kt","startLine":8,"title":"t","explanation":"e"}]}' })
     ).walkthrough;
-    expect(walkthrough?.steps[0]?.lines).toEqual(lineRange(8, 8));
+    expect(walkthrough?.steps[0]?.lines).toEqual(
+      lineRange({
+        start: 8,
+        end: 8
+      })
+    );
     expect(walkthrough?.title).toBe("Walkthrough");
     expect(walkthrough?.summary).toBe("");
   });
@@ -177,13 +211,22 @@ describe("parseAnswer", () => {
       '"focus":[{"startLine":12,"endLine":15},{"startLine":2,"endLine":4},{"startLine":20,"endLine":40},' +
       '{"startLine":25,"endLine":28}]}]}';
     const parsed = stepsOf(`\`\`\`walkthrough\n${json}\n\`\`\``)?.[0];
-    expect(parsed?.focus).toEqual([lineRange(12, 15), lineRange(25, 28)]);
+    expect(parsed?.focus).toEqual([
+      lineRange({
+        start: 12,
+        end: 15
+      }),
+      lineRange({
+        start: 25,
+        end: 28
+      })
+    ]);
   });
 
   it("the area is the agent's, else inferred from the path", () => {
     const named = '{"file":"a/b.kt","startLine":1,"title":"t","explanation":"e","area":"Main world"}';
     const bare = '{"file":"backend/api/Router.kt","startLine":1,"title":"t","explanation":"e"}';
-    const steps = stepsOf(answer(`{"steps":[${named},${bare}]}`));
+    const steps = stepsOf(answer({ block: `{"steps":[${named},${bare}]}` }));
     expect(steps?.map(each => each.area)).toEqual([areaName("Main world"), areaName("Backend")]);
   });
 });
@@ -205,7 +248,10 @@ describe("prompts", () => {
 
   it("follow-up names the step it replies about", () => {
     const file = projectPath("src/Auth.kt");
-    const lines = lineRange(4, 20);
+    const lines = lineRange({
+      start: 4,
+      end: 20
+    });
     if (file === undefined || lines === undefined) {
       throw new Error("bad fixture");
     }
@@ -220,12 +266,20 @@ describe("prompts", () => {
       area: undefined,
       focus: []
     };
-    const prompt = followUpPrompt("Why twice?", step);
+    const prompt = followUpPrompt({
+      text: "Why twice?",
+      step
+    });
     expect(prompt).toContain('"Token check"');
     expect(prompt).toContain("src/Auth.kt");
     expect(prompt).toContain("lines 4-20");
     expect(prompt).toContain("Only when your answer walks");
-    expect(followUpPrompt("Why?", undefined)).not.toContain("replying about");
+    expect(
+      followUpPrompt({
+        text: "Why?",
+        step: undefined
+      })
+    ).not.toContain("replying about");
   });
 
   it("the example in the prompt parses with the parser", () => {

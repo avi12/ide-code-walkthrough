@@ -21,7 +21,7 @@ export interface GlicClient {
   view(): Promise<GlicView>;
   picture(): Promise<Picture | undefined>;
   nudge(event: ClipEvent): Promise<Uint8Array | undefined>;
-  report(run: RunId, report: BridgeReport): void;
+  report({ run, report }: { run: RunId; report: BridgeReport }): void;
   /** Another session took the Gemini window over. */
   detached(): void;
 }
@@ -65,7 +65,7 @@ export class GlicBridge {
   }
 
   /** Makes `client`'s session `run` the attached one, starting the server if needed. */
-  async attach(client: GlicClient, run: RunId) {
+  async attach({ client, run }: { client: GlicClient; run: RunId }) {
     let server: BridgeServer;
     try {
       server = await this.#running();
@@ -92,7 +92,10 @@ export class GlicBridge {
 
     return {
       kind: "ready",
-      url: pairPageUrl(server.port, code)
+      url: pairPageUrl({
+        port: server.port,
+        code
+      })
     } satisfies BridgeStart;
   }
 
@@ -130,7 +133,13 @@ export class GlicBridge {
   readonly #handler: BridgeHandler = {
     pair: code => {
       const current = this.#attached;
-      if (current?.code === undefined || !codeMatches(current.code, code)) {
+      if (
+        current?.code === undefined ||
+        !codeMatches({
+          code: current.code,
+          given: code
+        })
+      ) {
         return Promise.resolve(undefined);
       }
 
@@ -147,11 +156,21 @@ export class GlicBridge {
       return Promise.resolve(pairing);
     },
     session: run => this.#clientOf(run)?.session() ?? Promise.resolve(NOT_WANTED),
-    view: () => this.#attached?.client.view() ?? Promise.resolve(buildView(EMPTY_VIEW_SNAPSHOT, undefined)),
+    view: () =>
+      this.#attached?.client.view() ??
+      Promise.resolve(
+        buildView({
+          snapshot: EMPTY_VIEW_SNAPSHOT,
+          code: undefined
+        })
+      ),
     picture: () => this.#attached?.client.picture() ?? Promise.resolve(undefined),
     nudge: event => this.#attached?.client.nudge(event) ?? Promise.resolve(undefined),
     report: (run, report) => {
-      this.#clientOf(run)?.report(run, report);
+      this.#clientOf(run)?.report({
+        run,
+        report
+      });
     }
   };
 }

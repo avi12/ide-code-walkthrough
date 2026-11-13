@@ -29,7 +29,7 @@ export function pcm16Bytes(pcm: Int16Array) {
 }
 
 /** Averages each window down to `toRate`; audio already at or below it comes back as is. */
-export function downsample(samples: Float32Array, fromRate: number, toRate: number) {
+export function downsample({ samples, fromRate, toRate }: { samples: Float32Array; fromRate: number; toRate: number }) {
   if (fromRate <= toRate) {
     return samples;
   }
@@ -47,12 +47,16 @@ export function downsample(samples: Float32Array, fromRate: number, toRate: numb
 }
 
 /** Any capture rate to the mic format the Live API takes: 16 kHz 16-bit little-endian PCM. */
-export function toMicFormat(bytes: Uint8Array, fromRate: number) {
+export function toMicFormat({ bytes, fromRate }: { bytes: Uint8Array; fromRate: number }) {
   if (fromRate === LIVE_DEFAULTS.micSampleRate) {
     return bytes;
   }
 
-  const samples = downsample(pcm16ToFloat(bytes), fromRate, LIVE_DEFAULTS.micSampleRate);
+  const samples = downsample({
+    samples: pcm16ToFloat(bytes),
+    fromRate,
+    toRate: LIVE_DEFAULTS.micSampleRate
+  });
   return pcm16Bytes(floatToPcm16(samples));
 }
 

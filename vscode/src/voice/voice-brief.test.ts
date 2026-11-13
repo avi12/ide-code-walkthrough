@@ -18,9 +18,12 @@ describe("VoiceBrief", () => {
   it("the step context says where the step is and what it explains", () => {
     expect(
       stepContext(
-        at(answered, {
-          turn: turnOf(1),
-          stepIndex: 1
+        at({
+          snapshot: answered,
+          cursor: {
+            turn: turnOf(1),
+            stepIndex: 1
+          }
         })
       )
     ).toBe(
@@ -66,12 +69,18 @@ describe("VoiceBrief", () => {
 
   it("a step the user clicks to is quiet context, and a step a tool already reported is skipped", () => {
     const tracker = new BriefingTracker(answered);
-    const clicked = movedBy(answered, 1);
+    const clicked = movedBy({
+      snapshot: answered,
+      delta: 1
+    });
     const briefing = tracker.observe(clicked);
     expect(briefing?.kind).toBe("quiet");
     expect(briefing?.text).toContain("Step 2 of 2");
 
-    const back = movedBy(clicked, -1);
+    const back = movedBy({
+      snapshot: clicked,
+      delta: -1
+    });
     tracker.markBriefed(back.cursor);
     expect(tracker.observe(back)).toBeUndefined();
   });
@@ -84,17 +93,49 @@ describe("VoiceBrief", () => {
   });
 
   it("a step move answers with the new step, or says why it did not move", () => {
-    const moved = stepMoved(answered, movedBy(answered, 1));
+    const moved = stepMoved({
+      before: answered,
+      after: movedBy({
+        snapshot: answered,
+        delta: 1
+      })
+    });
     expect(moved.startsWith("Now on screen")).toBe(true);
     expect(moved).toContain("Router");
-    const stuck = stepMoved(answered, movedBy(answered, -1));
+    const stuck = stepMoved({
+      before: answered,
+      after: movedBy({
+        snapshot: answered,
+        delta: -1
+      })
+    });
     expect(stuck.startsWith("There is no such step")).toBe(true);
-    expect(stepMoved(asked, asked)).toContain("No walkthrough");
+    expect(
+      stepMoved({
+        before: asked,
+        after: asked
+      })
+    ).toContain("No walkthrough");
   });
 
   it("a reply says where it went", () => {
-    expect(replySent(true, true)).toContain("PADE session");
-    expect(replySent(false, true)).toContain("No PADE session");
-    expect(replySent(false, false)).toContain("coding agent");
+    expect(
+      replySent({
+        isToPade: true,
+        wasPadeRequested: true
+      })
+    ).toContain("PADE session");
+    expect(
+      replySent({
+        isToPade: false,
+        wasPadeRequested: true
+      })
+    ).toContain("No PADE session");
+    expect(
+      replySent({
+        isToPade: false,
+        wasPadeRequested: false
+      })
+    ).toContain("coding agent");
   });
 });

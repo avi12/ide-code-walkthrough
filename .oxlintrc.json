@@ -8,5 +8,13 @@
     "**/out/**",
     ".intellijPlatform/**",
     "intellij/src/main/resources/web/vendor/**"
+  ],
+  "overrides": [
+    {
+      "files": ["vscode/test/vscode-mock.ts"],
+      "rules": {
+        "house/positional-parameters": "off"
+      }
+    }
   ]
 }

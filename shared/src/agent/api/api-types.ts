@@ -34,7 +34,7 @@ export function baseUrl(text: string) {
   return parsed;
 }
 
-export function resolveUrl(base: BaseUrl, path: string) {
+export function resolveUrl({ base, path }: { base: BaseUrl; path: string }) {
   return `${base}/${path.replace(/^\/+/, "")}`;
 }
 
@@ -108,7 +108,7 @@ function hosted(spec: HostedSpec) {
   } satisfies ApiProvider;
 }
 
-function local(id: ApiProviderId, displayName: string, address: string) {
+function local({ id, displayName, address }: { id: ApiProviderId; displayName: string; address: string }) {
   return {
     id,
     displayName,
@@ -186,8 +186,16 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
     address: "https://openrouter.ai/api/v1",
     model: "openai/gpt-5-mini"
   }),
-  local("ollama", "Ollama (local)", "http://localhost:11434/v1"),
-  local("lm-studio", "LM Studio (local)", "http://localhost:1234/v1"),
+  local({
+    id: "ollama",
+    displayName: "Ollama (local)",
+    address: "http://localhost:11434/v1"
+  }),
+  local({
+    id: "lm-studio",
+    displayName: "LM Studio (local)",
+    address: "http://localhost:1234/v1"
+  }),
   {
     id: "openai-compatible",
     displayName: "OpenAI-compatible endpoint",
@@ -225,6 +233,6 @@ export interface ApiConfig {
 }
 
 /** Replaces the key wherever a message quotes it: servers sometimes echo it back. */
-export function scrubKey(text: string, key: ApiKey | undefined) {
+export function scrubKey({ text, key }: { text: string; key: ApiKey | undefined }) {
   return key === undefined ? text : text.replaceAll(key, "***");
 }

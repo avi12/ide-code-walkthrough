@@ -98,7 +98,7 @@ function modelFlag(tool: CliTool) {
   return tool === "codex" || tool === "gemini" ? "-m" : "--model";
 }
 
-function effortArguments(tool: CliTool, effort: Effort | undefined) {
+function effortArguments({ tool, effort }: { tool: CliTool; effort: Effort | undefined }) {
   if (effort === undefined) {
     return [] satisfies readonly string[];
   }
@@ -122,7 +122,7 @@ export interface InvocationOptions {
   readonly effort?: Effort | undefined;
 }
 
-function argumentsFor(tool: CliTool, id: string | undefined, tuning: readonly string[]) {
+function argumentsFor({ tool, id, tuning }: { tool: CliTool; id: string | undefined; tuning: readonly string[] }) {
   switch (tool) {
     case "claude":
       return [...CLAUDE, ...tuning, ...(id === undefined ? [] : ["--resume", id])] satisfies readonly string[];
@@ -149,7 +149,13 @@ function argumentsFor(tool: CliTool, id: string | undefined, tuning: readonly st
 
 export const cliInvocation = (tool: CliTool, options: InvocationOptions = {}) => {
   const model = options.model === undefined ? [] : [modelFlag(tool), options.model];
-  const tuning = [...model, ...effortArguments(tool, options.effort)];
+  const tuning = [
+    ...model,
+    ...effortArguments({
+      tool,
+      effort: options.effort
+    })
+  ];
   const environment =
     tool === "opencode"
       ? {
@@ -158,13 +164,17 @@ export const cliInvocation = (tool: CliTool, options: InvocationOptions = {}) =>
         }
       : COMMON_ENVIRONMENT;
   return {
-    arguments: argumentsFor(tool, options.resume, tuning),
+    arguments: argumentsFor({
+      tool,
+      id: options.resume,
+      tuning
+    }),
     environment,
     isWindowsAppsHidden: tool === "codex"
   } satisfies CliInvocation;
 };
 
-export function cliParser(tool: CliTool, projectRoot: string) {
+export function cliParser({ tool, projectRoot }: { tool: CliTool; projectRoot: string }) {
   const activity = new ToolActivity(projectRoot);
   switch (tool) {
     case "claude":
@@ -181,7 +191,7 @@ export function cliParser(tool: CliTool, projectRoot: string) {
 }
 
 /** PATH without the WindowsApps folders that hold Store app aliases. */
-export function pathWithoutWindowsApps(path: string, separator: string) {
+export function pathWithoutWindowsApps({ path, separator }: { path: string; separator: string }) {
   return path
     .split(separator)
     .filter(entry => !entry.toLowerCase().includes("windowsapps"))

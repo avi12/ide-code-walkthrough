@@ -17,7 +17,7 @@ function tableOf(entries: readonly ProcessEntry[]) {
   return new Map(entries.map(entry => [entry.pid, entry]));
 }
 
-function parseLines(text: string, pattern: RegExp) {
+function parseLines({ text, pattern }: { text: string; pattern: RegExp }) {
   return tableOf(
     text.split(/\r?\n/).flatMap(row => {
       const match = pattern.exec(row);
@@ -37,12 +37,18 @@ function parseLines(text: string, pattern: RegExp) {
 
 /** `ps -A -o pid=,ppid=,comm=` output. */
 export function parsePsTable(text: string) {
-  return parseLines(text, PS_LINE);
+  return parseLines({
+    text,
+    pattern: PS_LINE
+  });
 }
 
 /** PowerShell `Get-CimInstance Win32_Process | Select ProcessId,ParentProcessId,Name | ConvertTo-Csv` output. */
 export function parseCsvTable(text: string) {
-  return parseLines(text, CSV_LINE);
+  return parseLines({
+    text,
+    pattern: CSV_LINE
+  });
 }
 
 function isPade(entry: ProcessEntry) {
@@ -54,13 +60,13 @@ export function isPadeRunning(table: ProcessTable) {
 }
 
 /** Whether the PADE that wrote a discovery file still runs: a reused pid running anything else does not count. */
-export function isPadeAlive(table: ProcessTable, pid: number) {
+export function isPadeAlive({ table, pid }: { table: ProcessTable; pid: number }) {
   const entry = table.get(pid);
   return entry !== undefined && isPade(entry);
 }
 
 /** Whether a PADE executable is among `pid`'s live ancestors. */
-export function hasPadeAncestor(table: ProcessTable, pid: number) {
+export function hasPadeAncestor({ table, pid }: { table: ProcessTable; pid: number }) {
   const visited = new Set<number>([pid]);
   let current = table.get(pid)?.parentPid;
   for (let depth = 0; depth < MAXIMUM_ANCESTORS && current !== undefined && !visited.has(current); depth += 1) {

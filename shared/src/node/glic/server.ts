@@ -50,7 +50,7 @@ function readBody(incoming: IncomingMessage) {
   });
 }
 
-function requestOf(incoming: IncomingMessage, body: string) {
+function requestOf({ incoming, body }: { incoming: IncomingMessage; body: string }) {
   const target = incoming.url ?? "/";
   const queryStart = target.indexOf("?");
   return {
@@ -63,7 +63,7 @@ function requestOf(incoming: IncomingMessage, body: string) {
   } satisfies BridgeRequest;
 }
 
-function write(outgoing: ServerResponse, response: BridgeResponse) {
+function write({ outgoing, response }: { outgoing: ServerResponse; response: BridgeResponse }) {
   const headers: Record<string, string | number> = {
     ...response.headers,
     "Content-Length": response.body.length
@@ -94,19 +94,30 @@ export async function startBridgeServer(options: {
         const read = await readBody(incoming);
         const active = router;
         if (active === undefined || read.kind === "too-large") {
-          write(
+          write({
             outgoing,
-            statusResponse(read.kind === "too-large" ? HttpStatus.PAYLOAD_TOO_LARGE : HttpStatus.UNAVAILABLE)
-          );
+            response: statusResponse(read.kind === "too-large" ? HttpStatus.PAYLOAD_TOO_LARGE : HttpStatus.UNAVAILABLE)
+          });
           return;
         }
 
-        write(outgoing, await active.route(requestOf(incoming, read.text)));
+        write({
+          outgoing,
+          response: await active.route(
+            requestOf({
+              incoming,
+              body: read.text
+            })
+          )
+        });
       } catch (error) {
         onError(error);
 
         if (!outgoing.headersSent) {
-          write(outgoing, statusResponse(INTERNAL_ERROR));
+          write({
+            outgoing,
+            response: statusResponse(INTERNAL_ERROR)
+          });
         }
       }
     })();

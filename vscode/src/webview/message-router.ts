@@ -9,9 +9,9 @@ export interface HostActions {
   ready(): void;
   ask(text: string): void;
   stepReply(text: string): void;
-  goTo(turn: TurnId, stepIndex: number): void;
+  goTo({ turn, stepIndex }: { turn: TurnId; stepIndex: number }): void;
   setTarget(target: ReplyTarget): void;
-  setModel(choice: AgentChoice, model: ModelId | undefined): void;
+  setModel({ choice, model }: { choice: AgentChoice; model: ModelId | undefined }): void;
   setEffort(effort: Effort | undefined): void;
   openRecent(id: ChatId): void;
   deleteRecent(id: ChatId): void;
@@ -36,7 +36,7 @@ export function safeLink(text: string) {
     | undefined;
 }
 
-export function routeMessage(message: WebviewMessage, actions: HostActions) {
+export function routeMessage({ message, actions }: { message: WebviewMessage; actions: HostActions }) {
   switch (message.type) {
     case "ready":
       actions.ready();
@@ -48,13 +48,19 @@ export function routeMessage(message: WebviewMessage, actions: HostActions) {
       actions.stepReply(message.text);
       return;
     case "goTo":
-      actions.goTo(message.turn, message.stepIndex);
+      actions.goTo({
+        turn: message.turn,
+        stepIndex: message.stepIndex
+      });
       return;
     case "setTarget":
       actions.setTarget(message.target);
       return;
     case "setModel":
-      actions.setModel(agentChoiceById(message.agent), message.model === "" ? undefined : message.model);
+      actions.setModel({
+        choice: agentChoiceById(message.agent),
+        model: message.model === "" ? undefined : message.model
+      });
       return;
     case "setEffort":
       actions.setEffort(effortById(message.effort));

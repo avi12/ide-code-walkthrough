@@ -23,11 +23,17 @@ function projectPath(text: string) {
   return result;
 }
 
-function read(file: string, start?: number, end?: number) {
+function read({ file, start, end }: { file: string; start?: number; end?: number }) {
   return {
     kind: "read",
     path: projectPath(file),
-    lines: start === undefined || end === undefined ? undefined : lineRange(start, end)
+    lines:
+      start === undefined || end === undefined
+        ? undefined
+        : lineRange({
+            start,
+            end
+          })
   } satisfies ToolCall;
 }
 
@@ -57,9 +63,12 @@ describe("project tools", () => {
     mkdirSync(path.join(root, ".git"), { recursive: true });
     writeFileSync(path.join(root, "logo.png"), Uint8Array.of(1, 0, 2));
     writeFileSync(path.join(root, "data.txt"), Uint8Array.of(65, 0, 66));
-    return createProjectTools(root, {
-      ...DEFAULT_TOOL_LIMITS,
-      ...limits
+    return createProjectTools({
+      rootPath: root,
+      limits: {
+        ...DEFAULT_TOOL_LIMITS,
+        ...limits
+      }
     });
   }
 
@@ -73,7 +82,13 @@ describe("project tools", () => {
   });
 
   it("reads a range with line numbers and says how to read on", () => {
-    const result = tools({ maxReadLines: 3 }).run(read("src/Main.kt", 4, 9));
+    const result = tools({ maxReadLines: 3 }).run(
+      read({
+        file: "src/Main.kt",
+        start: 4,
+        end: 9
+      })
+    );
     expect(result.progress).toBe("Reading src/Main.kt");
     expect(result.text).toBe(
       "src/Main.kt lines 4-6 of 10\n4| line 4\n5| line 5\n6| line 6\n… (10 lines in all; read from line 7 for more)"
@@ -81,9 +96,15 @@ describe("project tools", () => {
   });
 
   it("a range past the end is clamped to the file", () => {
-    expect(tools().run(read("src/Main.kt", 9, MAX_LINE)).text).toBe(
-      "src/Main.kt lines 9-10 of 10\n9| line 9\n10| line 10"
-    );
+    expect(
+      tools().run(
+        read({
+          file: "src/Main.kt",
+          start: 9,
+          end: MAX_LINE
+        })
+      ).text
+    ).toBe("src/Main.kt lines 9-10 of 10\n9| line 9\n10| line 10");
   });
 
   it("refuses paths outside the project, in skipped folders and binary files", () => {
@@ -101,9 +122,9 @@ describe("project tools", () => {
     } finally {
       rmSync(outside, { force: true });
     }
-    expect(project.run(read("node_modules/lib/index.js")).text).toContain("skip");
-    expect(project.run(read("data.txt")).text).toContain("binary");
-    expect(project.run(read("src/Nope.kt")).text).toContain("does not exist");
+    expect(project.run(read({ file: "node_modules/lib/index.js" })).text).toContain("skip");
+    expect(project.run(read({ file: "data.txt" })).text).toContain("binary");
+    expect(project.run(read({ file: "src/Nope.kt" })).text).toContain("does not exist");
   });
 
   it("searches contents, skipping dependencies, narrowed by a glob", () => {
@@ -141,22 +162,52 @@ describe("project tools", () => {
   });
 
   it("results are capped", () => {
-    const result = tools({ maxResultLength: 20 }).run(read("src/Main.kt"));
+    const result = tools({ maxResultLength: 20 }).run(read({ file: "src/Main.kt" }));
     expect(result.text.endsWith("(cut to 20 characters)")).toBe(true);
   });
 });
 
 describe("glob", () => {
   it("matches names, one path segment and any depth", () => {
-    function matches(glob: string, text: string) {
+    function matches({ glob, text }: { glob: string; text: string }) {
       return globToRegExp(glob)?.test(text) === true;
     }
-    expect(matches("*.kt", "Main.kt")).toBe(true);
-    expect(matches("*.kt", "src/Main.kt")).toBe(false);
-    expect(matches("src/*.kt", "src/Main.kt")).toBe(true);
-    expect(matches("**/*.kt", "a/b/Main.kt")).toBe(true);
-    expect(matches("*.{kt,ts}", "x.ts")).toBe(true);
-    expect(matches("?.kt", "a.kt")).toBe(true);
+    expect(
+      matches({
+        glob: "*.kt",
+        text: "Main.kt"
+      })
+    ).toBe(true);
+    expect(
+      matches({
+        glob: "*.kt",
+        text: "src/Main.kt"
+      })
+    ).toBe(false);
+    expect(
+      matches({
+        glob: "src/*.kt",
+        text: "src/Main.kt"
+      })
+    ).toBe(true);
+    expect(
+      matches({
+        glob: "**/*.kt",
+        text: "a/b/Main.kt"
+      })
+    ).toBe(true);
+    expect(
+      matches({
+        glob: "*.{kt,ts}",
+        text: "x.ts"
+      })
+    ).toBe(true);
+    expect(
+      matches({
+        glob: "?.kt",
+        text: "a.kt"
+      })
+    ).toBe(true);
     expect(globToRegExp("[abc")).toBeUndefined();
   });
 });

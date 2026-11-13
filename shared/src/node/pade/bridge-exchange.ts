@@ -50,7 +50,17 @@ function failed(message: string) {
   } satisfies PadeReplyOutcome;
 }
 
-export async function runExchange(connection: BridgeConnection, link: BridgeLink, text: string, requestId: number) {
+export async function runExchange({
+  connection,
+  link,
+  text,
+  requestId
+}: {
+  connection: BridgeConnection;
+  link: BridgeLink;
+  text: string;
+  requestId: number;
+}) {
   await connection.write(helloLine(link.token));
   const greetingLine = await connection.readLine();
   if (greetingLine === undefined) {
@@ -66,13 +76,22 @@ export async function runExchange(connection: BridgeConnection, link: BridgeLink
     return failed("PADE sent an unreadable greeting");
   }
 
-  await connection.write(submitLine(requestId, link.padeSessionId, text));
+  await connection.write(
+    submitLine({
+      requestId,
+      session: link.padeSessionId,
+      text
+    })
+  );
   const replyLine = await connection.readLine();
   if (replyLine === undefined) {
     return failed("PADE closed the connection before answering");
   }
 
-  return parseSubmitReply(replyLine, requestId);
+  return parseSubmitReply({
+    text: replyLine,
+    requestId
+  });
 }
 
 export type PreparedReply =
@@ -86,7 +105,7 @@ export type PreparedReply =
     };
 
 /** The text PADE accepts for `text`, or why it will not be sent. */
-export function prepareReply(link: BridgeLink, text: string, isWindows: boolean) {
+export function prepareReply({ link, text, isWindows }: { link: BridgeLink; text: string; isWindows: boolean }) {
   const sanitized = sanitize(text);
   if (sanitized === "") {
     return {
@@ -102,7 +121,12 @@ export function prepareReply(link: BridgeLink, text: string, isWindows: boolean)
     } satisfies PreparedReply;
   }
 
-  if (!isBridgeEndpoint(link.endpoint, isWindows)) {
+  if (
+    !isBridgeEndpoint({
+      endpoint: link.endpoint,
+      isWindows
+    })
+  ) {
     return {
       kind: "refused",
       outcome: failed("The PADE bridge endpoint is not one PADE creates")

@@ -23,4 +23,5 @@ code, with narration. One repo, one folder per host:
 - `pnpm lint` (`avi12-lint`: oxlint, oxfmt, stylelint and ESLint for the Svelte files; the shared setup is `avi12/lint-config` v0.4.8, so fix the code, never the rules); `pnpm lint:fix` applies the fixers
 - Imports use `@/` from the repository root (`@/shared/src/model.ts`, `@/vscode/src/x.ts`), never `../`; the Chrome extension under `intellij/extension` uses WXT's own `@/` for its `src`
 - Exemptions live in config with a reason, never as a disable comment
+- Positional parameters (`house/positional-parameters`): 2+ parameters take one destructured object; the one exemption is `vscode/test/vscode-mock.ts`, a fake of the VS Code API whose `Uri.joinPath`, `TextEditor.reveal`, `setDecorations` and `select` must keep the real API's positional signatures so the extension code under test calls them unchanged
 - `intellij/`: see its CLAUDE.md

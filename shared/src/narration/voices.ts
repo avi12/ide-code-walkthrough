@@ -21,7 +21,7 @@ const englishLanguageNames = new Intl.DisplayNames("en", {
   languageDisplay: "standard"
 });
 
-function byLabel(first: { label: string }, second: { label: string }) {
+function byLabel({ first, second }: { first: { label: string }; second: { label: string } }) {
   if (first.label === second.label) {
     return 0;
   }
@@ -70,7 +70,12 @@ export function createVoiceCatalog(voices: readonly Voice[]) {
       locale,
       label: languageLabel(locale)
     }))
-    .sort(byLabel);
+    .sort((first, second) =>
+      byLabel({
+        first,
+        second
+      })
+    );
   return {
     languages,
     voicesIn: locale =>
@@ -80,7 +85,12 @@ export function createVoiceCatalog(voices: readonly Voice[]) {
           name: voice.shortName,
           label: voiceLabel(voice)
         }))
-        .sort(byLabel),
+        .sort((first, second) =>
+          byLabel({
+            first,
+            second
+          })
+        ),
     localeOf: name => voices.find(voice => voice.shortName === name)?.locale
   } satisfies VoiceCatalog;
 }
@@ -170,17 +180,23 @@ const LATIN_LIKELY_REGIONS: Readonly<Record<string, string>> = {
 const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[a-z\d]{2,8})*$/i;
 const LATIN_LETTER = /\p{Script=Latin}/u;
 
-function countMatching(characters: readonly string[], patterns: readonly RegExp[]) {
+function countMatching({ characters, patterns }: { characters: readonly string[]; patterns: readonly RegExp[] }) {
   return characters.filter(character => patterns.some(pattern => pattern.test(character))).length;
 }
 
 /** The language whose script most letters are written in, or undefined when Latin (or nothing) wins. */
 export function detectScriptLanguage(text: string) {
   const characters = [...text];
-  const latinLetters = countMatching(characters, [LATIN_LETTER]);
+  const latinLetters = countMatching({
+    characters,
+    patterns: [LATIN_LETTER]
+  });
   const counted = SCRIPT_LANGUAGES.map(language => ({
     language,
-    letters: countMatching(characters, language.scripts)
+    letters: countMatching({
+      characters,
+      patterns: language.scripts
+    })
   }));
   const best = counted.reduce<(typeof counted)[number] | undefined>(
     (leader, entry) => (leader === undefined || entry.letters > leader.letters ? entry : leader),

@@ -16,8 +16,11 @@ function path(text: string) {
   return parsed;
 }
 
-function range(start: number, end: number) {
-  const parsed = lineRange(start, end);
+function range({ start, end }: { start: number; end: number }) {
+  const parsed = lineRange({
+    start,
+    end
+  });
   if (parsed === undefined) {
     throw new Error("bad test range");
   }
@@ -53,7 +56,10 @@ describe("tool protocol", () => {
       {
         kind: "read",
         path: path("src/Main.kt"),
-        lines: range(3, 9)
+        lines: range({
+          start: 3,
+          end: 9
+        })
       },
       {
         kind: "search",
@@ -81,7 +87,10 @@ describe("tool protocol", () => {
       {
         kind: "read",
         path: path("b.kt"),
-        lines: range(40, OPEN_END_LINE)
+        lines: range({
+          start: 40,
+          end: OPEN_END_LINE
+        })
       }
     ]);
   });

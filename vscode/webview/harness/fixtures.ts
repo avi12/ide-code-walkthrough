@@ -14,7 +14,7 @@ import {
   type TurnId
 } from "@ide-code-walkthrough/shared/protocol";
 
-function model(agent: string, agentName: string, name = "") {
+function model({ agent, agentName, name = "" }: { agent: string; agentName: string; name?: string }) {
   return {
     agent: agentId(agent),
     agentName,
@@ -90,18 +90,58 @@ export const chatView: ChatView = {
   streamingText: "",
   agentName: "Claude",
   model: {
-    current: model("claude", "Claude", "claude-sonnet-4-6"),
+    current: model({
+      agent: "claude",
+      agentName: "Claude",
+      name: "claude-sonnet-4-6"
+    }),
     options: [
-      model("auto", "Auto"),
-      model("claude", "Claude"),
-      model("claude", "Claude", "claude-opus-4-8"),
-      model("claude", "Claude", "claude-sonnet-4-6"),
-      model("claude", "Claude", "claude-haiku-4-5"),
-      model("codex", "Codex"),
-      model("codex", "Codex", "gpt-5-codex"),
-      model("gemini", "Gemini"),
-      model("gemini", "Gemini", "gemini-2.5-flash"),
-      model("ollama", "Ollama", "llama3")
+      model({
+        agent: "auto",
+        agentName: "Auto"
+      }),
+      model({
+        agent: "claude",
+        agentName: "Claude"
+      }),
+      model({
+        agent: "claude",
+        agentName: "Claude",
+        name: "claude-opus-4-8"
+      }),
+      model({
+        agent: "claude",
+        agentName: "Claude",
+        name: "claude-sonnet-4-6"
+      }),
+      model({
+        agent: "claude",
+        agentName: "Claude",
+        name: "claude-haiku-4-5"
+      }),
+      model({
+        agent: "codex",
+        agentName: "Codex"
+      }),
+      model({
+        agent: "codex",
+        agentName: "Codex",
+        name: "gpt-5-codex"
+      }),
+      model({
+        agent: "gemini",
+        agentName: "Gemini"
+      }),
+      model({
+        agent: "gemini",
+        agentName: "Gemini",
+        name: "gemini-2.5-flash"
+      }),
+      model({
+        agent: "ollama",
+        agentName: "Ollama",
+        name: "llama3"
+      })
     ]
   },
   effort: {

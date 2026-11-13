@@ -11,7 +11,7 @@ export interface ToolUse {
   readonly targetNames: readonly string[];
 }
 
-export function toolUse(action: ToolAction, ...targetNames: readonly string[]) {
+export function toolUse({ action, targetNames }: { action: ToolAction; targetNames: readonly string[] }) {
   return {
     action,
     targetNames
@@ -30,13 +30,16 @@ function trimTrailingSlashes(path: string) {
   return path.replace(/\/+$/, "");
 }
 
-function firstString(input: JsonObject | undefined, names: readonly string[]) {
+function firstString({ input, names }: { input: JsonObject | undefined; names: readonly string[] }) {
   if (input === undefined) {
     return undefined;
   }
 
   for (const name of names) {
-    const value = stringOf(input, name);
+    const value = stringOf({
+      json: input,
+      name
+    });
     if (value !== undefined) {
       return value;
     }
@@ -59,23 +62,30 @@ export class ToolActivity {
   }
 
   /** The signals for a tool call: it ends the current message and shows a progress line. */
-  toolCall(tool: string, input: JsonObject | undefined, vocabulary: ToolVocabulary) {
+  toolCall({ tool, input, vocabulary }: { tool: string; input: JsonObject | undefined; vocabulary: ToolVocabulary }) {
     return [
       { kind: "block-end" },
       {
         kind: "progress",
-        text: this.describe(tool, input, vocabulary)
+        text: this.describe({
+          tool,
+          input,
+          vocabulary
+        })
       }
     ] satisfies readonly StreamSignal[];
   }
 
-  describe(tool: string, input: JsonObject | undefined, vocabulary: ToolVocabulary) {
+  describe({ tool, input, vocabulary }: { tool: string; input: JsonObject | undefined; vocabulary: ToolVocabulary }) {
     const use = Object.hasOwn(vocabulary, tool) ? vocabulary[tool] : undefined;
     if (use === undefined) {
       return this.using(tool);
     }
 
-    const target = firstString(input, use.targetNames);
+    const target = firstString({
+      input,
+      names: use.targetNames
+    });
     switch (use.action) {
       case "read":
         return this.reading(target);

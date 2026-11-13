@@ -79,11 +79,17 @@ export const answered: SessionSnapshot = {
   isBusy: false
 };
 
-export function movedBy(snapshot: SessionSnapshot, delta: number) {
-  return moveBy(snapshot, delta);
+export function movedBy({ snapshot, delta }: { snapshot: SessionSnapshot; delta: number }) {
+  return moveBy({
+    snapshot,
+    delta
+  });
 }
-export function at(snapshot: SessionSnapshot, cursor: StepCursor) {
-  return moveTo(snapshot, cursor);
+export function at({ snapshot, cursor }: { snapshot: SessionSnapshot; cursor: StepCursor }) {
+  return moveTo({
+    snapshot,
+    target: cursor
+  });
 }
 
 export interface FakeWalkthrough extends ObservableWalkthrough {
@@ -116,9 +122,27 @@ export function fakeWalkthrough() {
     ask(text) {
       fake.asked.push(text);
     },
-    next: () => store.update(snapshot => moveBy(snapshot, 1)),
-    previous: () => store.update(snapshot => moveBy(snapshot, -1)),
-    goTo: cursor => store.update(snapshot => moveTo(snapshot, cursor)),
+    next: () =>
+      store.update(snapshot =>
+        moveBy({
+          snapshot,
+          delta: 1
+        })
+      ),
+    previous: () =>
+      store.update(snapshot =>
+        moveBy({
+          snapshot,
+          delta: -1
+        })
+      ),
+    goTo: cursor =>
+      store.update(snapshot =>
+        moveTo({
+          snapshot,
+          target: cursor
+        })
+      ),
     reply(text, target) {
       fake.replies.push({
         text,

@@ -11,7 +11,15 @@ export function closeCaptions(captions: readonly CaptionView[]) {
 }
 
 /** Joins a transcription fragment onto the speaker's open line, or starts a new line; keeps the latest lines. */
-export function appendCaption(captions: readonly CaptionView[], speaker: Speaker, text: string) {
+export function appendCaption({
+  captions,
+  speaker,
+  text
+}: {
+  captions: readonly CaptionView[];
+  speaker: Speaker;
+  text: string;
+}) {
   const last = captions.at(-1);
   if (last !== undefined && last.isOpen && last.speaker === speaker) {
     return [

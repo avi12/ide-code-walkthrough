@@ -61,7 +61,7 @@ export function isWebLink(href: string) {
   return WEB_LINK.test(href);
 }
 
-function inlines(tokens: readonly Token[] | undefined, fallback: string) {
+function inlines({ tokens, fallback }: { tokens: readonly Token[] | undefined; fallback: string }) {
   if (!tokens || tokens.length === 0) {
     return (
       fallback === ""
@@ -88,7 +88,10 @@ function inline(token: Token) {
       return [
         {
           kind: token.type,
-          children: inlines(tokens, text)
+          children: inlines({
+            tokens,
+            fallback: text
+          })
         }
       ] satisfies readonly Inline[];
     }
@@ -101,7 +104,10 @@ function inline(token: Token) {
       ] satisfies readonly Inline[];
     case "link": {
       const { href, tokens, text } = token as Tokens.Link;
-      const children = inlines(tokens, text);
+      const children = inlines({
+        tokens,
+        fallback: text
+      });
       return (
         isWebLink(href)
           ? [
@@ -128,7 +134,10 @@ function inline(token: Token) {
       const { tokens, text } = token as Tokens.Text;
       return (
         tokens
-          ? inlines(tokens, text)
+          ? inlines({
+              tokens,
+              fallback: text
+            })
           : [
               {
                 kind: "text",
@@ -160,7 +169,10 @@ function block(token: Token) {
         {
           kind: "heading",
           depth,
-          children: inlines(tokens, text)
+          children: inlines({
+            tokens,
+            fallback: text
+          })
         }
       ] satisfies readonly Block[];
     }
@@ -169,7 +181,10 @@ function block(token: Token) {
       return [
         {
           kind: "paragraph",
-          children: inlines(tokens, text)
+          children: inlines({
+            tokens,
+            fallback: text
+          })
         }
       ] satisfies readonly Block[];
     }
@@ -178,7 +193,10 @@ function block(token: Token) {
       return [
         {
           kind: "paragraph",
-          children: inlines(tokens, text)
+          children: inlines({
+            tokens,
+            fallback: text
+          })
         }
       ] satisfies readonly Block[];
     }
@@ -217,7 +235,10 @@ function block(token: Token) {
     case "table": {
       const { header, rows } = token as Tokens.Table;
       function cell(value: Tokens.TableCell) {
-        return inlines(value.tokens, value.text);
+        return inlines({
+          tokens: value.tokens,
+          fallback: value.text
+        });
       }
       return [
         {

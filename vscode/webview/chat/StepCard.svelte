@@ -49,54 +49,58 @@
   }
 
   onMount(() => {
-    const stop = onMessage(window, parseStepHostMessage, message => {
-      switch (message.type) {
-        case "step": {
-          const next = message.data;
-          const isNewStep = next.key !== currentKey;
-          if (isNewStep) {
-            currentKey = next.key;
-            player.stop();
-            isRequested = false;
-            spans = undefined;
-            status = undefined;
-          }
-
-          step = next;
-
-          if (isNewStep && next.isAutoPlay && next.isNarrationEnabled) {
-            requestNarration();
-          }
-
-          return;
-        }
-        case "narration": {
-          if (message.data.key !== currentKey) {
-            return;
-          }
-
-          status = undefined;
-          player.load(message.data);
-          spans = message.data.spans;
-          void player.play().then(isPlaying => {
-            if (!isPlaying) {
-              status = "Press play to listen";
+    const stop = onMessage({
+      source: window,
+      parse: parseStepHostMessage,
+      handler(message) {
+        switch (message.type) {
+          case "step": {
+            const next = message.data;
+            const isNewStep = next.key !== currentKey;
+            if (isNewStep) {
+              currentKey = next.key;
+              player.stop();
+              isRequested = false;
+              spans = undefined;
+              status = undefined;
             }
-          });
-          return;
-        }
-        case "narrationFailed": {
-          if (message.data.key !== currentKey) {
+
+            step = next;
+
+            if (isNewStep && next.isAutoPlay && next.isNarrationEnabled) {
+              requestNarration();
+            }
+
             return;
           }
+          case "narration": {
+            if (message.data.key !== currentKey) {
+              return;
+            }
 
-          isRequested = false;
-          status = message.data.message;
-          return;
+            status = undefined;
+            player.load(message.data);
+            spans = message.data.spans;
+            void player.play().then(isPlaying => {
+              if (!isPlaying) {
+                status = "Press play to listen";
+              }
+            });
+            return;
+          }
+          case "narrationFailed": {
+            if (message.data.key !== currentKey) {
+              return;
+            }
+
+            isRequested = false;
+            status = message.data.message;
+            return;
+          }
+          case "focusReply":
+            reply?.focus();
+            return;
         }
-        case "focusReply":
-          reply?.focus();
-          return;
       }
     });
     return () => {

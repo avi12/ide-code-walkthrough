@@ -17,13 +17,31 @@ function required<T>(value: T | undefined) {
 
 const step: WalkthroughStep = {
   file: required(projectPath("src/a.kt")),
-  lines: required(lineRange(1, 5)),
+  lines: required(
+    lineRange({
+      start: 1,
+      end: 5
+    })
+  ),
   title: "Start",
   explanation: "It starts",
   mermaid: "flowchart LR\n A --> B",
   narration: "Starts",
   area: areaName("Src"),
-  focus: [required(lineRange(1, 2)), required(lineRange(3, 5))]
+  focus: [
+    required(
+      lineRange({
+        start: 1,
+        end: 2
+      })
+    ),
+    required(
+      lineRange({
+        start: 3,
+        end: 5
+      })
+    )
+  ]
 };
 const walkthrough: Walkthrough = {
   title: "Startup",
@@ -102,7 +120,14 @@ describe("recent chat codec", () => {
         steps: [
           {
             ...step,
-            focus: [required(lineRange(40, 41))]
+            focus: [
+              required(
+                lineRange({
+                  start: 40,
+                  end: 41
+                })
+              )
+            ]
           }
         ]
       })
@@ -130,12 +155,28 @@ describe("recent list", () => {
     function identity(id: ChatId) {
       return id;
     }
-    const full = ids.reduce<ChatId[]>((list, id) => upsertRecent(list, id, identity), []);
+    const full = ids.reduce<ChatId[]>(
+      (list, id) =>
+        upsertRecent({
+          list,
+          chat: id,
+          idOf: identity
+        }),
+      []
+    );
     expect(full).toEqual([...ids].reverse());
-    const again = upsertRecent(full, required(chatId("c5")), identity);
+    const again = upsertRecent({
+      list: full,
+      chat: required(chatId("c5")),
+      idOf: identity
+    });
     expect(again[0]).toBe("c5");
     expect(again.length).toBe(MAX_RECENT_CHATS);
-    const extra = upsertRecent(full, required(chatId("new")), identity);
+    const extra = upsertRecent({
+      list: full,
+      chat: required(chatId("new")),
+      idOf: identity
+    });
     expect(extra.length).toBe(MAX_RECENT_CHATS);
     expect(extra[0]).toBe("new");
     expect(extra).not.toContain("c1");

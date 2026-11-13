@@ -76,7 +76,7 @@ export const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
   "lock"
 ]);
 
-function isInside(root: string, target: string) {
+function isInside({ root, target }: { root: string; target: string }) {
   const relative = path.relative(root, target);
   const isEscaping = relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
   return !isEscaping;
@@ -165,7 +165,12 @@ export class ProjectScope {
   resolve(projectPath: ProjectPath | undefined) {
     const target = projectPath === undefined ? this.root : path.resolve(this.root, projectPath);
     const shown = this.display(projectPath);
-    if (!isInside(this.root, target)) {
+    if (
+      !isInside({
+        root: this.root,
+        target
+      })
+    ) {
       return {
         kind: "refused",
         reason: `${shown} is outside the project`
@@ -180,7 +185,13 @@ export class ProjectScope {
     }
 
     const real = realPathOrUndefined(target);
-    if (real === undefined || !isInside(this.realRoot, real)) {
+    if (
+      real === undefined ||
+      !isInside({
+        root: this.realRoot,
+        target: real
+      })
+    ) {
       return {
         kind: "refused",
         reason: `${shown} is outside the project`

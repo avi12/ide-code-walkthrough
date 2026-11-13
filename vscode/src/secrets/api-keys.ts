@@ -49,7 +49,7 @@ export class ApiKeys {
     ) satisfies KeySource;
   }
 
-  async set(provider: ApiProvider, key: string) {
+  async set({ provider, key }: { provider: ApiProvider; key: string }) {
     await this.#vault.store(secretNameOf(provider.id), key.trim());
   }
 

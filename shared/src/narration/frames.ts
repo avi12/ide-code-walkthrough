@@ -46,7 +46,7 @@ export function frameTimestamp(now: Date) {
   return `${now.toString()}Z`;
 }
 
-function textFrame(headers: readonly (readonly [string, string])[], body: string) {
+function textFrame({ headers, body }: { headers: readonly (readonly [string, string])[]; body: string }) {
   const head = headers.map(([name, value]) => `${name}${HEADER_SEPARATOR}${value}${LINE_BREAK}`).join("");
   return `${head}${LINE_BREAK}${body}`;
 }
@@ -72,26 +72,26 @@ export function configMessage({
       }
     }
   };
-  return textFrame(
-    [
+  return textFrame({
+    headers: [
       [HEADER_TIMESTAMP, timestamp],
       [HEADER_CONTENT_TYPE, JSON_CONTENT_TYPE],
       [HEADER_PATH, FramePath.SpeechConfig]
     ],
-    JSON.stringify(config)
-  );
+    body: JSON.stringify(config)
+  });
 }
 
 export function ssmlMessage({ requestId, ssml, timestamp }: { requestId: string; ssml: string; timestamp: string }) {
-  return textFrame(
-    [
+  return textFrame({
+    headers: [
       [HEADER_REQUEST_ID, requestId],
       [HEADER_CONTENT_TYPE, SSML_CONTENT_TYPE],
       [HEADER_TIMESTAMP, timestamp],
       [HEADER_PATH, FramePath.Ssml]
     ],
-    ssml
-  );
+    body: ssml
+  });
 }
 
 function parseHeaders(block: string) {

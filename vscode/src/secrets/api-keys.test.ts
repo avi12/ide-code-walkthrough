@@ -25,7 +25,10 @@ describe("ApiKeys", () => {
   it("falls back to the vault, and reports none when empty", async () => {
     const keys = new ApiKeys(vaultOf({}), {});
     expect(await keys.sourceOf(provider)).toBe("none");
-    await keys.set(provider, " secret ");
+    await keys.set({
+      provider,
+      key: " secret "
+    });
     expect(await keys.keyFor(provider)).toBe("secret");
     expect(await keys.sourceOf(provider)).toBe("secret-storage");
     await keys.clear(provider);

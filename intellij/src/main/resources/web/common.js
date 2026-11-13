@@ -7,7 +7,7 @@ window.Walkthrough = (() => {
   let post = null;
 
   /** Colours an area chip: a common area by its stylesheet colour, a project's own part by a hue from its text. */
-  function paintAreaChip(chip, area) {
+  function paintAreaChip({ chip, area }) {
     chip.textContent = area.label;
     chip.dataset.area = area.id;
 
@@ -18,7 +18,7 @@ window.Walkthrough = (() => {
   }
 
   /** Sends a message to the IDE; queued until the IDE connects the bridge. */
-  function send(type, data = {}) {
+  function send({ type, data = {} }) {
     const message = JSON.stringify({
       type,
       ...data
@@ -30,7 +30,7 @@ window.Walkthrough = (() => {
     }
   }
 
-  function on(type, handler) {
+  function on({ type, handler }) {
     handlers.set(type, handler);
   }
 
@@ -50,18 +50,21 @@ window.Walkthrough = (() => {
 
   // Theme: the IDE's colors and fonts as CSS custom properties
   let isDark = false;
-  on("theme", theme => {
-    const root = document.documentElement;
-    for (const [name, value] of Object.entries(theme.vars ?? {})) {
-      root.style.setProperty(name, value);
-    }
-    root.dataset.theme = theme.isDark ? "dark" : "light";
-    const hasChanged = isDark !== Boolean(theme.isDark);
-    isDark = Boolean(theme.isDark);
+  on({
+    type: "theme",
+    handler(theme) {
+      const root = document.documentElement;
+      for (const [name, value] of Object.entries(theme.vars ?? {})) {
+        root.style.setProperty(name, value);
+      }
+      root.dataset.theme = theme.isDark ? "dark" : "light";
+      const hasChanged = isDark !== Boolean(theme.isDark);
+      isDark = Boolean(theme.isDark);
 
-    if (hasChanged && mermaidLoad) {
-      mermaidLoad = null;
-      document.querySelectorAll(".diagram[data-source]").forEach(diagram => drawDiagram(diagram));
+      if (hasChanged && mermaidLoad) {
+        mermaidLoad = null;
+        document.querySelectorAll(".diagram[data-source]").forEach(diagram => drawDiagram(diagram));
+      }
     }
   });
 
@@ -77,7 +80,12 @@ window.Walkthrough = (() => {
 
     if (isTipShown) {
       isTipShown = false;
-      send("tooltip", { text: "" });
+      send({
+        type: "tooltip",
+        data: {
+          text: ""
+        }
+      });
     }
   }
 
@@ -94,12 +102,15 @@ window.Walkthrough = (() => {
       tipTimer = setTimeout(() => {
         const box = target.getBoundingClientRect();
         isTipShown = true;
-        send("tooltip", {
-          text: target.title,
-          x: Math.round(box.left),
-          y: Math.round(box.top),
-          w: Math.round(box.width),
-          h: Math.round(box.height)
+        send({
+          type: "tooltip",
+          data: {
+            text: target.title,
+            x: Math.round(box.left),
+            y: Math.round(box.top),
+            w: Math.round(box.width),
+            h: Math.round(box.height)
+          }
         });
       }, TOOLTIP_DELAY_MS);
     }
@@ -118,7 +129,12 @@ window.Walkthrough = (() => {
     const href = link.getAttribute("href");
     const isWebLink = /^https?:\/\//i.test(href);
     if (isWebLink) {
-      send("openLink", { url: href });
+      send({
+        type: "openLink",
+        data: {
+          url: href
+        }
+      });
     }
   });
 
@@ -136,7 +152,7 @@ window.Walkthrough = (() => {
   }
 
   /** Renders markdown into an element; fenced `mermaid` blocks become diagrams. */
-  function renderMarkdown(element, markdown) {
+  function renderMarkdown({ element, markdown }) {
     element.classList.add("markdown");
     element.innerHTML = markdownToHtml(markdown);
     element.querySelectorAll("pre > code.language-mermaid").forEach(code => {
@@ -256,9 +272,18 @@ window.Walkthrough = (() => {
       }
 
       const now = this.audio.currentTime * 1000;
-      const target = skipTarget(this.sentenceStarts, now, direction);
+      const target = skipTarget({
+        sentenceStarts: this.sentenceStarts,
+        now,
+        direction
+      });
       this.audio.currentTime = target / 1000;
-      this.highlight(wordIndexAt(this.starts, target));
+      this.highlight(
+        wordIndexAt({
+          starts: this.starts,
+          milliseconds: target
+        })
+      );
     }
 
     load(clip) {
@@ -353,7 +378,12 @@ window.Walkthrough = (() => {
         return;
       }
 
-      this.highlight(wordIndexAt(this.starts, this.audio.currentTime * 1000));
+      this.highlight(
+        wordIndexAt({
+          starts: this.starts,
+          milliseconds: this.audio.currentTime * 1000
+        })
+      );
 
       if (this.isPlaying) {
         this.frame = requestAnimationFrame(() => this.tick());
@@ -407,7 +437,7 @@ window.Walkthrough = (() => {
   }
 
   /** The time to jump to: forwards the next sentence start; backwards this sentence's start, or the previous one. */
-  function skipTarget(sentenceStarts, now, direction) {
+  function skipTarget({ sentenceStarts, now, direction }) {
     if (direction > 0) {
       return sentenceStarts.find(start => start > now + 1) ?? sentenceStarts.at(-1);
     }
@@ -418,7 +448,7 @@ window.Walkthrough = (() => {
   }
 
   /** The last word whose start is at or before the time, or -1 before the first word. */
-  function wordIndexAt(starts, milliseconds) {
+  function wordIndexAt({ starts, milliseconds }) {
     let low = 0;
     let high = starts.length - 1;
     let found = -1;
@@ -435,7 +465,7 @@ window.Walkthrough = (() => {
   }
 
   /** A textarea where Enter sends and Shift+Enter starts a new line. */
-  function bindComposer(textarea, submit) {
+  function bindComposer({ textarea, submit }) {
     textarea.addEventListener("keydown", event => {
       const isSend = event.key === "Enter" && !event.shiftKey && !event.isComposing;
       if (isSend) {
@@ -455,7 +485,7 @@ window.Walkthrough = (() => {
    * Renders the Chat / PADE toggle (hidden when there is no PADE session to reply to) and names the send button
    * after where the text will go.
    */
-  function renderReplyTarget(container, sendButton, view, chatLabel) {
+  function renderReplyTarget({ container, sendButton, view, chatLabel }) {
     container.hidden = !view.canReplyToPade;
     container.querySelectorAll("button[data-target]").forEach(button => {
       button.setAttribute("aria-pressed", String(button.dataset.target === view.replyTarget));
@@ -489,19 +519,24 @@ window.Walkthrough = (() => {
     container.addEventListener("click", event => {
       const button = event.target.closest("button[data-target]");
       if (button) {
-        send("setTarget", { target: button.dataset.target });
+        send({
+          type: "setTarget",
+          data: {
+            target: button.dataset.target
+          }
+        });
       }
     });
   }
 
   /** Wires previous / next buttons to the walkthrough cursor. */
-  function bindStepNav(previous, next) {
-    previous.addEventListener("click", () => send("previous"));
-    next.addEventListener("click", () => send("next"));
+  function bindStepNav({ previous, next }) {
+    previous.addEventListener("click", () => send({ type: "previous" }));
+    next.addEventListener("click", () => send({ type: "next" }));
   }
 
   /** Enables previous / next for a 0-based step index out of count. */
-  function renderStepNav(previous, next, index, count) {
+  function renderStepNav({ previous, next, index, count }) {
     previous.disabled = index <= 0;
     next.disabled = index >= count - 1;
   }

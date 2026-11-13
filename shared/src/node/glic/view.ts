@@ -31,7 +31,7 @@ const ID_HEX_CHARS = 16;
 const MAX_FIELD_CHARS = 1500;
 
 /** The text trimmed and cut to `limit` characters, with an ellipsis when it was cut. */
-function capped(text: string, limit: number = MAX_FIELD_CHARS) {
+function capped({ text, limit = MAX_FIELD_CHARS }: { text: string; limit?: number }) {
   const trimmed = text.trim();
   return trimmed.length > limit ? `${trimmed.slice(0, limit)}...` : trimmed;
 }
@@ -79,17 +79,28 @@ function numbered(code: readonly CodeLine[]) {
   return (hidden > 0 ? [...lines, `(${hidden} more lines)`] : lines).join("\n");
 }
 
-function stepSummary(index: number, step: WalkthroughStep) {
-  return `Step ${index + 1}: ${step.title}, in ${step.file}, ${lineSpan(step.lines)}. ${capped(step.explanation, STEP_SUMMARY_CHARS)}`;
+function stepSummary({ index, step }: { index: number; step: WalkthroughStep }) {
+  return `Step ${index + 1}: ${step.title}, in ${step.file}, ${lineSpan(step.lines)}. ${capped({
+    text: step.explanation,
+    limit: STEP_SUMMARY_CHARS
+  })}`;
 }
 
-function walkthroughBlocks(walkthrough: Walkthrough, snapshot: ViewSnapshot, code: readonly CodeLine[] | undefined) {
+function walkthroughBlocks({
+  walkthrough,
+  snapshot,
+  code
+}: {
+  walkthrough: Walkthrough;
+  snapshot: ViewSnapshot;
+  code: readonly CodeLine[] | undefined;
+}) {
   const step = stepOnScreen(snapshot);
   const index = snapshot.cursor?.stepIndex ?? 0;
   const count = walkthrough.steps.length;
   const blocks: ViewBlock[] = [
     heading(`Walkthrough: ${walkthrough.title}`),
-    paragraph(`${count} steps. ${capped(walkthrough.summary)}`)
+    paragraph(`${count} steps. ${capped({ text: walkthrough.summary })}`)
   ];
   if (step !== undefined) {
     blocks.push(
@@ -102,14 +113,21 @@ function walkthroughBlocks(walkthrough: Walkthrough, snapshot: ViewSnapshot, cod
     }
 
     blocks.push(
-      paragraph(`Explanation: ${capped(step.explanation)}`),
-      paragraph(`Spoken version: ${capped(step.narration)}`)
+      paragraph(`Explanation: ${capped({ text: step.explanation })}`),
+      paragraph(`Spoken version: ${capped({ text: step.narration })}`)
     );
   }
 
   blocks.push(
     heading("Every step"),
-    ...walkthrough.steps.map((each, stepIndex) => paragraph(stepSummary(stepIndex, each)))
+    ...walkthrough.steps.map((each, stepIndex) =>
+      paragraph(
+        stepSummary({
+          index: stepIndex,
+          step: each
+        })
+      )
+    )
   );
   return blocks;
 }
@@ -123,11 +141,11 @@ function latestAnswer(snapshot: ViewSnapshot) {
 
   const isPlainAnswer = answer.walkthrough === undefined && answer.id !== snapshot.cursor?.turn;
   return (
-    isPlainAnswer ? [heading("The coding agent's latest answer"), paragraph(capped(answer.text))] : []
+    isPlainAnswer ? [heading("The coding agent's latest answer"), paragraph(capped({ text: answer.text }))] : []
   ) satisfies ViewBlock[];
 }
 
-function idOf(title: string, blocks: readonly ViewBlock[]) {
+function idOf({ title, blocks }: { title: string; blocks: readonly ViewBlock[] }) {
   const digest = createHash("sha256");
   digest.update(title);
   for (const block of blocks) {
@@ -140,19 +158,26 @@ function idOf(title: string, blocks: readonly ViewBlock[]) {
 }
 
 /** The IDE as Gemini reads it, from the session and the code of the step on screen. Pure apart from hashing. */
-export function buildView(snapshot: ViewSnapshot, code: readonly CodeLine[] | undefined) {
+export function buildView({ snapshot, code }: { snapshot: ViewSnapshot; code: readonly CodeLine[] | undefined }) {
   const walkthrough = walkthroughOnScreen(snapshot);
   const blocks: ViewBlock[] = [
     heading(`${BASE_TITLE}, in the user's IDE`),
     ...(walkthrough === undefined
       ? [paragraph("No walkthrough is on screen yet.")]
-      : walkthroughBlocks(walkthrough, snapshot, code)),
+      : walkthroughBlocks({
+          walkthrough,
+          snapshot,
+          code
+        })),
     ...latestAnswer(snapshot),
     ...(snapshot.isBusy ? [paragraph("The coding agent is still working on the user's latest request.")] : [])
   ];
   const title = viewTitle(snapshot);
   return {
-    id: idOf(title, blocks),
+    id: idOf({
+      title,
+      blocks
+    }),
     title,
     blocks
   } satisfies GlicView;

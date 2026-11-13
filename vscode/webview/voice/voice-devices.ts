@@ -71,7 +71,10 @@ export class VoiceDevices {
       });
       node.port.onmessage = (event: MessageEvent<unknown>) => {
         if (event.data instanceof Float32Array) {
-          const bytes = toMicFormat(pcm16Bytes(floatToPcm16(event.data)), capture.sampleRate);
+          const bytes = toMicFormat({
+            bytes: pcm16Bytes(floatToPcm16(event.data)),
+            fromRate: capture.sampleRate
+          });
           this.#handlers.onChunk(bytesToBase64(bytes));
         }
       };

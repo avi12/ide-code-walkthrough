@@ -49,13 +49,28 @@ describe("API values", () => {
   });
 
   it("resolves a path under the base", () => {
-    expect(resolveUrl(baseUrl("http://h/v1"), "/models")).toBe("http://h/v1/models");
+    expect(
+      resolveUrl({
+        base: baseUrl("http://h/v1"),
+        path: "/models"
+      })
+    ).toBe("http://h/v1/models");
   });
 
   it("treats a blank key as none and scrubs a key from text", () => {
     expect(apiKeyOrUndefined("  ")).toBeUndefined();
     const key = apiKeyOrUndefined("sk-1");
-    expect(scrubKey("bad sk-1 sk-1", key)).toBe("bad *** ***");
-    expect(scrubKey("same", undefined)).toBe("same");
+    expect(
+      scrubKey({
+        text: "bad sk-1 sk-1",
+        key
+      })
+    ).toBe("bad *** ***");
+    expect(
+      scrubKey({
+        text: "same",
+        key: undefined
+      })
+    ).toBe("same");
   });
 });

@@ -85,7 +85,15 @@ export function newCallIds() {
   } satisfies CallIds;
 }
 
-export function chatUrl(ids: CallIds, token: AccessToken, sessionHeaderId: string = crypto.randomUUID()) {
+export function chatUrl({
+  ids,
+  token,
+  sessionHeaderId = crypto.randomUUID()
+}: {
+  ids: CallIds;
+  token: AccessToken;
+  sessionHeaderId?: string;
+}) {
   const parameters: readonly (readonly [string, string])[] = [
     ["chatsessionid", ids.session],
     ["clientrequestid", ids.session],

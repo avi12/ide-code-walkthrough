@@ -331,23 +331,31 @@ const version = z
   .object({ webSocketDebuggerUrl: z.string() })
   .parse(await (await fetch(`${debugEndpoint(debugPort)}/json/version`)).json());
 const browserCdp = await connect(version.webSocketDebuggerUrl);
-await browserCdp.send("Fetch.enable", { patterns: [{ urlPattern: `${GEMINI}*` }] });
+await browserCdp.send({
+  method: "Fetch.enable",
+  params: {
+    patterns: [{ urlPattern: `${GEMINI}*` }]
+  }
+});
 let geminiPage = STAND_IN;
 browserCdp.on(({ method, params }) => {
   if (method !== "Fetch.requestPaused") {
     return;
   }
 
-  void browserCdp.send("Fetch.fulfillRequest", {
-    requestId: params.requestId,
-    responseCode: 200,
-    responseHeaders: [
-      {
-        name: "content-type",
-        value: "text/html; charset=utf-8"
-      }
-    ],
-    body: Buffer.from(geminiPage, "utf8").toString("base64")
+  void browserCdp.send({
+    method: "Fetch.fulfillRequest",
+    params: {
+      requestId: params.requestId,
+      responseCode: 200,
+      responseHeaders: [
+        {
+          name: "content-type",
+          value: "text/html; charset=utf-8"
+        }
+      ],
+      body: Buffer.from(geminiPage, "utf8").toString("base64")
+    }
   });
 });
 
@@ -359,7 +367,7 @@ if (!blank) {
 }
 
 const scratch = await connect(blank.webSocketDebuggerUrl);
-await scratch.send("Runtime.enable");
+await scratch.send({ method: "Runtime.enable" });
 const dataUrl = String(
   await scratch.evaluate(
     `(() => {
@@ -378,7 +386,7 @@ plugin.frameSize = {
 };
 
 // ---- the extension ----
-async function isOurWorker(url: string, wsUrl: string) {
+async function isOurWorker({ url, wsUrl }: { url: string; wsUrl: string }) {
   if (!url.startsWith("chrome-extension://")) {
     return false;
   }
@@ -392,7 +400,13 @@ async function isOurWorker(url: string, wsUrl: string) {
 const workerTarget = await until({
   async get() {
     for (const target of await listTargets(debugPort)) {
-      if (target.type === "service_worker" && (await isOurWorker(target.url, target.webSocketDebuggerUrl))) {
+      if (
+        target.type === "service_worker" &&
+        (await isOurWorker({
+          url: target.url,
+          wsUrl: target.webSocketDebuggerUrl
+        }))
+      ) {
         return target;
       }
     }
@@ -410,7 +424,7 @@ if (!workerTarget) {
 }
 
 const worker = await connect(workerTarget.webSocketDebuggerUrl);
-await worker.send("Runtime.enable");
+await worker.send({ method: "Runtime.enable" });
 worker.on(({ method, params }) => {
   if (method === "Runtime.exceptionThrown") {
     console.log("  worker threw:", JSON.stringify(params.exceptionDetails));
@@ -422,9 +436,12 @@ async function openPairPage(code: string) {
   plugin.code = code;
   plugin.isWanted = true;
   const url = `${origin}/code-walkthrough/pair?code=${code}`;
-  await browserCdp.send("Target.createTarget", {
-    url,
-    newWindow: true
+  await browserCdp.send({
+    method: "Target.createTarget",
+    params: {
+      url,
+      newWindow: true
+    }
   });
   return url;
 }
@@ -436,7 +453,7 @@ async function glicPage() {
   }
 
   const page = await connect(target.webSocketDebuggerUrl);
-  await page.send("Runtime.enable");
+  await page.send({ method: "Runtime.enable" });
   return {
     target,
     page
@@ -454,7 +471,7 @@ check({
 
 if (pairPage) {
   const pairCdp = await connect(pairPage.webSocketDebuggerUrl);
-  await pairCdp.send("Runtime.enable");
+  await pairCdp.send({ method: "Runtime.enable" });
   const marker = await until({
     get: () => pairCdp.evaluate("document.documentElement.getAttribute('data-code-walkthrough-extension')")
   });
@@ -712,7 +729,12 @@ if (second) {
     get: () => hasState("live"),
     timeoutMs: 60_000
   });
-  await browserCdp.send("Target.closeTarget", { targetId: second.target.id });
+  await browserCdp.send({
+    method: "Target.closeTarget",
+    params: {
+      targetId: second.target.id
+    }
+  });
   check({
     name: "closing the Gemini window tells the plugin",
     ok: !!(await until({ get: () => reportsOf("closed").length > 0 }))
@@ -722,14 +744,17 @@ if (second) {
 // 9. a refused code opens nothing
 plugin.run = "run-refused";
 plugin.code = "a-different-code-than-the-page-has";
-await browserCdp.send("Target.createTarget", {
-  url: `${origin}/code-walkthrough/pair?code=${randomBytes(18).toString("base64url")}`,
-  newWindow: true
+await browserCdp.send({
+  method: "Target.createTarget",
+  params: {
+    url: `${origin}/code-walkthrough/pair?code=${randomBytes(18).toString("base64url")}`,
+    newWindow: true
+  }
 });
 const refusedPage = await until({ get: () => targetByUrl(`${origin}/code-walkthrough/pair`) });
 if (refusedPage) {
   const refusedCdp = await connect(refusedPage.webSocketDebuggerUrl);
-  await refusedCdp.send("Runtime.enable");
+  await refusedCdp.send({ method: "Runtime.enable" });
   const result = await until({
     get: () => refusedCdp.evaluate("document.documentElement.getAttribute('data-pair-result')")
   });
@@ -738,7 +763,12 @@ if (refusedPage) {
     ok: result === "refused" && !(await targetByUrl(`${GEMINI}glic`)),
     detail: String(result)
   });
-  await browserCdp.send("Target.closeTarget", { targetId: refusedPage.id });
+  await browserCdp.send({
+    method: "Target.closeTarget",
+    params: {
+      targetId: refusedPage.id
+    }
+  });
 }
 
 // 10. Gemini unavailable (signed out, region)

@@ -10,12 +10,34 @@ import { isVoiceActive } from "./voice-status.ts";
 import { readToolCall, VOICE_TOOLS, voiceToolByName } from "./voice-tools.ts";
 
 describe("captions", () => {
-  function say(captions: readonly CaptionView[], speaker: CaptionView["speaker"], parts: readonly string[]) {
-    return parts.reduce((result, text) => appendCaption(result, speaker, text), captions);
+  function say({
+    captions,
+    speaker,
+    parts
+  }: {
+    captions: readonly CaptionView[];
+    speaker: CaptionView["speaker"];
+    parts: readonly string[];
+  }) {
+    return parts.reduce(
+      (result, text) =>
+        appendCaption({
+          captions: result,
+          speaker,
+          text
+        }),
+      captions
+    );
   }
 
   it("joins the fragments of one speaker into one line", () => {
-    expect(say([], "GEMINI", [" Hello", " there"])).toEqual([
+    expect(
+      say({
+        captions: [],
+        speaker: "GEMINI",
+        parts: [" Hello", " there"]
+      })
+    ).toEqual([
       {
         speaker: "GEMINI",
         text: "Hello there",
@@ -25,14 +47,29 @@ describe("captions", () => {
   });
 
   it("starts a new line when the other one speaks", () => {
-    const both = say(say([], "GEMINI", ["Hi"]), "USER", ["Hey"]);
+    const both = say({
+      captions: say({
+        captions: [],
+        speaker: "GEMINI",
+        parts: ["Hi"]
+      }),
+      speaker: "USER",
+      parts: ["Hey"]
+    });
     expect(both.map(caption => caption.text)).toEqual(["Hi", "Hey"]);
     expect(both[0]?.isOpen).toBe(false);
   });
 
   it("starts a new line after the turn ends, and keeps only the latest lines", () => {
     const captions = Array.from({ length: 20 }, (_, index) => `line ${index}`).reduce<readonly CaptionView[]>(
-      (result, text) => closeCaptions(appendCaption(result, "GEMINI", text)),
+      (result, text) =>
+        closeCaptions(
+          appendCaption({
+            captions: result,
+            speaker: "GEMINI",
+            text
+          })
+        ),
       []
     );
     expect(captions).toHaveLength(MAX_CAPTIONS);
@@ -41,7 +78,7 @@ describe("captions", () => {
 });
 
 describe("voice tools", () => {
-  function call(name: string, args: Record<string, unknown> = {}) {
+  function call({ name, args = {} }: { name: string; args?: Record<string, unknown> }) {
     return {
       id: toolCallId("c"),
       name,
@@ -59,41 +96,89 @@ describe("voice tools", () => {
   }
 
   it("reads every tool into its command", () => {
-    expect(command(call("walk_through", { question: " How does login work? " }))).toEqual({
+    expect(
+      command(
+        call({
+          name: "walk_through",
+          args: {
+            question: " How does login work? "
+          }
+        })
+      )
+    ).toEqual({
       kind: "walkThrough",
       question: "How does login work?"
     });
-    expect(command(call("next_step"))).toEqual({ kind: "nextStep" });
-    expect(command(call("previous_step"))).toEqual({ kind: "previousStep" });
-    expect(command(call("stop"))).toEqual({ kind: "stop" });
-    expect(command(call("end_voice_session"))).toEqual({ kind: "endVoiceSession" });
+    expect(command(call({ name: "next_step" }))).toEqual({ kind: "nextStep" });
+    expect(command(call({ name: "previous_step" }))).toEqual({ kind: "previousStep" });
+    expect(command(call({ name: "stop" }))).toEqual({ kind: "stop" });
+    expect(command(call({ name: "end_voice_session" }))).toEqual({ kind: "endVoiceSession" });
   });
 
   it("go to step counts from one for the user and from zero for the cursor", () => {
-    expect(command(call("go_to_step", { step_number: 3 }))).toEqual({
+    expect(
+      command(
+        call({
+          name: "go_to_step",
+          args: {
+            step_number: 3
+          }
+        })
+      )
+    ).toEqual({
       kind: "goToStep",
       stepIndex: 2
     });
-    expect(command(call("go_to_step", { step_number: 1.0 }))).toEqual({
+    expect(
+      command(
+        call({
+          name: "go_to_step",
+          args: {
+            step_number: 1.0
+          }
+        })
+      )
+    ).toEqual({
       kind: "goToStep",
       stepIndex: 0
     });
     for (const bad of [0, 2.5, "two"]) {
-      expect(readToolCall(call("go_to_step", { step_number: bad })).kind).toBe("invalid");
+      expect(
+        readToolCall(
+          call({
+            name: "go_to_step",
+            args: {
+              step_number: bad
+            }
+          })
+        ).kind
+      ).toBe("invalid");
     }
   });
 
   it("reply goes to PADE only when Gemini says so", () => {
-    expect(command(call("reply", { text: "Why?" }))).toEqual({
+    expect(
+      command(
+        call({
+          name: "reply",
+          args: {
+            text: "Why?"
+          }
+        })
+      )
+    ).toEqual({
       kind: "reply",
       text: "Why?",
       isToPade: false
     });
     expect(
       command(
-        call("reply", {
-          text: "Why?",
-          to_pade: true
+        call({
+          name: "reply",
+          args: {
+            text: "Why?",
+            to_pade: true
+          }
         })
       )
     ).toEqual({
@@ -104,11 +189,20 @@ describe("voice tools", () => {
   });
 
   it("explains a call it cannot run", () => {
-    expect(readToolCall(call("format_disk"))).toMatchObject({
+    expect(readToolCall(call({ name: "format_disk" }))).toMatchObject({
       kind: "invalid",
       reason: expect.stringContaining("format_disk")
     });
-    expect(readToolCall(call("walk_through", { question: "  " }))).toMatchObject({
+    expect(
+      readToolCall(
+        call({
+          name: "walk_through",
+          args: {
+            question: "  "
+          }
+        })
+      )
+    ).toMatchObject({
       kind: "invalid",
       reason: expect.stringContaining("question")
     });

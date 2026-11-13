@@ -6,43 +6,83 @@ import { CLI_TOOLS } from "./cli-commands.ts";
 
 describe("agent registry", () => {
   it("auto never picks an api agent", () => {
-    expect(chooseAgent({ kind: "auto" }, undefined, [])).toBeUndefined();
-    expect(chooseAgent({ kind: "auto" }, "anthropic-api", [])).toBeUndefined();
-    expect(chooseAgent({ kind: "auto" }, "anthropic-api", ["codex"])).toBe("codex");
-    expect(chooseAgent({ kind: "auto" }, "gemini", ["codex", "gemini"])).toBe("gemini");
-    expect(chooseAgent({ kind: "auto" }, undefined, ["codex", "gemini"])).toBe("codex");
+    expect(
+      chooseAgent({
+        choice: {
+          kind: "auto"
+        },
+        preferred: undefined,
+        installed: []
+      })
+    ).toBeUndefined();
+    expect(
+      chooseAgent({
+        choice: {
+          kind: "auto"
+        },
+        preferred: "anthropic-api",
+        installed: []
+      })
+    ).toBeUndefined();
+    expect(
+      chooseAgent({
+        choice: {
+          kind: "auto"
+        },
+        preferred: "anthropic-api",
+        installed: ["codex"]
+      })
+    ).toBe("codex");
+    expect(
+      chooseAgent({
+        choice: {
+          kind: "auto"
+        },
+        preferred: "gemini",
+        installed: ["codex", "gemini"]
+      })
+    ).toBe("gemini");
+    expect(
+      chooseAgent({
+        choice: {
+          kind: "auto"
+        },
+        preferred: undefined,
+        installed: ["codex", "gemini"]
+      })
+    ).toBe("codex");
   });
 
   it("an api agent is reachable when picked, a missing cli is not", () => {
     expect(
-      chooseAgent(
-        {
+      chooseAgent({
+        choice: {
           kind: "fixed",
           agent: "ollama"
         },
-        undefined,
-        []
-      )
+        preferred: undefined,
+        installed: []
+      })
     ).toBe("ollama");
     expect(
-      chooseAgent(
-        {
+      chooseAgent({
+        choice: {
           kind: "fixed",
           agent: "claude"
         },
-        undefined,
-        []
-      )
+        preferred: undefined,
+        installed: []
+      })
     ).toBeUndefined();
     expect(
-      chooseAgent(
-        {
+      chooseAgent({
+        choice: {
           kind: "fixed",
           agent: "claude"
         },
-        undefined,
-        ["claude"]
-      )
+        preferred: undefined,
+        installed: ["claude"]
+      })
     ).toBe("claude");
   });
 
@@ -78,15 +118,22 @@ describe("agent registry", () => {
 
   it("resolve returns the chosen backend or nothing", () => {
     const registry = new AgentRegistry({ detect: () => new Map<CliTool, string>([["gemini", "/bin/gemini"]]) });
-    expect(registry.resolve({ kind: "auto" }, "claude")?.agent).toBe("gemini");
     expect(
-      registry.resolve(
-        {
+      registry.resolve({
+        choice: {
+          kind: "auto"
+        },
+        preferred: "claude"
+      })?.agent
+    ).toBe("gemini");
+    expect(
+      registry.resolve({
+        choice: {
           kind: "fixed",
           agent: "claude"
         },
-        undefined
-      )
+        preferred: undefined
+      })
     ).toBeUndefined();
   });
 });

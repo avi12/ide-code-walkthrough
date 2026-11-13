@@ -55,7 +55,7 @@ export class ApiAgentBackend implements AgentBackend {
     this.memory = dependencies.memory ?? new ConversationMemory();
   }
 
-  start(request: AgentRequest, onEvent: (event: AgentEvent) => void) {
+  start({ request, onEvent }: { request: AgentRequest; onEvent: (event: AgentEvent) => void }) {
     const controller = new AbortController();
     let isEnded = false;
     const deliver = (event: AgentEvent) => {
@@ -66,12 +66,20 @@ export class ApiAgentBackend implements AgentBackend {
       isEnded = event.type === "finished" || event.type === "failed";
 
       if (event.type === "finished" && event.sessionId !== undefined) {
-        this.memory.remember(event.sessionId, request.prompt, event.text);
+        this.memory.remember({
+          id: event.sessionId,
+          request: request.prompt,
+          answer: event.text
+        });
       }
 
       onEvent(event);
     };
-    void this.execute(request, deliver, controller.signal).catch((error: unknown) => {
+    void this.execute({
+      request,
+      deliver,
+      signal: controller.signal
+    }).catch((error: unknown) => {
       deliver({
         type: "failed",
         message: error instanceof Error ? error.message : "The agent failed"
@@ -80,7 +88,15 @@ export class ApiAgentBackend implements AgentBackend {
     return { cancel: () => controller.abort() } satisfies AgentRun;
   }
 
-  private async execute(request: AgentRequest, deliver: (event: AgentEvent) => void, signal: AbortSignal) {
+  private async execute({
+    request,
+    deliver,
+    signal
+  }: {
+    request: AgentRequest;
+    deliver: (event: AgentEvent) => void;
+    signal: AbortSignal;
+  }) {
     const { config } = this.dependencies;
     const { provider } = this;
     const baseUrl = config.baseUrl(provider);
@@ -116,7 +132,15 @@ export class ApiAgentBackend implements AgentBackend {
       tools: call => tools.run(call)
     });
     const session = request.resumeSessionId ?? (this.dependencies.newSessionId ?? freshSessionId)();
-    const task = this.memory.withHistory(request.resumeSessionId, request.prompt);
-    await agent.run(task, session, events => events.forEach(deliver), signal);
+    const task = this.memory.withHistory({
+      id: request.resumeSessionId,
+      prompt: request.prompt
+    });
+    await agent.run({
+      task,
+      session,
+      emit: events => events.forEach(deliver),
+      signal
+    });
   }
 }

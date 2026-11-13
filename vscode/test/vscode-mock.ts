@@ -309,7 +309,10 @@ class Fake {
     this.inputAnswers = [];
     this.externalOpened = [];
     this.windowStateListeners = [];
-    this.setConfig("padeReply.enabled", false);
+    this.setConfig({
+      key: "padeReply.enabled",
+      value: false
+    });
   }
 
   /** The chat view VS Code would create when the sidebar first shows it. */
@@ -330,7 +333,7 @@ class Fake {
     return view;
   }
 
-  setConfig(key: string, value: unknown) {
+  setConfig({ key, value }: { key: string; value: unknown }) {
     this.config.set(key, value);
     this.fireConfigChange();
   }
@@ -343,7 +346,7 @@ class Fake {
     }
   }
 
-  addFile(path: string, lines: readonly string[]) {
+  addFile({ path, lines }: { path: string; lines: readonly string[] }) {
     this.files.set(path, lines);
   }
 
@@ -381,7 +384,7 @@ export const commands = {
   }
 };
 
-function takeQuickPick(items: readonly unknown[], options: unknown) {
+function takeQuickPick({ items, options }: { items: readonly unknown[]; options: unknown }) {
   fake.recorded.quickPicks.push({
     items,
     options
@@ -438,7 +441,12 @@ export const window = {
     return Promise.resolve(undefined);
   },
   showQuickPick(items: readonly unknown[], options: unknown) {
-    return Promise.resolve(takeQuickPick(items, options));
+    return Promise.resolve(
+      takeQuickPick({
+        items,
+        options
+      })
+    );
   },
   showInputBox(options: unknown) {
     fake.recorded.inputBoxes.push(options);
@@ -457,7 +465,10 @@ export const workspace = {
     return {
       get: key => fake.config.get(full(key)),
       update(key, value) {
-        fake.setConfig(full(key), value);
+        fake.setConfig({
+          key: full(key),
+          value
+        });
         return Promise.resolve();
       }
     } satisfies {

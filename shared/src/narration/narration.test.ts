@@ -135,7 +135,7 @@ describe("frames", () => {
 
 describe("chunks", () => {
   it("keeps short text whole", () => {
-    expect(splitIntoChunks("Hello there.")).toEqual([
+    expect(splitIntoChunks({ text: "Hello there." })).toEqual([
       {
         text: "Hello there.",
         start: 0
@@ -145,7 +145,10 @@ describe("chunks", () => {
 
   it("splits at sentence ends and keeps offsets", () => {
     const text = "One two three. Four five six. Seven eight nine.";
-    const chunks = splitIntoChunks(text, 20);
+    const chunks = splitIntoChunks({
+      text,
+      maxLength: 20
+    });
     expect(chunks.map(chunk => chunk.text).join("")).toBe(text);
     for (const chunk of chunks) {
       expect(chunk.text.length).toBeLessThanOrEqual(20);
@@ -154,11 +157,16 @@ describe("chunks", () => {
   });
 
   it("hard-cuts text without spaces", () => {
-    expect(splitIntoChunks("a".repeat(25), 10).map(chunk => chunk.text.length)).toEqual([10, 10, 5]);
+    expect(
+      splitIntoChunks({
+        text: "a".repeat(25),
+        maxLength: 10
+      }).map(chunk => chunk.text.length)
+    ).toEqual([10, 10, 5]);
   });
 
   it("locates each word after the previous one", () => {
-    const locate = createWordLocator("the cat and the dog");
+    const locate = createWordLocator({ text: "the cat and the dog" });
     expect(locate("the")).toBe(0);
     expect(locate("the")).toBe(12);
     expect(locate("cat")).toBeUndefined();
@@ -168,7 +176,10 @@ describe("chunks", () => {
 describe("assembleClip", () => {
   it("puts chunks onto one timeline and into the original text", () => {
     const text = "Say “hi”. Then go.";
-    const chunks = splitIntoChunks(text, 12);
+    const chunks = splitIntoChunks({
+      text,
+      maxLength: 12
+    });
     expect(chunks).toHaveLength(2);
     const [firstChunk, secondChunk] = chunks;
     if (firstChunk === undefined || secondChunk === undefined) {
@@ -208,7 +219,10 @@ describe("assembleClip", () => {
         }
       ]
     };
-    const clip = assembleClip(text, [first, second]);
+    const clip = assembleClip({
+      text,
+      chunks: [first, second]
+    });
     expect(clip.audio).toHaveLength(6010);
     expect(clip.mimeType).toBe("audio/mpeg");
     expect(clip.words).toEqual([

@@ -27,7 +27,7 @@ function parsed(message: ClientMessage) {
   return JSON.parse(message);
 }
 
-function at(value: unknown, ...path: readonly (string | number)[]) {
+function at({ value, path }: { value: unknown; path: readonly (string | number)[] }) {
   return path.reduce<unknown>(
     (current, key) => (typeof current === "object" && current !== null ? Reflect.get(current, key) : undefined),
     value
@@ -36,52 +36,134 @@ function at(value: unknown, ...path: readonly (string | number)[]) {
 
 describe("client messages", () => {
   it("setup asks for spoken audio in the chosen voice with transcripts both ways", () => {
-    const setup = at(parsed(setupMessage(options)), "setup");
-    expect(at(setup, "model")).toBe("models/gemini-test");
-    expect(at(setup, "generationConfig", "responseModalities")).toEqual(["AUDIO"]);
-    expect(at(setup, "generationConfig", "speechConfig", "voiceConfig", "prebuiltVoiceConfig", "voiceName")).toBe(
-      "Kore"
-    );
-    expect(at(setup, "systemInstruction", "parts", 0, "text")).toBe("Be kind.");
-    expect(at(setup, "inputAudioTranscription")).toEqual({});
-    expect(at(setup, "outputAudioTranscription")).toEqual({});
-    expect(at(setup, "contextWindowCompression")).toEqual({
+    const setup = at({
+      value: parsed(setupMessage(options)),
+      path: ["setup"]
+    });
+    expect(
+      at({
+        value: setup,
+        path: ["model"]
+      })
+    ).toBe("models/gemini-test");
+    expect(
+      at({
+        value: setup,
+        path: ["generationConfig", "responseModalities"]
+      })
+    ).toEqual(["AUDIO"]);
+    expect(
+      at({
+        value: setup,
+        path: ["generationConfig", "speechConfig", "voiceConfig", "prebuiltVoiceConfig", "voiceName"]
+      })
+    ).toBe("Kore");
+    expect(
+      at({
+        value: setup,
+        path: ["systemInstruction", "parts", 0, "text"]
+      })
+    ).toBe("Be kind.");
+    expect(
+      at({
+        value: setup,
+        path: ["inputAudioTranscription"]
+      })
+    ).toEqual({});
+    expect(
+      at({
+        value: setup,
+        path: ["outputAudioTranscription"]
+      })
+    ).toEqual({});
+    expect(
+      at({
+        value: setup,
+        path: ["contextWindowCompression"]
+      })
+    ).toEqual({
       slidingWindow: {}
     });
   });
 
   it("setup resumes the earlier conversation when it has a handle", () => {
-    expect(at(parsed(setupMessage(options)), "setup", "sessionResumption")).toEqual({});
+    expect(
+      at({
+        value: parsed(setupMessage(options)),
+        path: ["setup", "sessionResumption"]
+      })
+    ).toEqual({});
     const resumed = setupMessage({
       ...options,
       resumeHandle: resumeHandle("abc")
     });
-    expect(at(parsed(resumed), "setup", "sessionResumption")).toEqual({ handle: "abc" });
+    expect(
+      at({
+        value: parsed(resumed),
+        path: ["setup", "sessionResumption"]
+      })
+    ).toEqual({ handle: "abc" });
   });
 
   it("setup declares the voice tools as functions with typed parameters", () => {
-    const declarations = at(
-      parsed(
+    const declarations = at({
+      value: parsed(
         setupMessage({
           ...options,
           tools: VOICE_TOOLS
         })
       ),
-      "setup",
-      "tools",
-      0,
-      "functionDeclarations"
-    );
+      path: ["setup", "tools", 0, "functionDeclarations"]
+    });
     const list = Array.isArray(declarations) ? declarations : [];
-    const byName = new Map(list.map(declaration => [at(declaration, "name"), declaration]));
+    const byName = new Map(
+      list.map(declaration => [
+        at({
+          value: declaration,
+          path: ["name"]
+        }),
+        declaration
+      ])
+    );
     expect(new Set(byName.keys())).toEqual(new Set(VOICE_TOOLS.map(tool => tool.name)));
-    const walkThrough = at(byName.get("walk_through"), "parameters");
-    expect(at(walkThrough, "type")).toBe("OBJECT");
-    expect(at(walkThrough, "properties", "question", "type")).toBe("STRING");
-    expect(at(walkThrough, "required")).toEqual(["question"]);
-    const reply = at(byName.get("reply"), "parameters");
-    expect(at(reply, "required")).toEqual(["text"]);
-    expect(at(reply, "properties", "to_pade", "type")).toBe("BOOLEAN");
+    const walkThrough = at({
+      value: byName.get("walk_through"),
+      path: ["parameters"]
+    });
+    expect(
+      at({
+        value: walkThrough,
+        path: ["type"]
+      })
+    ).toBe("OBJECT");
+    expect(
+      at({
+        value: walkThrough,
+        path: ["properties", "question", "type"]
+      })
+    ).toBe("STRING");
+    expect(
+      at({
+        value: walkThrough,
+        path: ["required"]
+      })
+    ).toEqual(["question"]);
+    const reply = at({
+      value: byName.get("reply"),
+      path: ["parameters"]
+    });
+    expect(
+      at({
+        value: reply,
+        path: ["required"]
+      })
+    ).toEqual(["text"]);
+    expect(
+      at({
+        value: reply,
+        path: ["properties", "to_pade", "type"]
+      })
+    ).toBe("BOOLEAN");
     expect(byName.get("next_step")).not.toHaveProperty("parameters");
   });
 
@@ -99,9 +181,22 @@ describe("client messages", () => {
   });
 
   it("labels mic audio as 16 kHz PCM", () => {
-    const audio = at(parsed(audioMessage(bytesToBase64(new Uint8Array([0, 0])))), "realtimeInput", "audio");
-    expect(at(audio, "mimeType")).toBe("audio/pcm;rate=16000");
-    expect(at(audio, "data")).toBe("AAA=");
+    const audio = at({
+      value: parsed(audioMessage(bytesToBase64(new Uint8Array([0, 0])))),
+      path: ["realtimeInput", "audio"]
+    });
+    expect(
+      at({
+        value: audio,
+        path: ["mimeType"]
+      })
+    ).toBe("audio/pcm;rate=16000");
+    expect(
+      at({
+        value: audio,
+        path: ["data"]
+      })
+    ).toBe("AAA=");
   });
 
   it("ends the audio stream", () => {
@@ -113,7 +208,14 @@ describe("client messages", () => {
   });
 
   it("sends context as a turn that does not ask for an answer, and a briefing as one that does", () => {
-    expect(parsed(textMessage("hello", false))).toEqual({
+    expect(
+      parsed(
+        textMessage({
+          text: "hello",
+          isTurnComplete: false
+        })
+      )
+    ).toEqual({
       clientContent: {
         turns: [
           {
@@ -124,7 +226,17 @@ describe("client messages", () => {
         turnComplete: false
       }
     });
-    expect(at(parsed(textMessage("hello", true)), "clientContent", "turnComplete")).toBe(true);
+    expect(
+      at({
+        value: parsed(
+          textMessage({
+            text: "hello",
+            isTurnComplete: true
+          })
+        ),
+        path: ["clientContent", "turnComplete"]
+      })
+    ).toBe(true);
   });
 
   it("answers function calls with their id, name and result", () => {

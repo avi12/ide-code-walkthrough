@@ -30,12 +30,17 @@ export class TextToolAgent {
     this.maxRounds = options.maxRounds ?? DEFAULT_MAX_ROUNDS;
   }
 
-  async run(
-    task: string,
-    session: SessionId | undefined,
-    emit: (events: readonly AgentEvent[]) => void,
-    signal: AbortSignal
-  ) {
+  async run({
+    task,
+    session,
+    emit,
+    signal
+  }: {
+    task: string;
+    session: SessionId | undefined;
+    emit: (events: readonly AgentEvent[]) => void;
+    signal: AbortSignal;
+  }) {
     const transcript = new RunTranscript();
     function accept(next: StreamSignal) {
       return emit(transcript.accept(next));
@@ -62,7 +67,10 @@ export class TextToolAgent {
         kind: "progress",
         text: `Asking ${this.options.serviceName} (message ${loop.round} of ${this.maxRounds})`
       });
-      const reply = await this.options.transport.ask(loop.prompt(), signal);
+      const reply = await this.options.transport.ask({
+        prompt: loop.prompt(),
+        signal
+      });
       if (signal.aborted) {
         emit(transcript.end(CANCELLED));
         return;
@@ -84,7 +92,11 @@ export class TextToolAgent {
         });
       }
 
-      const isDone = await this.step(loop, reply, accept);
+      const isDone = await this.step({
+        loop,
+        reply,
+        accept
+      });
       if (isDone) {
         return;
       }
@@ -92,7 +104,15 @@ export class TextToolAgent {
   }
 
   /** Handles one reply; true when the run has ended. */
-  private async step(loop: ToolLoop, reply: Answered, accept: (signal: StreamSignal) => void) {
+  private async step({
+    loop,
+    reply,
+    accept
+  }: {
+    loop: ToolLoop;
+    reply: Answered;
+    accept: (signal: StreamSignal) => void;
+  }) {
     const step: LoopStep = loop.read(reply.text);
     switch (step.kind) {
       case "answer":
@@ -108,12 +128,24 @@ export class TextToolAgent {
         });
         return true;
       case "explore":
-        await this.explore(loop, step, accept);
+        await this.explore({
+          loop,
+          step,
+          accept
+        });
         return false;
     }
   }
 
-  private async explore(loop: ToolLoop, step: ExploreStep, accept: (signal: StreamSignal) => void) {
+  private async explore({
+    loop,
+    step,
+    accept
+  }: {
+    loop: ToolLoop;
+    step: ExploreStep;
+    accept: (signal: StreamSignal) => void;
+  }) {
     if (step.prose.trim() !== "") {
       accept({
         kind: "text-block",
@@ -130,6 +162,9 @@ export class TextToolAgent {
       });
       results.push(result);
     }
-    loop.record(step, results);
+    loop.record({
+      step,
+      results
+    });
   }
 }

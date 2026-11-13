@@ -19,20 +19,40 @@ describe("pcm", () => {
 
   it("averages each window down to the target rate", () => {
     const samples = Float32Array.of(0, 1, 0.5, -1, -0.5, 0);
-    expect([...downsample(samples, 48_000, 16_000)]).toEqual([0.5, -0.5]);
+    expect([
+      ...downsample({
+        samples,
+        fromRate: 48_000,
+        toRate: 16_000
+      })
+    ]).toEqual([0.5, -0.5]);
   });
 
   it("leaves audio that is already at the target rate untouched", () => {
     const samples = Float32Array.of(0.25, 0.5);
-    expect(downsample(samples, 16_000, 16_000)).toBe(samples);
+    expect(
+      downsample({
+        samples,
+        fromRate: 16_000,
+        toRate: 16_000
+      })
+    ).toBe(samples);
   });
 
   it("turns 48 kHz capture into a third as many 16 kHz samples", () => {
     const capture = pcm16Bytes(new Int16Array(480).fill(1000));
-    const mic = toMicFormat(capture, 48_000);
+    const mic = toMicFormat({
+      bytes: capture,
+      fromRate: 48_000
+    });
     expect(mic).toHaveLength(160 * BYTES_PER_SAMPLE);
     expect(pcm16ToFloat(mic).every(sample => sample === Math.fround(1000 / 32767))).toBe(true);
-    expect(toMicFormat(capture, 16_000)).toBe(capture);
+    expect(
+      toMicFormat({
+        bytes: capture,
+        fromRate: 16_000
+      })
+    ).toBe(capture);
   });
 
   it("measures the level as root mean square", () => {

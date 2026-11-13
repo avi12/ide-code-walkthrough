@@ -63,12 +63,27 @@ describe("brands", () => {
     expect(lineNumber(1)).toBe(1);
     expect(lineNumber(0)).toBeUndefined();
     expect(lineNumber(1.5)).toBeUndefined();
-    expect(lineRange(3, 9)).toEqual({
+    expect(
+      lineRange({
+        start: 3,
+        end: 9
+      })
+    ).toEqual({
       start: 3,
       end: 9
     });
-    expect(lineRange(5, 2)).toBeUndefined();
-    expect(lineRange(0, 2)).toBeUndefined();
+    expect(
+      lineRange({
+        start: 5,
+        end: 2
+      })
+    ).toBeUndefined();
+    expect(
+      lineRange({
+        start: 0,
+        end: 2
+      })
+    ).toBeUndefined();
   });
 
   it("names and ids are never blank", () => {

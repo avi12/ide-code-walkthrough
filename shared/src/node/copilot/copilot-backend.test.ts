@@ -28,22 +28,22 @@ describe("MicrosoftCopilotBackend", () => {
     });
     const events: AgentEvent[] = [];
     const ended = new Promise<void>(resolve => {
-      backend.start(
-        {
+      backend.start({
+        request: {
           projectRoot: "C:\\p",
           prompt: "How?",
           resumeSessionId: undefined,
           model: undefined,
           effort: undefined
         },
-        event => {
+        onEvent(event) {
           events.push(event);
 
           if (event.type === "finished" || event.type === "failed") {
             resolve();
           }
         }
-      );
+      });
     });
     await ended;
     expect(events.map(event => event.type)).toEqual(["progress", "session", "finished"]);

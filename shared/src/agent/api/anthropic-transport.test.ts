@@ -13,7 +13,7 @@ import { testKey, testModel, withServer } from "./fake-server.ts";
 const KEY = "sk-ant-secret-123";
 const MESSAGES = "/v1/messages";
 
-function configFor(server: FakeServer, overrides: Partial<ApiConfig> = {}) {
+function configFor({ server, overrides = {} }: { server: FakeServer; overrides?: Partial<ApiConfig> }) {
   return {
     provider: requireApiProvider("anthropic-api"),
     baseUrl: baseUrl(server.origin),
@@ -33,9 +33,18 @@ function failureOf(reply: ChatReply) {
 }
 
 async function failure(canned: Canned) {
-  return withServer({ [MESSAGES]: canned }, async server =>
-    failureOf(await new AnthropicTransport(configFor(server)).ask("hi", new AbortController().signal))
-  );
+  return withServer({
+    replies: {
+      [MESSAGES]: canned
+    },
+    body: async server =>
+      failureOf(
+        await new AnthropicTransport(configFor({ server })).ask({
+          prompt: "hi",
+          signal: new AbortController().signal
+        })
+      )
+  });
 }
 
 function parsedBody(text: string | undefined) {
@@ -60,15 +69,18 @@ describe("AnthropicTransport", () => {
         }
       ]
     };
-    await withServer(
-      {
+    await withServer({
+      replies: {
         [MESSAGES]: {
           status: 200,
           body: JSON.stringify(body)
         }
       },
-      async server => {
-        const reply = await new AnthropicTransport(configFor(server)).ask("question", new AbortController().signal);
+      async body(server) {
+        const reply = await new AnthropicTransport(configFor({ server })).ask({
+          prompt: "question",
+          signal: new AbortController().signal
+        });
         expect(reply).toEqual({
           type: "answered",
           text: "Hello world",
@@ -88,7 +100,7 @@ describe("AnthropicTransport", () => {
           }
         ]);
       }
-    );
+    });
   });
 
   it("turns effort into a thinking budget below max tokens", async () => {
@@ -96,26 +108,37 @@ describe("AnthropicTransport", () => {
       status: 200,
       body: '{"content":[{"type":"text","text":"ok"}]}'
     };
-    await withServer({ [MESSAGES]: ok }, async server => {
-      const expected = {
-        low: 2048,
-        medium: 8192,
-        high: 16384,
-        max: 32000
-      } as const;
-      for (const [effort, budget] of Object.entries(expected) as [keyof typeof expected, number][]) {
-        const config = configFor(server, {
-          effort,
-          model: testModel("claude-opus")
-        });
-        await new AnthropicTransport(config).ask("q", new AbortController().signal);
-        const sent = parsedBody(server.seen.at(-1)?.body);
-        expect(sent["thinking"]).toEqual({
-          type: "enabled",
-          budget_tokens: budget
-        });
-        expect(Number(sent["max_tokens"])).toBeGreaterThan(budget);
-        expect(sent["model"]).toBe("claude-opus");
+    await withServer({
+      replies: {
+        [MESSAGES]: ok
+      },
+      async body(server) {
+        const expected = {
+          low: 2048,
+          medium: 8192,
+          high: 16384,
+          max: 32000
+        } as const;
+        for (const [effort, budget] of Object.entries(expected) as [keyof typeof expected, number][]) {
+          const config = configFor({
+            server,
+            overrides: {
+              effort,
+              model: testModel("claude-opus")
+            }
+          });
+          await new AnthropicTransport(config).ask({
+            prompt: "q",
+            signal: new AbortController().signal
+          });
+          const sent = parsedBody(server.seen.at(-1)?.body);
+          expect(sent["thinking"]).toEqual({
+            type: "enabled",
+            budget_tokens: budget
+          });
+          expect(Number(sent["max_tokens"])).toBeGreaterThan(budget);
+          expect(sent["model"]).toBe("claude-opus");
+        }
       }
     });
     expect(thinkingBudget(undefined)).toBeUndefined();
@@ -163,28 +186,60 @@ describe("AnthropicTransport", () => {
   });
 
   it("fails fast on an invalid request without sending it", async () => {
-    await withServer({}, async server => {
-      const reply = await new AnthropicTransport(configFor(server)).ask("", new AbortController().signal);
-      expect(failureOf(reply)).toContain("invalid");
-      expect(server.seen).toEqual([]);
+    await withServer({
+      replies: {},
+      async body(server) {
+        const reply = await new AnthropicTransport(configFor({ server })).ask({
+          prompt: "",
+          signal: new AbortController().signal
+        });
+        expect(failureOf(reply)).toContain("invalid");
+        expect(server.seen).toEqual([]);
+      }
     });
   });
 
   it("needs a key", async () => {
-    await withServer({}, async server => {
-      const reply = await new AnthropicTransport(configFor(server, { key: undefined })).ask(
-        "q",
-        new AbortController().signal
-      );
-      expect(failureOf(reply)).toContain("needs an API key");
+    await withServer({
+      replies: {},
+      async body(server) {
+        const reply = await new AnthropicTransport(
+          configFor({
+            server,
+            overrides: {
+              key: undefined
+            }
+          })
+        ).ask({
+          prompt: "q",
+          signal: new AbortController().signal
+        });
+        expect(failureOf(reply)).toContain("needs an API key");
+      }
     });
   });
 
   it("satisfies the request schema for built bodies and names bad ones", () => {
     for (const effort of EFFORTS) {
-      expect(anthropicRequestProblem(anthropicRequestBody(undefined, effort, "q"))).toBeUndefined();
+      expect(
+        anthropicRequestProblem(
+          anthropicRequestBody({
+            model: undefined,
+            effort,
+            prompt: "q"
+          })
+        )
+      ).toBeUndefined();
     }
-    expect(anthropicRequestProblem(anthropicRequestBody(undefined, undefined, "q"))).toBeUndefined();
+    expect(
+      anthropicRequestProblem(
+        anthropicRequestBody({
+          model: undefined,
+          effort: undefined,
+          prompt: "q"
+        })
+      )
+    ).toBeUndefined();
     const small = {
       model: "m",
       max_tokens: 1024,
@@ -227,25 +282,33 @@ describe("AnthropicTransport", () => {
       model: undefined,
       effort: undefined
     };
-    const message = failureOf(await new AnthropicTransport(config).ask("q", new AbortController().signal));
+    const message = failureOf(
+      await new AnthropicTransport(config).ask({
+        prompt: "q",
+        signal: new AbortController().signal
+      })
+    );
     expect(message).toContain("Could not reach");
     expect(message).not.toContain(KEY);
   });
 
   it("reports a cancelled request", async () => {
-    await withServer(
-      {
+    await withServer({
+      replies: {
         [MESSAGES]: {
           status: 200,
           body: "{}"
         }
       },
-      async server => {
+      async body(server) {
         const controller = new AbortController();
         controller.abort();
-        const reply = await new AnthropicTransport(configFor(server)).ask("q", controller.signal);
+        const reply = await new AnthropicTransport(configFor({ server })).ask({
+          prompt: "q",
+          signal: controller.signal
+        });
         expect(failureOf(reply)).toContain("cancelled");
       }
-    );
+    });
   });
 });

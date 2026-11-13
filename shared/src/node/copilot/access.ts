@@ -46,7 +46,10 @@ export class CachedTokenSource implements AccessTokenSource {
       } satisfies TokenResult;
     }
 
-    this.pending ??= this.mint(signal, now);
+    this.pending ??= this.mint({
+      signal,
+      at: now
+    });
     return this.pending;
   }
 
@@ -54,7 +57,7 @@ export class CachedTokenSource implements AccessTokenSource {
     this.minted = undefined;
   }
 
-  private async mint(signal: AbortSignal, at: number) {
+  private async mint({ signal, at }: { signal: AbortSignal; at: number }) {
     try {
       const result = await this.source.acquire(signal);
       this.minted =

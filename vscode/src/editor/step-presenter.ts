@@ -4,7 +4,7 @@ import * as vscode from "vscode";
 import { focusLines, spanOf } from "./line-math.ts";
 import type { LineSpan } from "./line-math.ts";
 
-function toRange(span: LineSpan, document: vscode.TextDocument) {
+function toRange({ span, document }: { span: LineSpan; document: vscode.TextDocument }) {
   return new vscode.Range(span.startLine, 0, span.endLine, document.lineAt(span.endLine).text.length);
 }
 
@@ -52,10 +52,23 @@ export class StepPresenter implements vscode.Disposable {
       }
 
       this.#editor = editor;
-      this.#paint(document, step, undefined);
-      const span = spanOf(step.lines, document.lineCount);
+      this.#paint({
+        document,
+        step,
+        sentence: undefined
+      });
+      const span = spanOf({
+        range: step.lines,
+        lineCount: document.lineCount
+      });
       if (span !== undefined) {
-        editor.revealRange(toRange(span, document), vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+        editor.revealRange(
+          toRange({
+            span,
+            document
+          }),
+          vscode.TextEditorRevealType.InCenterIfOutsideViewport
+        );
       }
     } catch {
       void vscode.window.showWarningMessage(`Walkthrough step file not found: ${step.file}`);
@@ -70,9 +83,19 @@ export class StepPresenter implements vscode.Disposable {
       return;
     }
 
-    const focus = this.#paint(editor.document, step, sentence);
+    const focus = this.#paint({
+      document: editor.document,
+      step,
+      sentence
+    });
     if (focus !== undefined) {
-      editor.revealRange(toRange(focus, editor.document), vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+      editor.revealRange(
+        toRange({
+          span: focus,
+          document: editor.document
+        }),
+        vscode.TextEditorRevealType.InCenterIfOutsideViewport
+      );
     }
   }
 
@@ -89,17 +112,57 @@ export class StepPresenter implements vscode.Disposable {
   }
 
   /** Paints the step's lines and the sentence's on top; returns the sentence's lines when it narrows the step. */
-  #paint(document: vscode.TextDocument, step: WalkthroughStep, sentence: number | undefined) {
+  #paint({
+    document,
+    step,
+    sentence
+  }: {
+    document: vscode.TextDocument;
+    step: WalkthroughStep;
+    sentence: number | undefined;
+  }) {
     const editor = this.#editor;
     if (editor === undefined) {
       return undefined;
     }
 
-    const whole = spanOf(step.lines, document.lineCount);
-    editor.setDecorations(this.#stepDecoration, whole === undefined ? [] : [toRange(whole, document)]);
-    const focus = sentence === undefined ? undefined : spanOf(focusLines(step, sentence), document.lineCount);
+    const whole = spanOf({
+      range: step.lines,
+      lineCount: document.lineCount
+    });
+    editor.setDecorations(
+      this.#stepDecoration,
+      whole === undefined
+        ? []
+        : [
+            toRange({
+              span: whole,
+              document
+            })
+          ]
+    );
+    const focus =
+      sentence === undefined
+        ? undefined
+        : spanOf({
+            range: focusLines({
+              step,
+              sentence
+            }),
+            lineCount: document.lineCount
+          });
     const isNarrowing = focus !== undefined && sentence !== undefined && step.focus[sentence] !== undefined;
-    editor.setDecorations(this.#focusDecoration, isNarrowing ? [toRange(focus, document)] : []);
+    editor.setDecorations(
+      this.#focusDecoration,
+      isNarrowing
+        ? [
+            toRange({
+              span: focus,
+              document
+            })
+          ]
+        : []
+    );
     return (isNarrowing ? focus : undefined) satisfies LineSpan | undefined;
   }
 

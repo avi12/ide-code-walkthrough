@@ -63,7 +63,7 @@ export function helloLine(token: PadeToken) {
   });
 }
 
-export function submitLine(requestId: number, session: PadeSessionId, text: string) {
+export function submitLine({ requestId, session, text }: { requestId: number; session: PadeSessionId; text: string }) {
   return line({
     type: "submit",
     requestId,
@@ -78,8 +78,16 @@ export function parseGreeting(text: string) {
     return { kind: "unreadable" } satisfies PadeGreeting;
   }
 
-  const version = integerField(json, PROTOCOL_VERSION_FIELD);
-  switch (stringField(json, "type")) {
+  const version = integerField({
+    json,
+    key: PROTOCOL_VERSION_FIELD
+  });
+  switch (
+    stringField({
+      json,
+      key: "type"
+    })
+  ) {
     case "welcome":
       return (version === PROTOCOL_VERSION ? { kind: "welcome" } : { kind: "unreadable" }) satisfies PadeGreeting;
     case "versionMismatch":
@@ -104,23 +112,42 @@ function failed(message: string) {
 }
 
 /** PADE's answer to the submit `requestId`; a line for another request or of another shape is a protocol failure. */
-export function parseSubmitReply(text: string, requestId: number) {
+export function parseSubmitReply({ text, requestId }: { text: string; requestId: number }) {
   const json = parseObject(text);
   if (json === undefined) {
     return failed("PADE sent an unreadable reply");
   }
 
-  if (integerField(json, "requestId") !== requestId) {
+  if (
+    integerField({
+      json,
+      key: "requestId"
+    }) !== requestId
+  ) {
     return failed("PADE answered another request");
   }
 
-  switch (stringField(json, "type")) {
+  switch (
+    stringField({
+      json,
+      key: "type"
+    })
+  ) {
     case "delivered":
       return { kind: "delivered" } satisfies PadeReplyOutcome;
     case "sessionGone":
       return { kind: "sessionGone" } satisfies PadeReplyOutcome;
     case "failed":
-      return failed(FAILURE_DESCRIPTIONS[failureReasonOf(stringField(json, "reason"))]);
+      return failed(
+        FAILURE_DESCRIPTIONS[
+          failureReasonOf(
+            stringField({
+              json,
+              key: "reason"
+            })
+          )
+        ]
+      );
     default:
       return failed("PADE sent an unknown reply");
   }
@@ -144,16 +171,40 @@ export function isWithinSizeLimit(text: string) {
 /** The file, or undefined when it is unreadable, of another protocol version, or missing a required field. */
 export function parseBridgeFile(text: string) {
   const json = parseObject(text);
-  if (json === undefined || integerField(json, PROTOCOL_VERSION_FIELD) !== PROTOCOL_VERSION) {
+  if (
+    json === undefined ||
+    integerField({
+      json,
+      key: PROTOCOL_VERSION_FIELD
+    }) !== PROTOCOL_VERSION
+  ) {
     return undefined;
   }
 
   const sessionFields = asObject(json["session"]);
-  const projectRoot = stringField(json, "projectRoot");
-  const endpoint = stringField(json, "endpoint");
-  const token = stringField(json, "token");
-  const processId = integerField(json, "processId");
-  const id = sessionFields === undefined ? undefined : stringField(sessionFields, "id");
+  const projectRoot = stringField({
+    json,
+    key: "projectRoot"
+  });
+  const endpoint = stringField({
+    json,
+    key: "endpoint"
+  });
+  const token = stringField({
+    json,
+    key: "token"
+  });
+  const processId = integerField({
+    json,
+    key: "processId"
+  });
+  const id =
+    sessionFields === undefined
+      ? undefined
+      : stringField({
+          json: sessionFields,
+          key: "id"
+        });
   if (
     sessionFields === undefined ||
     projectRoot === undefined ||
@@ -171,14 +222,29 @@ export function parseBridgeFile(text: string) {
     token: new PadeToken(token),
     processId,
     session: padeSessionId(id),
-    agent: agentIdOf(stringField(sessionFields, "agent")),
-    conversationId: sessionId(stringField(sessionFields, "conversationId")),
-    updatedAt: epochMillis(integerField(json, "updatedAt") ?? 0)
+    agent: agentIdOf(
+      stringField({
+        json: sessionFields,
+        key: "agent"
+      })
+    ),
+    conversationId: sessionId(
+      stringField({
+        json: sessionFields,
+        key: "conversationId"
+      })
+    ),
+    updatedAt: epochMillis(
+      integerField({
+        json,
+        key: "updatedAt"
+      }) ?? 0
+    )
   } satisfies PadeBridgeFile | undefined;
 }
 
 /** Whether `endpoint` is one PADE's bridge creates: its own pipe-name prefix on Windows, a socket path elsewhere. */
-export function isBridgeEndpoint(endpoint: PadeEndpoint, isWindows: boolean) {
+export function isBridgeEndpoint({ endpoint, isWindows }: { endpoint: PadeEndpoint; isWindows: boolean }) {
   if (!isWindows) {
     return endpoint.startsWith(UNIX_ROOT);
   }

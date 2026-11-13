@@ -37,10 +37,13 @@ export class AgentConversation {
     this.#deps = deps;
   }
 
-  async send(prompt: string, target?: ResumeTarget) {
+  async send({ prompt, target }: { prompt: string; target?: ResumeTarget }) {
     const { store, projectRoot, settings } = this.#deps;
     if (projectRoot === undefined) {
-      store.addTurn("agent", NO_FOLDER_MESSAGE);
+      store.addTurn({
+        role: "agent",
+        text: NO_FOLDER_MESSAGE
+      });
       return;
     }
 
@@ -54,7 +57,10 @@ export class AgentConversation {
           }
     );
     if (backend === undefined) {
-      store.addTurn("agent", NO_AGENT_MESSAGE);
+      store.addTurn({
+        role: "agent",
+        text: NO_AGENT_MESSAGE
+      });
       return;
     }
 
@@ -67,18 +73,22 @@ export class AgentConversation {
       progress: `Asking ${backend.agent}`,
       streamingText: ""
     }));
-    this.#run = backend.start(
-      {
+    this.#run = backend.start({
+      request: {
         projectRoot,
         prompt,
         resumeSessionId: target?.conversationId ?? this.#ownSessionId,
         model: current.model(backend.agent),
         effort: current.effort(backend.agent)
       },
-      event => {
-        this.#onEvent(event, runGeneration, target === undefined);
+      onEvent: event => {
+        this.#onEvent({
+          event,
+          runGeneration,
+          isOwn: target === undefined
+        });
       }
-    );
+    });
   }
 
   /** Works out which agent the next prompt goes to, so the chat can offer its models. */
@@ -116,7 +126,7 @@ export class AgentConversation {
     return backend;
   }
 
-  #onEvent(event: AgentEvent, runGeneration: number, isOwn: boolean) {
+  #onEvent({ event, runGeneration, isOwn }: { event: AgentEvent; runGeneration: number; isOwn: boolean }) {
     const isStale = runGeneration !== this.#generation;
     if (isStale) {
       return;
@@ -165,7 +175,11 @@ export class AgentConversation {
       streamingText: ""
     }));
     const answer = parser.parse(agentText);
-    const turn = store.addTurn("agent", answer.prose, answer.walkthrough);
+    const turn = store.addTurn({
+      role: "agent",
+      text: answer.prose,
+      walkthrough: answer.walkthrough
+    });
     const hasSteps = (answer.walkthrough?.steps.length ?? 0) > 0;
     if (hasSteps) {
       store.update(snapshot => ({

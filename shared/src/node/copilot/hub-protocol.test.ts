@@ -26,7 +26,13 @@ function outcomeOf(item: string) {
 
 describe("the Copilot hub protocol", () => {
   it("carries the ids, the token and the fixed parameters in the hub url", () => {
-    const url = new URL(chatUrl(ids, accessToken("t+k"), "x-session"));
+    const url = new URL(
+      chatUrl({
+        ids,
+        token: accessToken("t+k"),
+        sessionHeaderId: "x-session"
+      })
+    );
     expect(url.protocol).toBe("wss:");
     expect(url.host).toBe("substrate.office.com");
     expect(url.pathname).toBe("/m365Copilot/Chathub/");

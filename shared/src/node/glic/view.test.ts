@@ -37,7 +37,17 @@ const walkthrough: Walkthrough = {
   summary: "How it boots",
   steps: [first, second]
 };
-function turn(id: number, role: ChatTurn["role"], text: string, withWalkthrough?: Walkthrough) {
+function turn({
+  id,
+  role,
+  text,
+  withWalkthrough
+}: {
+  id: number;
+  role: ChatTurn["role"];
+  text: string;
+  withWalkthrough?: Walkthrough;
+}) {
   return {
     id: id as TurnId,
     role,
@@ -46,7 +56,19 @@ function turn(id: number, role: ChatTurn["role"], text: string, withWalkthrough?
   } satisfies ChatTurn;
 }
 const answered: ViewSnapshot = {
-  turns: [turn(0, "user", "How does startup work?"), turn(1, "agent", "Here is the walk", walkthrough)],
+  turns: [
+    turn({
+      id: 0,
+      role: "user",
+      text: "How does startup work?"
+    }),
+    turn({
+      id: 1,
+      role: "agent",
+      text: "Here is the walk",
+      withWalkthrough: walkthrough
+    })
+  ],
   cursor: {
     turn: 1 as TurnId,
     stepIndex: 0
@@ -63,21 +85,33 @@ const code: readonly CodeLine[] = [
     text: "  start()"
   }
 ];
-function texts(snapshot: ViewSnapshot, lines?: readonly CodeLine[]) {
-  return buildView(snapshot, lines).blocks.map(block => block.text);
+function texts({ snapshot, lines }: { snapshot: ViewSnapshot; lines?: readonly CodeLine[] }) {
+  return buildView({
+    snapshot,
+    code: lines
+  }).blocks.map(block => block.text);
 }
 
 describe("buildView", () => {
   it("says when nothing is on screen yet", () => {
-    const view = buildView(EMPTY_VIEW_SNAPSHOT, undefined);
+    const view = buildView({
+      snapshot: EMPTY_VIEW_SNAPSHOT,
+      code: undefined
+    });
     expect(view.title).toBe(BASE_TITLE);
-    expect(texts(EMPTY_VIEW_SNAPSHOT)).toContain("No walkthrough is on screen yet.");
+    expect(texts({ snapshot: EMPTY_VIEW_SNAPSHOT })).toContain("No walkthrough is on screen yet.");
   });
 
   it("shows the step on screen with numbered code, explanation and narration, then every step", () => {
-    const view = buildView(answered, code);
+    const view = buildView({
+      snapshot: answered,
+      code
+    });
     expect(view.title).toBe("Code Walkthrough: Startup");
-    const text = texts(answered, code);
+    const text = texts({
+      snapshot: answered,
+      lines: code
+    });
     expect(text).toContain("On screen: step 1 of 2, Entry point");
     expect(text).toContain("In src/App.kt, lines 10 to 11.");
     expect(text).toContain("Code, each line after its number:\n10  fun main() {\n11    start()");
@@ -88,53 +122,93 @@ describe("buildView", () => {
   });
 
   it("changes the id with what is shown and only then", () => {
-    const onFirst = buildView(answered, code);
-    expect(buildView({ ...answered }, code).id).toBe(onFirst.id);
+    const onFirst = buildView({
+      snapshot: answered,
+      code
+    });
     expect(
-      buildView(
-        {
+      buildView({
+        snapshot: {
+          ...answered
+        },
+        code
+      }).id
+    ).toBe(onFirst.id);
+    expect(
+      buildView({
+        snapshot: {
           ...answered,
           cursor: {
             turn: 1 as TurnId,
             stepIndex: 1
           }
         },
-        undefined
-      ).id
+        code: undefined
+      }).id
     ).not.toBe(onFirst.id);
     expect(
-      buildView(answered, [
-        ...code,
-        {
-          number: 12,
-          text: "}"
-        }
-      ]).id
+      buildView({
+        snapshot: answered,
+        code: [
+          ...code,
+          {
+            number: 12,
+            text: "}"
+          }
+        ]
+      }).id
     ).not.toBe(onFirst.id);
     expect(
-      buildView(
-        {
+      buildView({
+        snapshot: {
           ...answered,
           isBusy: true
         },
         code
-      ).id
+      }).id
     ).not.toBe(onFirst.id);
   });
 
   it("carries an answer that came without a walkthrough", () => {
     const withReply: ViewSnapshot = {
       ...answered,
-      turns: [...answered.turns, turn(2, "user", "Why?"), turn(3, "agent", "Because the cache is per user.")]
+      turns: [
+        ...answered.turns,
+        turn({
+          id: 2,
+          role: "user",
+          text: "Why?"
+        }),
+        turn({
+          id: 3,
+          role: "agent",
+          text: "Because the cache is per user."
+        })
+      ]
     };
-    expect(texts(withReply, code)).toContain("The coding agent's latest answer");
-    expect(texts(withReply, code)).toContain("Because the cache is per user.");
-    expect(texts(answered, code)).not.toContain("The coding agent's latest answer");
+    expect(
+      texts({
+        snapshot: withReply,
+        lines: code
+      })
+    ).toContain("The coding agent's latest answer");
+    expect(
+      texts({
+        snapshot: withReply,
+        lines: code
+      })
+    ).toContain("Because the cache is per user.");
+    expect(
+      texts({
+        snapshot: answered,
+        lines: code
+      })
+    ).not.toContain("The coding agent's latest answer");
   });
 });
 
 describe("applyCaptionReport", () => {
-  function report(line: string, text: string, isFinal = false) {
+  function report({ line, text, isFinal = false }: { line: string; text: string; isFinal?: boolean }) {
     return {
       kind: "caption",
       line: captionLineId(line) as CaptionReport["line"],
@@ -145,8 +219,21 @@ describe("applyCaptionReport", () => {
   }
 
   it("lets a growing line replace itself and close when final", () => {
-    const growing = applyCaptionReport([], report("p-0", "Showing"));
-    const done = applyCaptionReport(growing, report("p-0", "Showing the next step.", true));
+    const growing = applyCaptionReport({
+      lines: [],
+      report: report({
+        line: "p-0",
+        text: "Showing"
+      })
+    });
+    const done = applyCaptionReport({
+      lines: growing,
+      report: report({
+        line: "p-0",
+        text: "Showing the next step.",
+        isFinal: true
+      })
+    });
     expect(done.map(line => line.caption)).toEqual([
       {
         speaker: "GEMINI",
@@ -158,7 +245,14 @@ describe("applyCaptionReport", () => {
 
   it("adds new lines and keeps only the latest", () => {
     const many = Array.from({ length: 20 }, (_, index) => index).reduce<readonly LineCaption[]>(
-      (lines, index) => applyCaptionReport(lines, report(`p-${index}`, `line ${index}`)),
+      (lines, index) =>
+        applyCaptionReport({
+          lines,
+          report: report({
+            line: `p-${index}`,
+            text: `line ${index}`
+          })
+        }),
       []
     );
     expect(many).toHaveLength(MAX_CAPTIONS);

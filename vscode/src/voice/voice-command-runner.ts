@@ -68,7 +68,10 @@ export class VoiceCommandRunner {
           }
         });
       case "reply":
-        return this.#reply(command.text, command.isToPade);
+        return this.#reply({
+          text: command.text,
+          wasPadeRequested: command.isToPade
+        });
       case "stop":
         this.#walkthrough.cancel();
         return STOPPED;
@@ -84,12 +87,18 @@ export class VoiceCommandRunner {
     change();
     const after = this.#walkthrough.current;
     this.#reports.onStepReported(after.cursor);
-    return stepMoved(before, after);
+    return stepMoved({
+      before,
+      after
+    });
   }
 
-  #reply(text: string, wasPadeRequested: boolean) {
+  #reply({ text, wasPadeRequested }: { text: string; wasPadeRequested: boolean }) {
     const isToPade = wasPadeRequested && this.#walkthrough.canReplyToPade;
     this.#walkthrough.reply(text, isToPade ? "PADE" : "CHAT");
-    return replySent(isToPade, wasPadeRequested);
+    return replySent({
+      isToPade,
+      wasPadeRequested
+    });
   }
 }

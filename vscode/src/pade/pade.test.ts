@@ -16,18 +16,42 @@ const conversationId = "conv-1" as SessionId;
 
 describe("reply routing", () => {
   it("PADE is effective only when chosen, linked and enabled", () => {
-    expect(routingOf("PADE", true, true)).toEqual({
+    expect(
+      routingOf({
+        chosen: "PADE",
+        hasLink: true,
+        isPadeReplyEnabled: true
+      })
+    ).toEqual({
       chosen: "PADE",
       canReplyToPade: true,
       effective: "PADE"
     });
-    expect(routingOf("CHAT", true, true).effective).toBe("CHAT");
-    expect(routingOf("PADE", false, true)).toEqual({
+    expect(
+      routingOf({
+        chosen: "CHAT",
+        hasLink: true,
+        isPadeReplyEnabled: true
+      }).effective
+    ).toBe("CHAT");
+    expect(
+      routingOf({
+        chosen: "PADE",
+        hasLink: false,
+        isPadeReplyEnabled: true
+      })
+    ).toEqual({
       chosen: "PADE",
       canReplyToPade: false,
       effective: "CHAT"
     });
-    expect(routingOf("PADE", true, false).effective).toBe("CHAT");
+    expect(
+      routingOf({
+        chosen: "PADE",
+        hasLink: true,
+        isPadeReplyEnabled: false
+      }).effective
+    ).toBe("CHAT");
   });
 });
 
@@ -45,7 +69,13 @@ describe("PADE replies", () => {
     agent: "claude"
   };
 
-  function setup(link: PadeLink | undefined, outcome: PadeReplyOutcome = { kind: "delivered" }) {
+  function setup({
+    link,
+    outcome = { kind: "delivered" }
+  }: {
+    link: PadeLink | undefined;
+    outcome?: PadeReplyOutcome;
+  }) {
     const events: string[] = [];
     const sent: string[] = [];
     const sink: PadeReplySink = {
@@ -75,17 +105,25 @@ describe("PADE replies", () => {
   }
 
   it("no link says so in the chat", async () => {
-    const { events, sink, replies } = setup(undefined);
+    const { events, sink, replies } = setup({ link: undefined });
 
-    await replies.reply("why?", "prompt", sink);
+    await replies.reply({
+      text: "why?",
+      prompt: "prompt",
+      sink
+    });
 
     expect(events).toEqual(["user:why?", `note:${NO_SESSION_NOTE}`]);
   });
 
   it("a bridge link sends the prompt and reports the outcome", async () => {
-    const { events, sent, sink, replies } = setup(bridge);
+    const { events, sent, sink, replies } = setup({ link: bridge });
 
-    await replies.reply("why?", "the prompt", sink);
+    await replies.reply({
+      text: "why?",
+      prompt: "the prompt",
+      sink
+    });
 
     expect(sent).toEqual(["the prompt"]);
     expect(events).toEqual([
@@ -98,29 +136,49 @@ describe("PADE replies", () => {
   });
 
   it("a gone session and a failure are worded for the user", async () => {
-    const gone = setup(bridge, { kind: "sessionGone" });
-    const broken = setup(bridge, {
-      kind: "failed",
-      message: "nope"
+    const gone = setup({
+      link: bridge,
+      outcome: {
+        kind: "sessionGone"
+      }
+    });
+    const broken = setup({
+      link: bridge,
+      outcome: {
+        kind: "failed",
+        message: "nope"
+      }
     });
 
-    await gone.replies.reply("a", "p", gone.sink);
-    await broken.replies.reply("a", "p", broken.sink);
+    await gone.replies.reply({
+      text: "a",
+      prompt: "p",
+      sink: gone.sink
+    });
+    await broken.replies.reply({
+      text: "a",
+      prompt: "p",
+      sink: broken.sink
+    });
 
     expect(gone.events.at(-1)).toBe("note:The PADE session is gone; reply again to continue here");
     expect(broken.events.at(-1)).toBe("note:Could not reach PADE: nope");
   });
 
   it("a resume link continues the PADE conversation headlessly", async () => {
-    const { events, sink, replies } = setup(resume);
+    const { events, sink, replies } = setup({ link: resume });
 
-    await replies.reply("why?", "the prompt", sink);
+    await replies.reply({
+      text: "why?",
+      prompt: "the prompt",
+      sink
+    });
 
     expect(events).toContain("resume:conv-1:the prompt");
   });
 
   it("a link makes PADE replyable, and the choice is kept", async () => {
-    const { replies } = setup(bridge);
+    const { replies } = setup({ link: bridge });
     expect(replies.routing().canReplyToPade).toBe(false);
 
     await replies.refresh();
@@ -151,7 +209,13 @@ describe("bridge client over a real pipe", () => {
     } satisfies BridgeLink;
   }
 
-  async function serve(endpoint: ReturnType<typeof padeEndpoint>, answer: (line: string) => string[]) {
+  async function serve({
+    endpoint,
+    answer
+  }: {
+    endpoint: ReturnType<typeof padeEndpoint>;
+    answer: (line: string) => string[];
+  }) {
     const received: string[] = [];
     const server = net.createServer(socket => {
       let pending = "";
@@ -176,22 +240,29 @@ describe("bridge client over a real pipe", () => {
 
   it("delivers a sanitized reply after the handshake", async () => {
     const endpoint = endpointFor(`a${process.pid}`);
-    const server = await serve(endpoint, line => {
-      const message = JSON.parse(line) as {
-        type: string;
-        requestId?: number;
-      };
-      return message.type === "hello"
-        ? ['{"type":"welcome","protocolVersion":1}']
-        : [
-            JSON.stringify({
-              type: "delivered",
-              requestId: message.requestId
-            })
-          ];
+    const server = await serve({
+      endpoint,
+      answer(line) {
+        const message = JSON.parse(line) as {
+          type: string;
+          requestId?: number;
+        };
+        return message.type === "hello"
+          ? ['{"type":"welcome","protocolVersion":1}']
+          : [
+              JSON.stringify({
+                type: "delivered",
+                requestId: message.requestId
+              })
+            ];
+      }
     });
 
-    const outcome = await sendToBridge(linkTo(endpoint), "why?\u0007", process.platform === "win32");
+    const outcome = await sendToBridge({
+      link: linkTo(endpoint),
+      text: "why?\u0007",
+      isWindows: process.platform === "win32"
+    });
     await server.close();
 
     expect(outcome).toEqual({ kind: "delivered" });
@@ -204,20 +275,31 @@ describe("bridge client over a real pipe", () => {
   });
 
   it("nothing listening means the session is gone", async () => {
-    const outcome = await sendToBridge(linkTo(endpointFor(`none${process.pid}`)), "hi", process.platform === "win32");
+    const outcome = await sendToBridge({
+      link: linkTo(endpointFor(`none${process.pid}`)),
+      text: "hi",
+      isWindows: process.platform === "win32"
+    });
 
     expect(outcome).toEqual({ kind: "sessionGone" });
   }, 10_000);
 
   it("a wrong token is refused when PADE just closes", async () => {
     const endpoint = endpointFor(`b${process.pid}`);
-    const server = await serve(endpoint, () => []);
+    const server = await serve({
+      endpoint,
+      answer: () => []
+    });
     const link = linkTo(endpoint);
     const closing = net.createServer(socket => socket.end());
     await server.close();
     await new Promise<void>(resolve => closing.listen(endpoint, resolve));
 
-    const outcome = await sendToBridge(link, "hi", process.platform === "win32");
+    const outcome = await sendToBridge({
+      link,
+      text: "hi",
+      isWindows: process.platform === "win32"
+    });
     closing.close();
 
     expect(outcome).toEqual({

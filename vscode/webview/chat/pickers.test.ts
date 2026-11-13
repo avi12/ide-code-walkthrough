@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { currentEffortLevel, effortMenuLevels, modelButtonLabel, modelRows } from "./pickers.ts";
 
-function option(agent: string, agentName: string, model = "") {
+function option({ agent, agentName, model = "" }: { agent: string; agentName: string; model?: string }) {
   return {
     agent: agentId(agent),
     agentName,
@@ -14,10 +14,23 @@ function option(agent: string, agentName: string, model = "") {
 describe("modelRows", () => {
   it("puts a heading before each agent's first entry and none before Auto", () => {
     const rows = modelRows([
-      option("auto", "Auto"),
-      option("claude", "Claude"),
-      option("claude", "Claude", "opus"),
-      option("codex", "Codex")
+      option({
+        agent: "auto",
+        agentName: "Auto"
+      }),
+      option({
+        agent: "claude",
+        agentName: "Claude"
+      }),
+      option({
+        agent: "claude",
+        agentName: "Claude",
+        model: "opus"
+      }),
+      option({
+        agent: "codex",
+        agentName: "Codex"
+      })
     ]);
     expect(rows.map(row => row.heading)).toEqual([undefined, "Claude", undefined, "Codex"]);
   });
@@ -25,9 +38,31 @@ describe("modelRows", () => {
 
 describe("modelButtonLabel", () => {
   it("names the agent and its model, or just Auto", () => {
-    expect(modelButtonLabel(option("auto", "Auto"))).toBe("Auto");
-    expect(modelButtonLabel(option("claude", "Claude"))).toBe("Claude · default");
-    expect(modelButtonLabel(option("claude", "Claude", "opus"))).toBe("Claude · opus");
+    expect(
+      modelButtonLabel(
+        option({
+          agent: "auto",
+          agentName: "Auto"
+        })
+      )
+    ).toBe("Auto");
+    expect(
+      modelButtonLabel(
+        option({
+          agent: "claude",
+          agentName: "Claude"
+        })
+      )
+    ).toBe("Claude · default");
+    expect(
+      modelButtonLabel(
+        option({
+          agent: "claude",
+          agentName: "Claude",
+          model: "opus"
+        })
+      )
+    ).toBe("Claude · opus");
   });
 });
 

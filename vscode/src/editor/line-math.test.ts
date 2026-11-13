@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { focusLines, NO_SENTENCE, spanOf } from "./line-math.ts";
 
-function range(start: number, end: number) {
+function range({ start, end }: { start: number; end: number }) {
   return {
     start: start as LineNumber,
     end: end as LineNumber
@@ -12,43 +12,107 @@ function range(start: number, end: number) {
 
 const step: WalkthroughStep = {
   file: "a.ts" as ProjectPath,
-  lines: range(10, 20),
+  lines: range({
+    start: 10,
+    end: 20
+  }),
   title: "t",
   explanation: "e",
   mermaid: undefined,
   narration: "n",
   area: undefined,
-  focus: [range(10, 12), range(15, 15)]
+  focus: [
+    range({
+      start: 10,
+      end: 12
+    }),
+    range({
+      start: 15,
+      end: 15
+    })
+  ]
 };
 
 describe("spanOf", () => {
   it("turns 1-based inclusive lines into 0-based ones", () => {
-    expect(spanOf(range(3, 5), 100)).toEqual({
+    expect(
+      spanOf({
+        range: range({
+          start: 3,
+          end: 5
+        }),
+        lineCount: 100
+      })
+    ).toEqual({
       startLine: 2,
       endLine: 4
     });
   });
 
   it("clamps to the document", () => {
-    expect(spanOf(range(90, 200), 100)).toEqual({
+    expect(
+      spanOf({
+        range: range({
+          start: 90,
+          end: 200
+        }),
+        lineCount: 100
+      })
+    ).toEqual({
       startLine: 89,
       endLine: 99
     });
-    expect(spanOf(range(500, 600), 100)).toEqual({
+    expect(
+      spanOf({
+        range: range({
+          start: 500,
+          end: 600
+        }),
+        lineCount: 100
+      })
+    ).toEqual({
       startLine: 99,
       endLine: 99
     });
   });
 
   it("has no span in an empty document", () => {
-    expect(spanOf(range(1, 2), 0)).toBeUndefined();
+    expect(
+      spanOf({
+        range: range({
+          start: 1,
+          end: 2
+        }),
+        lineCount: 0
+      })
+    ).toBeUndefined();
   });
 });
 
 describe("focusLines", () => {
   it("picks the sentence lines, else the whole step", () => {
-    expect(focusLines(step, 1)).toEqual(range(15, 15));
-    expect(focusLines(step, 7)).toEqual(step.lines);
-    expect(focusLines(step, NO_SENTENCE)).toEqual(step.lines);
+    expect(
+      focusLines({
+        step,
+        sentence: 1
+      })
+    ).toEqual(
+      range({
+        start: 15,
+        end: 15
+      })
+    );
+    expect(
+      focusLines({
+        step,
+        sentence: 7
+      })
+    ).toEqual(step.lines);
+    expect(
+      focusLines({
+        step,
+        sentence: NO_SENTENCE
+      })
+    ).toEqual(step.lines);
   });
 });

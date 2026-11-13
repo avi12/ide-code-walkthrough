@@ -26,7 +26,7 @@
       <button
         class="item"
         class:indent={!isAuto(row.option)}
-        aria-selected={isSameOption(row.option, model.current)}
+        aria-selected={isSameOption({ first: row.option, second: model.current })}
         onclick={() => {
           close();
           send({ type: "setModel", agent: row.option.agent, model: row.option.model });

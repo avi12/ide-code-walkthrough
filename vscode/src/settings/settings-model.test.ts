@@ -80,21 +80,43 @@ describe("clampRate", () => {
 
 describe("withEntry", () => {
   it("sets, replaces and removes one agent entry without touching the rest", () => {
-    expect(withEntry({ claude: "opus" }, "codex", "gpt-5")).toEqual({
+    expect(
+      withEntry({
+        current: {
+          claude: "opus"
+        },
+        agent: "codex",
+        value: "gpt-5"
+      })
+    ).toEqual({
       claude: "opus",
       codex: "gpt-5"
     });
-    expect(withEntry({ claude: "opus" }, "claude", "haiku")).toEqual({ claude: "haiku" });
     expect(
-      withEntry(
-        {
+      withEntry({
+        current: {
+          claude: "opus"
+        },
+        agent: "claude",
+        value: "haiku"
+      })
+    ).toEqual({ claude: "haiku" });
+    expect(
+      withEntry({
+        current: {
           claude: "opus",
           codex: "x"
         },
-        "claude",
-        undefined
-      )
+        agent: "claude",
+        value: undefined
+      })
     ).toEqual({ codex: "x" });
-    expect(withEntry(undefined, "claude", "opus")).toEqual({ claude: "opus" });
+    expect(
+      withEntry({
+        current: undefined,
+        agent: "claude",
+        value: "opus"
+      })
+    ).toEqual({ claude: "opus" });
   });
 });

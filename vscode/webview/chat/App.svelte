@@ -14,23 +14,27 @@
   let promptElement = $state<HTMLTextAreaElement>();
 
   onMount(() => {
-    const stop = onMessage(window, parseChatHostMessage, message => {
-      if (isVoiceHostMessage(message)) {
-        handleVoiceMessage(message);
-        return;
-      }
+    const stop = onMessage({
+      source: window,
+      parse: parseChatHostMessage,
+      handler(message) {
+        if (isVoiceHostMessage(message)) {
+          handleVoiceMessage(message);
+          return;
+        }
 
-      if (message.type === "state") {
-        view = message.data;
-        return;
-      }
+        if (message.type === "state") {
+          view = message.data;
+          return;
+        }
 
-      const { text } = message.data;
-      if (text) {
-        prompt = text;
-      }
+        const { text } = message.data;
+        if (text) {
+          prompt = text;
+        }
 
-      promptElement?.focus();
+        promptElement?.focus();
+      }
     });
     send({ type: "ready" });
     return stop;

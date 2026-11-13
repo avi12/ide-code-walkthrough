@@ -6,28 +6,55 @@ describe("schemas", () => {
   it("every schema file loads and rejects a number at the root", () => {
     expect(SCHEMA_NAMES.length).toBe(16);
     for (const name of SCHEMA_NAMES) {
-      expect(validateJson(name, "42").kind, `${name} accepted 42`).toBe("invalid");
+      expect(
+        validateJson({
+          name,
+          json: "42"
+        }).kind,
+        `${name} accepted 42`
+      ).toBe("invalid");
     }
   });
 
   it("errors point at the offending value", () => {
-    const result = validateJson("walkthrough", '{"steps": [{"file": "a.kt", "startLine": 1, "title": "t"}]}');
+    const result = validateJson({
+      name: "walkthrough",
+      json: '{"steps": [{"file": "a.kt", "startLine": 1, "title": "t"}]}'
+    });
     if (result.kind !== "invalid") {
       throw new Error("expected invalid");
     }
 
-    expect(result.errors.map(error => violationIndexUnder(error, "/steps"))).toEqual([0]);
-    expect(violationSummary(result.errors).startsWith("/steps/0")).toBe(true);
+    expect(
+      result.errors.map(error =>
+        violationIndexUnder({
+          error,
+          prefix: "/steps"
+        })
+      )
+    ).toEqual([0]);
+    expect(violationSummary({ errors: result.errors }).startsWith("/steps/0")).toBe(true);
   });
 
   it("text that is not JSON is invalid", () => {
-    const result = validateJson("page-message", "{nope");
-    expect(result.kind === "invalid" && violationSummary(result.errors).includes("not JSON")).toBe(true);
+    const result = validateJson({
+      name: "page-message",
+      json: "{nope"
+    });
+    expect(
+      result.kind === "invalid" &&
+        violationSummary({
+          errors: result.errors
+        }).includes("not JSON")
+    ).toBe(true);
   });
 
   it("a tool call needs the fields its tool needs", () => {
     function kind(value: unknown) {
-      return validate("tool-calls", value).kind;
+      return validate({
+        name: "tool-calls",
+        value
+      }).kind;
     }
     expect(
       kind([
@@ -65,11 +92,19 @@ describe("schemas", () => {
         x: 1
       }
     };
-    expect(validate("live-server-message", message).kind).toBe("valid");
     expect(
-      validate("live-server-message", {
-        serverContent: {
-          turnComplete: "yes"
+      validate({
+        name: "live-server-message",
+        value: message
+      }).kind
+    ).toBe("valid");
+    expect(
+      validate({
+        name: "live-server-message",
+        value: {
+          serverContent: {
+            turnComplete: "yes"
+          }
         }
       }).kind
     ).toBe("invalid");
@@ -80,6 +115,6 @@ describe("schemas", () => {
       pointer: `/${index}`,
       message: "bad"
     }));
-    expect(violationSummary(errors)).toContain("and 2 more");
+    expect(violationSummary({ errors })).toContain("and 2 more");
   });
 });

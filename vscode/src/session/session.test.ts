@@ -46,8 +46,15 @@ const walkthrough: Walkthrough = {
 
 describe("snapshot reducer", () => {
   const store = new SessionStore(ids);
-  store.addTurn("user", "q");
-  const answer = store.addTurn("agent", "a", walkthrough);
+  store.addTurn({
+    role: "user",
+    text: "q"
+  });
+  const answer = store.addTurn({
+    role: "agent",
+    text: "a",
+    walkthrough
+  });
   const base = {
     ...store.current,
     cursor: {
@@ -59,20 +66,49 @@ describe("snapshot reducer", () => {
   it("moves within range only", () => {
     expect(currentStep(base)?.title).toBe("one");
     expect(stepCount(base)).toBe(3);
-    expect(moveBy(base, 1).cursor?.stepIndex).toBe(1);
-    expect(moveBy(base, -1)).toBe(base);
-    expect(moveBy(moveBy(moveBy(base, 1), 1), 1).cursor?.stepIndex).toBe(2);
     expect(
-      moveTo(base, {
-        turn: answer.id,
-        stepIndex: 9
+      moveBy({
+        snapshot: base,
+        delta: 1
+      }).cursor?.stepIndex
+    ).toBe(1);
+    expect(
+      moveBy({
+        snapshot: base,
+        delta: -1
+      })
+    ).toBe(base);
+    expect(
+      moveBy({
+        snapshot: moveBy({
+          snapshot: moveBy({
+            snapshot: base,
+            delta: 1
+          }),
+          delta: 1
+        }),
+        delta: 1
+      }).cursor?.stepIndex
+    ).toBe(2);
+    expect(
+      moveTo({
+        snapshot: base,
+        target: {
+          turn: answer.id,
+          stepIndex: 9
+        }
       })
     ).toBe(base);
   });
 
   it("has no step without a cursor", () => {
     expect(currentStep(EMPTY_SNAPSHOT)).toBeUndefined();
-    expect(moveBy(EMPTY_SNAPSHOT, 1)).toBe(EMPTY_SNAPSHOT);
+    expect(
+      moveBy({
+        snapshot: EMPTY_SNAPSHOT,
+        delta: 1
+      })
+    ).toBe(EMPTY_SNAPSHOT);
   });
 });
 
@@ -81,8 +117,14 @@ describe("SessionStore", () => {
     const store = new SessionStore(ids);
     const seen: number[] = [];
     store.subscribe(snapshot => seen.push(snapshot.turns.length));
-    store.addTurn("user", "q");
-    store.addTurn("agent", "a");
+    store.addTurn({
+      role: "user",
+      text: "q"
+    });
+    store.addTurn({
+      role: "agent",
+      text: "a"
+    });
     expect(store.current.turns.map(turn => turn.id)).toEqual([0, 1]);
     expect(store.current.chatId).toBe("chat-1");
     expect(seen).toEqual([1, 2]);
@@ -95,7 +137,7 @@ describe("SessionStore", () => {
 function backendOf(script: (onEvent: (event: AgentEvent) => void, request: AgentRequest) => void) {
   return {
     agent: "claude",
-    start(request, onEvent) {
+    start({ request, onEvent }: { request: AgentRequest; onEvent: (event: AgentEvent) => void }) {
       script(onEvent, request);
       return { cancel: () => undefined };
     }

@@ -26,13 +26,13 @@ interface RunOptions {
   readonly aborted?: boolean;
 }
 
-async function run(replies: readonly ChatReply[], options: RunOptions = {}) {
+async function run({ replies, options = {} }: { replies: readonly ChatReply[]; options?: RunOptions }) {
   const prompts: string[] = [];
   const remaining = [...replies];
   const agent = new TextToolAgent({
     serviceName: "Chat",
     transport: {
-      async ask(prompt) {
+      async ask({ prompt }) {
         prompts.push(prompt);
         const next = remaining.shift();
         if (next === undefined) {
@@ -55,7 +55,12 @@ async function run(replies: readonly ChatReply[], options: RunOptions = {}) {
     controller.abort();
   }
 
-  await agent.run("task", options.session, batch => events.push(...batch), controller.signal);
+  await agent.run({
+    task: "task",
+    session: options.session,
+    emit: batch => events.push(...batch),
+    signal: controller.signal
+  });
   return {
     events,
     prompts
@@ -68,18 +73,20 @@ async function run(replies: readonly ChatReply[], options: RunOptions = {}) {
 describe("TextToolAgent", () => {
   it("explores with tools, then finishes with the walkthrough and the conversation id", async () => {
     const id = session("conversation");
-    const { events, prompts } = await run([
-      {
-        type: "answered",
-        text: 'Looking.\n```tools\n[{"tool":"read","path":"a.kt"}]\n```',
-        conversation: id
-      },
-      {
-        type: "answered",
-        text: WALKTHROUGH,
-        conversation: session("another")
-      }
-    ]);
+    const { events, prompts } = await run({
+      replies: [
+        {
+          type: "answered",
+          text: 'Looking.\n```tools\n[{"tool":"read","path":"a.kt"}]\n```',
+          conversation: id
+        },
+        {
+          type: "answered",
+          text: WALKTHROUGH,
+          conversation: session("another")
+        }
+      ]
+    });
     expect(events).toEqual([
       {
         type: "progress",
@@ -112,18 +119,18 @@ describe("TextToolAgent", () => {
 
   it("keeps the id of a resumed conversation", async () => {
     const resumed = session("earlier");
-    const { events } = await run(
-      [
+    const { events } = await run({
+      replies: [
         {
           type: "answered",
           text: "Short answer.",
           conversation: session("new")
         }
       ],
-      {
+      options: {
         session: resumed
       }
-    );
+    });
     expect(events[0]).toEqual({
       type: "session",
       sessionId: resumed
@@ -136,12 +143,14 @@ describe("TextToolAgent", () => {
   });
 
   it("fails the run once on a failed message", async () => {
-    const { events } = await run([
-      {
-        type: "failed",
-        message: "allowance spent"
-      }
-    ]);
+    const { events } = await run({
+      replies: [
+        {
+          type: "failed",
+          message: "allowance spent"
+        }
+      ]
+    });
     expect(events).toEqual([
       {
         type: "progress",
@@ -160,7 +169,7 @@ describe("TextToolAgent", () => {
       text: '```tools\n[{"tool":"list"}]\n```',
       conversation: undefined
     };
-    const { events } = await run([tools, tools, tools]);
+    const { events } = await run({ replies: [tools, tools, tools] });
     expect(events.at(-1)).toEqual({
       type: "failed",
       message: "Chat still asked for files after 3 messages"
@@ -169,7 +178,12 @@ describe("TextToolAgent", () => {
   });
 
   it("ends a cancelled run as cancelled without asking", async () => {
-    const { events, prompts } = await run([], { aborted: true });
+    const { events, prompts } = await run({
+      replies: [],
+      options: {
+        aborted: true
+      }
+    });
     expect(events).toEqual([
       {
         type: "failed",

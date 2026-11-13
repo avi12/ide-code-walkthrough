@@ -34,7 +34,7 @@ export interface CdpEvent {
 }
 
 export interface Cdp {
-  send: (method: string, params?: object) => Promise<unknown>;
+  send: (request: { method: string; params?: object }) => Promise<unknown>;
   evaluate: (expression: string) => Promise<unknown>;
   on: (handler: (event: CdpEvent) => void) => void;
   close: () => void;
@@ -92,7 +92,7 @@ export async function connect(wsUrl: string) {
     socket.onerror = reject;
   });
 
-  function send(method: string, params: object = {}) {
+  function send({ method, params = {} }: { method: string; params?: object }) {
     return new Promise<unknown>((resolve, reject) => {
       const id = ++lastId;
       const timer = setTimeout(() => reject(new Error(`CDP timeout: ${method}`)), CALL_TIMEOUT_MS);
@@ -112,10 +112,13 @@ export async function connect(wsUrl: string) {
 
   async function evaluate(expression: string) {
     const evaluated = evaluateSchema.safeParse(
-      await send("Runtime.evaluate", {
-        expression,
-        returnByValue: true,
-        awaitPromise: true
+      await send({
+        method: "Runtime.evaluate",
+        params: {
+          expression,
+          returnByValue: true,
+          awaitPromise: true
+        }
       })
     );
     if (!evaluated.success) {

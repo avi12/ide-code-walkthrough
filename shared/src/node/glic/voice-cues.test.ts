@@ -12,7 +12,7 @@ const BASE: BriefBase = {
   style: "How you talk: briefly."
 };
 
-function reply(text: string, isToPade: boolean) {
+function reply({ text, isToPade }: { text: string; isToPade: boolean }) {
   return {
     kind: "reply",
     text,
@@ -37,9 +37,17 @@ describe("parseCues", () => {
       }
     ]);
     expect(parseCues("Asking the coding agent: Why is the cache keyed by user?")).toEqual([
-      reply("Why is the cache keyed by user?", false)
+      reply({
+        text: "Why is the cache keyed by user?",
+        isToPade: false
+      })
     ]);
-    expect(parseCues("Sending to PADE: rename the helper.")).toEqual([reply("rename the helper", true)]);
+    expect(parseCues("Sending to PADE: rename the helper.")).toEqual([
+      reply({
+        text: "rename the helper",
+        isToPade: true
+      })
+    ]);
     expect(parseCues("Okay. Stopping the walkthrough.")).toEqual([{ kind: "stop" }]);
     expect(parseCues("Goodbye! Ending the voice session.")).toEqual([{ kind: "endVoiceSession" }]);
   });
@@ -100,7 +108,10 @@ describe("parseCues", () => {
 describe("the brief", () => {
   it("teaches every cue word for word, then asks for Ready", () => {
     for (const language of LIVE_LANGUAGES) {
-      const brief = briefFor(language, BASE);
+      const brief = briefFor({
+        language,
+        base: BASE
+      });
       for (const cue of VOICE_CUES) {
         expect(brief).toContain(`"${cue.phrase}"`);
       }
@@ -110,7 +121,13 @@ describe("the brief", () => {
   });
 
   it("gives an example cue the parser reads", () => {
-    const example = /as in "([^"]+)"/.exec(briefFor(ENGLISH, BASE))?.[1] ?? "";
+    const example =
+      /as in "([^"]+)"/.exec(
+        briefFor({
+          language: ENGLISH,
+          base: BASE
+        })
+      )?.[1] ?? "";
     expect(parseCues(example)).toEqual([
       {
         kind: "goToStep",
@@ -122,7 +139,12 @@ describe("the brief", () => {
   it("has a spoken nudge for every event in every language", () => {
     for (const language of LIVE_LANGUAGES) {
       for (const event of CLIP_EVENTS) {
-        expect(nudgeText(event, language).trim()).not.toBe("");
+        expect(
+          nudgeText({
+            event,
+            language
+          }).trim()
+        ).not.toBe("");
       }
     }
   });

@@ -38,7 +38,10 @@ async function setApiKey(host: WalkthroughHost) {
     return;
   }
 
-  await host.apiKeys.set(provider, key);
+  await host.apiKeys.set({
+    provider,
+    key
+  });
   await host.refreshAgents();
   void vscode.window.showInformationMessage(`${provider.displayName} key saved.`);
 }
@@ -103,9 +106,9 @@ async function replyFromPalette(host: WalkthroughHost) {
 }
 
 /** `options` is for tests; VS Code passes only the context. */
-export function activate(context: vscode.ExtensionContext, options: HostOptions = {}) {
+export function activate({ context, options = {} }: { context: vscode.ExtensionContext; options?: HostOptions }) {
   const host = new WalkthroughHost(context, options);
-  function command(name: string, run: () => unknown) {
+  function command({ name, run }: { name: string; run: () => unknown }) {
     return vscode.commands.registerCommand(`${COMMAND_PREFIX}.${name}`, run);
   }
   context.subscriptions.push(
@@ -115,45 +118,93 @@ export function activate(context: vscode.ExtensionContext, options: HostOptions 
         retainContextWhenHidden: true
       }
     }),
-    command("ask", () => askFromEditor(host)),
-    command("replyToStep", () => replyFromPalette(host)),
-    command("next", () => {
-      host.session.next();
+    command({
+      name: "ask",
+      run: () => askFromEditor(host)
     }),
-    command("previous", () => {
-      host.session.previous();
+    command({
+      name: "replyToStep",
+      run: () => replyFromPalette(host)
     }),
-    command("cancel", () => {
-      host.session.cancel();
+    command({
+      name: "next",
+      run() {
+        host.session.next();
+      }
     }),
-    command("reset", () => {
-      host.session.reset();
+    command({
+      name: "previous",
+      run() {
+        host.session.previous();
+      }
     }),
-    command("narrate", () => host.narrateCurrentStep()),
-    command("showStep", () => {
-      host.showStep();
+    command({
+      name: "cancel",
+      run() {
+        host.session.cancel();
+      }
     }),
-    command("chooseVoice", () =>
-      chooseNarrationVoice({
-        voices: () => host.narrationVoices(),
-        current: () => host.settings().narration.voice,
-        save: voice => host.chooseVoice(voice)
-      })
-    ),
-    command("refreshAgents", () => host.refreshAgents()),
-    command("setApiKey", () => setApiKey(host)),
-    command("clearApiKey", () => clearApiKey(host)),
-    command("setGeminiKey", () => setGeminiKey(host)),
-    command("clearGeminiKey", () => clearGeminiKey(host)),
-    command("toggleVoice", () => {
-      host.voice.toggle();
+    command({
+      name: "reset",
+      run() {
+        host.session.reset();
+      }
     }),
-    command("clearRecents", () => {
-      host.clearRecents();
+    command({
+      name: "narrate",
+      run: () => host.narrateCurrentStep()
     }),
-    command("openSettings", () =>
-      vscode.commands.executeCommand("workbench.action.openSettings", "@ext:Avi.code-walkthrough-vscode")
-    )
+    command({
+      name: "showStep",
+      run() {
+        host.showStep();
+      }
+    }),
+    command({
+      name: "chooseVoice",
+      run: () =>
+        chooseNarrationVoice({
+          voices: () => host.narrationVoices(),
+          current: () => host.settings().narration.voice,
+          save: voice => host.chooseVoice(voice)
+        })
+    }),
+    command({
+      name: "refreshAgents",
+      run: () => host.refreshAgents()
+    }),
+    command({
+      name: "setApiKey",
+      run: () => setApiKey(host)
+    }),
+    command({
+      name: "clearApiKey",
+      run: () => clearApiKey(host)
+    }),
+    command({
+      name: "setGeminiKey",
+      run: () => setGeminiKey(host)
+    }),
+    command({
+      name: "clearGeminiKey",
+      run: () => clearGeminiKey(host)
+    }),
+    command({
+      name: "toggleVoice",
+      run() {
+        host.voice.toggle();
+      }
+    }),
+    command({
+      name: "clearRecents",
+      run() {
+        host.clearRecents();
+      }
+    }),
+    command({
+      name: "openSettings",
+      run: () => vscode.commands.executeCommand("workbench.action.openSettings", "@ext:Avi.code-walkthrough-vscode")
+    })
   );
 }
 

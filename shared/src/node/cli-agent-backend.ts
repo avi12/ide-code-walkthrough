@@ -27,13 +27,19 @@ export class StderrTail {
 }
 
 /** The environment for the child, with the Store aliases left off PATH when the CLI cannot start them. */
-export function childEnvironment(
-  parent: NodeJS.ProcessEnv,
-  extra: Readonly<Record<string, string>>,
-  isWindowsAppsHidden: boolean,
-  isWindows: boolean,
-  delimiter: string
-) {
+export function childEnvironment({
+  parent,
+  extra,
+  isWindowsAppsHidden,
+  isWindows,
+  delimiter
+}: {
+  parent: NodeJS.ProcessEnv;
+  extra: Readonly<Record<string, string>>;
+  isWindowsAppsHidden: boolean;
+  isWindows: boolean;
+  delimiter: string;
+}) {
   const environment: NodeJS.ProcessEnv = {
     ...parent,
     ...extra
@@ -43,7 +49,10 @@ export function childEnvironment(
   }
 
   const pathKey = Object.keys(environment).find(key => key.toLowerCase() === "path") ?? "PATH";
-  environment[pathKey] = pathWithoutWindowsApps(environment[pathKey] ?? "", delimiter);
+  environment[pathKey] = pathWithoutWindowsApps({
+    path: environment[pathKey] ?? "",
+    separator: delimiter
+  });
   return environment;
 }
 
@@ -90,7 +99,11 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
     model: request.model,
     effort: request.effort
   });
-  const plan = spawnPlan(context.executable ?? executableName(tool), invocation.arguments, isWindows);
+  const plan = spawnPlan({
+    executable: context.executable ?? executableName(tool),
+    args: invocation.arguments,
+    isWindows
+  });
   if ("error" in plan) {
     emit(
       transcript.end({
@@ -102,18 +115,21 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
   }
 
   const stderr = new StderrTail();
-  const parser = cliParser(tool, request.projectRoot);
+  const parser = cliParser({
+    tool,
+    projectRoot: request.projectRoot
+  });
   let child: ChildProcess;
   try {
     child = spawn(plan.command, [...plan.args], {
       cwd: request.projectRoot,
-      env: childEnvironment(
-        process.env,
-        invocation.environment,
-        invocation.isWindowsAppsHidden,
+      env: childEnvironment({
+        parent: process.env,
+        extra: invocation.environment,
+        isWindowsAppsHidden: invocation.isWindowsAppsHidden,
         isWindows,
-        isWindows ? ";" : ":"
-      ),
+        delimiter: isWindows ? ";" : ":"
+      }),
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
       windowsVerbatimArguments: plan.isVerbatim,
@@ -191,10 +207,10 @@ const execute = (context: RunContext, isCancelled: () => boolean, adopt: (child:
 };
 
 /** Runs one agent CLI as a child process: prompt on stdin, JSON lines on stdout. */
-export function createCliBackend(tool: CliTool, executable: () => string | undefined) {
+export function createCliBackend({ tool, executable }: { tool: CliTool; executable: () => string | undefined }) {
   return {
     agent: tool,
-    start(request, onEvent) {
+    start({ request, onEvent }: { request: AgentRequest; onEvent: (event: AgentEvent) => void }) {
       let isCancelled = false;
       let current: ChildProcess | undefined;
       execute(

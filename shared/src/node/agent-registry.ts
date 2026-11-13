@@ -19,7 +19,15 @@ export type InstalledClis = ReadonlyMap<CliTool, string>;
  * installed CLI. Auto never picks an API or web agent: they send the project's code out or need setup, so they
  * run only when the user names them.
  */
-export function chooseAgent(choice: AgentChoice, preferred: AgentId | undefined, installed: readonly CliTool[]) {
+export function chooseAgent({
+  choice,
+  preferred,
+  installed
+}: {
+  choice: AgentChoice;
+  preferred: AgentId | undefined;
+  installed: readonly CliTool[];
+}) {
   switch (choice.kind) {
     case "fixed": {
       const agent = choice.agent;
@@ -50,10 +58,13 @@ function subdirectories(root: string) {
   }
 }
 
-export function searchEnvironment(
-  environment: NodeJS.ProcessEnv = process.env,
-  isWindows: boolean = process.platform === "win32"
-) {
+export function searchEnvironment({
+  environment = process.env,
+  isWindows = process.platform === "win32"
+}: {
+  environment?: NodeJS.ProcessEnv;
+  isWindows?: boolean;
+}) {
   function variable(name: string) {
     return environment[name];
   }
@@ -61,11 +72,18 @@ export function searchEnvironment(
     .split(path.delimiter)
     .map(entry => entry.trim().replace(/^"|"$/g, ""))
     .filter(entry => entry.length > 0);
-  const extra = extraDirectories(os.homedir(), variable, isWindows);
+  const extra = extraDirectories({
+    home: os.homedir(),
+    environmentVariable: variable,
+    isWindows
+  });
   return {
     isWindows,
     directories: [...new Set([...pathEntries, ...extra])],
-    packageRoots: packageRoots(variable, isWindows)
+    packageRoots: packageRoots({
+      environmentVariable: variable,
+      isWindows
+    })
   } satisfies SearchEnvironment;
 }
 
@@ -93,11 +111,15 @@ export function fileSystemProbe(isWindows: boolean = process.platform === "win32
 }
 
 export function detectInstalledClis() {
-  const environment = searchEnvironment();
+  const environment = searchEnvironment({});
   const probe = fileSystemProbe(environment.isWindows);
   const found = new Map<CliTool, string>();
   for (const tool of CLI_TOOLS) {
-    const executable = findExecutable(executableName(tool), environment, probe);
+    const executable = findExecutable({
+      name: executableName(tool),
+      environment,
+      probe
+    });
     if (executable !== undefined) {
       found.set(tool, executable);
     }
@@ -136,11 +158,18 @@ export class AgentRegistry {
       return this.nonCliBackend(agent);
     }
 
-    return createCliBackend(agent, () => this.locations().get(agent));
+    return createCliBackend({
+      tool: agent,
+      executable: () => this.locations().get(agent)
+    });
   }
 
-  resolve(choice: AgentChoice, preferred: AgentId | undefined) {
-    const agent = chooseAgent(choice, preferred, this.installed());
+  resolve({ choice, preferred }: { choice: AgentChoice; preferred: AgentId | undefined }) {
+    const agent = chooseAgent({
+      choice,
+      preferred,
+      installed: this.installed()
+    });
     return (agent === undefined ? undefined : this.backend(agent)) satisfies AgentBackend | undefined;
   }
 

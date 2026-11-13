@@ -14,7 +14,7 @@ export type ScopeResolution =
 const WINDOWS_DRIVE = /^[A-Za-z]:/;
 
 /** Forward-slash path of `relative` under `root`; refuses absolute paths and any `..` that leaves the root. */
-export function resolveInside(root: string, relative: string) {
+export function resolveInside({ root, relative }: { root: string; relative: string }) {
   const slashed = relative.trim().replaceAll("\\", "/");
   const isAbsolute = slashed.startsWith("/") || WINDOWS_DRIVE.test(slashed);
   if (isAbsolute) {

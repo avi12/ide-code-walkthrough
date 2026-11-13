@@ -10,12 +10,12 @@ import type { ModelDiscovery } from "./model-discovery.ts";
 import { sharedModelDiscovery } from "./model-discovery.ts";
 import { openAiChatBody, openAiChatBodyViolation, openAiFailure, parseOpenAiChat } from "./openai-wire.ts";
 
-export type ChatBodyBuilder = (
-  model: ModelId,
-  prompt: string,
-  provider: ApiProvider,
-  effort: Effort | undefined
-) => unknown;
+export type ChatBodyBuilder = (request: {
+  model: ModelId;
+  prompt: string;
+  provider: ApiProvider;
+  effort: Effort | undefined;
+}) => unknown;
 
 type ModelChoice =
   | {
@@ -45,7 +45,7 @@ export class OpenAiCompatibleTransport implements ChatTransport {
     this.buildBody = options.buildBody ?? openAiChatBody;
   }
 
-  async ask(prompt: string, signal: AbortSignal) {
+  async ask({ prompt, signal }: { prompt: string; signal: AbortSignal }) {
     const choice = await this.chooseModel();
     if (choice.kind === "none") {
       return {
@@ -54,7 +54,12 @@ export class OpenAiCompatibleTransport implements ChatTransport {
       } satisfies ChatReply;
     }
 
-    const body = this.buildBody(choice.model, prompt, this.config.provider, this.config.effort);
+    const body = this.buildBody({
+      model: choice.model,
+      prompt,
+      provider: this.config.provider,
+      effort: this.config.effort
+    });
     const violation = openAiChatBodyViolation(body);
     if (violation !== undefined) {
       return {
@@ -65,7 +70,10 @@ export class OpenAiCompatibleTransport implements ChatTransport {
 
     const { key } = this.config;
     const outcome = await send({
-      url: resolveUrl(this.config.baseUrl, "chat/completions"),
+      url: resolveUrl({
+        base: this.config.baseUrl,
+        path: "chat/completions"
+      }),
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -76,10 +84,13 @@ export class OpenAiCompatibleTransport implements ChatTransport {
       timeoutMs: HTTP_TIMEOUTS_MS.chatReply,
       signal
     });
-    return this.reply(outcome, choice.model);
+    return this.reply({
+      outcome,
+      model: choice.model
+    });
   }
 
-  private reply(outcome: HttpOutcome, model: ModelId) {
+  private reply({ outcome, model }: { outcome: HttpOutcome; model: ModelId }) {
     const name = this.config.provider.displayName;
     switch (outcome.kind) {
       case "timeout":
@@ -104,7 +115,13 @@ export class OpenAiCompatibleTransport implements ChatTransport {
     if (outcome.status !== HTTP_STATUS.ok) {
       return {
         type: "failed",
-        message: openAiFailure(this.config.provider, outcome.status, outcome.body, model, this.config.key)
+        message: openAiFailure({
+          provider: this.config.provider,
+          status: outcome.status,
+          body: outcome.body,
+          model,
+          key: this.config.key
+        })
       } satisfies ChatReply;
     }
 
@@ -126,7 +143,10 @@ export class OpenAiCompatibleTransport implements ChatTransport {
   private unreachable() {
     const { provider, baseUrl, key } = this.config;
     if (!provider.isLocal) {
-      return scrubKey(`Could not connect to ${baseUrl}`, key);
+      return scrubKey({
+        text: `Could not connect to ${baseUrl}`,
+        key
+      });
     }
 
     const product = provider.displayName.split(" (")[0] ?? provider.displayName;
@@ -143,7 +163,11 @@ export class OpenAiCompatibleTransport implements ChatTransport {
       } satisfies ModelChoice;
     }
 
-    const found = await this.discovery.models(provider, baseUrl, key);
+    const found = await this.discovery.models({
+      provider,
+      baseUrl,
+      key
+    });
     const first = found.kind === "found" ? found.models[0] : undefined;
     return (
       first === undefined

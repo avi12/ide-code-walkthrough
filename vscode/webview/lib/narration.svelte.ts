@@ -41,7 +41,10 @@ export class NarrationPlayer {
     const audio = new Audio(this.#url);
     this.#audio = audio;
     this.#starts = clip.starts;
-    this.#timeline = buildSentenceTimeline(clip.spans, clip.starts);
+    this.#timeline = buildSentenceTimeline({
+      spans: clip.spans,
+      wordStarts: clip.starts
+    });
     audio.addEventListener("play", () => this.#tick());
     audio.addEventListener("pause", () => this.#sync());
     audio.addEventListener("ended", () => {
@@ -92,7 +95,12 @@ export class NarrationPlayer {
       direction
     });
     audio.currentTime = target / 1000;
-    this.#highlight(wordIndexAt(this.#starts, target));
+    this.#highlight(
+      wordIndexAt({
+        starts: this.#starts,
+        milliseconds: target
+      })
+    );
   }
 
   stop() {
@@ -121,7 +129,12 @@ export class NarrationPlayer {
       return;
     }
 
-    this.#highlight(wordIndexAt(this.#starts, audio.currentTime * 1000));
+    this.#highlight(
+      wordIndexAt({
+        starts: this.#starts,
+        milliseconds: audio.currentTime * 1000
+      })
+    );
     this.#sync();
 
     if (this.isPlaying) {
@@ -131,7 +144,10 @@ export class NarrationPlayer {
 
   #highlight(word: number) {
     this.currentWord = word;
-    const sentence = sentenceIndexOfWord(this.#timeline.sentenceWords, word);
+    const sentence = sentenceIndexOfWord({
+      sentenceWords: this.#timeline.sentenceWords,
+      wordIndex: word
+    });
     if (sentence !== this.#sentence) {
       this.#sentence = sentence;
       this.#onSentence(sentence);

@@ -32,7 +32,7 @@ export interface CopilotTransportOptions {
 export class MicrosoftCopilotTransport implements ChatTransport {
   constructor(private readonly options: CopilotTransportOptions) {}
 
-  async ask(prompt: string, signal: AbortSignal) {
+  async ask({ prompt, signal }: { prompt: string; signal: AbortSignal }) {
     const { chat, tokens, allowance } = this.options;
     const spentUntil = allowance.spentUntil();
     if (spentUntil !== undefined) {

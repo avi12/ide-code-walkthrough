@@ -11,7 +11,7 @@ export function isAuto(option: ModelOption) {
   return option.agent === AUTO_AGENT_ID;
 }
 
-export function isSameOption(first: ModelOption, second: ModelOption) {
+export function isSameOption({ first, second }: { first: ModelOption; second: ModelOption }) {
   return first.agent === second.agent && first.model === second.model;
 }
 

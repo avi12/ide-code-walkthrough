@@ -45,12 +45,12 @@ export function parseObject(text: string) {
   return asObject(parseJson(text));
 }
 
-export function stringField(json: PadeJsonObject, key: string) {
+export function stringField({ json, key }: { json: PadeJsonObject; key: string }) {
   const value = json[key];
   return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
 
-export function integerField(json: PadeJsonObject, key: string) {
+export function integerField({ json, key }: { json: PadeJsonObject; key: string }) {
   const value = json[key];
   return typeof value === "number" && Number.isSafeInteger(value) ? value : undefined;
 }
@@ -67,15 +67,32 @@ export function parseModelState(text: string) {
   }
 
   return {
-    transcript: stringField(json, "transcript"),
-    agentSession: sessionId(stringField(json, "agentSession"))
+    transcript: stringField({
+      json,
+      key: "transcript"
+    }),
+    agentSession: sessionId(
+      stringField({
+        json,
+        key: "agentSession"
+      })
+    )
   } satisfies PadeModelState | undefined;
 }
 
-export function ownerOf(transcript: string, stores: AgentStores) {
-  const path = comparablePath(transcript, stores.isCaseInsensitive);
-  const claudeRoot = `${comparablePath(stores.claudeProjects, stores.isCaseInsensitive)}/`;
-  const codexRoot = `${comparablePath(stores.codexSessions, stores.isCaseInsensitive)}/`;
+export function ownerOf({ transcript, stores }: { transcript: string; stores: AgentStores }) {
+  const path = comparablePath({
+    path: transcript,
+    isCaseInsensitive: stores.isCaseInsensitive
+  });
+  const claudeRoot = `${comparablePath({
+    path: stores.claudeProjects,
+    isCaseInsensitive: stores.isCaseInsensitive
+  })}/`;
+  const codexRoot = `${comparablePath({
+    path: stores.codexSessions,
+    isCaseInsensitive: stores.isCaseInsensitive
+  })}/`;
   if (path.startsWith(codexRoot)) {
     return { kind: "codex" } satisfies TranscriptOwner;
   }
@@ -98,7 +115,7 @@ export function ownerOf(transcript: string, stores: AgentStores) {
 }
 
 /** Whether a Claude project folder name (as `ownerOf` read it, maybe lowercased) is `projectRoot`'s. */
-export function isClaudeProjectOf(projectName: string, projectRoot: string) {
+export function isClaudeProjectOf({ projectName, projectRoot }: { projectName: string; projectRoot: string }) {
   return claudeProjectName(projectRoot).toLowerCase() === projectName.toLowerCase();
 }
 
@@ -108,8 +125,20 @@ export function parseCodexRollout(firstLine: string) {
     return undefined;
   }
 
-  const id = sessionId(stringField(payload, "id") ?? stringField(payload, "session_id"));
-  const cwd = stringField(payload, "cwd");
+  const id = sessionId(
+    stringField({
+      json: payload,
+      key: "id"
+    }) ??
+      stringField({
+        json: payload,
+        key: "session_id"
+      })
+  );
+  const cwd = stringField({
+    json: payload,
+    key: "cwd"
+  });
   if (id === undefined || cwd === undefined) {
     return undefined;
   }
@@ -117,7 +146,11 @@ export function parseCodexRollout(firstLine: string) {
   return {
     sessionId: id,
     cwd,
-    isInteractive: stringField(payload, "source") !== EXEC_SOURCE
+    isInteractive:
+      stringField({
+        json: payload,
+        key: "source"
+      }) !== EXEC_SOURCE
   } satisfies CodexRollout | undefined;
 }
 

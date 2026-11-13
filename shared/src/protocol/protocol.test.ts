@@ -248,7 +248,11 @@ describe("onMessage", () => {
       }
     };
     const received: string[] = [];
-    const stop = onMessage(source, parseWebviewMessage, message => received.push(message.type));
+    const stop = onMessage({
+      source,
+      parse: parseWebviewMessage,
+      handler: message => received.push(message.type)
+    });
     listener?.({
       data: {
         type: "next"

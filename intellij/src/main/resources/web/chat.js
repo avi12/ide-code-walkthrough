@@ -24,7 +24,10 @@
   const rendered = new Map();
   let state = null;
 
-  const fitPrompt = bindComposer(prompt, submit);
+  const fitPrompt = bindComposer({
+    textarea: prompt,
+    submit
+  });
   bindReplyTarget(replyTarget);
 
   function submit() {
@@ -33,37 +36,51 @@
       return;
     }
 
-    send("ask", { text });
+    send({
+      type: "ask",
+      data: {
+        text
+      }
+    });
     prompt.value = "";
     fitPrompt();
   }
 
   byId("send").addEventListener("click", submit);
-  byId("cancel").addEventListener("click", () => send("cancel"));
-  byId("new-chat").addEventListener("click", () => send("reset"));
-  bindStepNav(byId("previous"), byId("next"));
+  byId("cancel").addEventListener("click", () => send({ type: "cancel" }));
+  byId("new-chat").addEventListener("click", () => send({ type: "reset" }));
+  bindStepNav({
+    previous: byId("previous"),
+    next: byId("next")
+  });
   byId("mic").addEventListener("click", () => {
     // Voice typing types into the prompt; a Gemini Live conversation needs no focus
     if (!state?.voice?.isLive) {
       prompt.focus();
     }
 
-    send("mic");
+    send({ type: "mic" });
   });
 
-  on("state", next => {
-    state = next;
-    render();
-  });
-
-  on("focusPrompt", ({ text }) => {
-    if (text) {
-      prompt.value = text;
-      fitPrompt();
+  on({
+    type: "state",
+    handler(next) {
+      state = next;
+      render();
     }
+  });
 
-    prompt.focus();
-    prompt.setSelectionRange(prompt.value.length, prompt.value.length);
+  on({
+    type: "focusPrompt",
+    handler({ text }) {
+      if (text) {
+        prompt.value = text;
+        fitPrompt();
+      }
+
+      prompt.focus();
+      prompt.setSelectionRange(prompt.value.length, prompt.value.length);
+    }
   });
 
   function render() {
@@ -77,7 +94,12 @@
     renderTurns();
     renderBusy();
     renderNavBar();
-    renderReplyTarget(replyTarget, byId("send"), state, "Send");
+    renderReplyTarget({
+      container: replyTarget,
+      sendButton: byId("send"),
+      view: state,
+      chatLabel: "Send"
+    });
     byId("mic").hidden = !state.isMicEnabled;
     renderVoice();
 
@@ -267,7 +289,7 @@
     return `${modelIcon(model || agent)}<span>${model ? escapeHtml(model) : "Default"}</span>`;
   }
 
-  function sameOption(first, second) {
+  function sameOption({ first, second }) {
     return first.agent === second.agent && first.model === second.model;
   }
 
@@ -304,9 +326,12 @@
     function choose(option) {
       return () => {
         menu.open = false;
-        send("setModel", {
-          agent: option.agent,
-          model: option.model
+        send({
+          type: "setModel",
+          data: {
+            agent: option.agent,
+            model: option.model
+          }
         });
       };
     }
@@ -322,7 +347,10 @@
       items.push(
         menuItem({
           option,
-          isSelected: sameOption(option, current),
+          isSelected: sameOption({
+            first: option,
+            second: current
+          }),
           label: isAuto ? summaryLabel(option) : entryLabel(option),
           onChoose: choose(option)
         })
@@ -405,11 +433,21 @@
       });
       remove.addEventListener("click", event => {
         event.stopPropagation();
-        send("deleteRecent", { id: recent.id });
+        send({
+          type: "deleteRecent",
+          data: {
+            id: recent.id
+          }
+        });
       });
       function open() {
         menu.open = false;
-        send("openRecent", { id: recent.id });
+        send({
+          type: "openRecent",
+          data: {
+            id: recent.id
+          }
+        });
       }
       item.addEventListener("click", open);
       item.addEventListener("keydown", event => event.key === "Enter" && open());
@@ -424,7 +462,7 @@
       type: "button",
       textContent: "Delete all"
     });
-    clearButton.addEventListener("click", () => send("clearRecents"));
+    clearButton.addEventListener("click", () => send({ type: "clearRecents" }));
     clear.append(clearButton);
     const empty = Object.assign(document.createElement("li"), {
       className: "recents-empty muted",
@@ -462,7 +500,12 @@
           label: effortLabel(level),
           onChoose() {
             menu.open = false;
-            send("setEffort", { effort: level.id });
+            send({
+              type: "setEffort",
+              data: {
+                effort: level.id
+              }
+            });
           }
         })
       )
@@ -497,7 +540,10 @@
     }
     turnsElement.replaceChildren(...elements.map(entry => entry.element));
     for (const [index, entry] of elements.entries()) {
-      markCurrentStep(state.turns[index], entry.stepButtons);
+      markCurrentStep({
+        turn: state.turns[index],
+        stepButtons: entry.stepButtons
+      });
     }
 
     if (hasNewTurn) {
@@ -530,12 +576,20 @@
 
     if (turn.text) {
       const prose = document.createElement("div");
-      renderMarkdown(prose, turn.text);
+      renderMarkdown({
+        element: prose,
+        markdown: turn.text
+      });
       element.append(prose);
     }
 
     if (turn.walkthrough) {
-      element.append(buildWalkthrough(turn, stepButtons));
+      element.append(
+        buildWalkthrough({
+          turn,
+          stepButtons
+        })
+      );
     }
 
     return {
@@ -544,7 +598,7 @@
     };
   }
 
-  function buildWalkthrough(turn, stepButtons) {
+  function buildWalkthrough({ turn, stepButtons }) {
     const { walkthrough } = turn;
     const container = document.createElement("div");
     container.className = "walkthrough";
@@ -552,7 +606,10 @@
     title.className = "walkthrough-title";
     title.textContent = walkthrough.title;
     const summary = document.createElement("div");
-    renderMarkdown(summary, walkthrough.summary);
+    renderMarkdown({
+      element: summary,
+      markdown: walkthrough.summary
+    });
     const list = document.createElement("ol");
     list.className = "steps";
     let lastArea = null;
@@ -565,7 +622,10 @@
           const heading = Object.assign(document.createElement("li"), { role: "presentation" });
           heading.className = "area-heading";
           const chip = Object.assign(document.createElement("span"), { className: "area-chip" });
-          paintAreaChip(chip, step.area);
+          paintAreaChip({
+            chip,
+            area: step.area
+          });
           heading.append(chip);
           list.append(heading);
         }
@@ -581,9 +641,12 @@
       location.textContent = step.location;
       button.append(name, location);
       button.addEventListener("click", () =>
-        send("goTo", {
-          turn: turn.id,
-          stepIndex: index
+        send({
+          type: "goTo",
+          data: {
+            turn: turn.id,
+            stepIndex: index
+          }
         })
       );
       stepButtons.push(button);
@@ -594,7 +657,7 @@
     return container;
   }
 
-  function markCurrentStep(turn, stepButtons) {
+  function markCurrentStep({ turn, stepButtons }) {
     const cursor = state.cursor;
     stepButtons.forEach((button, index) => {
       const isCurrent =
@@ -626,7 +689,10 @@
     const noteElement =
       container.querySelector(".stream-note") ??
       container.appendChild(Object.assign(document.createElement("div"), { className: "stream-note muted" }));
-    renderMarkdown(proseElement, prose);
+    renderMarkdown({
+      element: proseElement,
+      markdown: prose
+    });
     const steps = fenceAt === -1 ? 0 : (text.slice(fenceAt).match(/"startLine"/g) ?? []).length;
     noteElement.hidden = fenceAt === -1;
     noteElement.textContent =
@@ -709,6 +775,11 @@
 
     const position = `Step ${cursor.stepIndex + 1} of ${state.stepCount}`;
     byId("step-position").textContent = state.currentStepTitle ? `${position} · ${state.currentStepTitle}` : position;
-    renderStepNav(byId("previous"), byId("next"), cursor.stepIndex, state.stepCount);
+    renderStepNav({
+      previous: byId("previous"),
+      next: byId("next"),
+      index: cursor.stepIndex,
+      count: state.stepCount
+    });
   }
 })();

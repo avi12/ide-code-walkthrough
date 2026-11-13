@@ -45,7 +45,15 @@ export function thinkingBudget(effort: Effort | undefined) {
   }
 }
 
-export function anthropicRequestBody(model: ModelId | undefined, effort: Effort | undefined, prompt: string) {
+export function anthropicRequestBody({
+  model,
+  effort,
+  prompt
+}: {
+  model: ModelId | undefined;
+  effort: Effort | undefined;
+  prompt: string;
+}) {
   const budget = thinkingBudget(effort);
   const chosen = model ?? requireApiProvider("anthropic-api").defaultModel;
   return {
@@ -70,9 +78,12 @@ export function anthropicRequestBody(model: ModelId | undefined, effort: Effort 
 
 /** Undefined when `body` is a valid request; otherwise why not. Covers the budget-below-max_tokens rule too. */
 export function anthropicRequestProblem(body: AnthropicBody) {
-  const result = validate("anthropic-message-request", body);
+  const result = validate({
+    name: "anthropic-message-request",
+    value: body
+  });
   if (result.kind === "invalid") {
-    return violationSummary(result.errors);
+    return violationSummary({ errors: result.errors });
   }
 
   const budget = body.thinking?.budget_tokens;
@@ -87,7 +98,7 @@ function errorMessage(body: string) {
   return typeof message === "string" ? message : undefined;
 }
 
-function failureMessage(status: number, body: string) {
+function failureMessage({ status, body }: { status: number; body: string }) {
   const detail = errorMessage(body);
   const suffix = detail === undefined ? "" : `: ${detail}`;
   switch (status) {
@@ -105,11 +116,14 @@ function failureMessage(status: number, body: string) {
 
 function success(body: string) {
   const root = parseJson(body);
-  const result = validate("anthropic-message-response", root);
+  const result = validate({
+    name: "anthropic-message-response",
+    value: root
+  });
   if (result.kind === "invalid") {
     return {
       type: "failed",
-      message: `The Anthropic API sent an unexpected reply: ${violationSummary(result.errors)}`
+      message: `The Anthropic API sent an unexpected reply: ${violationSummary({ errors: result.errors })}`
     } satisfies ChatReply;
   }
 
@@ -134,13 +148,19 @@ function success(body: string) {
 }
 
 /** Turns a finished HTTP exchange into a reply; `key` is scrubbed from any message that quotes the server. */
-export function anthropicReply(status: number, body: string, key: ApiKey | undefined) {
+export function anthropicReply({ status, body, key }: { status: number; body: string; key: ApiKey | undefined }) {
   if (status === HTTP_STATUS.ok) {
     return success(body);
   }
 
   return {
     type: "failed",
-    message: scrubKey(failureMessage(status, body), key)
+    message: scrubKey({
+      text: failureMessage({
+        status,
+        body
+      }),
+      key
+    })
   } satisfies ChatReply;
 }

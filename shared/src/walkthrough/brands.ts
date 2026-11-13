@@ -34,7 +34,7 @@ export function lineNumber(value: number) {
   return (isLineNumber ? (value as LineNumber) : undefined) satisfies LineNumber | undefined;
 }
 
-export function lineRange(start: number, end: number) {
+export function lineRange({ start, end }: { start: number; end: number }) {
   const first = lineNumber(start);
   const last = lineNumber(end);
   if (first === undefined || last === undefined || last < first) {

@@ -137,10 +137,21 @@ function asObject(value: unknown) {
 }
 
 /** The body as an object once it matches the schema; otherwise undefined and the reason goes to `onInvalid`. */
-function validObject(name: SchemaName, body: string, onInvalid: (reason: string) => void) {
-  const result = validateJson(name, body);
+function validObject({
+  name,
+  body,
+  onInvalid
+}: {
+  name: SchemaName;
+  body: string;
+  onInvalid: (reason: string) => void;
+}) {
+  const result = validateJson({
+    name,
+    json: body
+  });
   if (result.kind === "invalid") {
-    onInvalid(`${name}: ${violationSummary(result.errors)}`);
+    onInvalid(`${name}: ${violationSummary({ errors: result.errors })}`);
     return undefined;
   }
 
@@ -152,8 +163,18 @@ function text(value: unknown) {
 }
 
 /** The run a report belongs to and the report; undefined for anything that breaks the schema. */
-export function parseReport(body: string, onInvalid: (reason: string) => void = () => undefined) {
-  const json = validObject("bridge-report-request", body, onInvalid);
+export function parseReport({
+  body,
+  onInvalid = () => undefined
+}: {
+  body: string;
+  onInvalid?: (reason: string) => void;
+}) {
+  const json = validObject({
+    name: "bridge-report-request",
+    body,
+    onInvalid
+  });
   const run = runId(text(json?.["run"]));
   if (json === undefined || run === undefined) {
     return undefined;
@@ -247,9 +268,17 @@ export class BridgeRouter {
 
     switch (request.path) {
       case BridgePath.PAIR_PAGE:
-        return this.#onlyFor(request, "GET", () => htmlResponse(pairPageHtml()));
+        return this.#onlyFor({
+          request,
+          method: "GET",
+          answer: () => htmlResponse(pairPageHtml())
+        });
       case BridgePath.PAIR:
-        return this.#onlyFor(request, "POST", () => this.#pair(request.body));
+        return this.#onlyFor({
+          request,
+          method: "POST",
+          answer: () => this.#pair(request.body)
+        });
       default:
         return this.#authorized(request);
     }
@@ -268,19 +297,32 @@ export class BridgeRouter {
       return statusResponse(HttpStatus.NOT_FOUND);
     }
 
-    if (!isAuthorized(this.#token, request.authorization)) {
+    if (
+      !isAuthorized({
+        token: this.#token,
+        authorization: request.authorization
+      })
+    ) {
       return statusResponse(HttpStatus.UNAUTHORIZED);
     }
 
-    return this.#onlyFor(request, route[0], route[1]);
+    return this.#onlyFor({
+      request,
+      method: route[0],
+      answer: route[1]
+    });
   }
 
-  async #onlyFor(request: BridgeRequest, method: string, answer: Answer) {
+  async #onlyFor({ request, method, answer }: { request: BridgeRequest; method: string; answer: Answer }) {
     return request.method === method ? answer() : statusResponse(HttpStatus.METHOD_NOT_ALLOWED);
   }
 
   async #pair(body: string) {
-    const request = validObject("bridge-pair-request", body, this.#onInvalid);
+    const request = validObject({
+      name: "bridge-pair-request",
+      body,
+      onInvalid: this.#onInvalid
+    });
     const code = request?.["code"];
     if (typeof code !== "string") {
       return statusResponse(HttpStatus.BAD_REQUEST);
@@ -339,7 +381,10 @@ export class BridgeRouter {
   }
 
   #report(body: string) {
-    const parsed = parseReport(body, this.#onInvalid);
+    const parsed = parseReport({
+      body,
+      onInvalid: this.#onInvalid
+    });
     if (parsed === undefined) {
       return statusResponse(HttpStatus.BAD_REQUEST);
     }

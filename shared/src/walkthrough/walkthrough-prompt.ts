@@ -79,7 +79,7 @@ export function questionPrompt(text: string) {
   return sections(RULES, EXPLORE, FORMAT, `## The question\n${text}`);
 }
 
-export function followUpPrompt(text: string, step: WalkthroughStep | undefined) {
+export function followUpPrompt({ text, step }: { text: string; step: WalkthroughStep | undefined }) {
   const about =
     step === undefined
       ? undefined

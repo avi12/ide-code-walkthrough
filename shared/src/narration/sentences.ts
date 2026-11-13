@@ -29,7 +29,7 @@ function locateWord({ text, word, from }: { text: string; word: WordBoundary; fr
  * Splits `text` into spans, one per spoken word plus the text between them, so a page can highlight each word as it
  * is spoken. A word that cannot be found is skipped (its timing still counts, it just has no span).
  */
-export function buildSubtitleSpans(text: string, words: readonly WordBoundary[]) {
+export function buildSubtitleSpans({ text, words }: { text: string; words: readonly WordBoundary[] }) {
   const spans: SubtitleSpan[] = [];
   let position = 0;
   words.forEach((word, index) => {
@@ -86,7 +86,7 @@ export function sentenceStartWords(spans: readonly SubtitleSpan[]) {
 }
 
 /** The last word whose start is at or before the time, or -1 before the first word. */
-export function wordIndexAt(starts: readonly number[], milliseconds: number) {
+export function wordIndexAt({ starts, milliseconds }: { starts: readonly number[]; milliseconds: number }) {
   let low = 0;
   let high = starts.length - 1;
   let found = -1;
@@ -109,7 +109,13 @@ export interface SentenceTimeline {
 }
 
 /** Sentences whose first word has no timing are left out, so both lists stay the same length. */
-export function buildSentenceTimeline(spans: readonly SubtitleSpan[], wordStarts: readonly number[]) {
+export function buildSentenceTimeline({
+  spans,
+  wordStarts
+}: {
+  spans: readonly SubtitleSpan[];
+  wordStarts: readonly number[];
+}) {
   const sentenceWords = sentenceStartWords(spans).filter(word => wordStarts[word] !== undefined);
   const sentenceStarts = sentenceWords.map(word => wordStarts[word] ?? 0);
   return {
@@ -119,7 +125,13 @@ export function buildSentenceTimeline(spans: readonly SubtitleSpan[], wordStarts
 }
 
 /** The sentence a word belongs to (its index into `sentenceWords`), or -1 before the first or with no word. */
-export function sentenceIndexOfWord(sentenceWords: readonly number[], wordIndex: number) {
+export function sentenceIndexOfWord({
+  sentenceWords,
+  wordIndex
+}: {
+  sentenceWords: readonly number[];
+  wordIndex: number;
+}) {
   if (wordIndex < 0) {
     return -1;
   }
@@ -128,8 +140,22 @@ export function sentenceIndexOfWord(sentenceWords: readonly number[], wordIndex:
 }
 
 /** The sentence being spoken at a playback time, or -1 before the first. */
-export function sentenceIndexAt(timeline: SentenceTimeline, wordStarts: readonly number[], milliseconds: number) {
-  return sentenceIndexOfWord(timeline.sentenceWords, wordIndexAt(wordStarts, milliseconds));
+export function sentenceIndexAt({
+  timeline,
+  wordStarts,
+  milliseconds
+}: {
+  timeline: SentenceTimeline;
+  wordStarts: readonly number[];
+  milliseconds: number;
+}) {
+  return sentenceIndexOfWord({
+    sentenceWords: timeline.sentenceWords,
+    wordIndex: wordIndexAt({
+      starts: wordStarts,
+      milliseconds
+    })
+  });
 }
 
 /** The time to jump to: forwards the next sentence start; backwards this sentence's start, or the previous one. */
@@ -153,6 +179,6 @@ export function skipTarget({
 }
 
 /** The `focus` line range lit for a sentence: the one at the same index, else none. */
-export function focusForSentence<T>(focus: readonly T[], sentenceIndex: number) {
+export function focusForSentence<T>({ focus, sentenceIndex }: { focus: readonly T[]; sentenceIndex: number }) {
   return (sentenceIndex < 0 ? undefined : focus[sentenceIndex]) satisfies T | undefined;
 }

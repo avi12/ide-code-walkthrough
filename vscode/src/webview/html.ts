@@ -28,7 +28,7 @@ export function newNonce(randomByte: () => number) {
 }
 
 /** The page shell: script and style only from the extension's own folder, inline script only with the nonce. */
-export function contentSecurityPolicy(cspSource: string, nonce: string) {
+export function contentSecurityPolicy({ cspSource, nonce }: { cspSource: string; nonce: string }) {
   return [
     "default-src 'none'",
     `style-src ${cspSource} 'unsafe-inline'`,
@@ -46,7 +46,10 @@ export function webviewHtml(parts: WebviewHtmlParts) {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(parts.cspSource, parts.nonce)}">
+<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy({
+    cspSource: parts.cspSource,
+    nonce: parts.nonce
+  })}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(parts.title)}</title>
 ${style}

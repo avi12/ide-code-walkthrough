@@ -43,13 +43,13 @@ export interface GlicEnginePorts {
 }
 
 /** The newest agent turn in `after` that was not in `before`: an answer that just arrived. */
-export function newAgentTurn(before: ViewSnapshot, after: ViewSnapshot) {
+export function newAgentTurn({ before, after }: { before: ViewSnapshot; after: ViewSnapshot }) {
   const known = new Set(before.turns.map(turn => turn.id));
   return after.turns.findLast(turn => turn.role === "agent" && !known.has(turn.id));
 }
 
 /** While Live is up, a growing Gemini line means Gemini is speaking; anything else means it listens. */
-function speakingState(state: VoiceState, report: CaptionReport) {
+function speakingState({ state, report }: { state: VoiceState; report: CaptionReport }) {
   const isLive = state === "LISTENING" || state === "SPEAKING";
   if (!isLive) {
     return state;
@@ -112,27 +112,38 @@ export class GlicVoiceEngine implements GlicClient {
       captions: [],
       error: null
     });
-    const started = await this.#ports.bridge.attach(this, run);
+    const started = await this.#ports.bridge.attach({
+      client: this,
+      run
+    });
     if (started.kind === "failed") {
-      this.#fail(run, started.reason);
+      this.#fail({
+        run,
+        reason: started.reason
+      });
       return;
     }
 
     try {
       await this.#ports.openExternal(started.url);
     } catch (error) {
-      this.#fail(run, `Could not open the browser: ${error instanceof Error ? error.message : String(error)}`);
+      this.#fail({
+        run,
+        reason: `Could not open the browser: ${error instanceof Error ? error.message : String(error)}`
+      });
       return;
     }
     this.#hint = setTimeout(() => {
-      this.#changeIfCurrent(run, status =>
-        this.#isPaired
-          ? status
-          : {
-              ...status,
-              error: WAITING_FOR_EXTENSION
-            }
-      );
+      this.#changeIfCurrent({
+        run,
+        change: status =>
+          this.#isPaired
+            ? status
+            : {
+                ...status,
+                error: WAITING_FOR_EXTENSION
+              }
+      });
     }, this.#ports.hintDelayMs ?? PAIRING_HINT_MS);
   }
 
@@ -153,18 +164,24 @@ export class GlicVoiceEngine implements GlicClient {
   }
 
   pairingFor(run: RunId) {
-    const isCurrent = this.#changeIfCurrent(run, status => {
-      this.#isPaired = true;
-      return {
-        ...status,
-        error: null
-      };
+    const isCurrent = this.#changeIfCurrent({
+      run,
+      change: status => {
+        this.#isPaired = true;
+        return {
+          ...status,
+          error: null
+        };
+      }
     });
     return (
       isCurrent
         ? {
             title: viewTitle(this.#ports.snapshot()),
-            brief: briefFor(this.#ports.language(), this.#ports.briefBase)
+            brief: briefFor({
+              language: this.#ports.language(),
+              base: this.#ports.briefBase
+            })
           }
         : undefined
     ) satisfies PairingDetails | undefined;
@@ -183,20 +200,34 @@ export class GlicVoiceEngine implements GlicClient {
   async view() {
     const snapshot = this.#ports.snapshot();
     const step = stepOnScreen(snapshot);
-    return buildView(snapshot, step === undefined ? undefined : await this.#ports.stepCode(step));
+    return buildView({
+      snapshot,
+      code: step === undefined ? undefined : await this.#ports.stepCode(step)
+    });
   }
 
   async picture() {
     const step = stepOnScreen(this.#ports.snapshot());
     const code = step === undefined ? undefined : await this.#ports.stepCode(step);
-    return (step === undefined || code === undefined ? undefined : codePicture(code, step.lines)) satisfies
-      | Picture
-      | undefined;
+    return (
+      step === undefined || code === undefined
+        ? undefined
+        : codePicture({
+            code,
+            highlighted: step.lines
+          })
+    ) satisfies Picture | undefined;
   }
 
   async nudge(event: ClipEvent) {
     const language = this.#ports.language();
-    const audio = await this.#ports.speak(nudgeText(event, language), language.nudgeVoice);
+    const audio = await this.#ports.speak(
+      nudgeText({
+        event,
+        language
+      }),
+      language.nudgeVoice
+    );
     if (audio === undefined) {
       this.#ports.log("The spoken nudge for Gemini could not be made");
     }
@@ -204,20 +235,29 @@ export class GlicVoiceEngine implements GlicClient {
     return audio;
   }
 
-  report(run: RunId, report: BridgeReport) {
+  report({ run, report }: { run: RunId; report: BridgeReport }) {
     switch (report.kind) {
       case "state":
-        this.#onState(run, report);
+        this.#onState({
+          run,
+          report
+        });
         return;
       case "caption":
-        this.#onCaption(run, report);
+        this.#onCaption({
+          run,
+          report
+        });
         return;
       case "closed":
         if (
-          this.#changeIfCurrent(run, status => ({
-            ...status,
-            state: "IDLE"
-          }))
+          this.#changeIfCurrent({
+            run,
+            change: status => ({
+              ...status,
+              state: "IDLE"
+            })
+          })
         ) {
           this.#end(this.#status);
         }
@@ -243,7 +283,7 @@ export class GlicVoiceEngine implements GlicClient {
     this.#set(status);
   }
 
-  #fail(run: RunId, reason: string) {
+  #fail({ run, reason }: { run: RunId; reason: string }) {
     if (this.#run !== run) {
       return;
     }
@@ -256,43 +296,55 @@ export class GlicVoiceEngine implements GlicClient {
     this.#ports.warn(`Voice session: ${reason}`);
   }
 
-  #onState(run: RunId, report: Extract<BridgeReport, { kind: "state" }>) {
-    this.#changeIfCurrent(run, status => {
-      switch (report.state) {
-        case "live":
-          return {
-            ...status,
-            state: status.state === "SPEAKING" ? "SPEAKING" : "LISTENING",
-            error: null
-          };
-        case "failed":
-          return {
-            ...status,
-            state: "ERROR",
-            error: report.detail === "" ? LIVE_FAILED : report.detail
-          };
-        case "opening":
-        case "briefing":
-        case "paused":
-        case "reconnecting":
-          return {
-            ...status,
-            state: "CONNECTING",
-            error: null
-          };
+  #onState({ run, report }: { run: RunId; report: Extract<BridgeReport, { kind: "state" }> }) {
+    this.#changeIfCurrent({
+      run,
+      change(status) {
+        switch (report.state) {
+          case "live":
+            return {
+              ...status,
+              state: status.state === "SPEAKING" ? "SPEAKING" : "LISTENING",
+              error: null
+            };
+          case "failed":
+            return {
+              ...status,
+              state: "ERROR",
+              error: report.detail === "" ? LIVE_FAILED : report.detail
+            };
+          case "opening":
+          case "briefing":
+          case "paused":
+          case "reconnecting":
+            return {
+              ...status,
+              state: "CONNECTING",
+              error: null
+            };
+        }
       }
     });
   }
 
   /** Gemini's and the user's caption lines: shown in the chat, and Gemini's final lines read for cues. */
-  #onCaption(run: RunId, report: CaptionReport) {
-    const isCurrent = this.#changeIfCurrent(run, status => {
-      this.#lines = applyCaptionReport(this.#lines, report);
-      return {
-        ...status,
-        state: speakingState(status.state, report),
-        captions: this.#lines.map(line => line.caption)
-      };
+  #onCaption({ run, report }: { run: RunId; report: CaptionReport }) {
+    const isCurrent = this.#changeIfCurrent({
+      run,
+      change: status => {
+        this.#lines = applyCaptionReport({
+          lines: this.#lines,
+          report
+        });
+        return {
+          ...status,
+          state: speakingState({
+            state: status.state,
+            report
+          }),
+          captions: this.#lines.map(line => line.caption)
+        };
+      }
     });
     const isNewFinalLine =
       isCurrent && report.speaker === "gemini" && report.isFinal && !this.#handledLines.has(report.line);
@@ -301,10 +353,13 @@ export class GlicVoiceEngine implements GlicClient {
     }
 
     this.#handledLines.add(report.line);
-    void this.#runAll(run, parseCues(report.text));
+    void this.#runAll({
+      run,
+      commands: parseCues(report.text)
+    });
   }
 
-  async #runAll(run: RunId, commands: readonly VoiceCommand[]) {
+  async #runAll({ run, commands }: { run: RunId; commands: readonly VoiceCommand[] }) {
     for (const command of commands) {
       if (this.#run !== run) {
         return;
@@ -332,7 +387,10 @@ export class GlicVoiceEngine implements GlicClient {
       return;
     }
 
-    const arrived = newAgentTurn(before, snapshot);
+    const arrived = newAgentTurn({
+      before,
+      after: snapshot
+    });
     if (arrived === undefined) {
       return;
     }
@@ -344,7 +402,7 @@ export class GlicVoiceEngine implements GlicClient {
   }
 
   /** Changes the status when `run` is still the current one, and says whether it was. */
-  #changeIfCurrent(run: RunId, change: (status: VoiceStatus) => VoiceStatus) {
+  #changeIfCurrent({ run, change }: { run: RunId; change: (status: VoiceStatus) => VoiceStatus }) {
     if (this.#run !== run) {
       return false;
     }

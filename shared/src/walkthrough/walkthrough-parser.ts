@@ -28,7 +28,7 @@ function findBlock(lines: readonly string[]) {
  * When the block's own content is not JSON (a string held a raw line of backticks that looked like the
  * closing fence), the JSON may run on: read from the opening fence to the end and cut at the last fence.
  */
-function unfencedRemainder(lines: readonly string[], block: FencedBlock) {
+function unfencedRemainder({ lines, block }: { lines: readonly string[]; block: FencedBlock }) {
   const after = block.firstLine + 1;
   let lastFence: number | undefined;
   for (let index = lines.length - 1; index >= after; index--) {
@@ -56,7 +56,13 @@ export function parseAnswer(agentText: string) {
     return asProse;
   }
 
-  const block = firstJsonObject(found.content) === undefined ? unfencedRemainder(lines, found) : found;
+  const block =
+    firstJsonObject(found.content) === undefined
+      ? unfencedRemainder({
+          lines,
+          block: found
+        })
+      : found;
   const json: JsonObject | undefined = firstJsonObject(block.content);
   const walkthrough = json === undefined ? undefined : toWalkthrough(json);
   if (walkthrough === undefined) {

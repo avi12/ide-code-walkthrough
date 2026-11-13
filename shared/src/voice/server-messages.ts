@@ -60,7 +60,7 @@ function textOf(value: unknown) {
   return typeof value === "string" ? value : undefined;
 }
 
-function transcriptionOf(content: Fields, name: string) {
+function transcriptionOf({ content, name }: { content: Fields; name: string }) {
   const text = textOf(objectOf(content[name])?.["text"]);
   return text === undefined || text === "" ? undefined : text;
 }
@@ -80,7 +80,10 @@ function contentEvents(content: Fields) {
       });
     }
   }
-  const heard = transcriptionOf(content, "inputTranscription");
+  const heard = transcriptionOf({
+    content,
+    name: "inputTranscription"
+  });
   if (heard !== undefined) {
     events.push({
       kind: "userText",
@@ -88,7 +91,10 @@ function contentEvents(content: Fields) {
     });
   }
 
-  const said = transcriptionOf(content, "outputTranscription");
+  const said = transcriptionOf({
+    content,
+    name: "outputTranscription"
+  });
   if (said !== undefined) {
     events.push({
       kind: "modelText",
@@ -164,7 +170,12 @@ function eventsOf(message: Fields) {
 
 /** The events in one server message; empty for anything that is not JSON or does not match the schema. */
 export function parseServerMessage(text: string) {
-  if (validateJson("live-server-message", text).kind === "invalid") {
+  if (
+    validateJson({
+      name: "live-server-message",
+      json: text
+    }).kind === "invalid"
+  ) {
     return [] satisfies readonly ServerEvent[];
   }
 

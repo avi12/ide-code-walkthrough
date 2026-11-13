@@ -25,7 +25,10 @@ describe("claude parser", () => {
   const session = sessionId("119351bd-6871-4ac8-9a52-3ccd2857c39a");
 
   it("real stream gives session, tool progress, streamed text and the result", () => {
-    const events = replay(createClaudeParser(smokeActivity()), fixtureLines("claude-stream.jsonl"));
+    const events = replay({
+      parser: createClaudeParser(smokeActivity()),
+      lines: fixtureLines("claude-stream.jsonl")
+    });
     expect(events).toEqual([
       {
         type: "session",
@@ -78,7 +81,12 @@ describe("claude parser", () => {
 
   it("error result fails the run", () => {
     const line = '{"type":"result","subtype":"error_during_execution","is_error":true,"result":"","session_id":"s1"}';
-    expect(replay(createClaudeParser(smokeActivity()), [line])).toEqual([
+    expect(
+      replay({
+        parser: createClaudeParser(smokeActivity()),
+        lines: [line]
+      })
+    ).toEqual([
       {
         type: "session",
         sessionId: sessionId("s1")
@@ -101,7 +109,10 @@ describe("codex parser", () => {
   const thread = sessionId("01a1c4ae-630d-7c63-b261-5563ec0a398c");
 
   it("real exec run gives thread id, the shell command and the answer", () => {
-    const events = replay(createCodexParser(smokeActivity()), fixtureLines("codex-exec.jsonl"));
+    const events = replay({
+      parser: createCodexParser(smokeActivity()),
+      lines: fixtureLines("codex-exec.jsonl")
+    });
     expect(events).toEqual([
       {
         type: "session",
@@ -124,7 +135,10 @@ describe("codex parser", () => {
   });
 
   it("real resume keeps the thread id", () => {
-    const events = replay(createCodexParser(smokeActivity()), fixtureLines("codex-resume.jsonl"));
+    const events = replay({
+      parser: createCodexParser(smokeActivity()),
+      lines: fixtureLines("codex-resume.jsonl")
+    });
     expect(events.at(-1)).toEqual({
       type: "finished",
       text: "again",
@@ -138,7 +152,10 @@ describe("codex parser", () => {
       '{"type":"item.completed","item":{"type":"agent_message","text":"It works like this."}}',
       '{"type":"turn.completed"}'
     ];
-    const events = replay(createCodexParser(smokeActivity()), lines);
+    const events = replay({
+      parser: createCodexParser(smokeActivity()),
+      lines
+    });
     expect(events.at(-1)).toEqual({
       type: "finished",
       text: "It works like this.",
@@ -155,7 +172,12 @@ describe("codex parser", () => {
       '{"type":"error","message":"Reconnecting... 1/5"}',
       '{"type":"turn.failed","error":{"message":"usage limit reached"}}'
     ];
-    expect(replay(createCodexParser(smokeActivity()), lines)).toEqual([
+    expect(
+      replay({
+        parser: createCodexParser(smokeActivity()),
+        lines
+      })
+    ).toEqual([
       {
         type: "progress",
         text: "Reconnecting... 1/5"
@@ -177,7 +199,10 @@ describe("opencode parser", () => {
   const session = sessionId("ses_e3b50f616ffedVG6huKz99f8uH");
 
   it("real run gives session, tool progress and the text, finished by the exit", () => {
-    const events = replay(createOpencodeParser(smokeActivity()), fixtureLines("opencode-run.jsonl"));
+    const events = replay({
+      parser: createOpencodeParser(smokeActivity()),
+      lines: fixtureLines("opencode-run.jsonl")
+    });
     expect(events).toEqual([
       {
         type: "session",
@@ -204,7 +229,10 @@ describe("opencode parser", () => {
   });
 
   it("real resume refusing to write still finishes", () => {
-    const events = replay(createOpencodeParser(smokeActivity()), fixtureLines("opencode-resume.jsonl"));
+    const events = replay({
+      parser: createOpencodeParser(smokeActivity()),
+      lines: fixtureLines("opencode-resume.jsonl")
+    });
     const last = events.at(-1);
     expect(last?.type).toBe("finished");
     expect(last?.type === "finished" && last.text.includes("can't create x.txt")).toBe(true);
@@ -213,10 +241,14 @@ describe("opencode parser", () => {
   it("error line fails the run with the provider message", () => {
     const line =
       '{"type":"error","sessionID":"ses_1","error":{"name":"APIError","data":{"message":"model not supported"}}}';
-    const events = replay(createOpencodeParser(smokeActivity()), [line], {
-      kind: "exited",
-      code: 1,
-      stderrTail: ""
+    const events = replay({
+      parser: createOpencodeParser(smokeActivity()),
+      lines: [line],
+      end: {
+        kind: "exited",
+        code: 1,
+        stderrTail: ""
+      }
     });
     expect(events).toEqual([
       {
@@ -233,7 +265,10 @@ describe("opencode parser", () => {
 
 describe("copilot parser", () => {
   it("real prompt run streams deltas once and takes the session id from the result", () => {
-    const events = replay(createCopilotParser(smokeActivity()), fixtureLines("copilot-prompt.jsonl"));
+    const events = replay({
+      parser: createCopilotParser(smokeActivity()),
+      lines: fixtureLines("copilot-prompt.jsonl")
+    });
     const session = sessionId("e2e2ccd6-53a3-4716-a5a6-26abc8afb451");
     expect(events).toEqual([
       {
@@ -268,10 +303,14 @@ describe("copilot parser", () => {
 
   it("failing exit uses the last session error", () => {
     const lines = ['{"type":"session.error","data":{"message":"Not authenticated"}}'];
-    const events = replay(createCopilotParser(smokeActivity()), lines, {
-      kind: "exited",
-      code: 1,
-      stderrTail: "x"
+    const events = replay({
+      parser: createCopilotParser(smokeActivity()),
+      lines,
+      end: {
+        kind: "exited",
+        code: 1,
+        stderrTail: "x"
+      }
     });
     expect(events.at(-1)).toEqual({
       type: "failed",
@@ -292,7 +331,12 @@ describe("gemini parser", () => {
       '{"type":"message","role":"assistant","content":"lo","delta":true}',
       '{"type":"result","status":"success","stats":{}}'
     ];
-    expect(replay(createGeminiParser(smokeActivity()), lines)).toEqual([
+    expect(
+      replay({
+        parser: createGeminiParser(smokeActivity()),
+        lines
+      })
+    ).toEqual([
       {
         type: "session",
         sessionId: sessionId("g-1")
@@ -319,7 +363,12 @@ describe("gemini parser", () => {
 
   it("error result fails", () => {
     const line = '{"type":"result","status":"error","error":{"type":"FatalError","message":"quota"}}';
-    expect(replay(createGeminiParser(smokeActivity()), [line])).toEqual([
+    expect(
+      replay({
+        parser: createGeminiParser(smokeActivity()),
+        lines: [line]
+      })
+    ).toEqual([
       {
         type: "failed",
         message: "quota"

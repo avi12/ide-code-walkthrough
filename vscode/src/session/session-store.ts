@@ -40,7 +40,7 @@ export class SessionStore {
     }
   }
 
-  addTurn(role: Role, text: string, walkthrough?: Walkthrough) {
+  addTurn({ role, text, walkthrough }: { role: Role; text: string; walkthrough?: Walkthrough | undefined }) {
     const id = this.#ids.turnId(this.#nextTurn);
     if (id === undefined) {
       throw new Error(`Turn number ${this.#nextTurn} is not a valid turn id`);
@@ -53,13 +53,25 @@ export class SessionStore {
       walkthrough
     };
     this.#nextTurn += 1;
-    this.update(snapshot => withTurn(snapshot, turn, this.#ids.newChatId()));
+    this.update(snapshot =>
+      withTurn({
+        snapshot,
+        turn,
+        fallbackChatId: this.#ids.newChatId()
+      })
+    );
     return turn;
   }
 
-  load(id: ChatId, turns: readonly ChatTurn[]) {
+  load({ id, turns }: { id: ChatId; turns: readonly ChatTurn[] }) {
     this.#nextTurn = nextTurnNumber(turns);
-    this.update(snapshot => loaded(snapshot, id, turns));
+    this.update(snapshot =>
+      loaded({
+        snapshot,
+        id,
+        turns
+      })
+    );
   }
 
   clearTurns() {

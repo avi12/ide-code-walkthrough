@@ -13,7 +13,7 @@ import {
   voiceLabel
 } from "./voices.ts";
 
-function voice(shortName: string, locale: string, gender = "Female") {
+function voice({ shortName, locale, gender = "Female" }: { shortName: string; locale: string; gender?: string }) {
   return {
     shortName: shortName as VoiceName,
     locale,
@@ -26,14 +26,34 @@ function name(value: string) {
 
 describe("VoiceCatalog", () => {
   const catalog = createVoiceCatalog([
-    voice("en-US-AriaNeural", "en-US"),
-    voice("en-US-AndrewMultilingualNeural", "en-US", "Male"),
-    voice("en-GB-SoniaNeural", "en-GB"),
-    voice("he-IL-HilaNeural", "he-IL")
+    voice({
+      shortName: "en-US-AriaNeural",
+      locale: "en-US"
+    }),
+    voice({
+      shortName: "en-US-AndrewMultilingualNeural",
+      locale: "en-US",
+      gender: "Male"
+    }),
+    voice({
+      shortName: "en-GB-SoniaNeural",
+      locale: "en-GB"
+    }),
+    voice({
+      shortName: "he-IL-HilaNeural",
+      locale: "he-IL"
+    })
   ]);
 
   it("reads voices as a name and a gender", () => {
-    expect(voiceLabel(voice("en-US-AriaNeural", "en-US"))).toBe("Aria · Female");
+    expect(
+      voiceLabel(
+        voice({
+          shortName: "en-US-AriaNeural",
+          locale: "en-US"
+        })
+      )
+    ).toBe("Aria · Female");
     expect(personName(name("en-US-AndrewMultilingualNeural"))).toBe("Andrew Multilingual");
     expect(personName(name("zh-CN-liaoning-XiaobeiNeural"))).toBe("Xiaobei");
   });
@@ -52,17 +72,49 @@ describe("VoiceCatalog", () => {
 
 describe("voice language", () => {
   const voices = [
-    voice("en-US-AriaNeural", "en-US", "Female"),
-    voice("en-GB-RyanNeural", "en-GB", "Male"),
-    voice("he-IL-AvriNeural", "he-IL", "Male"),
-    voice("he-IL-HilaNeural", "he-IL", "Female"),
-    voice("ar-EG-ShakirNeural", "ar-EG", "Male"),
-    voice("ar-SA-ZariyahNeural", "ar-SA", "Female"),
-    voice("fr-BE-CharlineNeural", "fr-BE", "Female"),
-    voice("fr-FR-DeniseNeural", "fr-FR", "Female")
+    voice({
+      shortName: "en-US-AriaNeural",
+      locale: "en-US",
+      gender: "Female"
+    }),
+    voice({
+      shortName: "en-GB-RyanNeural",
+      locale: "en-GB",
+      gender: "Male"
+    }),
+    voice({
+      shortName: "he-IL-AvriNeural",
+      locale: "he-IL",
+      gender: "Male"
+    }),
+    voice({
+      shortName: "he-IL-HilaNeural",
+      locale: "he-IL",
+      gender: "Female"
+    }),
+    voice({
+      shortName: "ar-EG-ShakirNeural",
+      locale: "ar-EG",
+      gender: "Male"
+    }),
+    voice({
+      shortName: "ar-SA-ZariyahNeural",
+      locale: "ar-SA",
+      gender: "Female"
+    }),
+    voice({
+      shortName: "fr-BE-CharlineNeural",
+      locale: "fr-BE",
+      gender: "Female"
+    }),
+    voice({
+      shortName: "fr-FR-DeniseNeural",
+      locale: "fr-FR",
+      gender: "Female"
+    })
   ];
   const aria = name("en-US-AriaNeural");
-  function pick(locale: string, preferredVoice = aria) {
+  function pick({ locale, preferredVoice = aria }: { locale: string; preferredVoice?: VoiceName }) {
     return pickVoice({
       voices,
       locale,
@@ -86,25 +138,30 @@ describe("voice language", () => {
   });
 
   it("keeps the preferred voice when it speaks the language", () => {
-    expect(pick("en")).toBe("en-US-AriaNeural");
+    expect(pick({ locale: "en" })).toBe("en-US-AriaNeural");
   });
 
   it("switches to a voice of the same gender in the other language", () => {
-    expect(pick("he")).toBe("he-IL-HilaNeural");
-    expect(pick("he", name("en-GB-RyanNeural"))).toBe("he-IL-AvriNeural");
+    expect(pick({ locale: "he" })).toBe("he-IL-HilaNeural");
+    expect(
+      pick({
+        locale: "he",
+        preferredVoice: name("en-GB-RyanNeural")
+      })
+    ).toBe("he-IL-AvriNeural");
   });
 
   it("honours an exact locale over gender", () => {
-    expect(pick("ar-EG")).toBe("ar-EG-ShakirNeural");
+    expect(pick({ locale: "ar-EG" })).toBe("ar-EG-ShakirNeural");
   });
 
   it("reads a bare language as its main region", () => {
-    expect(pick("fr")).toBe("fr-FR-DeniseNeural");
-    expect(pick("not a locale")).toBe("en-US-AriaNeural");
+    expect(pick({ locale: "fr" })).toBe("fr-FR-DeniseNeural");
+    expect(pick({ locale: "not a locale" })).toBe("en-US-AriaNeural");
   });
 
   it("falls back to the preferred voice when no voice speaks the language", () => {
-    expect(pick("fi")).toBe("en-US-AriaNeural");
+    expect(pick({ locale: "fi" })).toBe("en-US-AriaNeural");
   });
 
   it("picks a voice for text in another script", async () => {
@@ -138,7 +195,13 @@ describe("voice language", () => {
     const body = '[{"ShortName":"en-US-AriaNeural","Locale":"en-US","Gender":"Female","FriendlyName":"Aria"},{"x":1}]';
     expect(parseVoiceList(body)).toEqual({
       ok: true,
-      value: [voice("en-US-AriaNeural", "en-US", "Female")]
+      value: [
+        voice({
+          shortName: "en-US-AriaNeural",
+          locale: "en-US",
+          gender: "Female"
+        })
+      ]
     });
     expect(parseVoiceList("{}").ok).toBe(false);
   });

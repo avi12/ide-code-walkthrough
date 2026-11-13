@@ -17,9 +17,12 @@ const code = [
 
 describe("code image", () => {
   it("encodes a PNG of the drawn size that inflates to its raster", () => {
-    const picture = codePicture(code, {
-      start: 10,
-      end: 10
+    const picture = codePicture({
+      code,
+      highlighted: {
+        start: 10,
+        end: 10
+      }
     });
     expect(picture?.mimeType).toBe("image/png");
     const bytes = Buffer.from(picture?.bytes ?? []);
@@ -34,9 +37,12 @@ describe("code image", () => {
 
   it("paints the highlighted band and the text, and returns nothing without code", () => {
     const pixels =
-      renderCode(code, {
-        start: 10,
-        end: 10
+      renderCode({
+        code,
+        highlighted: {
+          start: 10,
+          end: 10
+        }
       })?.pixels ?? new Uint8Array();
     const colors = new Set<string>();
     for (let index = 0; index < pixels.length; index += 3) {
@@ -45,26 +51,29 @@ describe("code image", () => {
     expect(colors).toContain("46,67,110");
     expect(colors).toContain("223,225,229");
     expect(
-      renderCode([], {
-        start: 1,
-        end: 1
+      renderCode({
+        code: [],
+        highlighted: {
+          start: 1,
+          end: 1
+        }
       })
     ).toBeUndefined();
   });
 
   it("draws characters the font lacks without failing", () => {
-    const raster = renderCode(
-      [
+    const raster = renderCode({
+      code: [
         {
           number: 1,
           text: "א \u{1F600}"
         }
       ],
-      {
+      highlighted: {
         start: 1,
         end: 1
       }
-    );
+    });
     expect(raster).toBeDefined();
     expect(raster === undefined ? undefined : encodePng(raster).width).toBe(raster?.width);
   });

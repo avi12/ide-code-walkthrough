@@ -13,14 +13,17 @@ export function mp3Milliseconds(byteCount: number) {
 }
 
 /** Joins the chunks' audio into one clip and puts every word on the joined timeline and in the original text. */
-export function assembleClip(text: string, chunks: readonly SpokenChunk[]) {
+export function assembleClip({ text, chunks }: { text: string; chunks: readonly SpokenChunk[] }) {
   // Boundaries spell words as they were sent, with straightened quotes: same length, so indexes carry over
   const spokenText = sanitizeText(text);
   const words: WordBoundary[] = [];
   let audioLength = 0;
   for (const spoken of chunks) {
     const chunkStart = mp3Milliseconds(audioLength);
-    const locate = createWordLocator(spokenText, spoken.chunk.start);
+    const locate = createWordLocator({
+      text: spokenText,
+      start: spoken.chunk.start
+    });
     for (const word of spoken.words) {
       const textOffset = locate(word.text);
       if (textOffset === undefined) {

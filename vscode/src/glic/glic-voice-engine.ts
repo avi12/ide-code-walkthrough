@@ -46,7 +46,12 @@ export class GlicSubscriptionEngine implements VoiceEngine {
       subscribe: listener => parts.walkthrough.subscribe(listener),
       async stepCode(step) {
         const lines = await parts.readLines(step.file);
-        return lines === undefined ? undefined : codeLinesOf(lines, step.lines);
+        return lines === undefined
+          ? undefined
+          : codeLinesOf({
+              documentLines: lines,
+              range: step.lines
+            });
       },
       speak: parts.speak,
       language: () => liveLanguageById(parts.settings().language),
@@ -83,7 +88,7 @@ export class GlicSubscriptionEngine implements VoiceEngine {
 }
 
 /** Speaks a nudge at the normal rate, or nothing when narration is off (the extension then skips the nudge). */
-export function nudgeSpeaker(narration: NarrationService, isEnabled: () => boolean) {
+export function nudgeSpeaker({ narration, isEnabled }: { narration: NarrationService; isEnabled: () => boolean }) {
   return async (text: string, voice: VoiceName) => {
     if (!isEnabled()) {
       return undefined;

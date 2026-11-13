@@ -11,23 +11,50 @@ function loadMermaid() {
 }
 
 function themeVariables() {
-  function color(name: string, fallback: string) {
+  function color({ name, fallback }: { name: string; fallback: string }) {
     return themeColor({
       name,
       fallback
     });
   }
   return {
-    fontFamily: color("--vscode-font-family", "sans-serif"),
+    fontFamily: color({
+      name: "--vscode-font-family",
+      fallback: "sans-serif"
+    }),
     background: "transparent",
-    primaryColor: color("--vscode-editorWidget-background", "#252526"),
-    primaryTextColor: color("--vscode-foreground", "#cccccc"),
-    primaryBorderColor: color("--vscode-textLink-foreground", "#3794ff"),
-    lineColor: color("--vscode-descriptionForeground", "#9d9d9d"),
-    secondaryColor: color("--vscode-list-hoverBackground", "#2a2d2e"),
-    tertiaryColor: color("--vscode-editor-background", "#1e1e1e"),
-    noteBkgColor: color("--vscode-textCodeBlock-background", "#2a2a2a"),
-    noteTextColor: color("--vscode-foreground", "#cccccc")
+    primaryColor: color({
+      name: "--vscode-editorWidget-background",
+      fallback: "#252526"
+    }),
+    primaryTextColor: color({
+      name: "--vscode-foreground",
+      fallback: "#cccccc"
+    }),
+    primaryBorderColor: color({
+      name: "--vscode-textLink-foreground",
+      fallback: "#3794ff"
+    }),
+    lineColor: color({
+      name: "--vscode-descriptionForeground",
+      fallback: "#9d9d9d"
+    }),
+    secondaryColor: color({
+      name: "--vscode-list-hoverBackground",
+      fallback: "#2a2d2e"
+    }),
+    tertiaryColor: color({
+      name: "--vscode-editor-background",
+      fallback: "#1e1e1e"
+    }),
+    noteBkgColor: color({
+      name: "--vscode-textCodeBlock-background",
+      fallback: "#2a2a2a"
+    }),
+    noteTextColor: color({
+      name: "--vscode-foreground",
+      fallback: "#cccccc"
+    })
   } satisfies Record<string, string>;
 }
 

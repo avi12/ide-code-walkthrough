@@ -112,7 +112,12 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     const running = this.#running;
     const briefing = running?.tracker.observe(snapshot);
     if (running !== undefined && briefing !== undefined && !running.isRunningTool) {
-      running.client.send(textMessage(briefing.text, briefing.kind === "spoken"));
+      running.client.send(
+        textMessage({
+          text: briefing.text,
+          isTurnComplete: briefing.kind === "spoken"
+        })
+      );
     }
   }
 
@@ -130,7 +135,7 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     this.#parts.onChange();
   }
 
-  #change(startGeneration: number, change: (status: VoiceStatus) => VoiceStatus) {
+  #change({ startGeneration, change }: { startGeneration: number; change: (status: VoiceStatus) => VoiceStatus }) {
     if (this.#generation !== startGeneration) {
       return;
     }
@@ -146,7 +151,10 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     }
 
     if (lookup.kind === "missing") {
-      this.#fail(startGeneration, MISSING_KEY);
+      this.#fail({
+        startGeneration,
+        reason: MISSING_KEY
+      });
       return;
     }
 
@@ -165,7 +173,10 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     }
 
     if (opening.kind === "unavailable") {
-      this.#fail(startGeneration, opening.reason);
+      this.#fail({
+        startGeneration,
+        reason: opening.reason
+      });
       return;
     }
 
@@ -206,7 +217,7 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     client.start();
   }
 
-  #fail(startGeneration: number, reason: string) {
+  #fail({ startGeneration, reason }: { startGeneration: number; reason: string }) {
     if (this.#generation !== startGeneration) {
       return;
     }
@@ -226,7 +237,11 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
   #eventsFor(startGeneration: number) {
     const active = () =>
       (this.#generation === startGeneration ? this.#running : undefined) satisfies Running | undefined;
-    const change = (update: (status: VoiceStatus) => VoiceStatus) => this.#change(startGeneration, update);
+    const change = (update: (status: VoiceStatus) => VoiceStatus) =>
+      this.#change({
+        startGeneration,
+        change: update
+      });
     const endIfGoodbyeDone = (running: Running) => {
       if (running.isEnding && !running.isSpeaking) {
         this.stop();
@@ -261,13 +276,21 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
           case "userText":
             change(status => ({
               ...status,
-              captions: appendCaption(status.captions, "USER", event.text)
+              captions: appendCaption({
+                captions: status.captions,
+                speaker: "USER",
+                text: event.text
+              })
             }));
             return;
           case "modelText":
             change(status => ({
               ...status,
-              captions: appendCaption(status.captions, "GEMINI", event.text)
+              captions: appendCaption({
+                captions: status.captions,
+                speaker: "GEMINI",
+                text: event.text
+              })
             }));
             return;
           case "turnComplete":
@@ -291,7 +314,10 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
       },
       onClosed: (closure: LiveClosure) => {
         const hint = closure.isSetupRejected ? SETUP_REJECTED_HINT : "";
-        this.#fail(startGeneration, `${closure.reason}${hint}`);
+        this.#fail({
+          startGeneration,
+          reason: `${closure.reason}${hint}`
+        });
       },
       onSpeaking(isSpeaking: boolean) {
         const running = active();
@@ -318,7 +344,12 @@ export class ApiKeyVoiceEngine implements VoiceEngine {
     running.isBriefed = true;
     const brief = stepShown(this.#parts.walkthrough.current);
     if (brief !== undefined) {
-      running.client.send(textMessage(brief, false));
+      running.client.send(
+        textMessage({
+          text: brief,
+          isTurnComplete: false
+        })
+      );
     }
   }
 }

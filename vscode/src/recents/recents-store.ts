@@ -83,7 +83,7 @@ export class RecentChats {
   }
 
   /** Keeps the snapshot's chat, replacing its earlier version; a chat nobody answered is not worth keeping. */
-  async record(snapshot: SessionSnapshot, session: SessionId | undefined) {
+  async record({ snapshot, session }: { snapshot: SessionSnapshot; session: SessionId | undefined }) {
     const id = snapshot.chatId;
     const hasAnswer = snapshot.turns.some(turn => turn.role === "agent");
     if (id === undefined || !hasAnswer) {
@@ -100,7 +100,11 @@ export class RecentChats {
     };
     await this.#store.update(
       STORE_KEY,
-      upsertRecent(this.#items(), entry, item => item.id as ChatId)
+      upsertRecent({
+        list: this.#items(),
+        chat: entry,
+        idOf: item => item.id as ChatId
+      })
     );
   }
 

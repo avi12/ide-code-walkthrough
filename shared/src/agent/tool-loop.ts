@@ -125,7 +125,7 @@ export class ToolLoop {
     }
   }
 
-  record(step: ExploreStep, results: readonly ToolResult[]) {
+  record({ step, results }: { step: ExploreStep; results: readonly ToolResult[] }) {
     const calls = results
       .map(result => `### ${label(result.call)}\n\`\`\`text\n${result.text}\n\`\`\``)
       .join(SEPARATOR);

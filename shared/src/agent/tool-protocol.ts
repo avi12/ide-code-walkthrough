@@ -84,18 +84,21 @@ export function toolPreamble(maxRounds: number) {
   ].join("\n");
 }
 
-function stringField(json: JsonObject, name: string) {
+function stringField({ json, name }: { json: JsonObject; name: string }) {
   const value = json[name];
   return typeof value === "string" ? value : undefined;
 }
 
-function numberField(json: JsonObject, name: string) {
+function numberField({ json, name }: { json: JsonObject; name: string }) {
   const value = json[name];
   return typeof value === "number" ? value : undefined;
 }
 
 function entries(content: string) {
-  const value = lenientFirstJson(content, CALL_OPENERS);
+  const value = lenientFirstJson({
+    content,
+    openers: CALL_OPENERS
+  });
   if (Array.isArray(value)) {
     return value;
   }
@@ -104,12 +107,20 @@ function entries(content: string) {
 }
 
 function rejectedIndexes(items: readonly unknown[]) {
-  const result = validate("tool-calls", items);
+  const result = validate({
+    name: "tool-calls",
+    value: items
+  });
   if (result.kind === "valid") {
     return new Set();
   }
 
-  const indexes = result.errors.map(error => violationIndexUnder(error, ""));
+  const indexes = result.errors.map(error =>
+    violationIndexUnder({
+      error,
+      prefix: ""
+    })
+  );
   return new Set(indexes.flatMap(index => index ?? []));
 }
 
@@ -136,19 +147,36 @@ function listing(path: string | undefined) {
 
 /** Undefined when neither end is given; an open end runs to the end of the file (the reader caps the length). */
 function lineRange(json: JsonObject) {
-  const start = numberField(json, "startLine");
-  const end = numberField(json, "endLine");
+  const start = numberField({
+    json,
+    name: "startLine"
+  });
+  const end = numberField({
+    json,
+    name: "endLine"
+  });
   if (start === undefined && end === undefined) {
     return undefined;
   }
 
   const first = Math.max(1, start ?? 1);
-  return lineRangeOrUndefined(first, Math.max(first, end ?? OPEN_END_LINE));
+  return lineRangeOrUndefined({
+    start: first,
+    end: Math.max(first, end ?? OPEN_END_LINE)
+  });
 }
 
 function toCall(json: JsonObject) {
-  const path = stringField(json, "path");
-  switch (stringField(json, "tool")) {
+  const path = stringField({
+    json,
+    name: "path"
+  });
+  switch (
+    stringField({
+      json,
+      name: "tool"
+    })
+  ) {
     case "list":
       return listing(path);
     case "read": {
@@ -164,8 +192,14 @@ function toCall(json: JsonObject) {
       ) satisfies ToolCall | undefined;
     }
     case "grep": {
-      const pattern = stringField(json, "pattern");
-      const glob = stringField(json, "glob")?.trim();
+      const pattern = stringField({
+        json,
+        name: "pattern"
+      });
+      const glob = stringField({
+        json,
+        name: "glob"
+      })?.trim();
       return (
         pattern === undefined
           ? undefined

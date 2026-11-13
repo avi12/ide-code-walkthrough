@@ -28,7 +28,7 @@ const MAX_TITLE = 80;
 const DEFAULT_TITLE = "Chat";
 
 /** `chat` first, replacing its earlier version, the oldest dropped past `MAX_RECENT_CHATS`. */
-export function upsertRecent<T>(list: readonly T[], chat: T, idOf: (item: T) => ChatId) {
+export function upsertRecent<T>({ list, chat, idOf }: { list: readonly T[]; chat: T; idOf: (item: T) => ChatId }) {
   return [chat, ...list.filter(item => idOf(item) !== idOf(chat))].slice(0, MAX_RECENT_CHATS);
 }
 
@@ -85,12 +85,12 @@ export function encodeChat(turns: readonly ChatTurn[]) {
   return JSON.stringify(turns.map(turnJson));
 }
 
-function stringOf(json: JsonObject, key: string) {
+function stringOf({ json, key }: { json: JsonObject; key: string }) {
   const value = json[key];
   return typeof value === "string" ? value : undefined;
 }
 
-function objectsOf(json: JsonObject, key: string) {
+function objectsOf({ json, key }: { json: JsonObject; key: string }) {
   const value = json[key];
   const items: readonly unknown[] | undefined = Array.isArray(value) ? value : undefined;
   return (items?.every(isRecord) === true ? (items as readonly JsonObject[]) : undefined) satisfies
@@ -100,18 +100,42 @@ function objectsOf(json: JsonObject, key: string) {
 
 function rangeOf(json: JsonObject) {
   const { start, end } = json;
-  return (typeof start === "number" && typeof end === "number" ? lineRange(start, end) : undefined) satisfies
-    | LineRange
-    | undefined;
+  return (
+    typeof start === "number" && typeof end === "number"
+      ? lineRange({
+          start,
+          end
+        })
+      : undefined
+  ) satisfies LineRange | undefined;
 }
 
 function decodeStep(json: JsonObject) {
-  const file = projectPath(stringOf(json, "file") ?? "");
+  const file = projectPath(
+    stringOf({
+      json,
+      key: "file"
+    }) ?? ""
+  );
   const lines = rangeOf(json);
-  const focus = (objectsOf(json, "focus") ?? []).map(rangeOf);
-  const title = stringOf(json, "title");
-  const explanation = stringOf(json, "explanation");
-  const narration = stringOf(json, "narration");
+  const focus = (
+    objectsOf({
+      json,
+      key: "focus"
+    }) ?? []
+  ).map(rangeOf);
+  const title = stringOf({
+    json,
+    key: "title"
+  });
+  const explanation = stringOf({
+    json,
+    key: "explanation"
+  });
+  const narration = stringOf({
+    json,
+    key: "narration"
+  });
   const isReadable =
     file !== undefined &&
     lines !== undefined &&
@@ -128,17 +152,37 @@ function decodeStep(json: JsonObject) {
     lines,
     title,
     explanation,
-    mermaid: stringOf(json, "mermaid"),
+    mermaid: stringOf({
+      json,
+      key: "mermaid"
+    }),
     narration,
-    area: areaName(stringOf(json, "area")) ?? inferredAreaName(file),
+    area:
+      areaName(
+        stringOf({
+          json,
+          key: "area"
+        })
+      ) ?? inferredAreaName(file),
     focus: focus.filter((range): range is LineRange => range !== undefined)
   } satisfies WalkthroughStep | undefined;
 }
 
 function decodeWalkthrough(json: JsonObject) {
-  const title = stringOf(json, "title");
-  const summary = stringOf(json, "summary");
-  const steps = (objectsOf(json, "steps") ?? []).map(decodeStep);
+  const title = stringOf({
+    json,
+    key: "title"
+  });
+  const summary = stringOf({
+    json,
+    key: "summary"
+  });
+  const steps = (
+    objectsOf({
+      json,
+      key: "steps"
+    }) ?? []
+  ).map(decodeStep);
   const isReadable = title !== undefined && summary !== undefined && steps.every(step => step !== undefined);
   return (
     isReadable
@@ -159,8 +203,16 @@ function roleOf(value: string | undefined) {
 
 function decodeTurn(json: JsonObject) {
   const id = typeof json["id"] === "number" ? turnId(json["id"]) : undefined;
-  const role = roleOf(stringOf(json, "role"));
-  const text = stringOf(json, "text");
+  const role = roleOf(
+    stringOf({
+      json,
+      key: "role"
+    })
+  );
+  const text = stringOf({
+    json,
+    key: "text"
+  });
   const rawWalkthrough = json["walkthrough"];
   const walkthrough = isRecord(rawWalkthrough) ? decodeWalkthrough(rawWalkthrough) : undefined;
   const isWalkthroughReadable = rawWalkthrough === undefined || walkthrough !== undefined;
@@ -178,9 +230,12 @@ function decodeTurn(json: JsonObject) {
 
 /** An error naming why the text is not a saved chat: it is not JSON, breaks the saved-chat schema, or holds a value the model refuses. */
 export function decodeChat(json: string) {
-  const result = validateJson("recent-chat", json);
+  const result = validateJson({
+    name: "recent-chat",
+    json
+  });
   if (result.kind === "invalid") {
-    return fail(violationSummary(result.errors));
+    return fail(violationSummary({ errors: result.errors }));
   }
 
   const items: unknown = JSON.parse(json);

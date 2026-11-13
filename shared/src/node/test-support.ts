@@ -17,15 +17,19 @@ export function fixtureLines(name: string) {
 }
 
 /** Replays captured CLI output through a parser and a transcript, the way a real run does. */
-export function replay(
-  parser: StreamParser,
-  lines: readonly string[],
-  end: ProcessEnd = {
+export function replay({
+  parser,
+  lines,
+  end = {
     kind: "exited",
     code: 0,
     stderrTail: ""
   }
-) {
+}: {
+  parser: StreamParser;
+  lines: readonly string[];
+  end?: ProcessEnd;
+}) {
   const transcript = new RunTranscript();
   const events = lines.flatMap(line => parser.parse(line).flatMap(signal => transcript.accept(signal)));
   return [...events, ...transcript.end(end)] satisfies readonly AgentEvent[];

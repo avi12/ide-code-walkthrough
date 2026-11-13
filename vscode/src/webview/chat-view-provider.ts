@@ -20,7 +20,11 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
   resolveWebviewView(view: vscode.WebviewView) {
     this.#view = view;
     view.webview.options = webviewOptions(this.#extensionUri);
-    view.webview.html = shellFor(view.webview, this.#extensionUri, "chat");
+    view.webview.html = shellFor({
+      webview: view.webview,
+      extensionUri: this.#extensionUri,
+      page: "chat"
+    });
     view.webview.onDidReceiveMessage((data: unknown) => {
       const message = parseWebviewMessage(data);
       if (message !== undefined) {

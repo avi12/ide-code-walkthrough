@@ -142,7 +142,20 @@ function glyphColumns(character: string) {
   );
 }
 
-function fillRect(raster: Raster, rect: { left: number; top: number; width: number; height: number }, color: Rgb) {
+function fillRect({
+  raster,
+  rect,
+  color
+}: {
+  raster: Raster;
+  rect: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  };
+  color: Rgb;
+}) {
   for (let row = Math.max(0, rect.top); row < Math.min(raster.height, rect.top + rect.height); row += 1) {
     for (let column = Math.max(0, rect.left); column < Math.min(raster.width, rect.left + rect.width); column += 1) {
       raster.pixels.set(color, (row * raster.width + column) * 3);
@@ -150,23 +163,36 @@ function fillRect(raster: Raster, rect: { left: number; top: number; width: numb
   }
 }
 
-function drawText(raster: Raster, text: string, origin: { left: number; top: number }, color: Rgb) {
+function drawText({
+  raster,
+  text,
+  origin,
+  color
+}: {
+  raster: Raster;
+  text: string;
+  origin: {
+    left: number;
+    top: number;
+  };
+  color: Rgb;
+}) {
   [...text].forEach((character, index) => {
     const left = origin.left + index * CELL_WIDTH;
     glyphColumns(character).forEach((bits, column) => {
       for (let row = 0; row < GLYPH_ROWS; row += 1) {
         const isLit = (bits >> row) % 2 === 1;
         if (isLit) {
-          fillRect(
+          fillRect({
             raster,
-            {
+            rect: {
               left: left + column * SCALE,
               top: origin.top + row * SCALE,
               width: SCALE,
               height: SCALE
             },
             color
-          );
+          });
         }
       }
     });
@@ -174,7 +200,16 @@ function drawText(raster: Raster, text: string, origin: { left: number; top: num
 }
 
 /** The code with `highlighted` (1-based, inclusive) on a band; undefined when there is no code. */
-export function renderCode(code: readonly CodeLine[], highlighted: { readonly start: number; readonly end: number }) {
+export function renderCode({
+  code,
+  highlighted
+}: {
+  code: readonly CodeLine[];
+  highlighted: {
+    readonly start: number;
+    readonly end: number;
+  };
+}) {
   const shown = code.slice(0, MAX_LINES);
   if (shown.length === 0) {
     return undefined;
@@ -194,50 +229,50 @@ export function renderCode(code: readonly CodeLine[], highlighted: { readonly st
     height,
     pixels: new Uint8Array(width * height * 3)
   };
-  fillRect(
+  fillRect({
     raster,
-    {
+    rect: {
       left: 0,
       top: 0,
       width,
       height
     },
-    BACKGROUND
-  );
+    color: BACKGROUND
+  });
   const glyphTop = (LINE_HEIGHT - GLYPH_ROWS * SCALE) / 2;
   lines.forEach((line, index) => {
     const top = PADDING + index * LINE_HEIGHT;
     if (line.number >= highlighted.start && line.number <= highlighted.end) {
-      fillRect(
+      fillRect({
         raster,
-        {
+        rect: {
           left: 0,
           top,
           width,
           height: LINE_HEIGHT
         },
-        HIGHLIGHT
-      );
+        color: HIGHLIGHT
+      });
     }
 
-    drawText(
+    drawText({
       raster,
-      String(line.number).padStart(numberWidth),
-      {
+      text: String(line.number).padStart(numberWidth),
+      origin: {
         left: PADDING,
         top: top + glyphTop
       },
-      NUMBERS
-    );
-    drawText(
+      color: NUMBERS
+    });
+    drawText({
       raster,
-      line.text,
-      {
+      text: line.text,
+      origin: {
         left: PADDING + gutterColumns * CELL_WIDTH,
         top: top + glyphTop
       },
-      TEXT
-    );
+      color: TEXT
+    });
   });
   return raster;
 }
@@ -258,7 +293,7 @@ function crc32(bytes: Uint8Array) {
   return (crc ^ 0xff_ff_ff_ff) >>> 0;
 }
 
-function chunk(type: string, data: Uint8Array) {
+function chunk({ type, data }: { type: string; data: Uint8Array }) {
   const typed = Buffer.concat([Buffer.from(type, "ascii"), data]);
   const length = Buffer.alloc(4);
   length.writeUInt32BE(data.length);
@@ -285,9 +320,18 @@ export function encodePng(raster: Raster) {
   }
   const bytes = Buffer.concat([
     PNG_SIGNATURE,
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(filtered)),
-    chunk("IEND", new Uint8Array(0))
+    chunk({
+      type: "IHDR",
+      data: header
+    }),
+    chunk({
+      type: "IDAT",
+      data: deflateSync(filtered)
+    }),
+    chunk({
+      type: "IEND",
+      data: new Uint8Array(0)
+    })
   ]);
   return {
     bytes,
@@ -298,7 +342,19 @@ export function encodePng(raster: Raster) {
 }
 
 /** The picture of a step's code, or undefined when there is none. */
-export function codePicture(code: readonly CodeLine[], highlighted: { readonly start: number; readonly end: number }) {
-  const raster = renderCode(code, highlighted);
+export function codePicture({
+  code,
+  highlighted
+}: {
+  code: readonly CodeLine[];
+  highlighted: {
+    readonly start: number;
+    readonly end: number;
+  };
+}) {
+  const raster = renderCode({
+    code,
+    highlighted
+  });
   return (raster === undefined ? undefined : encodePng(raster)) satisfies Picture | undefined;
 }

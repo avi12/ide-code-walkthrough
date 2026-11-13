@@ -22,14 +22,25 @@ export interface FileProbe {
 
 export const WINDOWS_EXTENSIONS = [".exe", ".cmd", ".bat", ".ps1"] as const;
 
-function fileNames(name: string, isWindows: boolean) {
+function fileNames({ name, isWindows }: { name: string; isWindows: boolean }) {
   return (isWindows ? WINDOWS_EXTENSIONS.map(extension => name + extension) : [name]) satisfies readonly string[];
 }
 
 /** Finds an executable by name, Windows shims (.exe, .cmd, .bat, .ps1) included. */
-export function findExecutable(name: string, environment: SearchEnvironment, probe: FileProbe) {
+export function findExecutable({
+  name,
+  environment,
+  probe
+}: {
+  name: string;
+  environment: SearchEnvironment;
+  probe: FileProbe;
+}) {
   const flavor = pathFlavor(environment.isWindows);
-  const candidates = fileNames(name, environment.isWindows);
+  const candidates = fileNames({
+    name,
+    isWindows: environment.isWindows
+  });
   const lowered = name.toLowerCase();
   const packageDirectories = environment.packageRoots.flatMap(root =>
     probe.children(root).filter(child => flavor.basename(child).toLowerCase().includes(lowered))
@@ -46,7 +57,7 @@ export function findExecutable(name: string, environment: SearchEnvironment, pro
 }
 
 /** The command line that starts `executable`: PowerShell shims go through `powershell -File`. */
-export function launchCommand(executable: string, args: readonly string[]) {
+export function launchCommand({ executable, args }: { executable: string; args: readonly string[] }) {
   const isPowerShellScript = executable.toLowerCase().endsWith(".ps1");
   const launcher = isPowerShellScript
     ? ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", executable]
@@ -55,13 +66,17 @@ export function launchCommand(executable: string, args: readonly string[]) {
 }
 
 /** Folders CLIs install into that a GUI-launched IDE often lacks on PATH. */
-export function extraDirectories(
-  home: string,
-  environmentVariable: (name: string) => string | undefined,
-  isWindows: boolean
-) {
+export function extraDirectories({
+  home,
+  environmentVariable,
+  isWindows
+}: {
+  home: string;
+  environmentVariable: (name: string) => string | undefined;
+  isWindows: boolean;
+}) {
   const flavor = pathFlavor(isWindows);
-  function under(base: string | undefined, child: string) {
+  function under({ base, child }: { base: string | undefined; child: string }) {
     return (base === undefined ? [] : [flavor.join(base, child)]) satisfies readonly string[];
   }
   const common = [
@@ -84,14 +99,32 @@ export function extraDirectories(
   return [
     ...common,
     flavor.join(home, "scoop/shims"),
-    ...under(localAppData, "Microsoft/WinGet/Links"),
-    ...under(appData, "npm"),
-    ...under(localAppData, "pnpm"),
-    ...under(localAppData, "Programs/opencode")
+    ...under({
+      base: localAppData,
+      child: "Microsoft/WinGet/Links"
+    }),
+    ...under({
+      base: appData,
+      child: "npm"
+    }),
+    ...under({
+      base: localAppData,
+      child: "pnpm"
+    }),
+    ...under({
+      base: localAppData,
+      child: "Programs/opencode"
+    })
   ] satisfies readonly string[];
 }
 
-export function packageRoots(environmentVariable: (name: string) => string | undefined, isWindows: boolean) {
+export function packageRoots({
+  environmentVariable,
+  isWindows
+}: {
+  environmentVariable: (name: string) => string | undefined;
+  isWindows: boolean;
+}) {
   const localAppData = environmentVariable("LOCALAPPDATA");
   if (!isWindows || localAppData === undefined) {
     return [] satisfies readonly string[];
@@ -114,10 +147,21 @@ function quoteForCmd(value: string) {
 }
 
 /** What to hand to `spawn`, or the reason the arguments cannot be passed safely. */
-export function spawnPlan(executable: string, args: readonly string[], isWindows: boolean) {
+export function spawnPlan({
+  executable,
+  args,
+  isWindows
+}: {
+  executable: string;
+  args: readonly string[];
+  isWindows: boolean;
+}) {
   const isShim = isWindows && /\.(cmd|bat)$/i.test(executable);
   if (!isShim) {
-    const [command = executable, ...rest] = launchCommand(executable, args);
+    const [command = executable, ...rest] = launchCommand({
+      executable,
+      args
+    });
     return {
       command,
       args: rest,

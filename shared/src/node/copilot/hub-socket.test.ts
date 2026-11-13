@@ -31,7 +31,7 @@ class FakeHub {
   };
 }
 
-function chat(hub: FakeHub, signal: AbortSignal = new AbortController().signal) {
+function chat({ hub, signal = new AbortController().signal }: { hub: FakeHub; signal?: AbortSignal }) {
   return chatOnHub({
     token: accessToken("tok"),
     prompt: "Hello",
@@ -46,7 +46,7 @@ afterEach(() => vi.useRealTimers());
 describe("chatOnHub", () => {
   it("handshakes, sends the call after the hub accepts, and returns the answer", async () => {
     const hub = new FakeHub();
-    const outcome = chat(hub);
+    const outcome = chat({ hub });
     hub.handlers?.onOpen();
     expect(hub.sent).toEqual([HANDSHAKE]);
     hub.handlers?.onText(`{}${RECORD_END}`);
@@ -63,14 +63,14 @@ describe("chatOnHub", () => {
 
   it("reports a failure before the socket opens as a refused token", async () => {
     const hub = new FakeHub();
-    const outcome = chat(hub);
+    const outcome = chat({ hub });
     hub.handlers?.onError("nope");
     expect(await outcome).toEqual({ kind: "token-refused" });
   });
 
   it("fails when the hub closes mid-call", async () => {
     const hub = new FakeHub();
-    const outcome = chat(hub);
+    const outcome = chat({ hub });
     hub.handlers?.onOpen();
     hub.handlers?.onClose(1006, "gone");
     expect(await outcome).toEqual({
@@ -82,7 +82,10 @@ describe("chatOnHub", () => {
   it("is cancelled by the signal", async () => {
     const hub = new FakeHub();
     const controller = new AbortController();
-    const outcome = chat(hub, controller.signal);
+    const outcome = chat({
+      hub,
+      signal: controller.signal
+    });
     hub.handlers?.onOpen();
     controller.abort();
     expect(await outcome).toEqual({ kind: "cancelled" });
@@ -92,7 +95,7 @@ describe("chatOnHub", () => {
   it("pings while waiting and gives up after the answer timeout", async () => {
     vi.useFakeTimers();
     const hub = new FakeHub();
-    const outcome = chat(hub);
+    const outcome = chat({ hub });
     hub.handlers?.onOpen();
     hub.handlers?.onText(`{}${RECORD_END}`);
     await vi.advanceTimersByTimeAsync(2_000);
@@ -107,7 +110,7 @@ describe("chatOnHub", () => {
   it("fails when the handshake is never answered", async () => {
     vi.useFakeTimers();
     const hub = new FakeHub();
-    const outcome = chat(hub);
+    const outcome = chat({ hub });
     hub.handlers?.onOpen();
     await vi.advanceTimersByTimeAsync(1_000);
     expect(await outcome).toEqual({

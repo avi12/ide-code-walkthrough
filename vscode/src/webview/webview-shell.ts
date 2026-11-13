@@ -21,7 +21,15 @@ export function webviewOptions(extensionUri: vscode.Uri) {
 }
 
 /** The page's HTML: its bundle and stylesheet from `out/webview`, under a nonce-only script policy. */
-export function shellFor(webview: vscode.Webview, extensionUri: vscode.Uri, page: WebviewPage) {
+export function shellFor({
+  webview,
+  extensionUri,
+  page
+}: {
+  webview: vscode.Webview;
+  extensionUri: vscode.Uri;
+  page: WebviewPage;
+}) {
   function asUri(file: string) {
     return webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot(extensionUri), file)).toString();
   }

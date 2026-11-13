@@ -7,24 +7,40 @@ import { isLocalServerReachable } from "./local-servers.ts";
 describe("local servers", () => {
   it("probes the address's host and port within the short timeout", async () => {
     const probes: [string, number, number][] = [];
-    async function probe(host: string, port: number, timeout: number) {
-      probes.push([host, port, timeout]);
+    async function probe({ host, port, timeoutMs }: { host: string; port: number; timeoutMs: number }) {
+      probes.push([host, port, timeoutMs]);
       return true;
     }
-    expect(await isLocalServerReachable(baseUrl("http://localhost:11434/v1"), probe)).toBe(true);
-    await isLocalServerReachable(baseUrl("https://example.test/v1"), probe);
+    expect(
+      await isLocalServerReachable({
+        baseUrl: baseUrl("http://localhost:11434/v1"),
+        probe
+      })
+    ).toBe(true);
+    await isLocalServerReachable({
+      baseUrl: baseUrl("https://example.test/v1"),
+      probe
+    });
     expect(probes[0]).toEqual(["localhost", 11434, 300]);
     expect(probes[1]).toEqual(["example.test", 443, 300]);
   });
 
   it("is not reachable when nothing answers", async () => {
-    expect(await isLocalServerReachable(baseUrl("http://localhost:1234/v1"), async () => false)).toBe(false);
+    expect(
+      await isLocalServerReachable({
+        baseUrl: baseUrl("http://localhost:1234/v1"),
+        probe: async () => false
+      })
+    ).toBe(false);
   });
 
   it("finds a listening port and not a closed one", async () => {
-    await withServer({}, async server => {
-      expect(await isLocalServerReachable(server.baseUrl)).toBe(true);
+    await withServer({
+      replies: {},
+      async body(server) {
+        expect(await isLocalServerReachable({ baseUrl: server.baseUrl })).toBe(true);
+      }
     });
-    expect(await isLocalServerReachable(await closedBaseUrl())).toBe(false);
+    expect(await isLocalServerReachable({ baseUrl: await closedBaseUrl() })).toBe(false);
   });
 });

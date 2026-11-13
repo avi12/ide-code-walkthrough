@@ -93,7 +93,7 @@ function distinct(errors: readonly SchemaViolation[]) {
   });
 }
 
-export function validate(name: SchemaName, value: unknown) {
+export function validate({ name, value }: { name: SchemaName; value: unknown }) {
   const check = validator(name);
   if (check(value)) {
     return VALID;
@@ -106,7 +106,7 @@ export function validate(name: SchemaName, value: unknown) {
   return invalid(...distinct(errors));
 }
 
-export function validateJson(name: SchemaName, json: string) {
+export function validateJson({ name, json }: { name: SchemaName; json: string }) {
   let value: unknown;
   try {
     value = JSON.parse(json);
@@ -120,7 +120,10 @@ export function validateJson(name: SchemaName, json: string) {
 
     throw error;
   }
-  return validate(name, value);
+  return validate({
+    name,
+    value
+  });
 }
 
 /** `/steps/2/file: must have required property 'file'`. */
@@ -129,7 +132,7 @@ export function violationLine(error: SchemaViolation) {
 }
 
 /** The array index right under `prefix` (`/steps` gives 2 for `/steps/2/file`); undefined when outside the array. */
-export function violationIndexUnder(error: SchemaViolation, prefix: string) {
+export function violationIndexUnder({ error, prefix }: { error: SchemaViolation; prefix: string }) {
   if (!error.pointer.startsWith(`${prefix}/`)) {
     return undefined;
   }
@@ -139,13 +142,35 @@ export function violationIndexUnder(error: SchemaViolation, prefix: string) {
 }
 
 /** All violations as one log line. */
-export function violationSummary(errors: readonly SchemaViolation[], limit: number = SUMMARY_LIMIT) {
+export function violationSummary({
+  errors,
+  limit = SUMMARY_LIMIT
+}: {
+  errors: readonly SchemaViolation[];
+  limit?: number;
+}) {
   const shown = errors.slice(0, limit).map(violationLine).join("; ");
   const more = errors.length - limit;
   return more > 0 ? `${shown}; and ${more} more` : shown;
 }
 
 /** The reasons for the violations under item `index` of the array at `prefix`. */
-export function reasonsFor(errors: readonly SchemaViolation[], prefix: string, index: number) {
-  return errors.filter(error => violationIndexUnder(error, prefix) === index).map(violationLine);
+export function reasonsFor({
+  errors,
+  prefix,
+  index
+}: {
+  errors: readonly SchemaViolation[];
+  prefix: string;
+  index: number;
+}) {
+  return errors
+    .filter(
+      error =>
+        violationIndexUnder({
+          error,
+          prefix
+        }) === index
+    )
+    .map(violationLine);
 }

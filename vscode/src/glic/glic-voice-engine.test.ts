@@ -12,7 +12,7 @@ import { codeLinesOf } from "./code-lines.ts";
 import { GlicSubscriptionEngine, nudgeSpeaker } from "./glic-voice-engine.ts";
 import type { GlicEngineParts } from "./glic-voice-engine.ts";
 
-function range(start: number, end: number) {
+function range({ start, end }: { start: number; end: number }) {
   return {
     start: start as LineNumber,
     end: end as LineNumber
@@ -23,7 +23,15 @@ describe("codeLinesOf", () => {
   const lines = ["one", "two", "three", "four"];
 
   it("numbers the step's lines from one", () => {
-    expect(codeLinesOf(lines, range(2, 3))).toEqual([
+    expect(
+      codeLinesOf({
+        documentLines: lines,
+        range: range({
+          start: 2,
+          end: 3
+        })
+      })
+    ).toEqual([
       {
         number: 2,
         text: "two"
@@ -36,7 +44,15 @@ describe("codeLinesOf", () => {
   });
 
   it("clamps to the document and gives nothing for an empty one", () => {
-    expect(codeLinesOf(lines, range(3, 99))).toEqual([
+    expect(
+      codeLinesOf({
+        documentLines: lines,
+        range: range({
+          start: 3,
+          end: 99
+        })
+      })
+    ).toEqual([
       {
         number: 3,
         text: "three"
@@ -46,7 +62,15 @@ describe("codeLinesOf", () => {
         text: "four"
       }
     ]);
-    expect(codeLinesOf([], range(1, 2))).toBeUndefined();
+    expect(
+      codeLinesOf({
+        documentLines: [],
+        range: range({
+          start: 1,
+          end: 2
+        })
+      })
+    ).toBeUndefined();
   });
 });
 
@@ -78,9 +102,24 @@ describe("nudgeSpeaker", () => {
   }
 
   it("speaks the MP3 when narration is on, and nothing when it is off or fails", async () => {
-    expect(await nudgeSpeaker(narration("ready"), () => true)("hi", "v" as VoiceName)).toEqual(new Uint8Array([5]));
-    expect(await nudgeSpeaker(narration("ready"), () => false)("hi", "v" as VoiceName)).toBeUndefined();
-    expect(await nudgeSpeaker(narration("failed"), () => true)("hi", "v" as VoiceName)).toBeUndefined();
+    expect(
+      await nudgeSpeaker({
+        narration: narration("ready"),
+        isEnabled: () => true
+      })("hi", "v" as VoiceName)
+    ).toEqual(new Uint8Array([5]));
+    expect(
+      await nudgeSpeaker({
+        narration: narration("ready"),
+        isEnabled: () => false
+      })("hi", "v" as VoiceName)
+    ).toBeUndefined();
+    expect(
+      await nudgeSpeaker({
+        narration: narration("failed"),
+        isEnabled: () => true
+      })("hi", "v" as VoiceName)
+    ).toBeUndefined();
     expect(NORMAL_RATE).toBe(0);
   });
 });

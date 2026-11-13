@@ -8,13 +8,30 @@ const PADE_EXECUTABLE = /^(pade(-\d+(\.\d+)*)?|pade-pty-host-[0-9a-f]+)(\.exe)?$
 const ASCII_LETTER_OR_DIGIT = /[a-zA-Z0-9]/;
 
 /** Forward slashes, no trailing slash, lowercased when the file system ignores case. */
-export function comparablePath(path: string, isCaseInsensitive: boolean) {
+export function comparablePath({ path, isCaseInsensitive }: { path: string; isCaseInsensitive: boolean }) {
   const trimmed = path.replaceAll("\\", "/").replace(/\/+$/, "");
   return isCaseInsensitive ? trimmed.toLowerCase() : trimmed;
 }
 
-export function isSamePath(left: string, right: string, isCaseInsensitive: boolean) {
-  return comparablePath(left, isCaseInsensitive) === comparablePath(right, isCaseInsensitive);
+export function isSamePath({
+  left,
+  right,
+  isCaseInsensitive
+}: {
+  left: string;
+  right: string;
+  isCaseInsensitive: boolean;
+}) {
+  return (
+    comparablePath({
+      path: left,
+      isCaseInsensitive
+    }) ===
+    comparablePath({
+      path: right,
+      isCaseInsensitive
+    })
+  );
 }
 
 function javaStringHash(text: string) {
