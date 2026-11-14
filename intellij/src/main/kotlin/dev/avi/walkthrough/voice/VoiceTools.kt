@@ -122,10 +122,12 @@ internal object VoiceTools {
         VoiceTool.STOP -> VoiceCommand.Stop
         VoiceTool.END_VOICE_SESSION -> VoiceCommand.EndVoiceSession
       }
-    return command?.let { ToolCallReading.Command(it) }
-      ?: ToolCallReading.Invalid(
+    if (command == null) {
+      return ToolCallReading.Invalid(
         "${tool.id} needs ${tool.parameters.filter { it.isRequired }.joinToString { it.name }}"
       )
+    }
+    return ToolCallReading.Command(command)
   }
 
   private fun JsonObject.primitive(name: String) = get(name)?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive

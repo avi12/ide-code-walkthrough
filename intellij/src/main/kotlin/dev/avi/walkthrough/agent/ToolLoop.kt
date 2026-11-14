@@ -113,8 +113,8 @@ internal class ToolLoop(
   private fun label(call: ToolCall): String =
     when (call) {
       is ToolCall.ListDirectory -> "list ${call.directory?.value ?: "."}"
-      is ToolCall.ReadFile -> "read ${call.path.value}" + (call.lines?.let(::lineLabel) ?: "")
-      is ToolCall.Search -> "grep ${call.pattern}" + (call.glob?.let { " in $it" } ?: "")
+      is ToolCall.ReadFile -> "read ${call.path.value}" + call.lines?.let(::lineLabel).orEmpty()
+      is ToolCall.Search -> "grep ${call.pattern}" + call.glob?.let { " in $it" }.orEmpty()
     }
 
   private fun lineLabel(lines: LineRange): String {

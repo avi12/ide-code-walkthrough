@@ -118,11 +118,11 @@ internal class StepPresenter(
       return null
     }
     val descriptor = OpenFileDescriptor(project, file, key.step.lines.start - 1, 0)
-    val focusEditor = false
+    val isEditorFocused = false
     val editor =
       FileEditorManager
         .getInstance(project)
-        .openTextEditor(descriptor, focusEditor) as? EditorEx ?: return null
+        .openTextEditor(descriptor, isEditorFocused) as? EditorEx ?: return null
     val lines =
       DocumentLines.clamp(
         start = key.step.lines.start,

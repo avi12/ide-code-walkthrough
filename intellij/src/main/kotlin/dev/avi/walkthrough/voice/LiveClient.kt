@@ -56,7 +56,7 @@ internal class LiveClient(
     var sender: SerialSender? = null
 
     @Volatile
-    var wasSetUp = false
+    var isSetUp = false
 
     fun close() {
       socket?.sendClose(WebSocket.NORMAL_CLOSURE, CLOSE_REASON_STOPPED)?.whenComplete { socket, _ -> socket?.abort() }
@@ -140,7 +140,7 @@ internal class LiveClient(
 
   /** A connection is set up: it becomes the live one, replacing the one it resumes. */
   private fun promote(link: Link) {
-    link.wasSetUp = true
+    link.isSetUp = true
     val replaced =
       synchronized(lock) {
         if (isStopped) {
@@ -206,7 +206,7 @@ internal class LiveClient(
         }
       }
     links.forEach(Link::close)
-    events.onClosed(LiveClosure(reason = reason, isSetupRejected = link?.wasSetUp == false))
+    events.onClosed(LiveClosure(reason = reason, isSetupRejected = link?.isSetUp == false))
   }
 
   /** Reads one connection's messages; the server sends its JSON as text or as binary frames. */

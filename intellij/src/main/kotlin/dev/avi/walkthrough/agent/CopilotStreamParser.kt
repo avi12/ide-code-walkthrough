@@ -28,8 +28,8 @@ internal class CopilotStreamParser(
   }
 
   private fun message(data: JsonObject): List<StreamSignal> {
-    val wasStreamed = data.string("messageId") in streamedMessages
-    if (wasStreamed) {
+    val isAlreadyStreamed = data.string("messageId") in streamedMessages
+    if (isAlreadyStreamed) {
       return listOf(StreamSignal.BlockEnd)
     }
     val content = data.string("content").orEmpty()

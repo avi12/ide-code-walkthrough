@@ -37,7 +37,6 @@ internal class StepEmbed(
 ) : Disposable {
   private val page: WebPage
   private val holder: ContentHolder
-  private val inlay: Inlay<*>?
   private var focusHighlighter: RangeHighlighter? = null
 
   init {
@@ -46,23 +45,31 @@ internal class StepEmbed(
     page = WebPage(this, WebPageKind.STEP) { message -> onPageMessage(message, onMessage) }
     holder = ContentHolder(page.component)
     forwardPageCursor()
-    val relatesToPrecedingText = true
-    val showAbove = false
-    val showWhenFolded = true
+  }
+
+  private val inlay = embed()
+
+  init {
+    inlay?.let { Disposer.register(this, it) }
+  }
+
+  private fun embed(): Inlay<*>? {
+    val isRelatedToPrecedingText = true
+    val isShownAbove = false
+    val isShownWhenFolded = true
     val isFullWidth = true
     val properties =
       EditorEmbeddedComponentManager.Properties(
         EditorEmbeddedComponentManager.ResizePolicy.none(),
         null,
-        relatesToPrecedingText,
-        showAbove,
-        showWhenFolded,
+        isRelatedToPrecedingText,
+        isShownAbove,
+        isShownWhenFolded,
         isFullWidth,
         INLAY_PRIORITY,
         editor.document.getLineEndOffset(lines.last)
       )
-    inlay = EditorEmbeddedComponentManager.getInstance().addComponent(editor, holder, properties)
-    inlay?.let { Disposer.register(this, it) }
+    return EditorEmbeddedComponentManager.getInstance().addComponent(editor, holder, properties)
   }
 
   /**
@@ -114,8 +121,8 @@ internal class StepEmbed(
   /** Puts the step's first lines near the top, leaving room below for the explanation. */
   fun scrollIntoView() {
     val topLine = (lines.first - CONTEXT_LINES_ABOVE).coerceAtLeast(0)
-    val y = editor.logicalPositionToXY(LogicalPosition(topLine, 0)).y
-    editor.scrollingModel.scrollVertically(y)
+    val top = editor.logicalPositionToXY(LogicalPosition(topLine, 0)).y
+    editor.scrollingModel.scrollVertically(top)
   }
 
   fun send(
