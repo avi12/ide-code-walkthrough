@@ -81,6 +81,7 @@ ktlint {
 
 detekt {
   buildUponDefaultConfig = true
+  config.setFrom(files("$rootDir/../node_modules/kotlin-config-avi12/detekt.yml").filter { it.exists() })
   autoCorrect = false
 }
 

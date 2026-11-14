@@ -167,8 +167,8 @@ importers:
   .:
     devDependencies:
       avi12-lint:
-        specifier: github:avi12/lint-config#v0.4.14&path:/packages/avi12-lint
-        version: https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/avi12-lint
+        specifier: github:avi12/lint-config#v0.7.0&path:/packages/avi12-lint
+        version: https://codeload.github.com/avi12/lint-config/tar.gz/ebde51a97961dda1771726e610689d844bd816ce#path:/packages/avi12-lint
       eslint:
         specifier: ^10.14.0
         version: 10.14.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -178,6 +178,9 @@ importers:
       eslint-plugin-svelte:
         specifier: 3.23.1
         version: 3.23.1(eslint@10.14.0(jiti@2.7.0)(supports-color@10.2.2))(svelte@5.57.3(@typescript-eslint/types@8.72.2))
+      kotlin-config-avi12:
+        specifier: github:avi12/lint-config#v0.7.0&path:/packages/kotlin-config
+        version: https://codeload.github.com/avi12/lint-config/tar.gz/ebde51a97961dda1771726e610689d844bd816ce#path:/packages/kotlin-config
       oxfmt:
         specifier: ^0.78.0
         version: 0.78.0(svelte@5.57.3(@typescript-eslint/types@8.72.2))
@@ -1940,9 +1943,9 @@ packages:
     resolution: {integrity: sha512-OZflgsa/czfAq6G5gECJmcHY7HANbQ4wtz1oHqOWTyqlZdWEWm2HIriR7sJS6EJQQDDhxut4c3YJ0EbLoxihSA==}
     deprecated: Use @augment-vir/common, @augment-vir/node, @augment-vir/web, @augment-vir/test, or @augment-vir/assert instead.
 
-  avi12-lint@https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/avi12-lint:
-    resolution: {gitHosted: true, integrity: sha512-H9FSrrkwJY1b77+iww2+4LCsWRBs+Gt+6dX3A5WxXrWC/4gdQNcGeqmxTSJi//uBtTTMXZyBTLudw3hU+RhFLA==, path: /packages/avi12-lint, tarball: https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5}
-    version: 0.4.14
+  avi12-lint@https://codeload.github.com/avi12/lint-config/tar.gz/ebde51a97961dda1771726e610689d844bd816ce#path:/packages/avi12-lint:
+    resolution: {gitHosted: true, integrity: sha512-KKtZhSgr4Z74+QC5faF1SiR9RM1/F6dOR0CEa2fbXRG7ugQIlBfBsouuF1Mgzr48FZML6RYoVe47wYQ9pjSD+w==, path: /packages/avi12-lint, tarball: https://codeload.github.com/avi12/lint-config/tar.gz/ebde51a97961dda1771726e610689d844bd816ce}
+    version: 0.7.0
     hasBin: true
 
   axobject-query@4.1.0:
@@ -3144,6 +3147,10 @@ packages:
 
   known-css-properties@0.37.0:
     resolution: {integrity: sha512-JCDrsP4Z1Sb9JwG0aJ8Eo2r7k4Ou5MwmThS/6lcIe1ICyb7UBJKGRIUUdqc2ASdE/42lgz6zFUnzAIhtXnBVrQ==}
+
+  kotlin-config-avi12@https://codeload.github.com/avi12/lint-config/tar.gz/ebde51a97961dda1771726e610689d844bd816ce#path:/packages/kotlin-config:
+    resolution: {gitHosted: true, integrity: sha512-KKtZhSgr4Z74+QC5faF1SiR9RM1/F6dOR0CEa2fbXRG7ugQIlBfBsouuF1Mgzr48FZML6RYoVe47wYQ9pjSD+w==, path: /packages/kotlin-config, tarball: https://codeload.github.com/avi12/lint-config/tar.gz/ebde51a97961dda1771726e610689d844bd816ce}
+    version: 0.7.0
 
   layout-base@1.0.2:
     resolution: {integrity: sha512-8h2oVEZNktL4BH2JCOI90iD1yXwL6iNW7KcCKT2QZgQJR2vbqDsldCTPRU9NifTCqHZci57XvQQ15YTu+sTYPg==}
@@ -5926,7 +5933,7 @@ snapshots:
     dependencies:
       fs-extra: 10.0.1
 
-  avi12-lint@https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/avi12-lint: {}
+  avi12-lint@https://codeload.github.com/avi12/lint-config/tar.gz/ebde51a97961dda1771726e610689d844bd816ce#path:/packages/avi12-lint: {}
 
   axobject-query@4.1.0: {}
 
@@ -7271,6 +7278,8 @@ snapshots:
   kind-of@6.0.3: {}
 
   known-css-properties@0.37.0: {}
+
+  kotlin-config-avi12@https://codeload.github.com/avi12/lint-config/tar.gz/ebde51a97961dda1771726e610689d844bd816ce#path:/packages/kotlin-config: {}
 
   layout-base@1.0.2: {}
 
