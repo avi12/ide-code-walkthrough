@@ -23,7 +23,7 @@ internal class RecentEntry {
 }
 
 internal class RecentChatsState {
-  var items: MutableList<RecentEntry> = ArrayList()
+  var items: List<RecentEntry> = emptyList()
 }
 
 /** The project's finished chats, newest first, kept in the workspace file so they survive a restart. */
@@ -73,15 +73,15 @@ internal class RecentChats : PersistentStateComponent<RecentChatsState> {
         this.sessionId = sessionId?.value.orEmpty()
         turns = RecentCodec.encode(snapshot.turns)
       }
-    synchronized(lock) { current.items = RecentList.upsert(current.items, entry) { ChatId(it.id) }.toMutableList() }
+    synchronized(lock) { current.items = RecentList.upsert(current.items, entry) { ChatId(it.id) } }
   }
 
   fun remove(id: ChatId) {
-    synchronized(lock) { current.items = current.items.filter { it.id != id.value }.toMutableList() }
+    synchronized(lock) { current.items = current.items.filter { it.id != id.value } }
   }
 
   fun clear() {
-    synchronized(lock) { current.items = ArrayList() }
+    synchronized(lock) { current.items = emptyList() }
   }
 
   override fun getState() = synchronized(lock) { current }

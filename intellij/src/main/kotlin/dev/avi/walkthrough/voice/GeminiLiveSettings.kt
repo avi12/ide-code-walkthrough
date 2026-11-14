@@ -5,7 +5,6 @@ import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.ui.components.JBPasswordField
 import com.intellij.ui.dsl.builder.AlignX
-import com.intellij.ui.dsl.builder.Cell
 import com.intellij.ui.dsl.builder.Panel
 import com.intellij.ui.dsl.builder.Row
 import com.intellij.ui.dsl.builder.bindItem
@@ -35,14 +34,14 @@ internal object GeminiLiveSettings {
   fun group(panel: Panel) {
     val settings = Settings.get()
     panel.group("Gemini Live voice") {
-      lateinit var engine: Cell<ComboBox<VoiceEngineKind>>
+      val engine = ComboBox(VoiceEngineKind.entries.toTypedArray())
+      engine.renderer = textListCellRenderer { it?.displayName }
       row("Runs on:") {
-        engine =
-          comboBox(VoiceEngineKind.entries, textListCellRenderer { it?.displayName })
-            .bindItem({ settings.voiceEngine }, { settings.voiceEngine = it ?: VoiceEngineKind.DEFAULT })
+        cell(engine)
+          .bindItem({ settings.voiceEngine }, { settings.voiceEngine = it ?: VoiceEngineKind.DEFAULT })
       }
-      val isSubscription = engine.component.selectedValueMatches { it == VoiceEngineKind.GLIC_SUBSCRIPTION }
-      val isApiKey = engine.component.selectedValueMatches { it == VoiceEngineKind.API_KEY }
+      val isSubscription = engine.selectedValueMatches { it == VoiceEngineKind.GLIC_SUBSCRIPTION }
+      val isApiKey = engine.selectedValueMatches { it == VoiceEngineKind.API_KEY }
       row { comment(SUBSCRIPTION_NOTE) }.visibleIf(isSubscription)
       row { comment(API_KEY_NOTE) }.visibleIf(isApiKey)
       row("API key:") { apiKeyField() }.visibleIf(isApiKey)

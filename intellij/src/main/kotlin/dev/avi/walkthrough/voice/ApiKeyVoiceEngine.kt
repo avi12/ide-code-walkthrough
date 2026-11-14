@@ -8,6 +8,7 @@ import dev.avi.walkthrough.SessionListener
 import dev.avi.walkthrough.Settings
 import dev.avi.walkthrough.WalkthroughSession
 import dev.avi.walkthrough.ui.Notifier
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The API-key engine: mic in, the official Gemini Live API in the middle, speakers out, all inside the IDE. Gemini's
@@ -28,13 +29,11 @@ internal class ApiKeyVoiceEngine(
     val devices: AudioDevices,
     val client: LiveClient,
     val tracker: BriefingTracker,
-    val commands: VoiceCommandRunner
+    val commands: VoiceCommandRunner,
+    val isEnding: AtomicBoolean
   ) {
     @Volatile
     var isBriefed = false
-
-    @Volatile
-    var isEnding = false
 
     fun close() {
       devices.mic.close()
@@ -114,15 +113,7 @@ internal class ApiKeyVoiceEngine(
         events = events,
         executor = AppExecutorUtil.getAppExecutorService()
       )
-    val tracker = BriefingTracker(WalkthroughSession.get(project).current)
-    lateinit var started: Running
-    val commands =
-      VoiceCommandRunner(
-        project = project,
-        onStepReported = tracker::markBriefed,
-        onEndRequested = { started.isEnding = true }
-      )
-    started = Running(devices = devices, client = client, tracker = tracker, commands = commands)
+    val started = running(devices = devices, client = client)
     val isWanted =
       synchronized(lock) {
         val isCurrent = generation == startGeneration
@@ -140,6 +131,27 @@ internal class ApiKeyVoiceEngine(
       client.send(LiveMessages.audio(EchoGate.pass(chunk = chunk, isSpeaking = devices.speaker.isSpeaking)))
     }
     client.start()
+  }
+
+  private fun running(
+    devices: AudioDevices,
+    client: LiveClient
+  ): Running {
+    val tracker = BriefingTracker(WalkthroughSession.get(project).current)
+    val isEnding = AtomicBoolean(false)
+    val commands =
+      VoiceCommandRunner(
+        project = project,
+        onStepReported = tracker::markBriefed,
+        onEndRequested = { isEnding.set(true) }
+      )
+    return Running(
+      devices = devices,
+      client = client,
+      tracker = tracker,
+      commands = commands,
+      isEnding = isEnding
+    )
   }
 
   private fun fail(
@@ -214,7 +226,7 @@ internal class ApiKeyVoiceEngine(
           VoiceState.LISTENING
         }
       changeStatus { it.copy(state = state) }
-      val isGoodbyeDone = !isSpeaking && running?.isEnding == true
+      val isGoodbyeDone = !isSpeaking && running?.isEnding?.get() == true
       if (isGoodbyeDone) {
         onEdt(::stop)
       }
@@ -227,7 +239,7 @@ internal class ApiKeyVoiceEngine(
 
     private fun turnComplete(active: Running) {
       changeStatus { it.copy(captions = Captions.close(it.captions)) }
-      val isGoodbyeDone = active.isEnding && !active.devices.speaker.isSpeaking
+      val isGoodbyeDone = active.isEnding.get() && !active.devices.speaker.isSpeaking
       if (isGoodbyeDone) {
         onEdt(::stop)
       }

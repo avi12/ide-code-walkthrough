@@ -64,9 +64,9 @@ internal class SettingsState {
   var isMsalFallbackEnabled: Boolean = false
   var micMode: String = MicMode.WINDOWS_VOICE_TYPING.id
   var isPadeReplyEnabled: Boolean = true
-  var models: MutableMap<String, String> = HashMap()
-  var efforts: MutableMap<String, String> = HashMap()
-  var baseUrls: MutableMap<String, String> = HashMap()
+  var models: Map<String, String> = emptyMap()
+  var efforts: Map<String, String> = emptyMap()
+  var baseUrls: Map<String, String> = emptyMap()
   var liveModel: String = LiveModel.DEFAULT.value
   var liveVoice: String = LiveVoice.DEFAULT.value
   var liveLanguage: String = LiveLanguage.ENGLISH.id
@@ -135,9 +135,9 @@ internal class Settings : PersistentStateComponent<SettingsState> {
     model: ModelId?
   ) {
     if (model == null) {
-      current.models.remove(kind.id)
+      current.models -= kind.id
     } else {
-      current.models[kind.id] = model.value
+      current.models += kind.id to model.value
     }
   }
 
@@ -149,9 +149,9 @@ internal class Settings : PersistentStateComponent<SettingsState> {
     url: BaseUrl?
   ) {
     if (url == null) {
-      current.baseUrls.remove(provider.id)
+      current.baseUrls -= provider.id
     } else {
-      current.baseUrls[provider.id] = url.value
+      current.baseUrls += provider.id to url.value
     }
   }
 
@@ -162,9 +162,9 @@ internal class Settings : PersistentStateComponent<SettingsState> {
     effort: Effort?
   ) {
     if (effort == null) {
-      current.efforts.remove(kind.id)
+      current.efforts -= kind.id
     } else {
-      current.efforts[kind.id] = effort.id
+      current.efforts += kind.id to effort.id
     }
   }
 
