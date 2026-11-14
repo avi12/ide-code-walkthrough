@@ -4,15 +4,14 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.options.BoundSearchableConfigurable
 import com.intellij.ui.dsl.builder.AlignX
-import com.intellij.ui.dsl.builder.Cell
 import com.intellij.ui.dsl.builder.Panel
 import com.intellij.ui.dsl.builder.bindItem
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindValue
 import com.intellij.ui.dsl.builder.labelTable
 import com.intellij.ui.dsl.builder.panel
-import com.intellij.ui.dsl.builder.selected
 import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
+import com.intellij.ui.layout.selected
 import com.intellij.util.concurrency.AppExecutorUtil
 import dev.avi.walkthrough.agent.AgentKind
 import dev.avi.walkthrough.agent.AgentLaunch
@@ -27,6 +26,7 @@ import java.util.concurrent.CompletableFuture
 import javax.swing.JCheckBox
 import javax.swing.JLabel
 
+/** The Code Walkthrough page of the IDE settings. */
 class SettingsConfigurable : BoundSearchableConfigurable("Code Walkthrough", "dev.avi.walkthrough.settings") {
   private val settings
     get() = Settings.get()
@@ -130,12 +130,11 @@ class SettingsConfigurable : BoundSearchableConfigurable("Code Walkthrough", "de
 
   private fun Panel.narrationGroup() {
     group("Narration") {
-      lateinit var isEnabled: Cell<JCheckBox>
+      val isEnabled = JCheckBox("Read steps aloud")
       row {
-        isEnabled =
-          checkBox("Read steps aloud")
-            .comment("Uses the Microsoft Edge Read Aloud voices")
-            .bindSelected({ settings.isNarrationEnabled }, { settings.isNarrationEnabled = it })
+        cell(isEnabled)
+          .comment("Uses the Microsoft Edge Read Aloud voices")
+          .bindSelected({ settings.isNarrationEnabled }, { settings.isNarrationEnabled = it })
       }
       row {
         checkBox("Start reading when a step opens")

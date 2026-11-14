@@ -6,7 +6,7 @@ import com.intellij.openapi.project.DumbAwareAction
 import dev.avi.walkthrough.WalkthroughSession
 
 /** Moves the walkthrough one step; enabled only while there is a step to move to. */
-abstract class StepMoveAction internal constructor(
+open class StepMoveAction internal constructor(
   private val delta: Int
 ) : DumbAwareAction() {
   override fun getActionUpdateThread() = ActionUpdateThread.BGT
@@ -32,6 +32,8 @@ abstract class StepMoveAction internal constructor(
   }
 }
 
+/** Goes to the next step. */
 class NextStepAction : StepMoveAction(1)
 
+/** Goes to the previous step. */
 class PreviousStepAction : StepMoveAction(-1)

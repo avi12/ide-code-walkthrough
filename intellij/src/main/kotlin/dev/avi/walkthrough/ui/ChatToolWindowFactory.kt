@@ -7,6 +7,7 @@ import com.intellij.openapi.wm.ToolWindowFactory
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.ui.content.ContentFactory
 
+/** Adds the chat tool window. */
 class ChatToolWindowFactory :
   ToolWindowFactory,
   DumbAware {
