@@ -18,17 +18,22 @@ internal object AnthropicWire {
   const val MESSAGES_PATH = "v1/messages"
 
   private const val ANSWER_TOKENS = 8192
+  private const val LOW_THINKING_TOKENS = 2048
+  private const val MEDIUM_THINKING_TOKENS = 8192
+  private const val HIGH_THINKING_TOKENS = 16384
+  private const val XHIGH_THINKING_TOKENS = 24000
+  private const val MAX_THINKING_TOKENS = 32000
   private const val TEXT_BLOCK = "text"
 
   /** Extended thinking budget for [effort]; null means no thinking. */
   fun thinkingBudget(effort: Effort?): Int? =
     when (effort) {
       null -> null
-      Effort.LOW -> 2048
-      Effort.MEDIUM -> 8192
-      Effort.HIGH -> 16384
-      Effort.XHIGH -> 24000
-      Effort.MAX -> 32000
+      Effort.LOW -> LOW_THINKING_TOKENS
+      Effort.MEDIUM -> MEDIUM_THINKING_TOKENS
+      Effort.HIGH -> HIGH_THINKING_TOKENS
+      Effort.XHIGH -> XHIGH_THINKING_TOKENS
+      Effort.MAX -> MAX_THINKING_TOKENS
     }
 
   fun requestBody(

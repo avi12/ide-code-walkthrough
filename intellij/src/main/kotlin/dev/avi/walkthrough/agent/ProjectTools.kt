@@ -21,13 +21,15 @@ internal data class ToolResult(
   val text: String
 )
 
+private const val BYTES_PER_MEGABYTE = 1024L * 1024
+
 /** How much a tool may show the model, so one call cannot flood the conversation. */
 internal data class ToolLimits(
   val maxReadLines: Int = 300,
   val maxListEntries: Int = 200,
   val maxMatches: Int = 60,
   val maxFilesSearched: Int = 5000,
-  val maxFileBytes: Long = 1024L * 1024,
+  val maxFileBytes: Long = BYTES_PER_MEGABYTE,
   val maxLineLength: Int = 240,
   val maxResultLength: Int = 16_000
 )
