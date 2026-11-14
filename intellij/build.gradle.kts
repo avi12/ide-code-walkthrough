@@ -81,7 +81,6 @@ ktlint {
 
 detekt {
   buildUponDefaultConfig = true
-  config.setFrom(files("$projectDir/config/detekt/detekt.yml"))
   autoCorrect = false
 }
 
