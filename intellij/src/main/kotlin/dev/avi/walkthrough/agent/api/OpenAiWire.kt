@@ -23,7 +23,6 @@ internal sealed interface WireResult<out T> {
 }
 
 /** The OpenAI-style request and response shapes. Pure: no platform and no network. */
-@Suppress("TooManyFunctions")
 internal object OpenAiWire {
   /** The `reasoning_effort` values OpenAI accepts. */
   private val REASONING_EFFORTS = setOf(Effort.LOW, Effort.MEDIUM, Effort.HIGH)
@@ -40,9 +39,9 @@ internal object OpenAiWire {
     message.addProperty("role", "user")
     message.addProperty("content", prompt)
     body.add("messages", JsonArray().apply { add(message) })
-    val isReasoning = provider == ApiProvider.OPENAI && effort in REASONING_EFFORTS
-    if (isReasoning) {
-      body.addProperty("reasoning_effort", checkNotNull(effort).id)
+    val reasoningEffort = effort?.takeIf { provider == ApiProvider.OPENAI && it in REASONING_EFFORTS }
+    if (reasoningEffort != null) {
+      body.addProperty("reasoning_effort", reasoningEffort.id)
     }
     return body.toString()
   }
@@ -121,16 +120,6 @@ internal object OpenAiWire {
     }
   }
 
-  private fun redact(
-    text: String,
-    key: ApiKey?
-  ) = key?.let { text.replace(it.value, "***") } ?: text
-
-  private fun ids(
-    items: List<JsonObject>,
-    field: String
-  ) = items.map { ModelId(it.get(field).asString) }.distinct()
-
   private fun <T> parse(
     schema: SchemaName,
     json: String,
@@ -150,3 +139,13 @@ internal object OpenAiWire {
       null
     }
 }
+
+private fun redact(
+  text: String,
+  key: ApiKey?
+) = key?.let { text.replace(it.value, "***") } ?: text
+
+private fun ids(
+  items: List<JsonObject>,
+  field: String
+) = items.map { ModelId(it.get(field).asString) }.distinct()
