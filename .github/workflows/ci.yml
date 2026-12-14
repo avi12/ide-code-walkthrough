@@ -1,6 +1,6 @@
 # Checks every pull request and main, and keeps the JetBrains plugin and the VS Code extension built on main as
-# artifacts. The plugins build against the two UI frameworks checked out beside this repository and registered with
-# `bun link`, as in the README's setup. SIBLING_TOKEN reads them while they are private
+# artifacts. The JetBrains plugin builds on intellij-svelte from npm; the VS Code extension still builds against a
+# vscode-svelte checkout registered with `bun link`. SIBLING_TOKEN reads it while it is private
 name: ci
 
 on:
@@ -30,11 +30,6 @@ jobs:
           path: ide-code-walkthrough
       - uses: actions/checkout@v7
         with:
-          repository: ${{ env.SIBLINGS_OWNER }}/intellij-svelte
-          path: intellij-svelte
-          token: ${{ secrets.SIBLING_TOKEN || github.token }}
-      - uses: actions/checkout@v7
-        with:
           repository: ${{ env.SIBLINGS_OWNER }}/vscode-svelte
           path: vscode-svelte
           token: ${{ secrets.SIBLING_TOKEN || github.token }}
@@ -60,10 +55,10 @@ jobs:
             ide-code-walkthrough/shared/native
             ide-code-walkthrough/shared/speech
             ide-code-walkthrough/shared/msal
-      - name: Link the UI frameworks
+      - name: Link vscode-svelte
         shell: bash
         run: |
-          for framework in intellij-svelte vscode-svelte; do
+          for framework in vscode-svelte; do
             (cd "$framework" && bun install --frozen-lockfile && bun link)
           done
       - run: bun install --frozen-lockfile

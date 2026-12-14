@@ -34,7 +34,7 @@
     "dev:sandbox": "bun scripts/dev.ts --sandbox"
   },
   "dependencies": {
-    "intellij-svelte": "link:intellij-svelte",
+    "intellij-svelte": "^0.0.2",
     "svelte": "5.61.0",
     "zod": "^4.6.7"
   },
