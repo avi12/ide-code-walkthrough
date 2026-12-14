@@ -1,5 +1,9 @@
 # Code Walkthrough
 
+[![release](https://img.shields.io/github/v/release/avi12/ide-code-walkthrough?logo=github)](https://github.com/avi12/ide-code-walkthrough/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/avi12/ide-code-walkthrough/ci.yml?branch=main&logo=github&label=CI)](https://github.com/avi12/ide-code-walkthrough/actions/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/avi12/ide-code-walkthrough)](LICENSE)
+
 Ask a coding agent how something in your project works, and follow the answer as a step-by-step walkthrough beside the code, read aloud. For JetBrains IDEs (WebStorm, IntelliJ IDEA and the rest), VS Code and Visual Studio.
 
 - Works with the agent you already have: Claude Code, Codex, GitHub Copilot, OpenCode and other ACP agents
