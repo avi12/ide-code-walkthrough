@@ -1,0 +1,70 @@
+<script lang="ts">
+  import { ClipEventName } from "@/shared/src/page/clip-audio.ts";
+  import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
+  import { Panel } from "intellij-svelte/components";
+  import { createNativeClip } from "@/jetbrains/src/audio/native-clip.ts";
+  import { reportClipFailure } from "@/jetbrains/src/audio/audio-notices.ts";
+  import { translate } from "@ide-code-walkthrough/shared/i18n";
+  import { ACCESSIBLE_NAMES, TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
+  import type { ClipAudio } from "@ide-code-walkthrough/shared/page/clip-audio.ts";
+
+  import IconButton from "@/jetbrains/entrypoints/shared/common/IconButton.svelte";
+
+  const PROGRESS_MS = 100;
+
+  // The voice preview: plays the sample on the IDE's speakers, and tells how far it has got
+  const { audio, onprogress }: {
+    audio: string;
+    onprogress: (progress: {
+      seconds: number;
+      isEnded: boolean;
+    }) => void;
+  } = $props();
+
+  // Only the button's handler reads it, so it is no state
+  let clip: ClipAudio | undefined;
+  let isPlaying = $state(false);
+
+  $effect(() => {
+    const next = createNativeClip({
+      clip: {
+        audio
+      },
+      onFailure: reportClipFailure
+    });
+    clip = next;
+    next.addEventListener(ClipEventName.PLAY, () => (isPlaying = true));
+    next.addEventListener(ClipEventName.PAUSE, () => (isPlaying = false));
+    next.addEventListener(ClipEventName.ENDED, () => (isPlaying = false));
+    const timer = setInterval(
+      () =>
+        onprogress({
+          seconds: next.currentTime,
+          isEnded: next.ended
+        }),
+      PROGRESS_MS
+    );
+    void next.play().catch(() => undefined);
+    return () => {
+      clearInterval(timer);
+      next.dispose();
+    };
+  });
+
+  function toggle() {
+    if (clip?.paused) {
+      void clip.play().catch(() => undefined);
+    } else {
+      clip?.pause();
+    }
+  }
+</script>
+
+<Panel class="preview">
+  <IconButton
+    icon={isPlaying ? IdeIcon.PAUSE : IdeIcon.PLAY}
+    label={translate(ACCESSIBLE_NAMES.PREVIEW)}
+    onclick={toggle}
+    tooltip={isPlaying ? translate(TOOLTIPS.PAUSE) : translate(TOOLTIPS.PLAY)}
+  />
+</Panel>

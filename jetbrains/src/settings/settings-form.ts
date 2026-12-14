@@ -1,0 +1,266 @@
+import {
+  API_PROVIDERS,
+  ApiAccess,
+  apiProviderById,
+  buildSubtitleSpans,
+  BUILT_IN_AGENT_IDS,
+  BuiltInAgentId,
+  createVoiceCatalog,
+  isAcpAgentId
+} from "@ide-code-walkthrough/shared";
+import type { AgentId, ApiProvider, Voice, VoiceName } from "@ide-code-walkthrough/shared";
+import { agentCatalog } from "@ide-code-walkthrough/shared/host";
+import type { ApiKeys } from "@ide-code-walkthrough/shared/host/secrets";
+import { translate } from "@ide-code-walkthrough/shared/i18n";
+import { NarrationOutcomeKind, stringRecordSchema } from "@ide-code-walkthrough/shared/node";
+import type { NarrationService } from "@ide-code-walkthrough/shared/node";
+import { CONFIG_KEYS, MIC_MODES, MicMode, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
+import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
+
+const MILLISECONDS = 1000;
+
+/** What came of asking to hear a sample. */
+export const PreviewKind = {
+  FAILED: "failed",
+  READY: "ready"
+} as const;
+
+/** The mic modes' names, in the IDE's language when called. */
+export function micModeNames() {
+  const labels = {
+    [MicMode.VOICE_TYPING]: translate("jb_mic_voice_typing"),
+    [MicMode.OFF]: translate("jb_mic_off")
+  } satisfies Record<MicMode, string>;
+  return labels;
+}
+
+function agentStatus({ isOffered, isAcp, isApi }: { isOffered: boolean; isAcp: boolean; isApi: boolean }) {
+  if (isAcp) {
+    return {
+      label: translate("jb_status_acp"),
+      note: translate("jb_status_acp_note")
+    };
+  }
+
+  if (isApi) {
+    return isOffered
+      ? {
+          label: translate("jb_status_ready"),
+          note: translate("jb_status_ready_note")
+        }
+      : {
+          label: translate("jb_status_not_set_up"),
+          note: translate("jb_status_not_set_up_note")
+        };
+  }
+
+  return isOffered
+    ? {
+        label: translate("jb_status_installed"),
+        note: translate("jb_status_installed_note")
+      }
+    : {
+        label: translate("jb_status_not_found"),
+        note: translate("jb_status_not_found_note")
+      };
+}
+
+export { MIC_MODES };
+
+/** The providers whose API key the user sets (the local servers need none, except the generic OpenAI-compatible one). */
+export const KEY_PROVIDERS = API_PROVIDERS.filter(
+  provider => provider.access === ApiAccess.KEY_REQUIRED || provider.id === BuiltInAgentId.OPENAI_COMPATIBLE
+);
+
+/** One agent of the Settings list; which one answers is picked in the chat. */
+export interface AgentEntry {
+  readonly agent: AgentId;
+  /** Its name and whether it can be asked now. */
+  readonly label: string;
+  /** What to know about it, shown under the list. */
+  readonly note: string;
+  readonly hasKeyField: boolean;
+  /** Set for an agent reached over an API: where it is unless another address is typed. */
+  readonly fallbackBaseUrl: string | undefined;
+}
+
+/** What the Settings page shows, as plain values a form edits. */
+export interface FormValues {
+  /** The addresses typed for providers, by provider id. */
+  readonly baseUrls: Readonly<Record<string, string>>;
+  readonly isNarrationEnabled: boolean;
+  readonly isNarrationAutoPlay: boolean;
+  readonly narrationVoice: VoiceName;
+  readonly narrationRate: number;
+  readonly micMode: MicMode;
+  readonly isPadeReplyEnabled: boolean;
+}
+
+/** Where a word starts: its place in the sample's text, and its time in the audio. */
+export interface PreviewWord {
+  readonly character: number;
+  readonly seconds: number;
+}
+
+/** What listening to a sample gives: its audio and where each word is, or why there is none. */
+export type Preview =
+  | {
+      readonly kind: typeof PreviewKind.FAILED;
+      readonly message: string;
+    }
+  | {
+      readonly kind: typeof PreviewKind.READY;
+      /** The clip's MP3, as base64. */
+      readonly audio: string;
+      readonly words: readonly PreviewWord[];
+    };
+
+/** Where each spoken word of `text` starts. */
+function previewWords({ text, words }: Parameters<typeof buildSubtitleSpans>[0]) {
+  const found: PreviewWord[] = [];
+  let character = 0;
+  for (const span of buildSubtitleSpans({
+    text,
+    words
+  })) {
+    const word = words[span.word];
+    if (word !== undefined) {
+      found.push({
+        character,
+        seconds: word.offsetMilliseconds / MILLISECONDS
+      });
+    }
+
+    character += span.text.length;
+  }
+
+  return found;
+}
+
+/** Saves one setting from a part of the Settings page. */
+export type SaveSetting = (change: { key: ConfigKey; value: unknown }) => Promise<void>;
+
+/** The Settings page's model: reads the settings as form values, writes a change to its key, keeps the API keys. */
+export function createSettingsForm({
+  config: { reader, writer },
+  apiKeys,
+  onKeysChanged,
+  voices,
+  preview: synthesize,
+  offeredAgents
+}: {
+  config: {
+    reader: ConfigReader;
+    writer: ConfigWriter;
+  };
+  apiKeys: () => ApiKeys;
+  onKeysChanged: () => Promise<void>;
+  voices: () => Promise<readonly Voice[] | undefined>;
+  preview: (text: string) => ReturnType<NarrationService["narrate"]>;
+  offeredAgents: () => Promise<readonly AgentId[]>;
+}) {
+  function values() {
+    const settings = readSettings(reader);
+    return {
+      // The addresses as typed, so that a half-typed one stays in its field
+      baseUrls: stringRecordSchema.parse(reader.get(CONFIG_KEYS.BASE_URLS)),
+      isNarrationEnabled: settings.narration.isEnabled,
+      isNarrationAutoPlay: settings.narration.isAutoPlay,
+      narrationVoice: settings.narration.voice,
+      narrationRate: settings.narration.rate,
+      micMode: settings.micMode,
+      isPadeReplyEnabled: settings.isPadeReplyEnabled
+    } satisfies FormValues;
+  }
+
+  /** Saves `value` under `key`; what does not fit the setting reads back as its default. */
+  async function change({ key, value }: { key: ConfigKey; value: unknown }) {
+    await writer.update(key, value);
+    return values();
+  }
+
+  return {
+    values,
+    change,
+    /** Every built-in agent, then the ACP agents found here. */
+    async agents() {
+      const offered = await offeredAgents();
+      const every = [...new Set<AgentId>([...BUILT_IN_AGENT_IDS, ...offered])];
+      return every.map(agent => {
+        const provider = apiProviderById(agent);
+        const hasKeyField = KEY_PROVIDERS.some(candidate => candidate.id === agent);
+        const status = agentStatus({
+          isOffered: offered.includes(agent),
+          isAcp: isAcpAgentId(agent),
+          isApi: provider !== undefined
+        });
+        return {
+          agent,
+          label: `${agentCatalog.displayName(agent)}  ·  ${status.label}`,
+          note: status.note,
+          hasKeyField,
+          fallbackBaseUrl: provider === undefined ? undefined : (provider.defaultBaseUrl ?? "")
+        } satisfies AgentEntry;
+      });
+    },
+    chooseBaseUrl({ agent, address }: { agent: AgentId; address: string }) {
+      return change({
+        key: CONFIG_KEYS.BASE_URLS,
+        value: withEntry({
+          current: reader.get(CONFIG_KEYS.BASE_URLS),
+          agent,
+          value: address.trim() === "" ? undefined : address.trim()
+        })
+      });
+    },
+    /** The narration voices by language and by name; empty while the service cannot be reached. */
+    async voiceCatalog() {
+      return createVoiceCatalog((await voices()) ?? []);
+    },
+    /** `text` said aloud in the chosen voice at the chosen speed. */
+    async preview(text: string) {
+      const result = await synthesize(text);
+      if (result.kind !== NarrationOutcomeKind.READY) {
+        return {
+          kind: PreviewKind.FAILED,
+          message: result.message
+        } satisfies Preview;
+      }
+
+      const { clip } = result.outcome;
+      return {
+        kind: PreviewKind.READY,
+        audio: Buffer.from(clip.audio).toString("base64"),
+        words: previewWords({
+          text,
+          words: clip.words
+        })
+      } satisfies Preview;
+    },
+    async saveApiKey({ providerId, key }: { providerId: string; key: string }) {
+      const provider: ApiProvider | undefined = apiProviderById(providerId);
+      if (provider === undefined || key.trim() === "") {
+        return;
+      }
+
+      await apiKeys().set({
+        provider,
+        key
+      });
+      await onKeysChanged();
+    },
+    async clearApiKey(providerId: string) {
+      const provider = apiProviderById(providerId);
+      if (provider === undefined) {
+        return;
+      }
+
+      await apiKeys().clear(provider);
+      await onKeysChanged();
+    }
+  };
+}
+
+export type SettingsForm = ReturnType<typeof createSettingsForm>;
+
+export { CONFIG_KEYS };

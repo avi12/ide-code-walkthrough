@@ -1,0 +1,4 @@
+node_modules/
+gen/
+.intellij-svelte/
+public/

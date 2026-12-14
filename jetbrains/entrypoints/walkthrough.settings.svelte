@@ -1,0 +1,169 @@
+<script lang="ts" module>
+  import { defineSettingsPage, SettingsParent } from "intellij-svelte/entrypoints";
+
+  export const entrypoint = defineSettingsPage({
+    title: "__MSG_jb_title__",
+    parent: SettingsParent.TOOLS
+  });
+</script>
+
+<script lang="ts">
+  import { followIdeLanguage } from "@/jetbrains/src/ide/language.ts";
+  import { translate } from "@ide-code-walkthrough/shared/i18n";
+  import { CheckBox, Label, Panel } from "intellij-svelte/components";
+  import { CONFIG_KEYS } from "#core";
+  import type { AgentEntry, FormValues, SaveSetting, SettingsForm, VoiceCatalog } from "#core";
+
+  import AgentsSection from "@/jetbrains/entrypoints/shared/settings/AgentsSection.svelte";
+  import NarrationSection from "@/jetbrains/entrypoints/shared/settings/NarrationSection.svelte";
+  import VoiceSection from "@/jetbrains/entrypoints/shared/settings/VoiceSection.svelte";
+  import { walkthrough } from "@/jetbrains/entrypoints/shared/walkthrough.ts";
+  import "@/jetbrains/entrypoints/shared/palette.css";
+
+  followIdeLanguage();
+
+  // Each is replaced whole, never changed in place
+  let form = $state.raw<SettingsForm>();
+  let values = $state.raw<FormValues>();
+  let agents = $state.raw<readonly AgentEntry[]>([]);
+  let catalog = $state.raw<VoiceCatalog>();
+
+  async function load(settings: SettingsForm) {
+    form = settings;
+    values = settings.values();
+    agents = await settings.agents();
+    catalog = await settings.voiceCatalog();
+  }
+
+  // Read again after a hot swap, so the open page runs the new code
+  $effect(() => {
+    let isClosed = false;
+    let stop: (() => void) | undefined;
+    void walkthrough.ready().then(running => {
+      if (isClosed) {
+        return;
+      }
+
+      stop = running.onSwap(() => {
+        void load(running.settings);
+      });
+      void load(running.settings);
+    });
+    return () => {
+      isClosed = true;
+      stop?.();
+    };
+  });
+
+  async function save(change: Parameters<SaveSetting>[0]) {
+    values = await form?.change(change);
+  }
+
+  async function chooseBaseUrl(choice: Parameters<SettingsForm["chooseBaseUrl"]>[0]) {
+    values = await form?.chooseBaseUrl(choice);
+  }
+
+  async function reloadAgents() {
+    agents = (await form?.agents()) ?? [];
+  }
+</script>
+
+<Panel class="form">
+  {#if form && values}
+    <AgentsSection {agents} baseUrls={values.baseUrls} {form} onbaseurl={chooseBaseUrl} onkeyschange={reloadAgents} />
+    <NarrationSection {catalog} {form} {save} {values} />
+    <VoiceSection {save} {values} />
+
+    <Panel class="apart">
+      <CheckBox
+        isSelected={values.isPadeReplyEnabled}
+        onchange={({ isSelected }) => save({ key: CONFIG_KEYS.PADE_REPLY_ENABLED, value: isSelected })}
+      >
+        {translate("jb_offer_pade_reply")}
+      </CheckBox>
+    </Panel>
+  {:else}
+    <Label>{translate("jb_starting")}</Label>
+  {/if}
+</Panel>
+
+<style>
+  .form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 480px;
+    padding: 12px;
+  }
+
+  /* The sections are components of their own, laid out from here as one form */
+  .form :global(.indented) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-left: 20px;
+  }
+
+  .form :global(reveal) {
+    transition: height 180ms ease-out;
+  }
+
+  /* Only the box and its words tick it, not the rest of the row */
+  .form :global(check-box) {
+    align-self: start;
+  }
+
+  .form :global(.header) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+  }
+
+  .form :global(.header .title) {
+    font-weight: 700;
+  }
+
+  .form :global(.header .rule) {
+    flex: 1;
+  }
+
+  .form :global(.agents) {
+    width: 378px;
+    height: 180px;
+  }
+
+  .form :global(.apart) {
+    margin-top: 16px;
+  }
+
+  /* A dialog's buttons keep the arrow, as the IDE's own do */
+  .form :global(button) {
+    cursor: default;
+  }
+
+  .form :global(.help) {
+    color: var(--muted);
+  }
+
+  .form :global(.row) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .form :global(.row .name) {
+    width: 110px;
+  }
+
+  /* One width for every input, so their right edges line up */
+  .form :global(.row .field) {
+    width: 260px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .form :global(reveal) {
+      transition: none;
+    }
+  }
+</style>

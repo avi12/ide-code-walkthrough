@@ -1,0 +1,34 @@
+/* Every control that is pressed shows a hand, so it reads as a button */
+button,
+menu-button,
+check-box,
+switch,
+tabs {
+  cursor: pointer;
+}
+
+/* Only text may shrink. A native row that is even a pixel short gives every child its minimum size, so a button
+   with none disappears */
+label {
+  min-width: 0;
+}
+
+/* Formatted text takes the width its parent gives it and wraps inside it */
+html-pane {
+  width: 100%;
+}
+
+/* The IDE's default button does not light up under the pointer by itself. Both states are drawn the same way, so only
+   the fill changes: a style on hover alone would swap in a button of another size */
+.primary {
+  padding: 5px 14px;
+  border: none;
+  border-radius: 6px;
+  background-color: var(--accent);
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.primary:hover {
+  background-color: var(--accent-hover);
+}

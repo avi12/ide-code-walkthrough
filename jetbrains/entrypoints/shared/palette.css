@@ -1,0 +1,9 @@
+/* The colors the screens share, each checked at 4.5:1 or better against the plain and the hovered background */
+:root {
+  --muted: light-dark(#565a68, #b4b7bf);
+  --hover: light-dark(#dfe1e5, #43454a);
+  --danger: light-dark(#c7222d, #ff8a94);
+  /* A primary button's fill; white text is 4.5:1 or better on both */
+  --accent: light-dark(#2f66d8, #3871e1);
+  --accent-hover: light-dark(#234fac, #2857b5);
+}

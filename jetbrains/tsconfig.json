@@ -1,0 +1,34 @@
+{
+  "extends": ["@tsconfig/svelte/tsconfig.json", "../shared/tsconfig.base.json"],
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node", "svelte", "vite/client"],
+    "paths": {
+      "@/*": ["../*"],
+      "@ide-code-walkthrough/shared/page/*": ["../shared/src/page/*"],
+      "@ide-code-walkthrough/shared": ["../shared/src/index.ts"],
+      "@ide-code-walkthrough/shared/node": ["../shared/src/node/index.ts"],
+      "@ide-code-walkthrough/shared/protocol": ["../shared/src/protocol/index.ts"],
+      "@ide-code-walkthrough/shared/i18n": ["../shared/src/i18n/index.ts"],
+      "@ide-code-walkthrough/shared/audio": ["../shared/src/audio/index.ts"],
+      "@ide-code-walkthrough/shared/narration": ["../shared/src/narration/index.ts"],
+      "@ide-code-walkthrough/shared/testing": ["../shared/src/testing/index.ts"],
+      "@ide-code-walkthrough/shared/host/webview": ["../shared/src/host/webview/index.ts"],
+      "@ide-code-walkthrough/shared/host/views": ["../shared/src/host/views/index.ts"],
+      "@ide-code-walkthrough/shared/host/tools": ["../shared/src/host/tools/index.ts"],
+      "@ide-code-walkthrough/shared/host/secrets": ["../shared/src/host/secrets/index.ts"],
+      "@ide-code-walkthrough/shared/host/recents": ["../shared/src/host/recents/index.ts"],
+      "@ide-code-walkthrough/shared/host/pade": ["../shared/src/host/pade/index.ts"],
+      "@ide-code-walkthrough/shared/host/narration": ["../shared/src/host/narration/index.ts"],
+      "@ide-code-walkthrough/shared/host/audio": ["../shared/src/host/audio/index.ts"],
+      "@ide-code-walkthrough/shared/host": ["../shared/src/host/index.ts"],
+      "@ide-code-walkthrough/shared/editor": ["../shared/src/editor/index.ts"],
+      "@ide-code-walkthrough/shared/chat": ["../shared/src/chat/index.ts"],
+      "@ide-code-walkthrough/shared/reliance": ["../shared/src/reliance/index.ts"],
+      "@ide-code-walkthrough/shared/session": ["../shared/src/session/index.ts"],
+      "@ide-code-walkthrough/shared/settings": ["../shared/src/settings/index.ts"]
+    }
+  },
+  "include": ["src", "entrypoints", "scripts", "test", "*.ts"],
+  "exclude": ["gen", "node_modules", "webview"]
+}
