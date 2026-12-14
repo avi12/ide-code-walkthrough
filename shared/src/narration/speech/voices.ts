@@ -1,6 +1,7 @@
+import { z } from "zod";
+
 import { brand, fail, ok } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
-import { isRecord } from "@/shared/src/walkthrough/fenced-blocks.ts";
 
 import type { Voice } from "./types.ts";
 
@@ -298,23 +299,29 @@ export async function voiceFor({
   });
 }
 
-function toVoice(entry: unknown) {
-  if (!isRecord(entry)) {
-    return undefined;
+/** One entry of the service's voice list; an entry without a name or a locale is skipped. */
+const listedVoiceSchema = z.object({
+  ShortName: z.string(),
+  Locale: z.string(),
+  Gender: z.string().catch("")
+});
+
+const voiceListSchema = z.array(z.unknown());
+
+function toVoices(entry: unknown) {
+  const listed = listedVoiceSchema.safeParse(entry);
+  if (!listed.success) {
+    return [];
   }
 
-  const shortName = entry["ShortName"];
-  const locale = entry["Locale"];
-  const gender = entry["Gender"];
-  if (typeof shortName !== "string" || typeof locale !== "string") {
-    return undefined;
-  }
-
-  return {
-    shortName: brand<VoiceName>(shortName),
-    locale,
-    gender: typeof gender === "string" ? gender : ""
-  } satisfies Voice | undefined;
+  const { ShortName: shortName, Locale: locale, Gender: gender } = listed.data;
+  return [
+    {
+      shortName: brand<VoiceName>(shortName),
+      locale,
+      gender
+    } satisfies Voice
+  ];
 }
 
 export function parseVoiceList(body: string) {
@@ -325,9 +332,10 @@ export function parseVoiceList(body: string) {
     return fail(error instanceof Error ? error.message : "Unreadable voice list");
   }
 
-  if (!Array.isArray(parsed)) {
+  const list = voiceListSchema.safeParse(parsed);
+  if (!list.success) {
     return fail("The voice list is not an array");
   }
 
-  return ok(parsed.map(toVoice).filter((voice): voice is Voice => voice !== undefined));
+  return ok(list.data.flatMap(toVoices));
 }

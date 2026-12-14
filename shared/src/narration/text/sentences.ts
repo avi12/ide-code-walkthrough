@@ -1,4 +1,4 @@
-import type { WordBoundary } from "./types.ts";
+import type { WordBoundary } from "@/shared/src/narration/speech/types.ts";
 
 export const NOT_A_WORD = -1;
 export const SENTENCE_RESTART_MILLISECONDS = 1500;
@@ -158,6 +158,13 @@ export function sentenceIndexAt({
   });
 }
 
+/** Which way a skip goes through the sentences. */
+export const SkipDirection = {
+  BACK: -1,
+  FORWARD: 1
+} as const;
+export type SkipDirection = (typeof SkipDirection)[keyof typeof SkipDirection];
+
 /** The time to jump to: forwards the next sentence start; backwards this sentence's start, or the previous one. */
 export function skipTarget({
   sentenceStarts,
@@ -166,7 +173,7 @@ export function skipTarget({
 }: {
   sentenceStarts: readonly number[];
   now: number;
-  direction: 1 | -1;
+  direction: SkipDirection;
 }) {
   if (direction > 0) {
     return sentenceStarts.find(start => start > now + 1) ?? sentenceStarts.at(-1) ?? 0;

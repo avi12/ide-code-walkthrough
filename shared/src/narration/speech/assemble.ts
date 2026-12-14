@@ -1,5 +1,6 @@
-import { createWordLocator } from "./chunks.ts";
-import { sanitizeText } from "./ssml.ts";
+import { createWordLocator } from "@/shared/src/narration/text/chunks.ts";
+import { sanitizeText } from "@/shared/src/narration/text/ssml.ts";
+
 import type { NarrationClip, SpokenChunk, WordBoundary } from "./types.ts";
 
 const MP3_BITS_PER_SECOND = 48_000;

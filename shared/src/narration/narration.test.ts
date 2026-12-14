@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
-import { assembleClip } from "./assemble.ts";
-import { createWordLocator, splitIntoChunks } from "./chunks.ts";
+import { assembleClip } from "./speech/assemble.ts";
 import {
   configMessage,
   FramePath,
@@ -13,10 +12,11 @@ import {
   parseTextFrame,
   parseWordMetadata,
   ssmlMessage
-} from "./frames.ts";
-import { buildSsml, sanitizeText, unescapeXml } from "./ssml.ts";
-import { RATE_NORMAL, toRatePercent, toVoiceName } from "./types.ts";
-import type { RatePercent } from "./types.ts";
+} from "./speech/frames.ts";
+import { RATE_NORMAL, toRatePercent, toVoiceName } from "./speech/types.ts";
+import type { RatePercent } from "./speech/types.ts";
+import { createWordLocator, splitIntoChunks } from "./text/chunks.ts";
+import { buildSsml, sanitizeText, unescapeXml } from "./text/ssml.ts";
 
 const aria = brand<VoiceName>("en-US-AriaNeural");
 function rate(value: number) {

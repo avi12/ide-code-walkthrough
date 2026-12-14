@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { WordBoundary } from "@/shared/src/narration/speech/types.ts";
+
 import {
   buildSentenceTimeline,
   buildSubtitleSpans,
@@ -10,7 +12,6 @@ import {
   skipTarget,
   wordIndexAt
 } from "./sentences.ts";
-import type { WordBoundary } from "./types.ts";
 
 function word({
   text,

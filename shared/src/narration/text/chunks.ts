@@ -1,4 +1,4 @@
-import type { TextChunk } from "./types.ts";
+import type { TextChunk } from "@/shared/src/narration/speech/types.ts";
 
 export const MAX_CHUNK_LENGTH = 3000;
 const SENTENCE_ENDS = [". ", "! ", "? ", "\n"];

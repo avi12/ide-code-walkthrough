@@ -1,6 +1,8 @@
-import { fail, ok } from "@/shared/src/brand.ts";
+import { z } from "zod";
 
-import { unescapeXml } from "./ssml.ts";
+import { fail, ok } from "@/shared/src/brand.ts";
+import { unescapeXml } from "@/shared/src/narration/text/ssml.ts";
+
 import type { SpokenWord } from "./types.ts";
 
 export const MP3_OUTPUT_FORMAT = "audio-24khz-48kbitrate-mono-mp3";
@@ -137,35 +139,31 @@ export function parseBinaryFrame(data: Uint8Array) {
   } satisfies BinaryFrame | undefined;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+const wordBoundarySchema = z.object({
+  Type: z.literal(WORD_BOUNDARY_TYPE),
+  Data: z.object({
+    Offset: z.number(),
+    Duration: z.number(),
+    text: z.object({ Text: z.string() })
+  })
+});
 
-function toSpokenWord(entry: unknown) {
-  const isNotWordBoundary = !isRecord(entry) || entry["Type"] !== WORD_BOUNDARY_TYPE;
-  if (isNotWordBoundary) {
-    return undefined;
+const audioMetadataSchema = z.object({ Metadata: z.array(z.unknown()) });
+
+function toSpokenWords(entry: unknown) {
+  const boundary = wordBoundarySchema.safeParse(entry);
+  if (!boundary.success) {
+    return [];
   }
 
-  const data = entry["Data"];
-  if (!isRecord(data)) {
-    return undefined;
-  }
-
-  const offset = data["Offset"];
-  const duration = data["Duration"];
-  const text = data["text"];
-  const word = isRecord(text) ? text["Text"] : undefined;
-  const isWellFormed = typeof offset === "number" && typeof duration === "number" && typeof word === "string";
-  return (
-    isWellFormed
-      ? {
-          offsetTicks: offset,
-          durationTicks: duration,
-          text: unescapeXml(word)
-        }
-      : undefined
-  ) satisfies SpokenWord | undefined;
+  const { Offset: offsetTicks, Duration: durationTicks, text } = boundary.data.Data;
+  return [
+    {
+      offsetTicks,
+      durationTicks,
+      text: unescapeXml(text.Text)
+    } satisfies SpokenWord
+  ];
 }
 
 /** The WordBoundary entries of an audio.metadata body; every other metadata type is dropped. */
@@ -176,10 +174,10 @@ export function parseWordMetadata(body: string) {
   } catch (error) {
     return fail(error instanceof Error ? error.message : "Unreadable audio metadata");
   }
-  const metadata = isRecord(parsed) ? parsed["Metadata"] : undefined;
-  if (!Array.isArray(metadata)) {
+  const metadata = audioMetadataSchema.safeParse(parsed);
+  if (!metadata.success) {
     return fail("Audio metadata without a Metadata array");
   }
 
-  return ok(metadata.map(toSpokenWord).filter((word): word is SpokenWord => word !== undefined));
+  return ok(metadata.data.Metadata.flatMap(toSpokenWords));
 }

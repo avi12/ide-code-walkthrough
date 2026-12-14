@@ -7,8 +7,8 @@ import {
   MIN_RATE_PERCENT,
   NORMAL_RATE,
   ratePercent
-} from "@/shared/src/walkthrough/brands.ts";
-import type { RatePercent } from "@/shared/src/walkthrough/brands.ts";
+} from "@/shared/src/walkthrough/model/brands.ts";
+import type { RatePercent } from "@/shared/src/walkthrough/model/brands.ts";
 
 export { DEFAULT_VOICE };
 export type { RatePercent };
@@ -77,23 +77,33 @@ export interface Voice {
   readonly gender: string;
 }
 
+export const SynthesisKind = {
+  SPOKEN: "spoken",
+  FAILED: "failed"
+} as const;
+
 export type SynthesisOutcome =
   | {
-      readonly kind: "spoken";
+      readonly kind: typeof SynthesisKind.SPOKEN;
       readonly clip: NarrationClip;
       readonly voice: VoiceName;
     }
   | {
-      readonly kind: "failed";
+      readonly kind: typeof SynthesisKind.FAILED;
       readonly reason: string;
     };
 
+export const VoiceListKind = {
+  VOICES: "voices",
+  FAILED: "failed"
+} as const;
+
 export type VoiceListResult =
   | {
-      readonly kind: "voices";
+      readonly kind: typeof VoiceListKind.VOICES;
       readonly voices: readonly Voice[];
     }
   | {
-      readonly kind: "failed";
+      readonly kind: typeof VoiceListKind.FAILED;
       readonly reason: string;
     };
