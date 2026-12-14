@@ -1,8 +1,8 @@
 {
   "extends": "@tsconfig/svelte/tsconfig.json",
   "compilerOptions": {
-    "target": "ES2023",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "strict": true,
@@ -18,10 +18,17 @@
     "types": ["svelte", "vite/client"],
     "paths": {
       "@/*": ["../../*"],
-      "@ide-code-walkthrough/shared/narration": ["../../shared/src/narration/index.ts"],
-      "@ide-code-walkthrough/shared/voice/audio": ["../../shared/src/voice/audio.ts"]
+      "svelte": ["../node_modules/svelte/types/index.d.ts"],
+      "svelte/elements": ["../node_modules/svelte/elements.d.ts"],
+      "@ide-code-walkthrough/shared/narration": ["../../shared/src/narration/index.ts"]
     }
   },
-  "include": ["./**/*.ts", "./**/*.svelte"],
+  "include": [
+    "./**/*.ts",
+    "../entrypoints/*/main.ts",
+    "./**/*.svelte",
+    "../utils/page/**/*.ts",
+    "../components/**/*.svelte"
+  ],
   "exclude": ["../out"]
 }

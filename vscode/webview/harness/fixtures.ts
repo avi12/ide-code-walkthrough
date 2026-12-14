@@ -4,10 +4,10 @@ import {
   type ChatHostMessage,
   type ChatId,
   type ChatView,
+  draftKeyOf,
   effortId,
   epochMilliseconds,
   milliseconds,
-  type ModelId,
   type ModelOption,
   type StepHostMessage,
   stepKey,
@@ -15,12 +15,14 @@ import {
 } from "@ide-code-walkthrough/shared/protocol";
 
 import { brand } from "@/shared/src/brand.ts";
+import { modelId } from "@/shared/src/walkthrough/model/brands.ts";
 
 function model({ agent, agentName, name = "" }: { agent: string; agentName: string; name?: string }) {
   return {
     agent: agentId(agent),
     agentName,
-    model: brand<ModelId | "">(name)
+    model: modelId(name) ?? ("" as const),
+    modelName: name
   } satisfies ModelOption;
 }
 
@@ -63,7 +65,7 @@ export const chatView: ChatView = {
           },
           {
             title: "Handle it",
-            location: "vscode/src/chat-view.ts:5-30",
+            location: "vscode/utils/chat-view.ts:5-30",
             area: {
               id: areaId("backend"),
               label: "Backend"
@@ -71,7 +73,7 @@ export const chatView: ChatView = {
           },
           {
             title: "Store the chat",
-            location: "vscode/src/recents.ts:1-9",
+            location: "vscode/utils/recents.ts:1-9",
             area: {
               id: areaId(""),
               label: "Content script"
@@ -98,10 +100,6 @@ export const chatView: ChatView = {
       name: "claude-sonnet-4-6"
     }),
     options: [
-      model({
-        agent: "auto",
-        agentName: "Auto"
-      }),
       model({
         agent: "claude",
         agentName: "Claude"
@@ -185,26 +183,9 @@ export const chatView: ChatView = {
       agentName: "Codex"
     }
   ],
-  canReplyToPade: true,
-  replyTarget: "CHAT",
-  isMicEnabled: true,
-  voice: {
-    isLive: true,
-    state: "LISTENING",
-    captions: [
-      {
-        speaker: "USER",
-        text: "go to the next step",
-        isOpen: false
-      },
-      {
-        speaker: "GEMINI",
-        text: "Sure, moving on to handling the message",
-        isOpen: true
-      }
-    ],
-    error: null
-  }
+  isAutoRegenerate: false,
+  padeStatus: "connected",
+  isMicEnabled: true
 };
 
 export const busyView: ChatView = {
@@ -215,13 +196,7 @@ export const busyView: ChatView = {
   currentStepTitle: null,
   isBusy: true,
   progress: "Reading src/chat-view.ts",
-  streamingText: 'The page posts **typed** messages.\n\n```walkthrough\n{"steps":[{"startLine":1},{"startLine":9}',
-  voice: {
-    isLive: false,
-    state: "IDLE",
-    captions: [],
-    error: null
-  }
+  streamingText: 'The page posts **typed** messages.\n\n```walkthrough\n{"steps":[{"startLine":1},{"startLine":9}'
 };
 
 export const emptyView: ChatView = {
@@ -230,14 +205,7 @@ export const emptyView: ChatView = {
   cursor: null,
   stepCount: 0,
   currentStepTitle: null,
-  recents: [],
-  canReplyToPade: false,
-  voice: {
-    isLive: false,
-    state: "IDLE",
-    captions: [],
-    error: null
-  }
+  recents: []
 };
 
 const SPEECH = "The page posts a typed message. The host reads it and answers with state.";
@@ -246,6 +214,11 @@ export const stepMessage: StepHostMessage = {
   type: "step",
   data: {
     key: stepKey("2:1:42"),
+    draft: draftKeyOf({
+      chatId: undefined,
+      key: stepKey("2:1:42"),
+      reliesOn: undefined
+    }),
     title: "Post a message",
     explanation:
       "`send` wraps `acquireVsCodeApi().postMessage`.\n\n1. The page builds a **typed** message.\n2. The host parses it with `parseWebviewMessage`.\n\n```mermaid\n" +
@@ -261,8 +234,20 @@ export const stepMessage: StepHostMessage = {
     count: 4,
     isNarrationEnabled: true,
     isAutoPlay: false,
-    canReplyToPade: true,
-    replyTarget: "CHAT"
+    thread: [
+      {
+        role: "user",
+        text: "Why is it read twice?"
+      },
+      {
+        role: "agent",
+        text: "The first read only checks that the file exists."
+      }
+    ],
+    progress: null,
+    model: null,
+    effort: null,
+    canRequestChange: true
   }
 };
 

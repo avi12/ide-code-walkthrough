@@ -1,43 +1,57 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import { type ChatView, onMessage, parseChatHostMessage } from "@ide-code-walkthrough/shared/protocol";
-  import { send } from "@/vscode/webview/lib/host.ts";
-  import { handleVoiceMessage, isVoiceHostMessage } from "@/vscode/webview/voice/voice-controller.ts";
-  import Header from "./Header.svelte";
-  import Messages from "./Messages.svelte";
-  import StepCard from "./StepCard.svelte";
-  import StepNav from "./StepNav.svelte";
-  import ChatComposer from "./ChatComposer.svelte";
+  import { Key } from "@/vscode/utils/page/keys.ts";
+  import { onMount, tick } from "svelte";
+  import { type ChatView, type VoiceTypingView, WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
+  import { insertAtSelection, VOICE_TYPING_AT_REST } from "@ide-code-walkthrough/shared/chat";
+  import { HAS_VS_CODE, onMessage, sendMessage, stopEach } from "@/vscode/utils/page/host.ts";
+  import Messages from "@/vscode/webview/chat/conversation/Messages.svelte";
+  import StepBar from "@/vscode/webview/chat/step/StepBar.svelte";
+  import StepCard from "@/vscode/webview/chat/step/StepCard.svelte";
+  import ChatComposer from "@/vscode/webview/chat/composer/ChatComposer.svelte";
 
-  let view = $state<ChatView>();
+  // Replaced whole by each message of the host, never changed in place
+  let view = $state.raw<ChatView>();
   let prompt = $state("");
   let promptElement = $state<HTMLTextAreaElement>();
+  let voiceTyping = $state.raw<VoiceTypingView>(VOICE_TYPING_AT_REST);
+
+  /** Puts what voice typing heard where the caret is, replacing the selection, and leaves the caret after it. */
+  async function insertPrompt(text: string) {
+    const { value, caret } = insertAtSelection({
+      selection: {
+        value: prompt,
+        selectionStart: promptElement?.selectionStart ?? prompt.length,
+        selectionEnd: promptElement?.selectionEnd ?? prompt.length
+      },
+      text
+    });
+    prompt = value;
+    await tick();
+    promptElement?.focus();
+    promptElement?.setSelectionRange(caret, caret);
+  }
 
   onMount(() => {
-    const stop = onMessage({
-      source: window,
-      parse: parseChatHostMessage,
-      handler(message) {
-        if (isVoiceHostMessage(message)) {
-          handleVoiceMessage(message);
-          return;
-        }
-
-        if (message.type === "state") {
-          view = message.data;
-          return;
-        }
-
-        const { text } = message.data;
-        if (text) {
-          prompt = text;
+    const stopListening = stopEach([
+      onMessage(WalkthroughMessage.STATE, ({ data }) => {
+        view = data;
+      }),
+      onMessage(WalkthroughMessage.FOCUS_PROMPT, ({ data }) => {
+        if (data.text) {
+          prompt = data.text;
         }
 
         promptElement?.focus();
-      }
-    });
-    send({ type: "ready" });
-    return stop;
+      }),
+      onMessage(WalkthroughMessage.INSERT_PROMPT, ({ data }) => {
+        void insertPrompt(data.text);
+      }),
+      onMessage(WalkthroughMessage.VOICE_TYPING, ({ data }) => {
+        voiceTyping = data;
+      })
+    ]);
+    sendMessage(WalkthroughMessage.READY);
+    return stopListening;
   });
 
   function isTyping(target: EventTarget | null) {
@@ -51,37 +65,43 @@
       return;
     }
 
-    if (event.key === "Escape" && view.isBusy) {
-      send({ type: "cancel" });
-    } else if (!isTyping(event.target) && view.cursor && event.key === "ArrowLeft") {
-      send({ type: "previous" });
-    } else if (!isTyping(event.target) && view.cursor && event.key === "ArrowRight") {
-      send({ type: "next" });
+    const isStopRequest = event.key === Key.ESCAPE && view.isBusy;
+    if (isStopRequest) {
+      sendMessage(WalkthroughMessage.CANCEL);
+    } else if (!isTyping(event.target) && view.cursor && event.key === Key.ARROW_LEFT) {
+      sendMessage(WalkthroughMessage.PREVIOUS);
+    } else if (!isTyping(event.target) && view.cursor && event.key === Key.ARROW_RIGHT) {
+      sendMessage(WalkthroughMessage.NEXT);
     }
   }
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<svelte:window onfocus={() => sendMessage(WalkthroughMessage.REFRESH_PADE)} onkeydown={onKeydown} />
 
 {#if view}
   <div class="page">
-    <Header {view} />
     <Messages {view} />
+    <!-- VS Code shows the step beside its code, in a card of its own, so the chat only moves between steps -->
     {#if view.cursor && view.stepCount > 0}
-      <StepCard />
-      <StepNav cursor={view.cursor} {view} />
+      {#if HAS_VS_CODE}
+        <StepBar cursor={view.cursor} {view} />
+      {:else}
+        <StepCard />
+      {/if}
     {/if}
-    <ChatComposer {view} bind:prompt bind:promptElement />
+    <ChatComposer {view} {voiceTyping} bind:prompt bind:promptElement />
   </div>
 {/if}
 
 <style>
   .page {
     --surface: var(--vscode-sideBar-background, var(--vscode-editor-background));
+    --fg: var(--vscode-sideBar-foreground, var(--vscode-foreground));
 
     display: flex;
     flex-direction: column;
     height: 100vh;
     background: var(--surface);
+    color: var(--fg);
   }
 </style>

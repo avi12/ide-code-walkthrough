@@ -9,7 +9,7 @@ export default defineConfig({
     }
   },
   test: {
-    include: ["webview/**/*.test.ts"],
+    include: ["webview/**/*.test.ts", "utils/page/**/*.test.ts"],
     environment: "node"
   }
 });

@@ -1,9 +1,9 @@
 {
   "name": "code-walkthrough-vscode",
-  "displayName": "Code Walkthrough",
-  "version": "0.1.0",
+  "displayName": "%manifest_display_name%",
+  "version": "0.0.1",
   "private": true,
-  "description": "Ask a coding agent how something in your project works and follow the answer as a step-by-step walkthrough beside the code, with narration",
+  "description": "%manifest_description%",
   "categories": [
     "AI",
     "Education",
@@ -17,7 +17,9 @@
     "narration",
     "walkthrough"
   ],
-  "license": "Apache-2.0",
+  "homepage": "https://github.com/avi12/ide-code-walkthrough#readme",
+  "bugs": "https://github.com/avi12/ide-code-walkthrough/issues",
+  "license": "GPL-3.0-only",
   "repository": {
     "type": "git",
     "url": "https://github.com/avi12/ide-code-walkthrough.git",
@@ -27,149 +29,246 @@
   "type": "module",
   "main": "./out/extension.cjs",
   "scripts": {
-    "compile": "tsc --noEmit && svelte-check --tsconfig ./webview/tsconfig.json",
+    "compile": "tsc --noEmit && avi12-svelte-check --tsconfig ./webview/tsconfig.json",
     "test": "vitest run",
-    "build": "node scripts/build.ts",
-    "package": "pnpm build && vsce package --no-dependencies"
+    "i18n:nls": "bun scripts/generate-nls.ts",
+    "build:renderer": "bun ../shared/scripts/build-renderer.ts assets/native",
+    "build": "bun run build:renderer && vscode-svelte build",
+    "package": "bun run build && vsce package --no-dependencies",
+    "dev": "bun run build:renderer && vscode-svelte dev",
+    "install:dev": "vscode-svelte install"
   },
   "dependencies": {
     "@ide-code-walkthrough/shared": "workspace:*",
-    "marked": "^18.2.0"
+    "@vscode/codicons": "^0.0.46-24",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^6.0.0",
     "@tsconfig/svelte": "^5.0.0",
     "@types/node": "^24.0.0",
     "@types/vscode": "^1.105.0",
+    "@typescript/native": "npm:typescript@7",
     "@vscode/vsce": "^3.0.0",
     "esbuild": "^0.25.0",
-    "mermaid": "^11.0.0",
-    "oxlint": "1.72.0",
+    "oxlint": "1.94.0",
     "svelte": "^5.0.0",
     "svelte-check": "^4.0.0",
-    "typescript": "^5.9.0",
+    "typescript": "~6",
     "vite": "^7.0.0",
-    "vitest": "^3.2.0"
+    "vitest": "^3.2.0",
+    "vscode-svelte": "link:vscode-svelte"
   },
   "contributes": {
+    "configurationDefaults": {
+      "comments.openView": "never"
+    },
     "viewsContainers": {
       "activitybar": [
         {
           "id": "codeWalkthrough",
-          "title": "Code Walkthrough",
-          "icon": "media/walkthrough.svg"
+          "title": "%manifest_container_title%",
+          "icon": "assets/walkthrough.svg"
         }
       ]
     },
     "views": {
       "codeWalkthrough": [
         {
+          "id": "codeWalkthrough.chatView",
+          "name": "%manifest_container_title%",
           "type": "webview",
-          "id": "codeWalkthrough.chat",
-          "name": "Chat",
-          "icon": "media/walkthrough.svg"
+          "visibility": "visible"
         }
       ]
     },
     "commands": [
       {
         "command": "codeWalkthrough.ask",
-        "title": "Ask for a Walkthrough...",
-        "category": "Code Walkthrough",
+        "title": "%manifest_command_ask_title%",
+        "category": "%manifest_container_title%",
         "icon": "$(comment-discussion)"
       },
       {
         "command": "codeWalkthrough.replyToStep",
-        "title": "Reply About This Step...",
-        "category": "Code Walkthrough",
+        "title": "%manifest_command_replyToStep_title%",
+        "category": "%manifest_container_title%",
         "icon": "$(reply)"
       },
       {
         "command": "codeWalkthrough.next",
-        "title": "Next Step",
-        "category": "Code Walkthrough",
+        "title": "%manifest_command_next_title%",
+        "category": "%manifest_container_title%",
         "icon": "$(arrow-right)",
         "enablement": "codeWalkthrough.canNext"
       },
       {
         "command": "codeWalkthrough.previous",
-        "title": "Previous Step",
-        "category": "Code Walkthrough",
+        "title": "%manifest_command_previous_title%",
+        "category": "%manifest_container_title%",
         "icon": "$(arrow-left)",
         "enablement": "codeWalkthrough.canPrevious"
       },
       {
         "command": "codeWalkthrough.showStep",
-        "title": "Show Step Explanation",
-        "category": "Code Walkthrough",
+        "title": "%manifest_command_showStep_title%",
+        "category": "%manifest_container_title%",
         "icon": "$(book)"
       },
       {
-        "command": "codeWalkthrough.chooseVoice",
-        "title": "Choose Narration Voice",
-        "category": "Code Walkthrough",
-        "icon": "$(unmute)"
+        "command": "codeWalkthrough.toggleEditor",
+        "title": "%manifest_command_toggleEditor_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(eye)",
+        "toggled": {
+          "condition": "codeWalkthrough.editorShown",
+          "icon": "$(eye-closed)"
+        }
       },
       {
-        "command": "codeWalkthrough.narrate",
-        "title": "Read This Step Aloud",
-        "category": "Code Walkthrough",
+        "command": "codeWalkthrough.toggleAutoRegenerate",
+        "title": "%manifest_command_autoRegenerate_title%",
+        "category": "%manifest_container_title%",
+        "toggled": "config.codeWalkthrough.walkthrough.autoRegenerate"
+      },
+      {
+        "command": "codeWalkthrough.addAgent",
+        "title": "%manifest_command_addAgent_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(add)"
+      },
+      {
+        "command": "codeWalkthrough.chooseVoice",
+        "title": "%manifest_command_chooseVoice_title%",
+        "category": "%manifest_container_title%",
         "icon": "$(unmute)"
       },
       {
         "command": "codeWalkthrough.cancel",
-        "title": "Stop the Agent",
-        "category": "Code Walkthrough",
+        "title": "%manifest_command_cancel_title%",
+        "category": "%manifest_container_title%",
         "icon": "$(debug-stop)"
       },
       {
         "command": "codeWalkthrough.reset",
-        "title": "New Chat",
-        "category": "Code Walkthrough",
+        "title": "%manifest_command_reset_title%",
+        "category": "%manifest_container_title%",
         "icon": "$(add)"
       },
       {
         "command": "codeWalkthrough.refreshAgents",
-        "title": "Look for Agents Again",
-        "category": "Code Walkthrough",
+        "title": "%manifest_command_refreshAgents_title%",
+        "category": "%manifest_container_title%",
         "icon": "$(refresh)"
       },
       {
         "command": "codeWalkthrough.setApiKey",
-        "title": "Set an API Key...",
-        "category": "Code Walkthrough"
+        "title": "%manifest_command_setApiKey_title%",
+        "category": "%manifest_container_title%"
       },
       {
         "command": "codeWalkthrough.clearApiKey",
-        "title": "Clear an API Key...",
-        "category": "Code Walkthrough"
+        "title": "%manifest_command_clearApiKey_title%",
+        "category": "%manifest_container_title%"
       },
       {
-        "command": "codeWalkthrough.setGeminiKey",
-        "title": "Set the Gemini API Key...",
-        "category": "Code Walkthrough"
-      },
-      {
-        "command": "codeWalkthrough.clearGeminiKey",
-        "title": "Clear the Gemini API Key",
-        "category": "Code Walkthrough"
-      },
-      {
-        "command": "codeWalkthrough.toggleVoice",
-        "title": "Start or Stop the Voice Conversation",
-        "category": "Code Walkthrough",
-        "icon": "$(mic)"
+        "command": "codeWalkthrough.recentChats",
+        "title": "%manifest_command_recentChats_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(history)"
       },
       {
         "command": "codeWalkthrough.clearRecents",
-        "title": "Clear Recent Chats",
-        "category": "Code Walkthrough"
+        "title": "%manifest_command_clearRecents_title%",
+        "category": "%manifest_container_title%"
       },
       {
         "command": "codeWalkthrough.openSettings",
-        "title": "Open Settings",
-        "category": "Code Walkthrough",
+        "title": "%manifest_command_openSettings_title%",
+        "category": "%manifest_container_title%",
         "icon": "$(gear)"
+      },
+      {
+        "command": "codeWalkthrough.thread.play",
+        "title": "%manifest_command_threadPlay_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(play)"
+      },
+      {
+        "command": "codeWalkthrough.thread.pause",
+        "title": "%manifest_command_threadPause_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(debug-pause)"
+      },
+      {
+        "command": "codeWalkthrough.thread.backSentence",
+        "title": "%manifest_command_backSentence_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(debug-step-back)"
+      },
+      {
+        "command": "codeWalkthrough.thread.forwardSentence",
+        "title": "%manifest_command_forwardSentence_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(debug-step-over)"
+      },
+      {
+        "command": "codeWalkthrough.thread.model",
+        "title": "%manifest_command_pickModel_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(hubot)"
+      },
+      {
+        "command": "codeWalkthrough.thread.effort",
+        "title": "%manifest_command_pickEffort_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(dashboard)"
+      },
+      {
+        "command": "codeWalkthrough.thread.diagram",
+        "title": "%manifest_command_diagram_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "codeWalkthrough.thread.stepReply",
+        "title": "%manifest_command_threadAsk_title%",
+        "category": "%manifest_container_title%"
+      },
+      {
+        "command": "codeWalkthrough.thread.requestChange",
+        "title": "%manifest_command_threadChange_title%",
+        "category": "%manifest_container_title%"
+      },
+      {
+        "command": "codeWalkthrough.thread.reload",
+        "title": "%manifest_command_reload_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "codeWalkthrough.togglePlayback",
+        "title": "%manifest_command_togglePlayback_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(play)"
+      },
+      {
+        "command": "codeWalkthrough.mic",
+        "title": "%manifest_command_mic_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(mic)"
+      },
+      {
+        "command": "codeWalkthrough.pickModel",
+        "title": "%manifest_command_pickModel_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(hubot)"
+      },
+      {
+        "command": "codeWalkthrough.pickEffort",
+        "title": "%manifest_command_pickEffort_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(dashboard)"
       }
     ],
     "keybindings": [
@@ -195,48 +294,73 @@
       "view/title": [
         {
           "command": "codeWalkthrough.reset",
-          "when": "view == codeWalkthrough.chat",
+          "when": "view == codeWalkthrough.chatView",
+          "group": "navigation@0"
+        },
+        {
+          "command": "codeWalkthrough.cancel",
+          "when": "view == codeWalkthrough.chatView && codeWalkthrough.busy",
           "group": "navigation@1"
         },
         {
           "command": "codeWalkthrough.previous",
-          "when": "view == codeWalkthrough.chat",
-          "group": "navigation@2"
-        },
-        {
-          "command": "codeWalkthrough.next",
-          "when": "view == codeWalkthrough.chat",
-          "group": "navigation@3"
-        },
-        {
-          "command": "codeWalkthrough.openSettings",
-          "when": "view == codeWalkthrough.chat",
+          "when": "view == codeWalkthrough.chatView && codeWalkthrough.canPrevious",
           "group": "navigation@4"
         },
         {
+          "command": "codeWalkthrough.next",
+          "when": "view == codeWalkthrough.chatView && codeWalkthrough.canNext",
+          "group": "navigation@5"
+        },
+        {
+          "command": "codeWalkthrough.recentChats",
+          "when": "view == codeWalkthrough.chatView",
+          "group": "navigation@7"
+        },
+        {
           "command": "codeWalkthrough.refreshAgents",
-          "when": "view == codeWalkthrough.chat",
+          "when": "view == codeWalkthrough.chatView",
           "group": "1_agents@1"
         },
         {
           "command": "codeWalkthrough.setApiKey",
-          "when": "view == codeWalkthrough.chat",
+          "when": "view == codeWalkthrough.chatView",
           "group": "1_agents@2"
         },
         {
+          "command": "codeWalkthrough.addAgent",
+          "when": "view == codeWalkthrough.chatView",
+          "group": "1_agents@4"
+        },
+        {
           "command": "codeWalkthrough.chooseVoice",
-          "when": "view == codeWalkthrough.chat",
+          "when": "view == codeWalkthrough.chatView",
           "group": "1_agents@3"
         },
         {
           "command": "codeWalkthrough.showStep",
-          "when": "view == codeWalkthrough.chat",
-          "group": "2_recents@0"
+          "when": "view == codeWalkthrough.chatView && codeWalkthrough.hasWalkthrough",
+          "group": "2_chat@1"
+        },
+        {
+          "command": "codeWalkthrough.toggleEditor",
+          "when": "view == codeWalkthrough.chatView && codeWalkthrough.hasWalkthrough",
+          "group": "2_chat@2"
+        },
+        {
+          "command": "codeWalkthrough.toggleAutoRegenerate",
+          "when": "view == codeWalkthrough.chatView",
+          "group": "2_chat@3"
         },
         {
           "command": "codeWalkthrough.clearRecents",
-          "when": "view == codeWalkthrough.chat",
-          "group": "2_recents@1"
+          "when": "view == codeWalkthrough.chatView",
+          "group": "2_chat@4"
+        },
+        {
+          "command": "codeWalkthrough.openSettings",
+          "when": "view == codeWalkthrough.chatView",
+          "group": "3_settings@0"
         }
       ],
       "editor/context": [
@@ -251,12 +375,133 @@
           "command": "codeWalkthrough.replyToStep"
         },
         {
-          "command": "codeWalkthrough.narrate"
+          "command": "codeWalkthrough.thread.play",
+          "when": "false"
+        },
+        {
+          "command": "codeWalkthrough.thread.pause",
+          "when": "false"
+        },
+        {
+          "command": "codeWalkthrough.thread.backSentence",
+          "when": "false"
+        },
+        {
+          "command": "codeWalkthrough.thread.forwardSentence",
+          "when": "false"
+        },
+        {
+          "command": "codeWalkthrough.thread.model",
+          "when": "false"
+        },
+        {
+          "command": "codeWalkthrough.thread.effort",
+          "when": "false"
+        },
+        {
+          "command": "codeWalkthrough.thread.diagram",
+          "when": "false"
+        },
+        {
+          "command": "codeWalkthrough.thread.stepReply",
+          "when": "false"
+        },
+        {
+          "command": "codeWalkthrough.thread.requestChange",
+          "when": "false"
+        },
+        {
+          "command": "codeWalkthrough.thread.reload",
+          "when": "false"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "codeWalkthrough.thread.stepReply",
+          "when": "commentController == codeWalkthrough.step",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeWalkthrough.thread.requestChange",
+          "when": "commentController == codeWalkthrough.step && commentThread =~ /\\bcanChange\\b/",
+          "group": "inline@2"
+        }
+      ],
+      "comments/commentThread/title": [
+        {
+          "command": "codeWalkthrough.thread.reload",
+          "when": "commentController == codeWalkthrough.step && commentThread =~ /\\bstale\\b/",
+          "group": "navigation@0"
+        },
+        {
+          "command": "codeWalkthrough.thread.play",
+          "when": "commentController == codeWalkthrough.step && commentThread =~ /\\bpaused\\b/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeWalkthrough.thread.pause",
+          "when": "commentController == codeWalkthrough.step && commentThread =~ /\\bplaying\\b/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeWalkthrough.thread.backSentence",
+          "when": "commentController == codeWalkthrough.step && commentThread =~ /\\bloaded\\b/",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeWalkthrough.thread.forwardSentence",
+          "when": "commentController == codeWalkthrough.step && commentThread =~ /\\bloaded\\b/",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codeWalkthrough.previous",
+          "when": "commentController == codeWalkthrough.step",
+          "group": "navigation@4"
+        },
+        {
+          "command": "codeWalkthrough.next",
+          "when": "commentController == codeWalkthrough.step",
+          "group": "navigation@5"
+        },
+        {
+          "command": "codeWalkthrough.thread.diagram",
+          "when": "commentController == codeWalkthrough.step && commentThread =~ /\\bdiagram\\b/",
+          "group": "navigation@6"
+        },
+        {
+          "command": "codeWalkthrough.thread.model",
+          "when": "commentController == codeWalkthrough.step && commentThread =~ /\\bmodel\\b/",
+          "group": "navigation@7"
+        },
+        {
+          "command": "codeWalkthrough.thread.effort",
+          "when": "commentController == codeWalkthrough.step && commentThread =~ /\\beffort\\b/",
+          "group": "navigation@8"
+        },
+        {
+          "command": "codeWalkthrough.mic",
+          "when": "commentController =~ /^codeWalkthrough\\.(chat|input)$/",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeWalkthrough.pickModel",
+          "when": "commentController =~ /^codeWalkthrough\\.(chat|input)$/",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codeWalkthrough.pickEffort",
+          "when": "commentController =~ /^codeWalkthrough\\.(chat|input)$/",
+          "group": "navigation@4"
+        },
+        {
+          "command": "codeWalkthrough.reset",
+          "when": "commentController =~ /^codeWalkthrough\\.(chat|input)$/",
+          "group": "navigation@5"
         }
       ]
     },
     "configuration": {
-      "title": "Code Walkthrough",
+      "title": "%manifest_config_title%",
       "properties": {
         "codeWalkthrough.agent": {
           "type": "string",
@@ -267,7 +512,17 @@
             "codex",
             "opencode",
             "copilot",
+            "agy",
             "gemini",
+            "cursor-agent",
+            "qwen",
+            "grok",
+            "kimi",
+            "goose",
+            "droid",
+            "kiro-cli",
+            "cline",
+            "vibe-acp",
             "anthropic-api",
             "openai-api",
             "gemini-api",
@@ -283,27 +538,37 @@
             "microsoft-copilot"
           ],
           "enumDescriptions": [
-            "The first installed CLI (never an API agent: those send code out)",
-            "Claude Code CLI",
-            "Codex CLI",
-            "opencode CLI",
-            "GitHub Copilot CLI",
-            "Gemini CLI",
-            "Anthropic API",
-            "OpenAI API",
-            "Gemini API",
-            "Meta Llama API",
-            "xAI API",
-            "Mistral API",
-            "DeepSeek API",
-            "Groq API",
-            "OpenRouter",
-            "Ollama (local)",
-            "LM Studio (local)",
-            "Any OpenAI-compatible server",
-            "Microsoft Copilot (copilot.com; Windows 10 or later)"
+            "%manifest_setting_agent_enum_0%",
+            "%manifest_setting_agent_enum_1%",
+            "%manifest_setting_agent_enum_2%",
+            "%manifest_setting_agent_enum_3%",
+            "%manifest_setting_agent_enum_4%",
+            "%manifest_setting_agent_cli_agy%",
+            "%manifest_setting_agent_cli_gemini%",
+            "%manifest_setting_agent_cli_cursor_agent%",
+            "%manifest_setting_agent_cli_qwen%",
+            "%manifest_setting_agent_cli_grok%",
+            "%manifest_setting_agent_cli_kimi%",
+            "%manifest_setting_agent_cli_goose%",
+            "%manifest_setting_agent_cli_droid%",
+            "%manifest_setting_agent_cli_kiro_cli%",
+            "%manifest_setting_agent_cli_cline%",
+            "%manifest_setting_agent_cli_vibe_acp%",
+            "%manifest_setting_agent_enum_5%",
+            "%manifest_setting_agent_enum_6%",
+            "%manifest_setting_agent_enum_7%",
+            "%manifest_setting_agent_enum_8%",
+            "%manifest_setting_agent_enum_9%",
+            "%manifest_setting_agent_enum_10%",
+            "%manifest_setting_agent_enum_11%",
+            "%manifest_setting_agent_enum_12%",
+            "%manifest_setting_agent_enum_13%",
+            "%manifest_setting_agent_enum_14%",
+            "%manifest_setting_agent_enum_15%",
+            "%manifest_setting_agent_enum_16%",
+            "%manifest_setting_agent_enum_17%"
           ],
-          "description": "The agent that answers. API keys are never stored in settings: use the Set an API Key command, or the provider's environment variable."
+          "markdownDescription": "%manifest_setting_agent_markdown%"
         },
         "codeWalkthrough.models": {
           "type": "object",
@@ -311,7 +576,12 @@
           "additionalProperties": {
             "type": "string"
           },
-          "markdownDescription": "The model for each agent, by agent id, for example `{ \"claude\": \"sonnet\" }`. An agent with no entry uses its own default."
+          "markdownDescription": "%manifest_setting_models_markdown%"
+        },
+        "codeWalkthrough.stepChoice": {
+          "type": "object",
+          "default": {},
+          "markdownDescription": "%manifest_configuration_stepChoice_description%"
         },
         "codeWalkthrough.efforts": {
           "type": "object",
@@ -326,7 +596,7 @@
               "max"
             ]
           },
-          "markdownDescription": "The reasoning effort for each agent that has the setting, by agent id, for example `{ \"claude\": \"high\" }`."
+          "markdownDescription": "%manifest_setting_efforts_markdown%"
         },
         "codeWalkthrough.baseUrls": {
           "type": "object",
@@ -335,94 +605,64 @@
             "type": "string",
             "format": "uri"
           },
-          "markdownDescription": "The address of each API agent's server, by agent id, for example `{ \"ollama\": \"http://localhost:11434\" }`. An agent with no entry uses its default address."
+          "markdownDescription": "%manifest_setting_baseurls_markdown%"
         },
         "codeWalkthrough.narration.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Offer to read each step's narration aloud with an Edge Read Aloud voice."
+          "description": "%manifest_setting_narration_enabled_description%"
         },
         "codeWalkthrough.narration.autoPlay": {
           "type": "boolean",
           "default": false,
-          "description": "Start reading a step aloud as soon as it opens."
+          "description": "%manifest_setting_narration_autoplay_description%"
         },
         "codeWalkthrough.narration.voice": {
           "type": "string",
           "default": "en-US-AriaNeural",
-          "description": "The Edge Read Aloud voice, by short name, for example en-US-AriaNeural."
+          "description": "%manifest_setting_narration_voice_description%"
         },
         "codeWalkthrough.narration.rate": {
           "type": "integer",
           "default": 0,
           "minimum": -50,
           "maximum": 100,
-          "description": "How much faster (positive) or slower (negative) than the voice's normal speed to speak, in percent."
+          "description": "%manifest_setting_narration_rate_description%"
         },
         "codeWalkthrough.micMode": {
           "type": "string",
-          "default": "windowsVoiceTyping",
+          "default": "voiceTyping",
           "enum": [
-            "windowsVoiceTyping",
-            "geminiLive",
+            "voiceTyping",
             "off"
           ],
           "enumDescriptions": [
-            "Focus the chat box so your system's dictation (Win+H on Windows) types into it",
-            "A hands-free Gemini Live conversation (Your Gemini API key engine; the subscription engine is not available in the VS Code extension yet)",
-            "No mic button"
+            "%manifest_setting_micmode_enum_0%",
+            "%manifest_setting_micmode_enum_1%"
           ],
-          "description": "What the mic button does."
+          "description": "%manifest_setting_micmode_description%"
         },
         "codeWalkthrough.padeReply.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Offer to send a reply into the PADE session this window was opened from (not available in the VS Code extension yet)."
+          "description": "%manifest_setting_padereply_enabled_description%"
         },
-        "codeWalkthrough.voice.engine": {
-          "type": "string",
-          "default": "subscription",
-          "enum": [
-            "subscription",
-            "apiKey"
-          ],
-          "enumDescriptions": [
-            "Your Gemini subscription, through the Chrome extension",
-            "Your Gemini API key"
-          ],
-          "description": "Which engine a Gemini Live voice session runs on. The API-key engine needs a key: use the Set the Gemini API Key command, or the GEMINI_API_KEY environment variable."
-        },
-        "codeWalkthrough.voice.liveModel": {
-          "type": "string",
-          "default": "gemini-3.8-live",
-          "description": "The Gemini Live model for the API-key voice engine."
-        },
-        "codeWalkthrough.voice.liveVoice": {
-          "type": "string",
-          "default": "Kore",
-          "description": "The Gemini Live voice."
-        },
-        "codeWalkthrough.voice.liveLanguage": {
-          "type": "string",
-          "default": "en",
-          "enum": [
-            "en",
-            "he"
-          ],
-          "enumDescriptions": [
-            "English",
-            "Hebrew"
-          ],
-          "description": "The language Gemini Live speaks and listens in."
+        "codeWalkthrough.walkthrough.autoRegenerate": {
+          "type": "boolean",
+          "default": false,
+          "description": "%manifest_setting_walkthrough_autoregenerate_description%"
         }
       }
     }
   },
   "activationEvents": [
     "onCommand:codeWalkthrough.ask",
-    "onView:codeWalkthrough.chat"
+    "onStartupFinished"
   ],
   "engines": {
     "vscode": "^1.105.0"
-  }
+  },
+  "enabledApiProposals": [
+    "editorInsets"
+  ]
 }

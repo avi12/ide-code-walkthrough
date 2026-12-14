@@ -10,7 +10,10 @@ export default defineConfig({
     }
   },
   test: {
-    include: ["src/**/*.test.ts", "test/**/*.test.ts"],
-    environment: "node"
+    include: ["utils/**/*.test.ts", "test/**/*.test.ts"],
+    // The pages' tests run under `webview/vitest.config.ts`
+    exclude: ["utils/page/**"],
+    environment: "node",
+    setupFiles: ["test/setup.ts"]
   }
 });

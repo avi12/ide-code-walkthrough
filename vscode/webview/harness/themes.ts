@@ -1,5 +1,13 @@
 // Stand-ins for the variables VS Code injects, so the pages can be looked at outside it (Dark+, Light+, High Contrast).
-export type HarnessTheme = "dark" | "light" | "hc";
+import { z } from "zod";
+
+const HarnessTheme = {
+  DARK: "dark",
+  LIGHT: "light",
+  HIGH_CONTRAST: "hc"
+} as const;
+const harnessThemeSchema = z.enum(HarnessTheme);
+type HarnessTheme = z.infer<typeof harnessThemeSchema>;
 
 const COMMON: Readonly<Record<string, string>> = {
   "--vscode-font-family": "'Segoe UI', system-ui, sans-serif",
@@ -124,5 +132,5 @@ export function applyTheme(theme: HarnessTheme) {
 }
 
 export function themeFromQuery(value: string | null) {
-  return (value === "light" || value === "hc" ? value : "dark") satisfies HarnessTheme;
+  return harnessThemeSchema.catch(HarnessTheme.DARK).parse(value);
 }

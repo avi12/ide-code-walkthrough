@@ -1,6 +1,8 @@
 **
 !package.json
 !README.md
-!media/**
+!assets/**
+assets/*.css
 !out/extension.cjs
-!out/webview/**
+!out/pages/**
+!package.nls*.json
