@@ -43,18 +43,18 @@
   },
   "dependencies": {
     "@webext-core/messaging": "^4.0.2",
-    "marked": "^18.2.0",
+    "marked": "^18.4.1",
     "mpg123-decoder": "1.0.3",
-    "svelte": "^5.0.0",
+    "svelte": "^5.61.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^6.0.0",
-    "@tsconfig/svelte": "^5.0.0",
-    "@types/node": "^24.0.0",
+    "@sveltejs/vite-plugin-svelte": "^6.2.4",
+    "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "^24.19.5",
     "oxlint": "1.94.0",
-    "typescript": "^5.9.0",
-    "vitest": "^3.2.0"
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
   },
   "engines": {
     "node": ">=24"

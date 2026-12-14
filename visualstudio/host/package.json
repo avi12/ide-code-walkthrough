@@ -24,9 +24,9 @@
     "@ide-code-walkthrough/shared": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
+    "@types/node": "^24.19.5",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.0"
+    "vitest": "^3.2.7"
   },
   "engines": {
     "node": ">=24"
