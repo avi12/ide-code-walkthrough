@@ -7,6 +7,15 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # Held with a reason each: TypeScript 7 (the toolchain is pinned in CLAUDE.md), @types/node stays on the Node 24
+      # engine, and svelte-check 4.8 breaks avi12-lint's svelte-check wrapper until lint-config supports it
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: svelte-check
+        update-types: ["version-update:semver-minor"]
   - package-ecosystem: cargo
     directories: [/shared/native, /shared/speech, /shared/msal]
     schedule:
