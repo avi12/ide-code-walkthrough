@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The template of the menu: a key of the shared catalog between two at signs (shared/src/i18n/_locales), filled in per language
+  into CodeWalkthrough.vsct (English) by `bun run i18n:generate` in visualstudio/host, and CommandTexts.g.cs sets the text
+  of each command in the language of Visual Studio at run time (TextChanges): edit this file, not those.
+  The guids and ids here are mirrored by PackageGuids.cs and CommandIds.cs
+-->
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+
+  <Commands package="guidCodeWalkthroughPackage">
+    <Menus>
+      <Menu guid="guidCodeWalkthroughCommandSet" id="CodeWalkthroughMenu" priority="0x0100" type="Menu">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="ToolsMenuGroup" />
+        <Strings>
+          <ButtonText>Code Walkthrough</ButtonText>
+        </Strings>
+      </Menu>
+    </Menus>
+
+    <Groups>
+      <Group guid="guidCodeWalkthroughCommandSet" id="ToolsMenuGroup" priority="0x0600">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_TOOLS" />
+      </Group>
+      <Group guid="guidCodeWalkthroughCommandSet" id="WalkthroughGroup" priority="0x0100">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="CodeWalkthroughMenu" />
+      </Group>
+      <Group guid="guidCodeWalkthroughCommandSet" id="NarrationGroup" priority="0x0200">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="CodeWalkthroughMenu" />
+      </Group>
+      <Group guid="guidCodeWalkthroughCommandSet" id="AgentsGroup" priority="0x0300">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="CodeWalkthroughMenu" />
+      </Group>
+      <Group guid="guidCodeWalkthroughCommandSet" id="WindowsGroup" priority="0x0400">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="CodeWalkthroughMenu" />
+      </Group>
+      <Group guid="guidCodeWalkthroughCommandSet" id="OtherWindowsGroup" priority="0x0100">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+      </Group>
+    </Groups>
+
+    <Buttons>
+      <Button guid="guidCodeWalkthroughCommandSet" id="AskCommand" priority="0x0100" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="WalkthroughGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>AskCommand</CommandName>
+          <ButtonText>Ask...</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="NextCommand" priority="0x0110" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="WalkthroughGroup" />
+        <CommandFlag>DefaultDisabled</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>NextCommand</CommandName>
+          <ButtonText>Next Step</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="PreviousCommand" priority="0x0120" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="WalkthroughGroup" />
+        <CommandFlag>DefaultDisabled</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>PreviousCommand</CommandName>
+          <ButtonText>Previous Step</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="ShowStepCommand" priority="0x0130" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="WalkthroughGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>ShowStepCommand</CommandName>
+          <ButtonText>Show Step</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="ReplyToStepCommand" priority="0x0140" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="WalkthroughGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>ReplyToStepCommand</CommandName>
+          <ButtonText>Reply to Step...</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="ToggleEditorHighlightCommand" priority="0x0150" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="WalkthroughGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>ToggleEditorHighlightCommand</CommandName>
+          <ButtonText>Toggle Editor Highlight</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="CancelCommand" priority="0x0160" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="WalkthroughGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>CancelCommand</CommandName>
+          <ButtonText>Cancel</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="ResetCommand" priority="0x0170" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="WalkthroughGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>ResetCommand</CommandName>
+          <ButtonText>Reset</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidCodeWalkthroughCommandSet" id="NarrateStepCommand" priority="0x0100" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="NarrationGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>NarrateStepCommand</CommandName>
+          <ButtonText>Narrate Step</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="ChooseVoiceCommand" priority="0x0120" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="NarrationGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>ChooseVoiceCommand</CommandName>
+          <ButtonText>Choose Narration Voice...</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidCodeWalkthroughCommandSet" id="RefreshAgentsCommand" priority="0x0100" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="AgentsGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>RefreshAgentsCommand</CommandName>
+          <ButtonText>Refresh Agents</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="SetApiKeyCommand" priority="0x0110" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="AgentsGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>SetApiKeyCommand</CommandName>
+          <ButtonText>Set API Key...</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="ClearApiKeyCommand" priority="0x0120" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="AgentsGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>ClearApiKeyCommand</CommandName>
+          <ButtonText>Clear API Key...</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="ClearRecentsCommand" priority="0x0130" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="AgentsGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>ClearRecentsCommand</CommandName>
+          <ButtonText>Clear Recent Chats</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="OpenSettingsCommand" priority="0x0140" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="AgentsGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>OpenSettingsCommand</CommandName>
+          <ButtonText>Open Settings</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidCodeWalkthroughCommandSet" id="ShowChatWindowCommand" priority="0x0100" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="WindowsGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>ShowChatWindowCommand</CommandName>
+          <ButtonText>Code Walkthrough Chat</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCodeWalkthroughCommandSet" id="ShowStepWindowCommand" priority="0x0110" type="Button">
+        <Parent guid="guidCodeWalkthroughCommandSet" id="WindowsGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <CommandName>ShowStepWindowCommand</CommandName>
+          <ButtonText>Code Walkthrough Step</ButtonText>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <CommandPlacements>
+    <CommandPlacement guid="guidCodeWalkthroughCommandSet" id="ShowChatWindowCommand" priority="0x0100">
+      <Parent guid="guidCodeWalkthroughCommandSet" id="OtherWindowsGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidCodeWalkthroughCommandSet" id="ShowStepWindowCommand" priority="0x0110">
+      <Parent guid="guidCodeWalkthroughCommandSet" id="OtherWindowsGroup" />
+    </CommandPlacement>
+  </CommandPlacements>
+
+  <KeyBindings>
+    <KeyBinding guid="guidCodeWalkthroughCommandSet" id="AskCommand" editor="guidVSStd97" key1="W" mod1="Control Alt Shift" />
+    <KeyBinding guid="guidCodeWalkthroughCommandSet" id="NextCommand" editor="guidVSStd97" key1="VK_OEM_6" mod1="Control Alt Shift" />
+    <KeyBinding guid="guidCodeWalkthroughCommandSet" id="PreviousCommand" editor="guidVSStd97" key1="VK_OEM_4" mod1="Control Alt Shift" />
+  </KeyBindings>
+
+  <Symbols>
+    <GuidSymbol name="guidCodeWalkthroughPackage" value="{4f1d2a6e-8c3b-4e5a-9a71-2d6c0b8e3f10}" />
+    <GuidSymbol name="guidCodeWalkthroughCommandSet" value="{9b7c4e21-5a3d-4f6e-8b12-7e0d3c9a6f24}">
+      <IDSymbol name="CodeWalkthroughMenu" value="0x1000" />
+      <IDSymbol name="ToolsMenuGroup" value="0x1010" />
+      <IDSymbol name="WalkthroughGroup" value="0x1020" />
+      <IDSymbol name="NarrationGroup" value="0x1021" />
+      <IDSymbol name="AgentsGroup" value="0x1022" />
+      <IDSymbol name="WindowsGroup" value="0x1023" />
+      <IDSymbol name="OtherWindowsGroup" value="0x1030" />
+      <IDSymbol name="AskCommand" value="0x0100" />
+      <IDSymbol name="NextCommand" value="0x0101" />
+      <IDSymbol name="PreviousCommand" value="0x0102" />
+      <IDSymbol name="CancelCommand" value="0x0103" />
+      <IDSymbol name="ResetCommand" value="0x0104" />
+      <IDSymbol name="NarrateStepCommand" value="0x0105" />
+      <IDSymbol name="ShowStepCommand" value="0x0106" />
+      <IDSymbol name="ToggleEditorHighlightCommand" value="0x0107" />
+      <IDSymbol name="ReplyToStepCommand" value="0x0108" />
+      <IDSymbol name="ChooseVoiceCommand" value="0x0109" />
+      <IDSymbol name="RefreshAgentsCommand" value="0x010A" />
+      <IDSymbol name="SetApiKeyCommand" value="0x010B" />
+      <IDSymbol name="ClearApiKeyCommand" value="0x010C" />
+      <IDSymbol name="ClearRecentsCommand" value="0x0110" />
+      <IDSymbol name="OpenSettingsCommand" value="0x0111" />
+      <IDSymbol name="ShowChatWindowCommand" value="0x0120" />
+      <IDSymbol name="ShowStepWindowCommand" value="0x0121" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

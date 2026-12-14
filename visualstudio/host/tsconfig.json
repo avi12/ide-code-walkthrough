@@ -1,0 +1,11 @@
+{
+  "extends": "../../shared/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "paths": {
+      "@/*": ["../../*"]
+    }
+  },
+  "include": ["src", "test", "scripts", "vitest.config.ts", "../../shared/src/hot.d.ts"]
+}

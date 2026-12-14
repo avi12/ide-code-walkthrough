@@ -1,0 +1,10 @@
+<Solution>
+  <!-- The VSIX project (src/CodeWalkthrough.VisualStudio) is a classic VSSDK project that only the full-framework
+       MSBuild builds, so it is left out: `dotnet build` of this solution (as avi12-lint runs it) covers the rest -->
+  <Folder Name="/src/">
+    <Project Path="src/CodeWalkthrough.Core/CodeWalkthrough.Core.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/CodeWalkthrough.Core.Tests/CodeWalkthrough.Core.Tests.csproj" />
+  </Folder>
+</Solution>
