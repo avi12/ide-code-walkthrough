@@ -36,7 +36,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-svelte": "3.24.1",
     "globals": "^17.15.0",
-    "lint-config": "github:avi12/lint-config#v0.15.2",
+    "lint-config": "github:avi12/lint-config#v0.15.3",
     "oxfmt": "^0.82.0",
     "oxlint": "1.97.0",
     "postcss": "^8.5.35",
