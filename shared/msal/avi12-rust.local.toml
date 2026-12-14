@@ -1,0 +1,3 @@
+# The crate is a Node addon over msalruntime.dll: calling it needs FFI, each block with a SAFETY comment
+[rust]
+unsafe_code = "allow"
