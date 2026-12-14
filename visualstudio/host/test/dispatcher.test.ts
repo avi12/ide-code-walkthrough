@@ -130,6 +130,8 @@ describe("Dispatcher", () => {
   });
 
   it("drops a page message the page protocol does not know", () => {
+    // What the start itself posted is not under test, only that these two add nothing
+    const postedBefore = sent("page/post").length;
     send({
       method: "page/message",
       params: {
@@ -148,7 +150,7 @@ describe("Dispatcher", () => {
         }
       }
     });
-    expect(sent("page/post")).toEqual([]);
+    expect(sent("page/post")).toHaveLength(postedBefore);
   });
 
   it("asks about a selection, its file made root-relative", () => {

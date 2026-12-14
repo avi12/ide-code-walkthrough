@@ -8,6 +8,14 @@ import { StepThread } from "@/vscode/utils/native/step-thread.ts";
 
 export * from "@ide-code-walkthrough/shared/testing";
 
+/** The step thread's own methods, taken once: spying again on a method already spied on must still reach these. */
+const ORIGINAL_STEP_METHODS = {
+  showStep: StepThread.prototype.showStep,
+  showNarration: StepThread.prototype.showNarration,
+  showNarrationFailed: StepThread.prototype.showNarrationFailed,
+  showClip: StepThread.prototype.showClip
+} as const;
+
 export const APP_LINES: readonly string[] = Array.from({ length: 20 }, (_, index) => `line ${index + 1} of the app`);
 
 export function asExtensionContext(context: FakeContext) {
@@ -23,26 +31,21 @@ export function attachChat() {
   const stepWire = webviewStepSurface(message => {
     void recording.postMessage(message);
   });
-  const step = StepThread.prototype;
-  const stepShowStep = step.showStep;
-  vi.spyOn(step, "showStep").mockImplementation(function (this: StepThread, view) {
+  vi.spyOn(StepThread.prototype, "showStep").mockImplementation(function (this: StepThread, view) {
     stepWire.showStep(view);
-    stepShowStep.call(this, view);
+    ORIGINAL_STEP_METHODS.showStep.call(this, view);
   });
-  const stepShowNarration = step.showNarration;
-  vi.spyOn(step, "showNarration").mockImplementation(function (this: StepThread, view) {
+  vi.spyOn(StepThread.prototype, "showNarration").mockImplementation(function (this: StepThread, view) {
     stepWire.showNarration(view);
-    stepShowNarration.call(this, view);
+    ORIGINAL_STEP_METHODS.showNarration.call(this, view);
   });
-  const stepShowNarrationFailed = step.showNarrationFailed;
-  vi.spyOn(step, "showNarrationFailed").mockImplementation(function (this: StepThread, view) {
+  vi.spyOn(StepThread.prototype, "showNarrationFailed").mockImplementation(function (this: StepThread, view) {
     stepWire.showNarrationFailed(view);
-    stepShowNarrationFailed.call(this, view);
+    ORIGINAL_STEP_METHODS.showNarrationFailed.call(this, view);
   });
-  const stepShowClip = step.showClip;
-  vi.spyOn(step, "showClip").mockImplementation(function (this: StepThread, view) {
+  vi.spyOn(StepThread.prototype, "showClip").mockImplementation(function (this: StepThread, view) {
     stepWire.showClip(view);
-    stepShowClip.call(this, view);
+    ORIGINAL_STEP_METHODS.showClip.call(this, view);
   });
   return recording;
 }
