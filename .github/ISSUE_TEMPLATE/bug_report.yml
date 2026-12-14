@@ -1,0 +1,36 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: dropdown
+    attributes:
+      label: IDE
+      options:
+        - JetBrains (WebStorm, IntelliJ IDEA, ...)
+        - VS Code
+        - Visual Studio
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happened
+      description: And what you expected instead
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: The question you asked and the agent you used
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Log
+      description: The Code Walkthrough output (VS Code), or idea.log (JetBrains). Remove tokens and private paths first
+      render: text
+  - type: input
+    attributes:
+      label: Versions
+      description: Code Walkthrough, the IDE, the agent CLI and your operating system
+    validations:
+      required: true
