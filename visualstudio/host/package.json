@@ -6,6 +6,7 @@
   "homepage": "https://github.com/avi12/ide-code-walkthrough#readme",
   "bugs": "https://github.com/avi12/ide-code-walkthrough/issues",
   "license": "GPL-3.0-only",
+  "author": "avi12 (https://github.com/avi12)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/avi12/ide-code-walkthrough.git",
@@ -26,5 +27,8 @@
     "@types/node": "^24.0.0",
     "typescript": "^5.9.3",
     "vitest": "^3.2.0"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
