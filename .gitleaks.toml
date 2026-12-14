@@ -1,0 +1,21 @@
+title = "ide-code-walkthrough"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The public client id every Microsoft Edge sends to its Read Aloud service, not a credential"
+regexes = ['''6A5AA1D4EAFF4E9FB37E23D68491D6F4''']
+
+[[allowlists]]
+description = "Recorded agent output used as test fixtures: the flagged values are message ids, not credentials"
+paths = ['''shared/src/node/fixtures/.*\.jsonl''', '''src/test/resources/dev/avi/walkthrough/agent/.*\.jsonl''']
+
+[[allowlists]]
+description = "Made-up PADE bridge tokens in tests and a protocol example, in history before they were replaced by FAKE_TOKEN"
+paths = [
+  '''shared/src/node/pade/bridge/pade-bridge\.test\.ts''',
+  '''shared/src/node/pade/pade\.test\.ts''',
+  '''src/test/kotlin/dev/avi/walkthrough/pade/PadeBridgeProtocolTest\.kt''',
+  '''docs/HANDOFF-pade-ide-bridge\.md'''
+]

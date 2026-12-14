@@ -13,3 +13,4 @@ vscode/*.vsix
 .verify/
 .intellijPlatform/
 vscode/.svelte-check/
+.fallow/

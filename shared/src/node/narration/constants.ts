@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 
 import { MILLISECONDS_PER_SECOND } from "@/shared/src/narration/speech/assemble.ts";
 
+// Not a secret: the fixed public client id every copy of Microsoft Edge sends to its Read Aloud service, the same one
+// open-source Edge TTS clients use
 export const TRUSTED_CLIENT_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
 export const VOICES_URL = "https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/voices/list";
 export const SYNTHESIZE_URL = "wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1";

@@ -19,12 +19,15 @@ import {
   submitLine
 } from "./bridge-protocol.ts";
 
+/** A bridge token of the right shape, made up for these tests. */
+const FAKE_TOKEN = "0".repeat(32);
+
 describe("bridge protocol", () => {
   const bridgeFile = JSON.stringify({
     protocolVersion: 1,
     projectRoot: "C:\\repositories\\me\\pade",
     endpoint: "\\\\.\\pipe\\pade-ide-bridge-4d9d378c35b9499685d347f54efffcda",
-    token: "d5bf6f1358c4495695e08c8a451dd9db",
+    token: FAKE_TOKEN,
     processId: 33200,
     session: {
       id: "pane-7",
@@ -125,13 +128,13 @@ describe("bridge protocol", () => {
       conversationId: "c71f16c2",
       updatedAt: 1794300102495
     });
-    expect(file?.token.reveal()).toBe("d5bf6f1358c4495695e08c8a451dd9db");
+    expect(file?.token.reveal()).toBe(FAKE_TOKEN);
   });
 
   it("the token never appears in a printed or serialized file", () => {
     const file = parseBridgeFile(bridgeFile);
 
-    expect(JSON.stringify(file)).not.toContain("d5bf6f1358c4495695e08c8a451dd9db");
+    expect(JSON.stringify(file)).not.toContain(FAKE_TOKEN);
     expect(String(file?.token)).toBe("PadeToken(***)");
   });
 
