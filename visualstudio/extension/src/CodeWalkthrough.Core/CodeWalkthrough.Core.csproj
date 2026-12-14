@@ -5,6 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Visual Studio ships Newtonsoft.Json 13 with a binding redirect, so the VSIX does not carry its own copy -->
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 </Project>
