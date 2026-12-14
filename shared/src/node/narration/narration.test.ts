@@ -134,6 +134,26 @@ describe("synthesizeChunk", () => {
     });
   });
 
+  it("asks again after a connection drops, and speaks", async () => {
+    let calls = 0;
+    const socket = fakeSocket(handlers => {
+      calls += 1;
+
+      if (calls === 1) {
+        handlers.onClose(1006);
+        return;
+      }
+
+      handlers.onText("Path:turn.end\r\n\r\n");
+    });
+    const outcome = await synthesizeChunk({
+      ...request,
+      openSocket: socket.open
+    });
+    expect(outcome.kind).toBe("spoken");
+    expect(socket.urls).toHaveLength(2);
+  });
+
   it("reports a refused connection", async () => {
     const socket = fakeSocket(handlers => handlers.onError("refused"));
     expect(

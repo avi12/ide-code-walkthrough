@@ -1,21 +1,32 @@
-import type { AgentId } from "@/shared/src/agent-contract.ts";
-import { type Brand, brand } from "@/shared/src/brand.ts";
-import type { SessionId } from "@/shared/src/model.ts";
+import { z } from "zod";
+
+import type { AgentId, Effort } from "@/shared/src/agent-contract.ts";
+import { brand } from "@/shared/src/brand.ts";
+import type { ModelId, SessionId } from "@/shared/src/model.ts";
 
 /** Milliseconds since the Unix epoch. */
-export type EpochMillis = Brand<number, "EpochMillis">;
+export const epochMillisSchema = z.number().brand<"EpochMillis">();
+export type EpochMillis = z.infer<typeof epochMillisSchema>;
 export function epochMillis(value: number) {
   return brand<EpochMillis>(value);
 }
 
 /** The named pipe (Windows) or socket path (elsewhere) PADE's IDE bridge listens on. */
-export type PadeEndpoint = Brand<string, "PadeEndpoint">;
+export const padeEndpointSchema = z
+  .string()
+  .refine(value => value.trim() !== "")
+  .brand<"PadeEndpoint">();
+export type PadeEndpoint = z.infer<typeof padeEndpointSchema>;
 export function padeEndpoint(value: string) {
   return brand<PadeEndpoint>(value);
 }
 
 /** PADE's id for the terminal session (not the agent's conversation id). */
-export type PadeSessionId = Brand<string, "PadeSessionId">;
+export const padeSessionIdSchema = z
+  .string()
+  .refine(value => value.trim() !== "")
+  .brand<"PadeSessionId">();
+export type PadeSessionId = z.infer<typeof padeSessionIdSchema>;
 export function padeSessionId(value: string) {
   return brand<PadeSessionId>(value);
 }
@@ -60,31 +71,55 @@ export interface PadeBridgeFile {
   readonly updatedAt: EpochMillis;
 }
 
+/** What the PADE session answers with right now, as far as PADE recorded it. */
+export interface ActiveModel {
+  readonly model: ModelId | undefined;
+  readonly effort: Effort | undefined;
+}
+
+/** What the editor takes over from the PADE session it was opened from. */
+export interface InheritedChoice extends ActiveModel {
+  readonly agent: AgentId;
+}
+
+export const PadeLinkKind = {
+  BRIDGE: "bridge",
+  RESUME: "resume"
+} as const;
+
 export interface BridgeLink {
   /** PADE exposes its IDE bridge: the reply is typed into the live agent terminal. */
-  readonly kind: "bridge";
+  readonly kind: typeof PadeLinkKind.BRIDGE;
   readonly endpoint: PadeEndpoint;
   readonly token: PadeToken;
   readonly padeSessionId: PadeSessionId;
   readonly agent: AgentId | undefined;
+  readonly active?: ActiveModel;
 }
 
 export interface ResumeLink {
   /** No bridge, but the conversation is known: the reply resumes it headlessly. */
-  readonly kind: "resume";
+  readonly kind: typeof PadeLinkKind.RESUME;
   readonly conversationId: SessionId;
   readonly agent: AgentId;
+  readonly active?: ActiveModel;
 }
 
 /** How a reply reaches the PADE session the editor was opened from. */
 export type PadeLink = BridgeLink | ResumeLink;
 
+export const PadeReplyOutcomeKind = {
+  DELIVERED: "delivered",
+  SESSION_GONE: "sessionGone",
+  FAILED: "failed"
+} as const;
+
 export type PadeReplyOutcome =
-  | { readonly kind: "delivered" }
+  | { readonly kind: typeof PadeReplyOutcomeKind.DELIVERED }
   /** PADE closed the session or the app; the extension falls back to its own chat. */
-  | { readonly kind: "sessionGone" }
+  | { readonly kind: typeof PadeReplyOutcomeKind.SESSION_GONE }
   | {
-      readonly kind: "failed";
+      readonly kind: typeof PadeReplyOutcomeKind.FAILED;
       readonly message: string;
     };
 
@@ -93,6 +128,7 @@ export interface PadeSessionRecord {
   readonly conversationId: SessionId;
   readonly agent: AgentId;
   readonly lastActive: EpochMillis;
+  readonly active?: ActiveModel;
 }
 
 /** A discovery file for this project, with whether the PADE process that wrote it still runs. */
@@ -102,20 +138,19 @@ export interface BridgeCandidate {
 }
 
 /** What says this editor process itself was started by PADE (it says nothing about which project). */
-export type LaunchEvidence =
-  /** Inherited `PADE_CONVERSATION_ID`: started from inside a PADE agent terminal. */
-  | "agentTerminalEnvironment"
-  /** Inherited PADE's own `WEBVIEW2_USER_DATA_FOLDER`: PADE's "open in editor" started it. */
-  | "padeAppEnvironment"
-  /** A PADE executable is among the editor's live ancestor processes. */
-  | "padeAncestor";
+export const LaunchEvidence = {
+  AGENT_TERMINAL_ENVIRONMENT: "agentTerminalEnvironment",
+  PADE_APP_ENVIRONMENT: "padeAppEnvironment",
+  PADE_ANCESTOR: "padeAncestor"
+} as const;
+
+export type LaunchEvidence = (typeof LaunchEvidence)[keyof typeof LaunchEvidence];
 
 /** Everything detection looked at, already narrowed to the project. */
 export interface DetectionFacts {
   readonly bridges: readonly BridgeCandidate[];
   readonly conversationFromEnvironment: SessionId | undefined;
   readonly launchEvidence: ReadonlySet<LaunchEvidence>;
-  readonly isPadeRunning: boolean;
   readonly records: readonly PadeSessionRecord[];
   readonly now: EpochMillis;
 }

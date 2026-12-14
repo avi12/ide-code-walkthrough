@@ -1,3 +1,5 @@
+import { HttpMethod, HttpOutcomeKind, send } from "@/shared/src/agent/api/transports/http.ts";
+import { translate } from "@/shared/src/i18n/index.ts";
 import { assembleClip, parseVoiceList, splitIntoChunks, voiceFor } from "@/shared/src/narration/index.ts";
 import type {
   NarrationRequest,
@@ -6,13 +8,17 @@ import type {
   Voice,
   VoiceListResult
 } from "@/shared/src/narration/index.ts";
+import { SynthesisKind, VoiceListKind } from "@/shared/src/narration/speech/types.ts";
+import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
 
 import { EDGE_USER_AGENT, TRUSTED_CLIENT_TOKEN, VOICES_URL } from "./constants.ts";
 import { openEdgeSocket, synthesizeChunk } from "./socket.ts";
 import type { OpenSocket } from "./socket.ts";
+import { ChunkOutcomeKind } from "./socket.ts";
 
 const MAX_CACHED_CLIPS = 64;
 const HTTP_OK = 200;
+const VOICE_LIST_TIMEOUT_MS = 10_000;
 
 export type FetchText = (request: { url: string; userAgent: string }) => Promise<{
   status: number;
@@ -20,15 +26,20 @@ export type FetchText = (request: { url: string; userAgent: string }) => Promise
 }>;
 
 async function fetchText({ url, userAgent }: Parameters<FetchText>[0]) {
-  const response = await fetch(url, {
+  const outcome = await send({
+    url,
+    method: HttpMethod.GET,
     headers: {
       "User-Agent": userAgent
-    }
+    },
+    timeoutMs: VOICE_LIST_TIMEOUT_MS,
+    retry: RETRY_POLICIES.request
   });
-  return {
-    status: response.status,
-    body: await response.text()
-  };
+  if (outcome.kind !== HttpOutcomeKind.RESPONSE) {
+    throw new Error(translate("error_unreachable", new URL(url).host));
+  }
+
+  return outcome;
 }
 
 export interface NarrationEngine {
@@ -66,14 +77,14 @@ export function createEdgeEngine({
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       return {
-        kind: "failed",
+        kind: VoiceListKind.FAILED,
         reason: `Couldn't get the voice list: ${reason}`
       } satisfies VoiceListResult;
     }
 
     if (response.status !== HTTP_OK) {
       return {
-        kind: "failed",
+        kind: VoiceListKind.FAILED,
         reason: `Couldn't get the voice list (${response.status})`
       } satisfies VoiceListResult;
     }
@@ -82,11 +93,11 @@ export function createEdgeEngine({
     return (
       parsed.ok
         ? {
-            kind: "voices",
+            kind: VoiceListKind.VOICES,
             voices: parsed.value
           }
         : {
-            kind: "failed",
+            kind: VoiceListKind.FAILED,
             reason: parsed.error
           }
     ) satisfies VoiceListResult;
@@ -94,7 +105,7 @@ export function createEdgeEngine({
 
   /** Kept once fetched, fetched again after a failure. */
   async function voiceList() {
-    if (cachedVoices?.kind === "voices") {
+    if (cachedVoices?.kind === VoiceListKind.VOICES) {
       return cachedVoices;
     }
 
@@ -104,14 +115,14 @@ export function createEdgeEngine({
 
   async function voicesOrUndefined() {
     const result = await voiceList();
-    return (result.kind === "voices" ? result.voices : undefined) satisfies readonly Voice[] | undefined;
+    return (result.kind === VoiceListKind.VOICES ? result.voices : undefined) satisfies readonly Voice[] | undefined;
   }
 
   async function speak({ request, signal }: { request: NarrationRequest; signal?: AbortSignal }) {
     const chunks = splitIntoChunks({ text: request.text });
     if (chunks.length === 0) {
       return {
-        kind: "failed",
+        kind: SynthesisKind.FAILED,
         reason: "There is no text to read aloud"
       } satisfies SynthesisOutcome;
     }
@@ -131,7 +142,7 @@ export function createEdgeEngine({
         now,
         ...(signal === undefined ? {} : { signal })
       });
-      if (outcome.kind === "failed") {
+      if (outcome.kind === ChunkOutcomeKind.FAILED) {
         return outcome;
       }
 
@@ -147,13 +158,13 @@ export function createEdgeEngine({
     });
     if (clip.audio.byteLength === 0) {
       return {
-        kind: "failed",
+        kind: SynthesisKind.FAILED,
         reason: `The Read Aloud service sent no audio for voice ${voice}`
       } satisfies SynthesisOutcome;
     }
 
     return {
-      kind: "spoken",
+      kind: SynthesisKind.SPOKEN,
       clip,
       voice
     } satisfies SynthesisOutcome;
@@ -165,13 +176,19 @@ export function createEdgeEngine({
   } satisfies NarrationEngine;
 }
 
+export const NarrationOutcomeKind = {
+  READY: "ready",
+  SPOKEN: "spoken",
+  FAILED: "failed"
+} as const;
+
 export type NarrationOutcome =
   | {
-      readonly kind: "ready";
-      readonly outcome: Extract<SynthesisOutcome, { kind: "spoken" }>;
+      readonly kind: typeof NarrationOutcomeKind.READY;
+      readonly outcome: Extract<SynthesisOutcome, { kind: typeof NarrationOutcomeKind.SPOKEN }>;
     }
   | {
-      readonly kind: "failed";
+      readonly kind: typeof NarrationOutcomeKind.FAILED;
       readonly message: string;
     };
 
@@ -193,19 +210,19 @@ export function createNarrationService(engine: NarrationEngine = createEdgeEngin
     try {
       const outcome = await engine.speak({ request });
       return (
-        outcome.kind === "spoken"
+        outcome.kind === SynthesisKind.SPOKEN
           ? {
-              kind: "ready",
+              kind: NarrationOutcomeKind.READY,
               outcome
             }
           : {
-              kind: "failed",
+              kind: NarrationOutcomeKind.FAILED,
               message: outcome.reason
             }
       ) satisfies NarrationOutcome;
     } catch (error) {
       return {
-        kind: "failed",
+        kind: NarrationOutcomeKind.FAILED,
         message: error instanceof Error ? error.message : String(error)
       } satisfies NarrationOutcome;
     }
@@ -221,7 +238,7 @@ export function createNarrationService(engine: NarrationEngine = createEdgeEngin
     const pending = synthesize(request);
     clips.set(key, pending);
     void pending.then(outcome => {
-      if (outcome.kind === "failed") {
+      if (outcome.kind === NarrationOutcomeKind.FAILED) {
         clips.delete(key);
       }
     });
@@ -236,7 +253,7 @@ export function createNarrationService(engine: NarrationEngine = createEdgeEngin
 
   async function voices() {
     const result = await engine.voiceList();
-    return (result.kind === "voices" ? result.voices : []) satisfies readonly Voice[];
+    return (result.kind === VoiceListKind.VOICES ? result.voices : []) satisfies readonly Voice[];
   }
 
   return {

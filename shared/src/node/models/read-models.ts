@@ -1,0 +1,195 @@
+import { execFile } from "node:child_process";
+import { readdir, readFile, stat } from "node:fs/promises";
+import operatingSystem from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+
+// Where each tool keeps its list of models. A tool with no such list, such as Copilot, offers only its default.
+import { BuiltInAgentId } from "@/shared/src/agent-contract.ts";
+import type { AgentId } from "@/shared/src/agent-contract.ts";
+import type { ListedModel } from "@/shared/src/agent/models/model-catalog.ts";
+import { fileSystemProbe, searchEnvironment } from "@/shared/src/node/agents/agent-registry.ts";
+import { findExecutable, spawnPlan } from "@/shared/src/node/agents/executable-locator.ts";
+import { agentHomes } from "@/shared/src/node/pade/detection/environment.ts";
+
+import { defaultModelOf } from "./default-model.ts";
+import type { DefaultModel } from "./default-model.ts";
+import { parseAgyModels, parseClaudeCatalog, parseCodexCache, parseOpencodeModels } from "./parse-models.ts";
+import { parseJsonModelSetting, parseTomlModelSetting } from "./parse-settings.ts";
+import { readSessionModel } from "./session-model.ts";
+
+const LISTING_TIMEOUT_MS = 15_000;
+const LISTING_OUTPUT_LIMIT_BYTES = 16 * 1024 * 1024;
+
+export interface ModelSources {
+  readonly variables: Readonly<Record<string, string | undefined>>;
+  readonly home: string;
+  /** What `opencode models --verbose` prints. */
+  readonly opencodeOutput: () => Promise<string>;
+  /** What `agy models` prints. */
+  readonly agyOutput?: () => Promise<string>;
+  /** The model an agent says a new session of it is on; absent means none is asked. */
+  readonly sessionModel?: (agent: AgentId) => Promise<DefaultModel | undefined>;
+}
+
+async function runListing({ name, args }: { name: string; args: readonly string[] }) {
+  const environment = searchEnvironment({});
+  const executable = findExecutable({
+    name,
+    environment,
+    probe: fileSystemProbe(environment.isWindows)
+  });
+  if (executable === undefined) {
+    return "";
+  }
+
+  const plan = spawnPlan({
+    executable,
+    args,
+    isWindows: environment.isWindows
+  });
+  if ("error" in plan) {
+    return "";
+  }
+
+  const { stdout } = await promisify(execFile)(plan.command, [...plan.args], {
+    cwd: operatingSystem.homedir(),
+    timeout: LISTING_TIMEOUT_MS,
+    maxBuffer: LISTING_OUTPUT_LIMIT_BYTES,
+    windowsHide: true,
+    windowsVerbatimArguments: plan.isVerbatim
+  });
+  return stdout;
+}
+
+export const MACHINE_SOURCES: ModelSources = {
+  variables: process.env,
+  home: operatingSystem.homedir(),
+  opencodeOutput: () =>
+    runListing({
+      name: "opencode",
+      args: ["models", "--verbose"]
+    }),
+  agyOutput: () =>
+    runListing({
+      name: "agy",
+      args: ["models"]
+    }),
+  sessionModel: readSessionModel
+};
+
+async function newestJson(folder: string) {
+  const names = (await readdir(folder)).filter(name => name.endsWith(".json"));
+  const files = await Promise.all(
+    names.map(async name => {
+      const file = path.join(folder, name);
+      return {
+        file,
+        modifiedAt: (await stat(file)).mtimeMs
+      };
+    })
+  );
+  const [newest] = files.toSorted((first, second) => second.modifiedAt - first.modifiedAt);
+  return newest === undefined ? "" : readFile(newest.file, "utf8");
+}
+
+async function readListed({ agent, sources }: { agent: AgentId; sources: ModelSources }) {
+  const homes = agentHomes({
+    variables: sources.variables,
+    home: sources.home,
+    join: path.join
+  });
+  switch (agent) {
+    case BuiltInAgentId.CLAUDE:
+      return parseClaudeCatalog(await newestJson(path.join(homes.claude, "cache", "model-catalog")));
+
+    case BuiltInAgentId.CODEX:
+      return parseCodexCache(await readFile(path.join(homes.codex, "models_cache.json"), "utf8"));
+
+    case BuiltInAgentId.OPENCODE:
+      return parseOpencodeModels(await sources.opencodeOutput());
+
+    case BuiltInAgentId.AGY:
+      return parseAgyModels((await sources.agyOutput?.()) ?? "");
+
+    default:
+      return [] satisfies ListedModel[];
+  }
+}
+
+/** The agent's models; none when its list is missing or unreadable. */
+export async function readLocalModels({ agent, sources }: { agent: AgentId; sources: ModelSources }) {
+  try {
+    return await readListed({
+      agent,
+      sources
+    });
+  } catch {
+    return [] satisfies ListedModel[];
+  }
+}
+
+async function readConfigured({ agent, sources }: { agent: AgentId; sources: ModelSources }) {
+  const homes = agentHomes({
+    variables: sources.variables,
+    home: sources.home,
+    join: path.join
+  });
+  switch (agent) {
+    case BuiltInAgentId.CLAUDE:
+      return (
+        sources.variables["ANTHROPIC_MODEL"] ??
+        parseJsonModelSetting(await readFile(path.join(homes.claude, "settings.json"), "utf8"))
+      );
+
+    case BuiltInAgentId.CODEX:
+      return parseTomlModelSetting(await readFile(path.join(homes.codex, "config.toml"), "utf8"));
+
+    case BuiltInAgentId.OPENCODE:
+      return parseJsonModelSetting(
+        await readFile(path.join(sources.home, ".config", "opencode", "opencode.json"), "utf8")
+      );
+
+    case BuiltInAgentId.COPILOT:
+      return (
+        sources.variables["COPILOT_MODEL"] ??
+        parseJsonModelSetting(await readFile(path.join(sources.home, ".copilot", "settings.json"), "utf8"))
+      );
+
+    default:
+      return undefined;
+  }
+}
+
+async function askSession({ agent, sources }: { agent: AgentId; sources: ModelSources }) {
+  try {
+    return await sources.sessionModel?.(agent);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The model the tool answers with when none is asked for: what a session of it says, else what its settings name;
+ * undefined when it tells neither way.
+ */
+export async function readDefaultModel({ agent, sources }: { agent: AgentId; sources: ModelSources }) {
+  const told = await askSession({
+    agent,
+    sources
+  });
+  if (told !== undefined) {
+    return told;
+  }
+
+  try {
+    return defaultModelOf({
+      id: await readConfigured({
+        agent,
+        sources
+      })
+    });
+  } catch {
+    return undefined;
+  }
+}

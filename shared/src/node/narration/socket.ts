@@ -13,6 +13,8 @@ import {
 } from "@/shared/src/narration/index.ts";
 import type { SpokenWord } from "@/shared/src/narration/index.ts";
 import type { RatePercent } from "@/shared/src/narration/index.ts";
+import { RETRY_POLICIES, withRetry } from "@/shared/src/net/retry.ts";
+import { openNodeWebSocket } from "@/shared/src/node/web-socket.ts";
 
 import { EDGE_USER_AGENT, SEC_MS_GEC_VERSION, secMsGec, SYNTHESIZE_URL, TRUSTED_CLIENT_TOKEN } from "./constants.ts";
 
@@ -32,19 +34,26 @@ export interface SpeechSocket {
 /** The seam tests fake: opens a socket to `url` and reports into `handlers`. */
 export type OpenSocket = (connection: { url: string; handlers: SocketHandlers }) => SpeechSocket;
 
+export const ChunkOutcomeKind = {
+  SPOKEN: "spoken",
+  FAILED: "failed"
+} as const;
+
 /** What one synthesis request came back with. */
 export type ChunkOutcome =
   | {
-      readonly kind: "spoken";
+      readonly kind: typeof ChunkOutcomeKind.SPOKEN;
       readonly audio: Uint8Array;
       readonly words: readonly SpokenWord[];
     }
   | {
-      readonly kind: "failed";
+      readonly kind: typeof ChunkOutcomeKind.FAILED;
       readonly reason: string;
     };
 
 const NORMAL_CLOSURE_CODE = 1000;
+/** A connection that says nothing for this long is gone; a long chunk keeps talking, so it survives. */
+export const IDLE_TIMEOUT_MILLISECONDS = 15_000;
 
 export function createId() {
   return randomUUID().replaceAll("-", "");
@@ -63,7 +72,8 @@ export function synthesizeUrl({ nowMilliseconds, connectionId }: { nowMillisecon
 
 /** Node's global (undici) WebSocket, which alone takes the headers the gateway insists on. */
 export function openEdgeSocket({ url, handlers }: Parameters<OpenSocket>[0]) {
-  const socket = new WebSocket(url, {
+  const socket = openNodeWebSocket({
+    url,
     headers: {
       "User-Agent": EDGE_USER_AGENT
     }
@@ -86,8 +96,14 @@ export function openEdgeSocket({ url, handlers }: Parameters<OpenSocket>[0]) {
   } satisfies SpeechSocket;
 }
 
+interface Attempt {
+  readonly outcome: ChunkOutcome;
+  /** The connection was refused, dropped or went quiet, so asking again can succeed. Speech costs nothing. */
+  readonly isDropped: boolean;
+}
+
 /** One socket per request, as Edge opens it: speech.config, then the SSML, then frames until turn.end. */
-export function synthesizeChunk({
+function attemptChunk({
   text,
   voice,
   rate,
@@ -102,27 +118,49 @@ export function synthesizeChunk({
   now?: () => Date;
   signal?: AbortSignal;
 }) {
-  return new Promise<ChunkOutcome>(resolve => {
+  return new Promise<Attempt>(resolve => {
     const audioParts: Uint8Array[] = [];
     const words: SpokenWord[] = [];
     const link: { socket: SpeechSocket | undefined } = { socket: undefined };
     let isFinished = false;
+    let idle: ReturnType<typeof setTimeout> | undefined;
 
-    function finish(outcome: ChunkOutcome) {
+    function finish({ outcome, isDropped = false }: { outcome: ChunkOutcome; isDropped?: boolean }) {
       if (isFinished) {
         return;
       }
 
       isFinished = true;
+      clearTimeout(idle);
       signal?.removeEventListener("abort", onAbort);
       link.socket?.close();
-      resolve(outcome);
+      resolve({
+        outcome,
+        isDropped: isDropped && signal?.aborted !== true
+      });
+    }
+
+    function drop(reason: string) {
+      finish({
+        outcome: {
+          kind: ChunkOutcomeKind.FAILED,
+          reason
+        },
+        isDropped: true
+      });
+    }
+
+    function heard() {
+      clearTimeout(idle);
+      idle = setTimeout(() => drop("The Read Aloud service stopped answering"), IDLE_TIMEOUT_MILLISECONDS);
     }
 
     function onAbort() {
       finish({
-        kind: "failed",
-        reason: "The narration was cancelled"
+        outcome: {
+          kind: ChunkOutcomeKind.FAILED,
+          reason: "The narration was cancelled"
+        }
       });
     }
 
@@ -145,6 +183,7 @@ export function synthesizeChunk({
 
     const handlers: SocketHandlers = {
       onOpen() {
+        heard();
         link.socket?.send(configMessage({ timestamp: frameTimestamp(now()) }));
         link.socket?.send(
           ssmlMessage({
@@ -159,12 +198,15 @@ export function synthesizeChunk({
         );
       },
       onText(data) {
+        heard();
         const frame = parseTextFrame(data);
         if (frame.path === FramePath.TURN_END) {
           finish({
-            kind: "spoken",
-            audio: concatenated(),
-            words
+            outcome: {
+              kind: ChunkOutcomeKind.SPOKEN,
+              audio: concatenated(),
+              words
+            }
           });
           return;
         }
@@ -176,8 +218,10 @@ export function synthesizeChunk({
         const metadata = parseWordMetadata(frame.body);
         if (!metadata.ok) {
           finish({
-            kind: "failed",
-            reason: `Unreadable word timings: ${metadata.error}`
+            outcome: {
+              kind: ChunkOutcomeKind.FAILED,
+              reason: `Unreadable word timings: ${metadata.error}`
+            }
           });
           return;
         }
@@ -185,6 +229,7 @@ export function synthesizeChunk({
         words.push(...metadata.value);
       },
       onBinary(data) {
+        heard();
         const frame = parseBinaryFrame(data);
         const isAudioFrame = frame?.path === FramePath.AUDIO && frame.audio.byteLength > 0;
         if (isAudioFrame) {
@@ -192,18 +237,13 @@ export function synthesizeChunk({
         }
       },
       onError(reason) {
-        finish({
-          kind: "failed",
-          reason
-        });
+        drop(reason);
       },
       onClose(code) {
-        finish({
-          kind: "failed",
-          reason: `Connection dropped before the audio finished (${code})`
-        });
+        drop(`Connection dropped before the audio finished (${code})`);
       }
     };
+    heard();
     link.socket = openSocket({
       url: synthesizeUrl({
         nowMilliseconds: now().getTime(),
@@ -212,4 +252,16 @@ export function synthesizeChunk({
       handlers
     });
   });
+}
+
+/** Synthesizes one chunk, asking again while the gateway turns the connection down or it drops. */
+export async function synthesizeChunk(request: Parameters<typeof attemptChunk>[0]) {
+  const attempt = await withRetry({
+    attempt: () => attemptChunk(request),
+    // The gateway answers a share of handshakes with 429, and takes the same request a moment later
+    judge: result => (result.isDropped ? {} : undefined),
+    policy: RETRY_POLICIES.speech,
+    signal: request.signal
+  });
+  return attempt.outcome;
 }

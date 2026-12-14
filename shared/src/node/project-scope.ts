@@ -2,25 +2,56 @@ import { readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 
 import type { ProjectPath } from "@/shared/src/model.ts";
-import { splitLines } from "@/shared/src/walkthrough/fenced-blocks.ts";
+import { splitLines } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
+
+/** How much a tool may show the model, so one call cannot flood the conversation. */
+export interface ToolLimits {
+  readonly maxReadLines: number;
+  readonly maxListEntries: number;
+  readonly maxMatches: number;
+  readonly maxFilesSearched: number;
+  readonly maxFileBytes: number;
+  readonly maxLineLength: number;
+  readonly maxResultLength: number;
+}
+
+export const DEFAULT_TOOL_LIMITS: ToolLimits = {
+  maxReadLines: 300,
+  maxListEntries: 200,
+  maxMatches: 60,
+  maxFilesSearched: 5000,
+  maxFileBytes: 1024 * 1024,
+  maxLineLength: 240,
+  maxResultLength: 16_000
+};
+
+export const ResolvedPathKind = {
+  INSIDE: "inside",
+  REFUSED: "refused"
+} as const;
 
 export type Resolved =
   | {
-      readonly kind: "inside";
+      readonly kind: typeof ResolvedPathKind.INSIDE;
       readonly path: string;
     }
   | {
-      readonly kind: "refused";
+      readonly kind: typeof ResolvedPathKind.REFUSED;
       readonly reason: string;
     };
 
+export const FileTextKind = {
+  LINES: "lines",
+  UNREADABLE: "unreadable"
+} as const;
+
 export type FileText =
   | {
-      readonly kind: "lines";
+      readonly kind: typeof FileTextKind.LINES;
       readonly lines: readonly string[];
     }
   | {
-      readonly kind: "unreadable";
+      readonly kind: typeof FileTextKind.UNREADABLE;
       readonly reason: string;
     };
 
@@ -99,14 +130,6 @@ function exists(target: string) {
   }
 }
 
-export function isDirectory(target: string) {
-  try {
-    return statSync(target).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
 function isBinary(bytes: Uint8Array) {
   return bytes.subarray(0, BINARY_SAMPLE_BYTES).includes(0);
 }
@@ -114,7 +137,7 @@ function isBinary(bytes: Uint8Array) {
 function decode(bytes: Uint8Array) {
   if (isBinary(bytes)) {
     return {
-      kind: "unreadable",
+      kind: FileTextKind.UNREADABLE,
       reason: "a binary file"
     } satisfies FileText;
   }
@@ -127,13 +150,13 @@ function decode(bytes: Uint8Array) {
     const lines = splitLines(text);
     const hasFinalNewline = lines.at(-1) === "";
     return {
-      kind: "lines",
+      kind: FileTextKind.LINES,
       lines: hasFinalNewline ? lines.slice(0, -1) : lines
     } satisfies FileText;
   } catch (error) {
     if (error instanceof TypeError) {
       return {
-        kind: "unreadable",
+        kind: FileTextKind.UNREADABLE,
         reason: "not UTF-8 text (invalid bytes)"
       } satisfies FileText;
     }
@@ -146,40 +169,35 @@ function decode(bytes: Uint8Array) {
  * What the read-only tools may see of a project: only paths inside the root (by the normalized path and, when it
  * exists, the real one, so a link cannot lead out), never build output, dependencies, VCS folders or binary files.
  */
-export class ProjectScope {
-  readonly root: string;
-  private realRootCache: string | undefined;
-
-  constructor(
-    root: string,
-    private readonly maxFileBytes: number
-  ) {
-    this.root = path.resolve(root);
+export function createProjectScope({ root: given, maxFileBytes }: { root: string; maxFileBytes: number }) {
+  const root = path.resolve(given);
+  let realRootCache: string | undefined;
+  function realRoot() {
+    realRootCache ??= realPathOrUndefined(root) ?? root;
+    return realRootCache;
+  }
+  function display(projectPath: ProjectPath | undefined) {
+    return projectPath ?? "the project root";
   }
 
-  private get realRoot() {
-    this.realRootCache ??= realPathOrUndefined(this.root) ?? this.root;
-    return this.realRootCache;
-  }
-
-  resolve(projectPath: ProjectPath | undefined) {
-    const target = projectPath === undefined ? this.root : path.resolve(this.root, projectPath);
-    const shown = this.display(projectPath);
+  function resolve(projectPath: ProjectPath | undefined) {
+    const target = projectPath === undefined ? root : path.resolve(root, projectPath);
+    const shown = display(projectPath);
     if (
       !isInside({
-        root: this.root,
+        root,
         target
       })
     ) {
       return {
-        kind: "refused",
+        kind: ResolvedPathKind.REFUSED,
         reason: `${shown} is outside the project`
       } satisfies Resolved;
     }
 
     if (!exists(target)) {
       return {
-        kind: "refused",
+        kind: ResolvedPathKind.REFUSED,
         reason: `${shown} does not exist`
       } satisfies Resolved;
     }
@@ -188,63 +206,46 @@ export class ProjectScope {
     const isOutsideRoot =
       real === undefined ||
       !isInside({
-        root: this.realRoot,
+        root: realRoot(),
         target: real
       });
     if (isOutsideRoot) {
       return {
-        kind: "refused",
+        kind: ResolvedPathKind.REFUSED,
         reason: `${shown} is outside the project`
       } satisfies Resolved;
     }
 
     const isHidden = path
-      .relative(this.root, target)
+      .relative(root, target)
       .split(path.sep)
       .some(segment => SKIPPED_NAMES.has(segment));
     if (isHidden) {
       return {
-        kind: "refused",
+        kind: ResolvedPathKind.REFUSED,
         reason: `${shown} is in a folder the tools skip (build output, dependencies or VCS)`
       } satisfies Resolved;
     }
 
     return {
-      kind: "inside",
+      kind: ResolvedPathKind.INSIDE,
       path: target
     } satisfies Resolved;
   }
 
-  /** A folder the tools never enter, or a file kind they never show. */
-  isSkipped(target: string) {
-    const name = path.basename(target);
-    const isSkippedFolder = SKIPPED_NAMES.has(name) && isDirectory(target);
-    const dot = name.lastIndexOf(".");
-    const extension = dot < 0 ? "" : name.slice(dot + 1).toLowerCase();
-    return isSkippedFolder || SKIPPED_EXTENSIONS.has(extension);
-  }
-
-  relative(file: string) {
-    return path.relative(this.root, file).split(path.sep).join("/");
-  }
-
-  display(projectPath: ProjectPath | undefined) {
-    return projectPath ?? "the project root";
-  }
-
-  readText(file: string) {
+  function readText(file: string) {
     try {
       const stats = statSync(file);
       if (!stats.isFile()) {
         return {
-          kind: "unreadable",
+          kind: FileTextKind.UNREADABLE,
           reason: "not a file"
         } satisfies FileText;
       }
 
-      if (stats.size > this.maxFileBytes) {
+      if (stats.size > maxFileBytes) {
         return {
-          kind: "unreadable",
+          kind: FileTextKind.UNREADABLE,
           reason: `too large to show (${stats.size} bytes)`
         } satisfies FileText;
       }
@@ -253,7 +254,7 @@ export class ProjectScope {
     } catch (error) {
       if (error instanceof Error && "code" in error) {
         return {
-          kind: "unreadable",
+          kind: FileTextKind.UNREADABLE,
           reason: `could not be read (${error.message})`
         } satisfies FileText;
       }
@@ -261,4 +262,15 @@ export class ProjectScope {
       throw error;
     }
   }
+
+  return {
+    root,
+    resolve,
+    relative: (file: string) => path.relative(root, file).split(path.sep).join("/"),
+    display,
+    readText
+  } as const;
 }
+
+/** A project scope made by `createProjectScope`. */
+export type ProjectScope = ReturnType<typeof createProjectScope>;
