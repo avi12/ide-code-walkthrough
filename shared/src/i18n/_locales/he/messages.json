@@ -1,0 +1,1148 @@
+{
+  "empty_chat": {
+    "message": "שאלו איך משהו בפרויקט הזה עובד. התשובה חוזרת כסיור מודרך שאפשר לעבור עליו צעד אחר צעד לצד הקוד."
+  },
+  "chat_mic_dictate": {
+    "message": "הכתבה בהקלדה קולית"
+  },
+  "label_back_sentence": {
+    "message": "משפט אחורה"
+  },
+  "pade_connected_label": {
+    "message": "הפעלת PADE מחוברת"
+  },
+  "pade_connected_detail": {
+    "message": "בחרו \"שינוי קוד\" בשלב כדי לשלוח אותו לשם"
+  },
+  "pade_found_label": {
+    "message": "נמצאה הפעלת PADE, אך אי אפשר לשלוח אליה שינויים"
+  },
+  "pade_found_detail": {
+    "message": "המודל שלה משמש כאן; ל-PADE אין חיבור פעיל לשליחת שינוי"
+  },
+  "tooltip_recents": {
+    "message": "שיחות אחרונות: המשיכו סיור קודם מהמקום שבו עצרתם, או נקו אותן"
+  },
+  "tooltip_toggle_editor": {
+    "message": "הפעלה וכיבוי של ההדגשה בעורך; הסיור נמשך"
+  },
+  "tooltip_new_chat": {
+    "message": "שיחה חדשה: התחלה נקייה. השיחה הנוכחית נשארת ברשימת האחרונות"
+  },
+  "tooltip_model": {
+    "message": "איזה סוכן עונה, ואיזה מודל"
+  },
+  "tooltip_effort": {
+    "message": "כמה המודל משקיע בחשיבה"
+  },
+  "tooltip_stale_step": {
+    "message": "הקוד שהשלב הזה נשען עליו השתנה. צרו מחדש מכאן."
+  },
+  "tooltip_back_sentence": {
+    "message": "משפט אחורה: מתחיל מחדש את המשפט הנוכחי אם הוא כבר בעיצומו"
+  },
+  "tooltip_forward_sentence": {
+    "message": "משפט קדימה"
+  },
+  "tooltip_previous_step": {
+    "message": "השלב הקודם"
+  },
+  "tooltip_next_step": {
+    "message": "השלב הבא"
+  },
+  "tooltip_play": {
+    "message": "הקראת השלב בקול"
+  },
+  "tooltip_pause": {
+    "message": "השהיה"
+  },
+  "picker_model": {
+    "message": "סוכן ומודל"
+  },
+  "picker_search_models": {
+    "message": "חיפוש סוכנים ומודלים"
+  },
+  "picker_no_models": {
+    "message": "אין תוצאות"
+  },
+  "picker_effort": {
+    "message": "מאמץ"
+  },
+  "picker_current": {
+    "message": "נוכחי"
+  },
+  "picker_default_model": {
+    "message": "מודל ברירת מחדל"
+  },
+  "picker_manage_models": {
+    "message": "ניהול מודלים…"
+  },
+  "picker_add_agent": {
+    "message": "הוספת סוכן…"
+  },
+  "picker_other_agents": {
+    "message": "סוכנים נוספים"
+  },
+  "recents_title": {
+    "message": "שיחות אחרונות"
+  },
+  "recents_empty": {
+    "message": "אין שיחות אחרונות"
+  },
+  "recents_delete": {
+    "message": "מחיקת השיחה הזו"
+  },
+  "recents_delete_all": {
+    "message": "מחיקת הכול"
+  },
+  "recents_pick": {
+    "message": "המשיכו סיור קודם"
+  },
+  "reply_ask_tab": {
+    "message": "שאלה"
+  },
+  "reply_ask_placeholder": {
+    "message": "שאלו על השלב הזה"
+  },
+  "reply_ask_submit": {
+    "message": "שאלה"
+  },
+  "reply_change_tab": {
+    "message": "שינוי קוד"
+  },
+  "reply_change_placeholder": {
+    "message": "תארו את השינוי בשלב הזה"
+  },
+  "reply_change_submit": {
+    "message": "שליחה ל-PADE"
+  },
+  "reply_legend": {
+    "message": "מה לעשות עם הטקסט שלכם"
+  },
+  "reply_label_change": {
+    "message": "שינוי"
+  },
+  "reply_label_question": {
+    "message": "שאלה"
+  },
+  "reply_prompt": {
+    "message": "תגובה על השלב הזה"
+  },
+  "change_note": {
+    "message": "הפעלת PADE שלכם מבצעת אותו"
+  },
+  "auto_regenerate_label": {
+    "message": "יצירה מחדש של שלבים כשהקוד שלהם משתנה"
+  },
+  "prompt_placeholder": {
+    "message": "איך ... עובד?"
+  },
+  "step_position": {
+    "message": "שלב $INDEX$ מתוך $COUNT$",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "index"
+      },
+      "count": {
+        "content": "$2",
+        "example": "count"
+      }
+    }
+  },
+  "step_position_titled": {
+    "message": "שלב $INDEX$ מתוך $COUNT$ · $TITLE$",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "index"
+      },
+      "count": {
+        "content": "$2",
+        "example": "count"
+      },
+      "title": {
+        "content": "$3",
+        "example": "title"
+      }
+    }
+  },
+  "busy_working": {
+    "message": "עובד"
+  },
+  "busy_cancel": {
+    "message": "ביטול"
+  },
+  "composer_send": {
+    "message": "שליחה"
+  },
+  "diagram_drawing": {
+    "message": "מצייר תרשים"
+  },
+  "diagram_failed": {
+    "message": "לא ניתן לצייר את התרשים, לכן מוצג המקור שלו"
+  },
+  "diagram_source_label": {
+    "message": "מקור התרשים"
+  },
+  "diagram_open": {
+    "message": "פתיחת התרשים"
+  },
+  "thread_label": {
+    "message": "שיחה על השלב הזה"
+  },
+  "subtitles_label": {
+    "message": "קריינות"
+  },
+  "answer_play": {
+    "message": "הקראת התשובה בקול"
+  },
+  "voice_preparing": {
+    "message": "מכין את הקול..."
+  },
+  "step_press_play": {
+    "message": "לחצו על ניגון כדי להאזין"
+  },
+  "streaming_writing": {
+    "message": "כותב את הסיור"
+  },
+  "streaming_steps_one": {
+    "message": "כותב את הסיור: שלב אחד עד כה"
+  },
+  "streaming_steps_other": {
+    "message": "כותב את הסיור: $COUNT$ שלבים עד כה",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "count"
+      }
+    }
+  },
+  "effort_low": {
+    "message": "נמוך"
+  },
+  "effort_medium": {
+    "message": "בינוני"
+  },
+  "effort_high": {
+    "message": "גבוה"
+  },
+  "effort_xhigh": {
+    "message": "גבוה מאוד"
+  },
+  "effort_max": {
+    "message": "מרבי"
+  },
+  "agents_pick": {
+    "message": "הוספת סוכן מהמרשם של ACP"
+  },
+  "agents_custom": {
+    "message": "הוספת סוכן מותאם אישית…"
+  },
+  "agents_custom_detail": {
+    "message": "פתיחת ‎~/.jetbrains/acp.json, שגם IntelliJ קורא"
+  },
+  "agents_remove": {
+    "message": "הסרת סוכן…"
+  },
+  "agents_remove_pick": {
+    "message": "איזה סוכן להסיר מ־acp.json?"
+  },
+  "agents_registry": {
+    "message": "מרשם ACP"
+  },
+  "agents_installing": {
+    "message": "$AGENT$ מתווסף…",
+    "placeholders": {
+      "agent": {
+        "content": "$1",
+        "example": "agent"
+      }
+    }
+  },
+  "agents_added": {
+    "message": "$AGENT$ נוסף.",
+    "placeholders": {
+      "agent": {
+        "content": "$1",
+        "example": "agent"
+      }
+    }
+  },
+  "agents_removed": {
+    "message": "$AGENT$ הוסר.",
+    "placeholders": {
+      "agent": {
+        "content": "$1",
+        "example": "agent"
+      }
+    }
+  },
+  "agents_failed": {
+    "message": "לא ניתן לשנות את רשימת הסוכנים: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "agents_registry_failed": {
+    "message": "לא ניתן לקרוא את מרשם ACP: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "api_key_pick_set": {
+    "message": "עבור איזה ספק להגדיר מפתח API?"
+  },
+  "api_key_pick_clear": {
+    "message": "מפתח ה-API של איזה ספק למחוק?"
+  },
+  "api_key_prompt": {
+    "message": "מפתח API של $PROVIDER$ (נשמר באחסון הסודי של VS Code; משתנה סביבה גובר עליו)",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "provider"
+      }
+    }
+  },
+  "api_key_saved": {
+    "message": "המפתח של $PROVIDER$ נשמר.",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "provider"
+      }
+    }
+  },
+  "api_key_cleared": {
+    "message": "המפתח של $PROVIDER$ נמחק.",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "provider"
+      }
+    }
+  },
+  "voices_unavailable": {
+    "message": "לא ניתן לקבל את רשימת הקולות של Read Aloud. בדקו את החיבור ונסו שוב."
+  },
+  "voice_language_title": {
+    "message": "קול קריינות (1 מתוך 2): שפה"
+  },
+  "voice_language_placeholder": {
+    "message": "הקלידו כדי לחפש שפה"
+  },
+  "voice_voice_title": {
+    "message": "קול קריינות (2 מתוך 2): $LANGUAGE$",
+    "placeholders": {
+      "language": {
+        "content": "$1",
+        "example": "language"
+      }
+    }
+  },
+  "voice_voice_placeholder": {
+    "message": "הקלידו כדי לחפש קול"
+  },
+  "system_dictation_failed": {
+    "message": "לא ניתן היה לפתוח את ההקלדה הקולית של המערכת: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "x"
+      }
+    }
+  },
+  "hint_narration_off": {
+    "message": "הקריינות כבויה. הפעילו את codeWalkthrough.narration.enabled כדי לשמוע את השלבים."
+  },
+  "narration_off": {
+    "message": "הקריינות כבויה בהגדרות"
+  },
+  "narration_failed": {
+    "message": "לא ניתן להקריא זאת: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "pade_no_session": {
+    "message": "אף הפעלת PADE לא פתחה את החלון הזה"
+  },
+  "pade_closed": {
+    "message": "הפעלת PADE נסגרה"
+  },
+  "change_request": {
+    "message": "בקשת שינוי: $TEXT$",
+    "placeholders": {
+      "text": {
+        "content": "$1",
+        "example": "text"
+      }
+    }
+  },
+  "area_frontend": {
+    "message": "צד לקוח"
+  },
+  "area_backend": {
+    "message": "צד שרת"
+  },
+  "area_shared": {
+    "message": "משותף"
+  },
+  "area_data": {
+    "message": "נתונים"
+  },
+  "area_infra": {
+    "message": "תשתית"
+  },
+  "area_tooling": {
+    "message": "כלים"
+  },
+  "a11y_recents": {
+    "message": "שיחות אחרונות"
+  },
+  "a11y_toggle_editor": {
+    "message": "הפעלה או כיבוי של ההדגשה בעורך"
+  },
+  "a11y_new_chat": {
+    "message": "שיחה חדשה"
+  },
+  "a11y_stale_step": {
+    "message": "יצירה מחדש מהשלב הזה"
+  },
+  "a11y_back_sentence": {
+    "message": "משפט אחורה"
+  },
+  "a11y_forward_sentence": {
+    "message": "משפט קדימה"
+  },
+  "a11y_question": {
+    "message": "שאלה"
+  },
+  "a11y_messages": {
+    "message": "הודעות השיחה"
+  },
+  "a11y_current_step": {
+    "message": "השלב הנוכחי"
+  },
+  "a11y_selected": {
+    "message": "נבחר"
+  },
+  "a11y_audio": {
+    "message": "אודיו הקריינות"
+  },
+  "a11y_diagram": {
+    "message": "תרשים"
+  },
+  "a11y_preview": {
+    "message": "תצוגה מקדימה של הקול"
+  },
+  "pade_sent": {
+    "message": "נשלח ל-PADE; עקבו אחר השינוי שם"
+  },
+  "pade_unreachable": {
+    "message": "לא ניתן להגיע ל-PADE: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "step_file_missing": {
+    "message": "קובץ שלב הסיור לא נמצא: $FILE$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "file"
+      }
+    }
+  },
+  "no_agent": {
+    "message": "לא נמצא סוכן. התקינו את Claude Code, Codex, opencode או Copilot CLI, או בחרו סוכן API בהגדרות"
+  },
+  "no_folder": {
+    "message": "פתחו קודם תיקייה: הסוכן צריך פרויקט לקרוא"
+  },
+  "asking_agent": {
+    "message": "שואל את $AGENT$",
+    "placeholders": {
+      "agent": {
+        "content": "$1",
+        "example": "agent"
+      }
+    }
+  },
+  "agent_failed": {
+    "message": "הסוכן נכשל: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "editor_models_name": {
+    "message": "$VENDOR$ (VS Code)",
+    "placeholders": {
+      "vendor": {
+        "content": "$1",
+        "example": "vendor"
+      }
+    }
+  },
+  "editor_model_missing": {
+    "message": "$MODEL$ כבר לא נמצא בין מודלי השפה של VS Code. בחרו מודל אחר.",
+    "placeholders": {
+      "model": {
+        "content": "$1",
+        "example": "model"
+      }
+    }
+  },
+  "editor_model_justification": {
+    "message": "‏Code Walkthrough שואל את המודל הזה את השאלות שלכם על הקוד."
+  },
+  "audio_player_missing": {
+    "message": "לא נמצא נגן שמע להקראה. התקן אחד מאלה: $TOOLS$.",
+    "placeholders": {
+      "tools": {
+        "content": "$1",
+        "example": "x"
+      }
+    }
+  },
+  "audio_player_failed": {
+    "message": "לא ניתן היה לנגן את ההקראה: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "x"
+      }
+    }
+  },
+  "audio_decode_failed": {
+    "message": "לא ניתן היה לקרוא את שמע ההקראה: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "x"
+      }
+    }
+  },
+  "audio_play_failed": {
+    "message": "לא ניתן להשמיע את השמע: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "manifest_display_name": {
+    "message": "סיור בקוד"
+  },
+  "manifest_description": {
+    "message": "שאלו סוכן קוד איך משהו בפרויקט עובד ועקבו אחר התשובה כסיור מודרך צעד אחר צעד לצד הקוד, עם קריינות"
+  },
+  "manifest_container_title": {
+    "message": "סיור בקוד"
+  },
+  "manifest_command_ask_title": {
+    "message": "בקשת סיור..."
+  },
+  "manifest_command_replyToStep_title": {
+    "message": "תגובה על השלב הזה..."
+  },
+  "manifest_command_next_title": {
+    "message": "השלב הבא"
+  },
+  "manifest_command_previous_title": {
+    "message": "השלב הקודם"
+  },
+  "manifest_command_showStep_title": {
+    "message": "הצגת הסבר השלב"
+  },
+  "manifest_command_toggleEditor_title": {
+    "message": "הצגה או הסתרה של הסיור בעורך"
+  },
+  "manifest_command_addAgent_title": {
+    "message": "הוספת סוכן…"
+  },
+  "manifest_command_chooseVoice_title": {
+    "message": "בחירת קול קריינות"
+  },
+  "manifest_command_cancel_title": {
+    "message": "עצירת הסוכן"
+  },
+  "manifest_command_reset_title": {
+    "message": "שיחה חדשה"
+  },
+  "manifest_command_refreshAgents_title": {
+    "message": "חיפוש סוכנים מחדש"
+  },
+  "manifest_command_setApiKey_title": {
+    "message": "הגדרת מפתח API..."
+  },
+  "manifest_command_clearApiKey_title": {
+    "message": "מחיקת מפתח API..."
+  },
+  "manifest_command_recentChats_title": {
+    "message": "שיחות אחרונות"
+  },
+  "manifest_command_clearRecents_title": {
+    "message": "ניקוי השיחות האחרונות"
+  },
+  "manifest_command_openSettings_title": {
+    "message": "פתיחת ההגדרות"
+  },
+  "manifest_config_title": {
+    "message": "סיור בקוד"
+  },
+  "manifest_setting_agent_markdown": {
+    "message": "הסוכן שעונה. מפתחות API לעולם אינם נשמרים בהגדרות: השתמשו בפקודה \"הגדרת מפתח API\" או במשתנה הסביבה של הספק. סוכן Agent Client Protocol מהקובץ `~/.jetbrains/acp.json` הוא `acp:` ואחריו שמו, והבורר בשיחה מגדיר אותו עבורכם."
+  },
+  "manifest_setting_agent_enum_0": {
+    "message": "ה-CLI הראשון שמותקן (לעולם לא סוכן API: הם שולחים קוד החוצה)"
+  },
+  "manifest_setting_agent_enum_1": {
+    "message": "Claude Code CLI"
+  },
+  "manifest_setting_agent_enum_2": {
+    "message": "Codex CLI"
+  },
+  "manifest_setting_agent_enum_3": {
+    "message": "opencode CLI"
+  },
+  "manifest_setting_agent_enum_4": {
+    "message": "GitHub Copilot CLI"
+  },
+  "manifest_setting_agent_cli_agy": {
+    "message": "Antigravity CLI"
+  },
+  "manifest_setting_agent_cli_gemini": {
+    "message": "Gemini CLI"
+  },
+  "manifest_setting_agent_cli_cursor_agent": {
+    "message": "Cursor"
+  },
+  "manifest_setting_agent_cli_qwen": {
+    "message": "Qwen Code"
+  },
+  "manifest_setting_agent_cli_grok": {
+    "message": "Grok Build"
+  },
+  "manifest_setting_agent_cli_kimi": {
+    "message": "Kimi Code"
+  },
+  "manifest_setting_agent_cli_goose": {
+    "message": "goose"
+  },
+  "manifest_setting_agent_cli_droid": {
+    "message": "Factory Droid"
+  },
+  "manifest_setting_agent_cli_kiro_cli": {
+    "message": "Kiro CLI"
+  },
+  "manifest_setting_agent_cli_cline": {
+    "message": "Cline"
+  },
+  "manifest_setting_agent_cli_vibe_acp": {
+    "message": "Mistral Vibe"
+  },
+  "manifest_setting_agent_enum_5": {
+    "message": "Anthropic API"
+  },
+  "manifest_setting_agent_enum_6": {
+    "message": "OpenAI API"
+  },
+  "manifest_setting_agent_enum_7": {
+    "message": "Gemini API"
+  },
+  "manifest_setting_agent_enum_8": {
+    "message": "Meta Llama API"
+  },
+  "manifest_setting_agent_enum_9": {
+    "message": "xAI API"
+  },
+  "manifest_setting_agent_enum_10": {
+    "message": "Mistral API"
+  },
+  "manifest_setting_agent_enum_11": {
+    "message": "DeepSeek API"
+  },
+  "manifest_setting_agent_enum_12": {
+    "message": "Groq API"
+  },
+  "manifest_setting_agent_enum_13": {
+    "message": "OpenRouter"
+  },
+  "manifest_setting_agent_enum_14": {
+    "message": "Ollama (מקומי)"
+  },
+  "manifest_setting_agent_enum_15": {
+    "message": "LM Studio (מקומי)"
+  },
+  "manifest_setting_agent_enum_16": {
+    "message": "כל שרת תואם OpenAI"
+  },
+  "manifest_setting_agent_enum_17": {
+    "message": "Microsoft Copilot (copilot.com)"
+  },
+  "manifest_setting_models_markdown": {
+    "message": "המודל של כל סוכן, לפי מזהה סוכן, למשל `{ \"claude\": \"sonnet\" }`. סוכן ללא ערך משתמש בברירת המחדל שלו."
+  },
+  "manifest_setting_efforts_markdown": {
+    "message": "רמת המאמץ בחשיבה לכל סוכן שיש לו את ההגדרה, לפי מזהה סוכן, למשל `{ \"claude\": \"high\" }`."
+  },
+  "manifest_setting_baseurls_markdown": {
+    "message": "כתובת השרת של כל סוכן API, לפי מזהה סוכן, למשל `{ \"ollama\": \"http://localhost:11434\" }`. סוכן ללא ערך משתמש בכתובת ברירת המחדל שלו."
+  },
+  "manifest_setting_narration_enabled_description": {
+    "message": "להציע הקראה בקול של קריינות כל שלב בקול של Edge Read Aloud."
+  },
+  "manifest_setting_narration_autoplay_description": {
+    "message": "להתחיל להקריא שלב ברגע שהוא נפתח."
+  },
+  "manifest_setting_narration_voice_description": {
+    "message": "קול Edge Read Aloud, לפי שם קצר, למשל en-US-AriaNeural."
+  },
+  "manifest_setting_narration_rate_description": {
+    "message": "כמה מהר יותר (חיובי) או לאט יותר (שלילי) ממהירות הקול הרגילה לדבר, באחוזים."
+  },
+  "manifest_setting_micmode_description": {
+    "message": "מה כפתור המיקרופון עושה."
+  },
+  "manifest_setting_micmode_enum_0": {
+    "message": "הקלדה קולית: ב-Windows וב-macOS נפתחת ההקלדה הקולית של המערכת; ב-Linux לוחצים על המיקרופון ומדברים, והדברים מומרים לטקסט במחשב שלך (מודל הדיבור מורד פעם אחת, בשימוש הראשון)."
+  },
+  "manifest_setting_micmode_enum_1": {
+    "message": "ללא כפתור מיקרופון"
+  },
+  "manifest_setting_padereply_enabled_description": {
+    "message": "להציע שליחת בקשת שינוי על שלב להפעלת PADE שממנה נפתח החלון הזה."
+  },
+  "manifest_setting_walkthrough_autoregenerate_description": {
+    "message": "לכתוב מחדש מעצמו את השלבים המושפעים כשקוד שהסיור נשען עליו משתנה."
+  },
+  "jb_title": {
+    "message": "סיור בקוד",
+    "description": "Name of the plugin: tool window, settings page, balloon title"
+  },
+  "jb_action_ask": {
+    "message": "שאל על הקוד...",
+    "description": "Action: ask the agent about the code"
+  },
+  "jb_action_ask_description": {
+    "message": "שאל את הסוכן איך משהו בפרויקט הזה עובד",
+    "description": "Action description"
+  },
+  "jb_action_next": {
+    "message": "השלב הבא בסיור",
+    "description": "Action: next step"
+  },
+  "jb_action_next_description": {
+    "message": "הצג את השלב הבא בסיור",
+    "description": "Action description"
+  },
+  "jb_action_previous": {
+    "message": "השלב הקודם בסיור",
+    "description": "Action: previous step"
+  },
+  "jb_action_previous_description": {
+    "message": "הצג את השלב הקודם בסיור",
+    "description": "Action description"
+  },
+  "jb_action_toggle_editor": {
+    "message": "הצג את הסיור בעורך",
+    "description": "Action: show the step in the editor"
+  },
+  "jb_action_toggle_editor_description": {
+    "message": "הפעל או כבה את ההדגשה והכרטיס של השלב בעורך; הסיור ממשיך",
+    "description": "Action description"
+  },
+  "jb_hint_narration_off": {
+    "message": "ההקראה כבויה. הפעל אותה ב-Settings | Tools | Code Walkthrough כדי לשמוע את השלבים.",
+    "description": "Hint when the user presses play with narration off"
+  },
+  "jb_pick_agent": {
+    "message": "בחר מי עונה בחלונית הצ'אט.",
+    "description": "Help line in Settings"
+  },
+  "jb_agents": {
+    "message": "סוכנים",
+    "description": "Settings list name and header"
+  },
+  "jb_narration": {
+    "message": "הקראה",
+    "description": "Settings header"
+  },
+  "jb_api_key": {
+    "message": "מפתח API",
+    "description": "Field name"
+  },
+  "jb_base_url": {
+    "message": "כתובת בסיס",
+    "description": "Field name"
+  },
+  "jb_language": {
+    "message": "שפה",
+    "description": "Field name"
+  },
+  "jb_language_placeholder": {
+    "message": "הקלד כדי למצוא שפה",
+    "description": "Placeholder of the language field"
+  },
+  "jb_voice": {
+    "message": "קול",
+    "description": "Field name"
+  },
+  "jb_speed": {
+    "message": "מהירות",
+    "description": "Field name"
+  },
+  "jb_preview_text": {
+    "message": "טקסט לדוגמה",
+    "description": "Field name"
+  },
+  "jb_mic_button": {
+    "message": "כפתור המיקרופון",
+    "description": "Field name"
+  },
+  "jb_save": {
+    "message": "שמור",
+    "description": "Button"
+  },
+  "jb_clear": {
+    "message": "נקה",
+    "description": "Button"
+  },
+  "jb_voices_loading": {
+    "message": "טוען את הקולות...",
+    "description": "Shown while the voices load"
+  },
+  "jb_starting": {
+    "message": "מפעיל את הסיור בקוד...",
+    "description": "Shown while the settings page starts"
+  },
+  "jb_offer_narration": {
+    "message": "הצע להקריא כל שלב בקול",
+    "description": "Check box"
+  },
+  "jb_auto_play": {
+    "message": "התחל להקריא ברגע שהשלב נפתח",
+    "description": "Check box"
+  },
+  "jb_offer_pade_reply": {
+    "message": "הצע להשיב לתוך סשן PADE",
+    "description": "Check box"
+  },
+  "jb_mic_voice_typing": {
+    "message": "הקלדה קולית",
+    "description": "Mic mode"
+  },
+  "jb_mic_off": {
+    "message": "בלי כפתור מיקרופון",
+    "description": "Mic mode"
+  },
+  "jb_status_acp": {
+    "message": "ACP",
+    "description": "Agent status label"
+  },
+  "jb_status_acp_note": {
+    "message": "מוגדר על ידי AI Assistant, ‏Air או acp.json. אין מה לעשות כאן.",
+    "description": "Agent status note"
+  },
+  "jb_status_ready": {
+    "message": "מוכן",
+    "description": "Agent status label"
+  },
+  "jb_status_ready_note": {
+    "message": "המפתח נשמר באחסון הסיסמאות של ה-IDE.",
+    "description": "Agent status note"
+  },
+  "jb_status_not_set_up": {
+    "message": "לא מוגדר",
+    "description": "Agent status label"
+  },
+  "jb_status_not_set_up_note": {
+    "message": "שמור מפתח API כדי להשתמש בו.",
+    "description": "Agent status note"
+  },
+  "jb_status_installed": {
+    "message": "מותקן",
+    "description": "Agent status label"
+  },
+  "jb_status_installed_note": {
+    "message": "אין מה להגדיר.",
+    "description": "Agent status note"
+  },
+  "jb_status_not_found": {
+    "message": "לא נמצא",
+    "description": "Agent status label"
+  },
+  "jb_status_not_found_note": {
+    "message": "התקן את כלי שורת הפקודה שלו ואז פתח את הדף הזה מחדש.",
+    "description": "Agent status note"
+  },
+  "jb_play_preview": {
+    "message": "נגן את הדוגמה",
+    "description": "Tooltip of the preview play button"
+  },
+  "vs_cmd_ask": {
+    "message": "שאל..."
+  },
+  "vs_cmd_next": {
+    "message": "השלב הבא"
+  },
+  "vs_cmd_previous": {
+    "message": "השלב הקודם"
+  },
+  "vs_cmd_show_step": {
+    "message": "הצגת השלב"
+  },
+  "vs_cmd_reply": {
+    "message": "תגובה לשלב..."
+  },
+  "vs_cmd_toggle_highlight": {
+    "message": "הדלקה וכיבוי של הדגשת העורך"
+  },
+  "vs_cmd_cancel": {
+    "message": "ביטול"
+  },
+  "vs_cmd_reset": {
+    "message": "איפוס"
+  },
+  "vs_cmd_narrate": {
+    "message": "הקראת השלב"
+  },
+  "vs_cmd_choose_voice": {
+    "message": "בחירת קול הקראה..."
+  },
+  "vs_cmd_refresh_agents": {
+    "message": "רענון הסוכנים"
+  },
+  "vs_cmd_set_api_key": {
+    "message": "הגדרת מפתח API..."
+  },
+  "vs_cmd_clear_api_key": {
+    "message": "מחיקת מפתח API..."
+  },
+  "vs_cmd_clear_recents": {
+    "message": "ניקוי שיחות אחרונות"
+  },
+  "vs_cmd_open_settings": {
+    "message": "פתיחת ההגדרות"
+  },
+  "vs_window_chat": {
+    "message": "צ'אט סיור בקוד"
+  },
+  "vs_window_chat_tip": {
+    "message": "השיחה עם סוכן הקוד"
+  },
+  "vs_window_step": {
+    "message": "שלב סיור בקוד"
+  },
+  "vs_window_step_tip": {
+    "message": "השלב הנוכחי בסיור"
+  },
+  "vs_reply_title": {
+    "message": "תגובה לשלב"
+  },
+  "vs_voice_title": {
+    "message": "בחירת קול הקראה"
+  },
+  "vs_voice_prompt": {
+    "message": "הקלידו כדי לסנן, ואז בחרו את הקול שמקריא את השלבים"
+  },
+  "vs_api_key_title": {
+    "message": "מפתח API"
+  },
+  "vs_api_key_prompt": {
+    "message": "מפתח ה-API של $1"
+  },
+  "vs_ok": {
+    "message": "אישור"
+  },
+  "vs_cancel": {
+    "message": "ביטול"
+  },
+  "vs_filter_label": {
+    "message": "סינון הרשימה"
+  },
+  "vs_hint_narration_off": {
+    "message": "הקריינות כבויה. הגדירו narration.enabled כ-true בקובץ ההגדרות (פתיחת ההגדרות) כדי לשמוע את השלבים בקול."
+  },
+  "vs_host_not_running": {
+    "message": "$1: תהליך המארח אינו פועל"
+  },
+  "vs_host_missing": {
+    "message": "$1: המארח חסר ($2)"
+  },
+  "vs_host_stopped": {
+    "message": "$1: המארח נעצר $2 פעמים ברציפות; פתחו מחדש את הפתרון או הפעילו מחדש את Visual Studio כדי לנסות שוב"
+  },
+  "comment_you": {
+    "message": "אתם"
+  },
+  "manifest_command_threadPlay_title": {
+    "message": "הקראה"
+  },
+  "manifest_command_threadPause_title": {
+    "message": "השהיה"
+  },
+  "manifest_command_togglePlayback_title": {
+    "message": "הפעלה או השהיה של ההקראה"
+  },
+  "manifest_command_backSentence_title": {
+    "message": "משפט אחורה"
+  },
+  "manifest_command_forwardSentence_title": {
+    "message": "משפט קדימה"
+  },
+  "manifest_configuration_stepChoice_description": {
+    "message": "הסוכן, המודלים ורמות המאמץ של שאלות על שלב, לאחר שנבחרו בכרטיס השלב. כל מה שלא הוגדר כאן עוקב אחרי הבחירה של הצ'אט."
+  },
+  "manifest_command_threadAsk_title": {
+    "message": "שאלה על השלב הזה"
+  },
+  "manifest_command_threadChange_title": {
+    "message": "בקשה לשינוי בקוד"
+  },
+  "manifest_command_pickModel_title": {
+    "message": "בחירת סוכן ומודל"
+  },
+  "manifest_command_pickEffort_title": {
+    "message": "בחירת רמת מאמץ"
+  },
+  "manifest_command_diagram_title": {
+    "message": "פתיחת התרשים"
+  },
+  "manifest_command_reload_title": {
+    "message": "כתיבה מחדש של השלבים שהשתנו"
+  },
+  "manifest_command_mic_title": {
+    "message": "הכתבה או שיחה"
+  },
+  "manifest_command_autoRegenerate_title": {
+    "message": "יצירה מחדש של שלבים כשהקוד שלהם משתנה"
+  },
+  "waiting_for_connection": {
+    "message": "ממתין לחיבור לאינטרנט. הפעולה תמשיך מהמקום שבו נעצרה."
+  },
+  "error_answer_keeps_dropping": {
+    "message": "החיבור נותק שוב ושוב, ולכן הניסיונות הופסקו: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_unreachable": {
+    "message": "לא ניתן להגיע אל $SERVICE$. בדקו את החיבור לאינטרנט.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_connection_lost": {
+    "message": "החיבור אל $SERVICE$ אבד לפני שהתשובה הגיעה.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_timed_out": {
+    "message": "$SERVICE$ לא ענה בזמן.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_local_unreachable": {
+    "message": "לא ניתן להתחבר אל $SERVICE$ בכתובת $ADDRESS$. הפעילו את $PRODUCT$ ונסו שוב.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "address": {
+        "content": "$2"
+      },
+      "product": {
+        "content": "$3"
+      }
+    }
+  },
+  "voice_typing_stop": {
+    "message": "לעצור ולהקליד את מה שנאמר"
+  },
+  "voice_typing_listening": {
+    "message": "מקשיב… לחיצה נוספת עוצרת"
+  },
+  "voice_typing_transcribing": {
+    "message": "ממיר לטקסט…"
+  },
+  "voice_typing_downloading": {
+    "message": "מוריד את מודל הדיבור ($PERCENT$%)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "40"
+      }
+    }
+  },
+  "voice_typing_nothing_heard": {
+    "message": "ההקלדה הקולית לא שמעה דבר."
+  },
+  "voice_typing_error_no_microphone": {
+    "message": "הקלדה קולית: לא נמצא מיקרופון."
+  },
+  "voice_typing_error_microphone_blocked": {
+    "message": "הקלדה קולית: המערכת חוסמת את המיקרופון. יש לאפשר לסביבת הפיתוח להשתמש בו בהגדרות הפרטיות של המערכת, ואז ללחוץ שוב על המיקרופון."
+  },
+  "voice_typing_error_microphone_failed": {
+    "message": "הקלדה קולית: המיקרופון נכשל: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "voice_typing_error_download_failed": {
+    "message": "הקלדה קולית: לא ניתן היה להוריד את מודל הדיבור. יש לבדוק את החיבור וללחוץ שוב על המיקרופון."
+  },
+  "voice_typing_error_model_corrupt": {
+    "message": "הקלדה קולית: מודל הדיבור שהורד היה פגום. לחיצה על המיקרופון תוריד אותו מחדש."
+  },
+  "voice_typing_error_model_failed": {
+    "message": "הקלדה קולית: מודל הדיבור נכשל: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "voice_typing_error_unavailable": {
+    "message": "הקלדה קולית אינה זמינה: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  }
+}

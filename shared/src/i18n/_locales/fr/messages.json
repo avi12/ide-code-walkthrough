@@ -1,0 +1,1154 @@
+{
+  "empty_chat": {
+    "message": "Demandez comment fonctionne un élément de ce projet. La réponse revient sous forme de visite guidée à parcourir pas à pas à côté du code."
+  },
+  "chat_mic_dictate": {
+    "message": "Dicter avec la saisie vocale"
+  },
+  "label_back_sentence": {
+    "message": "Phrase précédente"
+  },
+  "pade_connected_label": {
+    "message": "Session PADE connectée"
+  },
+  "pade_connected_detail": {
+    "message": "Choisissez Modifier le code sur une étape pour l'y envoyer"
+  },
+  "pade_found_label": {
+    "message": "Session PADE trouvée, elle ne peut pas recevoir de modifications"
+  },
+  "pade_found_detail": {
+    "message": "Son modèle est utilisé ici ; PADE n'offre aucune connexion active pour recevoir une modification"
+  },
+  "tooltip_recents": {
+    "message": "Discussions récentes : reprenez une visite là où vous l'aviez laissée, ou effacez-les"
+  },
+  "tooltip_toggle_editor": {
+    "message": "Activer ou désactiver la mise en évidence dans l'éditeur ; la visite continue"
+  },
+  "tooltip_new_chat": {
+    "message": "Nouvelle discussion : repartez de zéro. La discussion actuelle reste dans les récentes"
+  },
+  "tooltip_model": {
+    "message": "Quel agent répond, et avec quel modèle"
+  },
+  "tooltip_effort": {
+    "message": "L'effort de réflexion du modèle"
+  },
+  "tooltip_stale_step": {
+    "message": "Le code dont dépend cette étape a changé. Régénérez à partir d'ici."
+  },
+  "tooltip_back_sentence": {
+    "message": "Phrase précédente : redémarre celle-ci si elle est bien avancée"
+  },
+  "tooltip_forward_sentence": {
+    "message": "Phrase suivante"
+  },
+  "tooltip_previous_step": {
+    "message": "Étape précédente"
+  },
+  "tooltip_next_step": {
+    "message": "Étape suivante"
+  },
+  "tooltip_play": {
+    "message": "Lire cette étape à voix haute"
+  },
+  "tooltip_pause": {
+    "message": "Pause"
+  },
+  "picker_model": {
+    "message": "Agent et modèle"
+  },
+  "picker_search_models": {
+    "message": "Rechercher des agents et des modèles"
+  },
+  "picker_no_models": {
+    "message": "Aucun résultat"
+  },
+  "picker_effort": {
+    "message": "Effort"
+  },
+  "picker_current": {
+    "message": "Actuel"
+  },
+  "picker_default_model": {
+    "message": "Modèle par défaut"
+  },
+  "picker_manage_models": {
+    "message": "Gérer les modèles…"
+  },
+  "picker_add_agent": {
+    "message": "Ajouter un agent…"
+  },
+  "picker_other_agents": {
+    "message": "Autres agents"
+  },
+  "recents_title": {
+    "message": "Discussions récentes"
+  },
+  "recents_empty": {
+    "message": "Aucune discussion récente"
+  },
+  "recents_delete": {
+    "message": "Supprimer cette discussion"
+  },
+  "recents_delete_all": {
+    "message": "Tout supprimer"
+  },
+  "recents_pick": {
+    "message": "Reprendre une visite précédente"
+  },
+  "reply_ask_tab": {
+    "message": "Demander"
+  },
+  "reply_ask_placeholder": {
+    "message": "Posez une question sur cette étape"
+  },
+  "reply_ask_submit": {
+    "message": "Demander"
+  },
+  "reply_change_tab": {
+    "message": "Modifier le code"
+  },
+  "reply_change_placeholder": {
+    "message": "Décrivez la modification de cette étape"
+  },
+  "reply_change_submit": {
+    "message": "Envoyer à PADE"
+  },
+  "reply_legend": {
+    "message": "Que faire de votre texte"
+  },
+  "reply_label_change": {
+    "message": "Modification"
+  },
+  "reply_label_question": {
+    "message": "Question"
+  },
+  "reply_prompt": {
+    "message": "Répondre à propos de cette étape"
+  },
+  "change_note": {
+    "message": "Votre session PADE s'en charge"
+  },
+  "auto_regenerate_label": {
+    "message": "Régénérer les étapes quand leur code change"
+  },
+  "prompt_placeholder": {
+    "message": "Comment fonctionne ... ?"
+  },
+  "step_position": {
+    "message": "Étape $INDEX$ sur $COUNT$",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "index"
+      },
+      "count": {
+        "content": "$2",
+        "example": "count"
+      }
+    }
+  },
+  "step_position_titled": {
+    "message": "Étape $INDEX$ sur $COUNT$ · $TITLE$",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "index"
+      },
+      "count": {
+        "content": "$2",
+        "example": "count"
+      },
+      "title": {
+        "content": "$3",
+        "example": "title"
+      }
+    }
+  },
+  "busy_working": {
+    "message": "En cours"
+  },
+  "busy_cancel": {
+    "message": "Annuler"
+  },
+  "composer_send": {
+    "message": "Envoyer"
+  },
+  "diagram_drawing": {
+    "message": "Dessin du schéma"
+  },
+  "diagram_failed": {
+    "message": "Ce schéma ne peut pas être dessiné, voici sa source"
+  },
+  "diagram_source_label": {
+    "message": "Source du schéma"
+  },
+  "diagram_open": {
+    "message": "Ouvrir le schéma"
+  },
+  "thread_label": {
+    "message": "Conversation à propos de cette étape"
+  },
+  "subtitles_label": {
+    "message": "Narration"
+  },
+  "answer_play": {
+    "message": "Lire cette réponse à voix haute"
+  },
+  "voice_preparing": {
+    "message": "Préparation de la voix..."
+  },
+  "step_press_play": {
+    "message": "Appuyez sur lecture pour écouter"
+  },
+  "streaming_writing": {
+    "message": "Rédaction de la visite"
+  },
+  "streaming_steps_one": {
+    "message": "Rédaction de la visite : $COUNT$ étape jusqu'ici",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "count"
+      }
+    }
+  },
+  "streaming_steps_other": {
+    "message": "Rédaction de la visite : $COUNT$ étapes jusqu'ici",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "count"
+      }
+    }
+  },
+  "effort_low": {
+    "message": "Faible"
+  },
+  "effort_medium": {
+    "message": "Moyen"
+  },
+  "effort_high": {
+    "message": "Élevé"
+  },
+  "effort_xhigh": {
+    "message": "Très élevé"
+  },
+  "effort_max": {
+    "message": "Maximum"
+  },
+  "agents_pick": {
+    "message": "Ajouter un agent du registre ACP"
+  },
+  "agents_custom": {
+    "message": "Ajouter un agent personnalisé…"
+  },
+  "agents_custom_detail": {
+    "message": "Ouvre ~/.jetbrains/acp.json, qu'IntelliJ lit aussi"
+  },
+  "agents_remove": {
+    "message": "Supprimer un agent…"
+  },
+  "agents_remove_pick": {
+    "message": "Quel agent retirer d'acp.json ?"
+  },
+  "agents_registry": {
+    "message": "Registre ACP"
+  },
+  "agents_installing": {
+    "message": "Ajout de $AGENT$…",
+    "placeholders": {
+      "agent": {
+        "content": "$1",
+        "example": "agent"
+      }
+    }
+  },
+  "agents_added": {
+    "message": "$AGENT$ ajouté.",
+    "placeholders": {
+      "agent": {
+        "content": "$1",
+        "example": "agent"
+      }
+    }
+  },
+  "agents_removed": {
+    "message": "$AGENT$ supprimé.",
+    "placeholders": {
+      "agent": {
+        "content": "$1",
+        "example": "agent"
+      }
+    }
+  },
+  "agents_failed": {
+    "message": "Impossible de modifier la liste des agents : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "agents_registry_failed": {
+    "message": "Impossible de lire le registre ACP : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "api_key_pick_set": {
+    "message": "Définir la clé API de quel fournisseur ?"
+  },
+  "api_key_pick_clear": {
+    "message": "Effacer la clé API de quel fournisseur ?"
+  },
+  "api_key_prompt": {
+    "message": "Clé API $PROVIDER$ (conservée dans le stockage secret de VS Code ; une variable d'environnement la remplace)",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "provider"
+      }
+    }
+  },
+  "api_key_saved": {
+    "message": "Clé $PROVIDER$ enregistrée.",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "provider"
+      }
+    }
+  },
+  "api_key_cleared": {
+    "message": "Clé $PROVIDER$ effacée.",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "provider"
+      }
+    }
+  },
+  "voices_unavailable": {
+    "message": "Impossible d'obtenir la liste des voix Read Aloud. Vérifiez la connexion et réessayez."
+  },
+  "voice_language_title": {
+    "message": "Voix de narration (1 sur 2) : langue"
+  },
+  "voice_language_placeholder": {
+    "message": "Saisissez pour trouver une langue"
+  },
+  "voice_voice_title": {
+    "message": "Voix de narration (2 sur 2) : $LANGUAGE$",
+    "placeholders": {
+      "language": {
+        "content": "$1",
+        "example": "language"
+      }
+    }
+  },
+  "voice_voice_placeholder": {
+    "message": "Saisissez pour trouver une voix"
+  },
+  "system_dictation_failed": {
+    "message": "La saisie vocale du système n'a pas pu être ouverte : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "x"
+      }
+    }
+  },
+  "hint_narration_off": {
+    "message": "La narration est désactivée. Activez codeWalkthrough.narration.enabled pour entendre les étapes."
+  },
+  "narration_off": {
+    "message": "La narration est désactivée dans les paramètres"
+  },
+  "narration_failed": {
+    "message": "Lecture à voix haute impossible : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "pade_no_session": {
+    "message": "Aucune session PADE n'a ouvert cette fenêtre"
+  },
+  "pade_closed": {
+    "message": "La session PADE est fermée"
+  },
+  "change_request": {
+    "message": "Demande de modification : $TEXT$",
+    "placeholders": {
+      "text": {
+        "content": "$1",
+        "example": "text"
+      }
+    }
+  },
+  "area_frontend": {
+    "message": "Frontend"
+  },
+  "area_backend": {
+    "message": "Backend"
+  },
+  "area_shared": {
+    "message": "Partagé"
+  },
+  "area_data": {
+    "message": "Données"
+  },
+  "area_infra": {
+    "message": "Infra"
+  },
+  "area_tooling": {
+    "message": "Outillage"
+  },
+  "a11y_recents": {
+    "message": "Discussions récentes"
+  },
+  "a11y_toggle_editor": {
+    "message": "Activer ou désactiver la mise en évidence dans l'éditeur"
+  },
+  "a11y_new_chat": {
+    "message": "Nouvelle discussion"
+  },
+  "a11y_stale_step": {
+    "message": "Régénérer à partir de cette étape"
+  },
+  "a11y_back_sentence": {
+    "message": "Phrase précédente"
+  },
+  "a11y_forward_sentence": {
+    "message": "Phrase suivante"
+  },
+  "a11y_question": {
+    "message": "Question"
+  },
+  "a11y_messages": {
+    "message": "Messages de la discussion"
+  },
+  "a11y_current_step": {
+    "message": "Étape actuelle"
+  },
+  "a11y_selected": {
+    "message": "Sélectionné"
+  },
+  "a11y_audio": {
+    "message": "Audio de la narration"
+  },
+  "a11y_diagram": {
+    "message": "Schéma"
+  },
+  "a11y_preview": {
+    "message": "Aperçu de la voix"
+  },
+  "pade_sent": {
+    "message": "Envoyé à PADE ; suivez la modification là-bas"
+  },
+  "pade_unreachable": {
+    "message": "Impossible de joindre PADE : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "step_file_missing": {
+    "message": "Fichier de l'étape introuvable : $FILE$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "file"
+      }
+    }
+  },
+  "no_agent": {
+    "message": "Aucun agent trouvé. Installez Claude Code, Codex, opencode ou Copilot CLI, ou choisissez un agent API dans les paramètres"
+  },
+  "no_folder": {
+    "message": "Ouvrez d'abord un dossier : l'agent a besoin d'un projet à lire"
+  },
+  "asking_agent": {
+    "message": "Question posée à $AGENT$",
+    "placeholders": {
+      "agent": {
+        "content": "$1",
+        "example": "agent"
+      }
+    }
+  },
+  "agent_failed": {
+    "message": "L'agent a échoué : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "editor_models_name": {
+    "message": "$VENDOR$ (VS Code)",
+    "placeholders": {
+      "vendor": {
+        "content": "$1",
+        "example": "vendor"
+      }
+    }
+  },
+  "editor_model_missing": {
+    "message": "$MODEL$ ne fait plus partie des modèles de langage de VS Code. Choisissez-en un autre.",
+    "placeholders": {
+      "model": {
+        "content": "$1",
+        "example": "model"
+      }
+    }
+  },
+  "editor_model_justification": {
+    "message": "Code Walkthrough pose à ce modèle vos questions sur le code."
+  },
+  "audio_player_missing": {
+    "message": "Aucun lecteur audio trouvé pour la narration. Installez l'un de : $TOOLS$.",
+    "placeholders": {
+      "tools": {
+        "content": "$1",
+        "example": "x"
+      }
+    }
+  },
+  "audio_player_failed": {
+    "message": "La narration n'a pas pu être lue : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "x"
+      }
+    }
+  },
+  "audio_decode_failed": {
+    "message": "L'audio de la narration n'a pas pu être lu : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "x"
+      }
+    }
+  },
+  "audio_play_failed": {
+    "message": "Impossible de lire l'audio : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "manifest_display_name": {
+    "message": "Visite du code"
+  },
+  "manifest_description": {
+    "message": "Demandez à un agent de code comment fonctionne un élément de votre projet et suivez la réponse sous forme de visite guidée pas à pas à côté du code, avec narration"
+  },
+  "manifest_container_title": {
+    "message": "Visite du code"
+  },
+  "manifest_command_ask_title": {
+    "message": "Demander une visite..."
+  },
+  "manifest_command_replyToStep_title": {
+    "message": "Répondre à propos de cette étape..."
+  },
+  "manifest_command_next_title": {
+    "message": "Étape suivante"
+  },
+  "manifest_command_previous_title": {
+    "message": "Étape précédente"
+  },
+  "manifest_command_showStep_title": {
+    "message": "Afficher l'explication de l'étape"
+  },
+  "manifest_command_toggleEditor_title": {
+    "message": "Afficher ou masquer la visite dans l'éditeur"
+  },
+  "manifest_command_addAgent_title": {
+    "message": "Ajouter un agent…"
+  },
+  "manifest_command_chooseVoice_title": {
+    "message": "Choisir la voix de narration"
+  },
+  "manifest_command_cancel_title": {
+    "message": "Arrêter l'agent"
+  },
+  "manifest_command_reset_title": {
+    "message": "Nouvelle discussion"
+  },
+  "manifest_command_refreshAgents_title": {
+    "message": "Rechercher à nouveau les agents"
+  },
+  "manifest_command_setApiKey_title": {
+    "message": "Définir une clé API..."
+  },
+  "manifest_command_clearApiKey_title": {
+    "message": "Effacer une clé API..."
+  },
+  "manifest_command_recentChats_title": {
+    "message": "Discussions récentes"
+  },
+  "manifest_command_clearRecents_title": {
+    "message": "Effacer les discussions récentes"
+  },
+  "manifest_command_openSettings_title": {
+    "message": "Ouvrir les paramètres"
+  },
+  "manifest_config_title": {
+    "message": "Visite du code"
+  },
+  "manifest_setting_agent_markdown": {
+    "message": "L'agent qui répond. Les clés API ne sont jamais stockées dans les paramètres : utilisez la commande Définir une clé API, ou la variable d'environnement du fournisseur. Un agent Agent Client Protocol de `~/.jetbrains/acp.json` s'écrit `acp:` suivi de son nom, que le sélecteur d'agent de la discussion renseigne pour vous."
+  },
+  "manifest_setting_agent_enum_0": {
+    "message": "Le premier CLI installé (jamais un agent API : ceux-ci envoient du code à l'extérieur)"
+  },
+  "manifest_setting_agent_enum_1": {
+    "message": "Claude Code CLI"
+  },
+  "manifest_setting_agent_enum_2": {
+    "message": "Codex CLI"
+  },
+  "manifest_setting_agent_enum_3": {
+    "message": "opencode CLI"
+  },
+  "manifest_setting_agent_enum_4": {
+    "message": "GitHub Copilot CLI"
+  },
+  "manifest_setting_agent_cli_agy": {
+    "message": "Antigravity CLI"
+  },
+  "manifest_setting_agent_cli_gemini": {
+    "message": "Gemini CLI"
+  },
+  "manifest_setting_agent_cli_cursor_agent": {
+    "message": "Cursor"
+  },
+  "manifest_setting_agent_cli_qwen": {
+    "message": "Qwen Code"
+  },
+  "manifest_setting_agent_cli_grok": {
+    "message": "Grok Build"
+  },
+  "manifest_setting_agent_cli_kimi": {
+    "message": "Kimi Code"
+  },
+  "manifest_setting_agent_cli_goose": {
+    "message": "goose"
+  },
+  "manifest_setting_agent_cli_droid": {
+    "message": "Factory Droid"
+  },
+  "manifest_setting_agent_cli_kiro_cli": {
+    "message": "Kiro CLI"
+  },
+  "manifest_setting_agent_cli_cline": {
+    "message": "Cline"
+  },
+  "manifest_setting_agent_cli_vibe_acp": {
+    "message": "Mistral Vibe"
+  },
+  "manifest_setting_agent_enum_5": {
+    "message": "Anthropic API"
+  },
+  "manifest_setting_agent_enum_6": {
+    "message": "OpenAI API"
+  },
+  "manifest_setting_agent_enum_7": {
+    "message": "Gemini API"
+  },
+  "manifest_setting_agent_enum_8": {
+    "message": "Meta Llama API"
+  },
+  "manifest_setting_agent_enum_9": {
+    "message": "xAI API"
+  },
+  "manifest_setting_agent_enum_10": {
+    "message": "Mistral API"
+  },
+  "manifest_setting_agent_enum_11": {
+    "message": "DeepSeek API"
+  },
+  "manifest_setting_agent_enum_12": {
+    "message": "Groq API"
+  },
+  "manifest_setting_agent_enum_13": {
+    "message": "OpenRouter"
+  },
+  "manifest_setting_agent_enum_14": {
+    "message": "Ollama (local)"
+  },
+  "manifest_setting_agent_enum_15": {
+    "message": "LM Studio (local)"
+  },
+  "manifest_setting_agent_enum_16": {
+    "message": "Tout serveur compatible OpenAI"
+  },
+  "manifest_setting_agent_enum_17": {
+    "message": "Microsoft Copilot (copilot.com)"
+  },
+  "manifest_setting_models_markdown": {
+    "message": "Le modèle de chaque agent, par identifiant d'agent, par exemple `{ \"claude\": \"sonnet\" }`. Un agent sans entrée utilise son modèle par défaut."
+  },
+  "manifest_setting_efforts_markdown": {
+    "message": "L'effort de raisonnement de chaque agent qui a ce paramètre, par identifiant d'agent, par exemple `{ \"claude\": \"high\" }`."
+  },
+  "manifest_setting_baseurls_markdown": {
+    "message": "L'adresse du serveur de chaque agent API, par identifiant d'agent, par exemple `{ \"ollama\": \"http://localhost:11434\" }`. Un agent sans entrée utilise son adresse par défaut."
+  },
+  "manifest_setting_narration_enabled_description": {
+    "message": "Proposer de lire à voix haute la narration de chaque étape avec une voix Edge Read Aloud."
+  },
+  "manifest_setting_narration_autoplay_description": {
+    "message": "Commencer à lire une étape à voix haute dès qu'elle s'ouvre."
+  },
+  "manifest_setting_narration_voice_description": {
+    "message": "La voix Edge Read Aloud, par nom court, par exemple en-US-AriaNeural."
+  },
+  "manifest_setting_narration_rate_description": {
+    "message": "De combien parler plus vite (positif) ou plus lentement (négatif) que la vitesse normale de la voix, en pourcentage."
+  },
+  "manifest_setting_micmode_description": {
+    "message": "Ce que fait le bouton du microphone."
+  },
+  "manifest_setting_micmode_enum_0": {
+    "message": "Saisie vocale : Windows et macOS ouvrent celle du système ; sous Linux, appuyez sur le micro et parlez, ce que vous dites est transcrit sur votre machine (le modèle vocal est téléchargé une fois, à la première utilisation)."
+  },
+  "manifest_setting_micmode_enum_1": {
+    "message": "Pas de bouton microphone"
+  },
+  "manifest_setting_padereply_enabled_description": {
+    "message": "Proposer d'envoyer une demande de modification d'une étape à la session PADE dont cette fenêtre est issue."
+  },
+  "manifest_setting_walkthrough_autoregenerate_description": {
+    "message": "Réécrire automatiquement les étapes concernées quand le code dont dépend une visite a changé."
+  },
+  "jb_title": {
+    "message": "Visite guidée du code",
+    "description": "Name of the plugin: tool window, settings page, balloon title"
+  },
+  "jb_action_ask": {
+    "message": "Poser une question sur le code...",
+    "description": "Action: ask the agent about the code"
+  },
+  "jb_action_ask_description": {
+    "message": "Demander à l'agent comment fonctionne un élément de ce projet",
+    "description": "Action description"
+  },
+  "jb_action_next": {
+    "message": "Étape suivante de la visite",
+    "description": "Action: next step"
+  },
+  "jb_action_next_description": {
+    "message": "Afficher l'étape suivante de la visite",
+    "description": "Action description"
+  },
+  "jb_action_previous": {
+    "message": "Étape précédente de la visite",
+    "description": "Action: previous step"
+  },
+  "jb_action_previous_description": {
+    "message": "Afficher l'étape précédente de la visite",
+    "description": "Action description"
+  },
+  "jb_action_toggle_editor": {
+    "message": "Afficher la visite dans l'éditeur",
+    "description": "Action: show the step in the editor"
+  },
+  "jb_action_toggle_editor_description": {
+    "message": "Activer ou désactiver la surbrillance et la carte de l'étape dans l'éditeur ; la visite continue",
+    "description": "Action description"
+  },
+  "jb_hint_narration_off": {
+    "message": "La narration est désactivée. Activez-la dans Settings | Tools | Code Walkthrough pour entendre les étapes.",
+    "description": "Hint when the user presses play with narration off"
+  },
+  "jb_pick_agent": {
+    "message": "Choisissez lequel répond dans le panneau de discussion.",
+    "description": "Help line in Settings"
+  },
+  "jb_agents": {
+    "message": "Agents",
+    "description": "Settings list name and header"
+  },
+  "jb_narration": {
+    "message": "Narration",
+    "description": "Settings header"
+  },
+  "jb_api_key": {
+    "message": "Clé API",
+    "description": "Field name"
+  },
+  "jb_base_url": {
+    "message": "URL de base",
+    "description": "Field name"
+  },
+  "jb_language": {
+    "message": "Langue",
+    "description": "Field name"
+  },
+  "jb_language_placeholder": {
+    "message": "Tapez pour trouver une langue",
+    "description": "Placeholder of the language field"
+  },
+  "jb_voice": {
+    "message": "Voix",
+    "description": "Field name"
+  },
+  "jb_speed": {
+    "message": "Vitesse",
+    "description": "Field name"
+  },
+  "jb_preview_text": {
+    "message": "Texte d'aperçu",
+    "description": "Field name"
+  },
+  "jb_mic_button": {
+    "message": "Bouton du micro",
+    "description": "Field name"
+  },
+  "jb_save": {
+    "message": "Enregistrer",
+    "description": "Button"
+  },
+  "jb_clear": {
+    "message": "Effacer",
+    "description": "Button"
+  },
+  "jb_voices_loading": {
+    "message": "Chargement des voix...",
+    "description": "Shown while the voices load"
+  },
+  "jb_starting": {
+    "message": "Démarrage de la visite guidée...",
+    "description": "Shown while the settings page starts"
+  },
+  "jb_offer_narration": {
+    "message": "Proposer de lire chaque étape à voix haute",
+    "description": "Check box"
+  },
+  "jb_auto_play": {
+    "message": "Commencer la lecture dès l'ouverture d'une étape",
+    "description": "Check box"
+  },
+  "jb_offer_pade_reply": {
+    "message": "Proposer de répondre dans la session PADE",
+    "description": "Check box"
+  },
+  "jb_mic_voice_typing": {
+    "message": "Saisie vocale",
+    "description": "Mic mode"
+  },
+  "jb_mic_off": {
+    "message": "Pas de bouton micro",
+    "description": "Mic mode"
+  },
+  "jb_status_acp": {
+    "message": "ACP",
+    "description": "Agent status label"
+  },
+  "jb_status_acp_note": {
+    "message": "Configuré par AI Assistant, Air ou acp.json. Rien à faire ici.",
+    "description": "Agent status note"
+  },
+  "jb_status_ready": {
+    "message": "Prêt",
+    "description": "Agent status label"
+  },
+  "jb_status_ready_note": {
+    "message": "La clé est conservée dans le coffre de mots de passe de l'IDE.",
+    "description": "Agent status note"
+  },
+  "jb_status_not_set_up": {
+    "message": "Non configuré",
+    "description": "Agent status label"
+  },
+  "jb_status_not_set_up_note": {
+    "message": "Enregistrez une clé API pour l'utiliser.",
+    "description": "Agent status note"
+  },
+  "jb_status_installed": {
+    "message": "Installé",
+    "description": "Agent status label"
+  },
+  "jb_status_installed_note": {
+    "message": "Rien à configurer.",
+    "description": "Agent status note"
+  },
+  "jb_status_not_found": {
+    "message": "Introuvable",
+    "description": "Agent status label"
+  },
+  "jb_status_not_found_note": {
+    "message": "Installez son outil en ligne de commande, puis rouvrez cette page.",
+    "description": "Agent status note"
+  },
+  "jb_play_preview": {
+    "message": "Lire l'aperçu",
+    "description": "Tooltip of the preview play button"
+  },
+  "vs_cmd_ask": {
+    "message": "Demander..."
+  },
+  "vs_cmd_next": {
+    "message": "Étape suivante"
+  },
+  "vs_cmd_previous": {
+    "message": "Étape précédente"
+  },
+  "vs_cmd_show_step": {
+    "message": "Afficher l'étape"
+  },
+  "vs_cmd_reply": {
+    "message": "Répondre à l'étape..."
+  },
+  "vs_cmd_toggle_highlight": {
+    "message": "Activer ou désactiver la surbrillance de l'éditeur"
+  },
+  "vs_cmd_cancel": {
+    "message": "Annuler"
+  },
+  "vs_cmd_reset": {
+    "message": "Réinitialiser"
+  },
+  "vs_cmd_narrate": {
+    "message": "Lire l'étape"
+  },
+  "vs_cmd_choose_voice": {
+    "message": "Choisir la voix de lecture..."
+  },
+  "vs_cmd_refresh_agents": {
+    "message": "Actualiser les agents"
+  },
+  "vs_cmd_set_api_key": {
+    "message": "Définir la clé API..."
+  },
+  "vs_cmd_clear_api_key": {
+    "message": "Effacer la clé API..."
+  },
+  "vs_cmd_clear_recents": {
+    "message": "Effacer les discussions récentes"
+  },
+  "vs_cmd_open_settings": {
+    "message": "Ouvrir les paramètres"
+  },
+  "vs_window_chat": {
+    "message": "Discussion Visite du code"
+  },
+  "vs_window_chat_tip": {
+    "message": "La discussion avec l'agent de code"
+  },
+  "vs_window_step": {
+    "message": "Étape Visite du code"
+  },
+  "vs_window_step_tip": {
+    "message": "L'étape actuelle de la visite"
+  },
+  "vs_reply_title": {
+    "message": "Répondre à l'étape"
+  },
+  "vs_voice_title": {
+    "message": "Choisir la voix de lecture"
+  },
+  "vs_voice_prompt": {
+    "message": "Saisissez pour filtrer, puis choisissez la voix qui lit les étapes"
+  },
+  "vs_api_key_title": {
+    "message": "Clé API"
+  },
+  "vs_api_key_prompt": {
+    "message": "La clé API de $1"
+  },
+  "vs_ok": {
+    "message": "OK"
+  },
+  "vs_cancel": {
+    "message": "Annuler"
+  },
+  "vs_filter_label": {
+    "message": "Filtrer la liste"
+  },
+  "vs_hint_narration_off": {
+    "message": "La lecture à voix haute est désactivée. Définissez narration.enabled sur true dans le fichier de paramètres (Ouvrir les paramètres) pour entendre les étapes."
+  },
+  "vs_host_not_running": {
+    "message": "$1 : le processus hôte n'est pas en cours d'exécution"
+  },
+  "vs_host_missing": {
+    "message": "$1 : l'hôte est introuvable ($2)"
+  },
+  "vs_host_stopped": {
+    "message": "$1 : l'hôte s'est arrêté $2 fois de suite ; rouvrez la solution ou redémarrez Visual Studio pour réessayer"
+  },
+  "comment_you": {
+    "message": "Vous"
+  },
+  "manifest_command_threadPlay_title": {
+    "message": "Lire à voix haute"
+  },
+  "manifest_command_threadPause_title": {
+    "message": "Pause"
+  },
+  "manifest_command_togglePlayback_title": {
+    "message": "Lire ou mettre en pause la narration"
+  },
+  "manifest_command_backSentence_title": {
+    "message": "Phrase précédente"
+  },
+  "manifest_command_forwardSentence_title": {
+    "message": "Phrase suivante"
+  },
+  "manifest_configuration_stepChoice_description": {
+    "message": "L'agent, les modèles et les niveaux d'effort des questions sur une étape, une fois choisis sur la carte d'étape. Ce qui n'est pas défini ici suit le choix de la discussion."
+  },
+  "manifest_command_threadAsk_title": {
+    "message": "Poser une question sur cette étape"
+  },
+  "manifest_command_threadChange_title": {
+    "message": "Demander une modification du code"
+  },
+  "manifest_command_pickModel_title": {
+    "message": "Choisir l'agent et le modèle"
+  },
+  "manifest_command_pickEffort_title": {
+    "message": "Choisir l'effort"
+  },
+  "manifest_command_diagram_title": {
+    "message": "Ouvrir le diagramme"
+  },
+  "manifest_command_reload_title": {
+    "message": "Réécrire les étapes modifiées"
+  },
+  "manifest_command_mic_title": {
+    "message": "Dicter ou parler"
+  },
+  "manifest_command_autoRegenerate_title": {
+    "message": "Régénérer les étapes quand leur code change"
+  },
+  "waiting_for_connection": {
+    "message": "En attente de la connexion internet. La réponse reprendra là où elle s'est arrêtée."
+  },
+  "error_answer_keeps_dropping": {
+    "message": "La connexion a été coupée à répétition, les essais sont arrêtés : $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_unreachable": {
+    "message": "Impossible de joindre $SERVICE$. Vérifiez votre connexion internet.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_connection_lost": {
+    "message": "La connexion à $SERVICE$ a été perdue avant l'arrivée de la réponse.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_timed_out": {
+    "message": "$SERVICE$ n'a pas répondu à temps.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_local_unreachable": {
+    "message": "Impossible de se connecter à $SERVICE$ à l'adresse $ADDRESS$. Démarrez $PRODUCT$ et réessayez.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "address": {
+        "content": "$2"
+      },
+      "product": {
+        "content": "$3"
+      }
+    }
+  },
+  "voice_typing_stop": {
+    "message": "Arrêter et saisir ce qui a été dit"
+  },
+  "voice_typing_listening": {
+    "message": "Écoute… appuyez de nouveau pour arrêter"
+  },
+  "voice_typing_transcribing": {
+    "message": "Transcription…"
+  },
+  "voice_typing_downloading": {
+    "message": "Téléchargement du modèle vocal ($PERCENT$ %)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "40"
+      }
+    }
+  },
+  "voice_typing_nothing_heard": {
+    "message": "La saisie vocale n'a rien entendu."
+  },
+  "voice_typing_error_no_microphone": {
+    "message": "Saisie vocale : aucun microphone n'a été trouvé."
+  },
+  "voice_typing_error_microphone_blocked": {
+    "message": "Saisie vocale : le système bloque le microphone. Autorisez cet IDE à l'utiliser dans les réglages de confidentialité du système, puis appuyez de nouveau sur le micro."
+  },
+  "voice_typing_error_microphone_failed": {
+    "message": "Saisie vocale : le microphone a échoué : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "voice_typing_error_download_failed": {
+    "message": "Saisie vocale : le modèle vocal n'a pas pu être téléchargé. Vérifiez la connexion et appuyez de nouveau sur le micro."
+  },
+  "voice_typing_error_model_corrupt": {
+    "message": "Saisie vocale : le modèle vocal téléchargé était endommagé. Appuyez sur le micro pour le télécharger de nouveau."
+  },
+  "voice_typing_error_model_failed": {
+    "message": "Saisie vocale : le modèle vocal a échoué : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "voice_typing_error_unavailable": {
+    "message": "La saisie vocale n'est pas disponible : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  }
+}

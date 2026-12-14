@@ -1,22 +1,14 @@
-import { readFileSync } from "node:fs";
-
-import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 
-import { onMessage, parseChatHostMessage, parseStepHostMessage, parseWebviewMessage } from "./index.ts";
-import type { MessageEventSource } from "./index.ts";
-
-function schema(name: string) {
-  const document: object = JSON.parse(
-    readFileSync(new URL(`../../resources/schemas/${name}.schema.json`, import.meta.url), "utf8")
-  );
-  return document;
-}
-
-const ajv = new Ajv2020({ strict: false });
-const webviewSchema = ajv.compile(schema("webview-message"));
-const chatSchema = ajv.compile(schema("chat-view"));
-const stepSchema = ajv.compile(schema("step-view"));
+import {
+  chatViewSchema,
+  clipStateSchema,
+  definePageMessaging,
+  narrationViewSchema,
+  parseHostMessage,
+  parseWebviewMessage,
+  WalkthroughMessage
+} from "./index.ts";
 
 const webviewSamples: readonly unknown[] = [
   { type: "ready" },
@@ -34,8 +26,13 @@ const webviewSamples: readonly unknown[] = [
     stepIndex: 0
   },
   {
-    type: "setTarget",
-    target: "PADE"
+    type: "reloadFrom",
+    turn: 2,
+    step: 1
+  },
+  {
+    type: "requestChange",
+    text: "back off"
   },
   {
     type: "setModel",
@@ -63,12 +60,38 @@ const webviewSamples: readonly unknown[] = [
     type: "openLink",
     url: "https://example.com"
   },
+  {
+    type: "openDiagram",
+    source: "flowchart TD\n  A --> B"
+  },
   { type: "next" },
   { type: "previous" },
   { type: "cancel" },
   { type: "reset" },
   { type: "mic" },
-  { type: "narrate" }
+  { type: "narrate" },
+  { type: "toggleEditor" },
+  {
+    type: "narrateAnswer",
+    turn: 1
+  },
+  {
+    type: "clipPlay",
+    clip: "step"
+  },
+  {
+    type: "clipPause",
+    clip: "answer-3"
+  },
+  {
+    type: "clipStop",
+    clip: "step"
+  },
+  {
+    type: "clipSeek",
+    clip: "step",
+    seconds: 1.5
+  }
 ];
 
 const webviewBad: readonly unknown[] = [
@@ -80,23 +103,35 @@ const webviewBad: readonly unknown[] = [
     stepIndex: -1
   },
   {
+    type: "reloadFrom",
+    turn: 1,
+    step: -1
+  },
+  {
     type: "setTarget",
     target: "NOPE"
   },
   {
     type: "tooltip",
     text: "x"
+  },
+  {
+    type: "clipPlay",
+    clip: "elsewhere"
+  },
+  {
+    type: "clipSeek",
+    clip: "step",
+    seconds: -1
   }
 ];
 
 describe("webview messages", () => {
-  it.each(webviewSamples)("schema and parser accept %j", sample => {
-    expect(webviewSchema(sample)).toBe(true);
+  it.each(webviewSamples)("the parser accepts %j", sample => {
     expect(parseWebviewMessage(sample)).toEqual(sample);
   });
 
-  it.each(webviewBad)("schema and parser reject %j", sample => {
-    expect(webviewSchema(sample)).toBe(false);
+  it.each(webviewBad)("the parser rejects %j", sample => {
     expect(parseWebviewMessage(sample)).toBeUndefined();
   });
 });
@@ -145,13 +180,15 @@ const chatState = {
       current: {
         agent: "auto",
         agentName: "Auto",
-        model: ""
+        model: "",
+        modelName: ""
       },
       options: [
         {
           agent: "auto",
           agentName: "Auto",
-          model: ""
+          model: "",
+          modelName: ""
         }
       ]
     },
@@ -172,36 +209,16 @@ const chatState = {
         agentName: null
       }
     ],
-    canReplyToPade: false,
-    replyTarget: "CHAT",
-    isMicEnabled: true,
-    voice: {
-      isLive: false,
-      state: "IDLE",
-      captions: [],
-      error: null
-    }
+    isAutoRegenerate: false,
+    padeStatus: null,
+    isMicEnabled: true
   }
 };
 
 describe("host messages", () => {
   it("accepts a chat state in both the schema and the parser", () => {
-    expect(chatSchema(chatState)).toBe(true);
-    expect(parseChatHostMessage(chatState)?.type).toBe("state");
-  });
-
-  it("rejects a chat state with a bad voice state", () => {
-    const bad = {
-      ...chatState,
-      data: {
-        ...chatState.data,
-        voice: {
-          ...chatState.data.voice,
-          state: "idle"
-        }
-      }
-    };
-    expect(chatSchema(bad)).toBe(false);
+    expect(chatViewSchema.safeParse(chatState.data).success).toBe(true);
+    expect(parseHostMessage(chatState)?.type).toBe("state");
   });
 
   it("accepts the step messages", () => {
@@ -220,52 +237,119 @@ describe("host messages", () => {
         starts: [0]
       }
     };
-    expect(stepSchema(narration)).toBe(true);
-    expect(parseStepHostMessage(narration)?.type).toBe("narration");
-    expect(stepSchema({ type: "focusReply" })).toBe(true);
-    expect(parseStepHostMessage({ type: "focusReply" })).toEqual({ type: "focusReply" });
+    expect(narrationViewSchema.safeParse(narration.data).success).toBe(true);
+    expect(parseHostMessage(narration)?.type).toBe("narration");
+    expect(parseHostMessage({ type: "focusReply" })).toEqual({ type: "focusReply" });
   });
 
   it("drops unknown host messages", () => {
     expect(
-      parseChatHostMessage({
-        type: "step",
+      parseHostMessage({
+        type: "bogus",
         data: {}
       })
     ).toBeUndefined();
-    expect(parseStepHostMessage("nope")).toBeUndefined();
+    expect(parseHostMessage("nope")).toBeUndefined();
   });
 });
 
-describe("onMessage", () => {
-  it("delivers parsed messages only, and stops after unsubscribe", () => {
-    let listener: ((event: { readonly data: unknown }) => void) | undefined;
-    const source: MessageEventSource = {
-      addEventListener(_type, next) {
+describe("the page's messaging", () => {
+  function connected() {
+    let listener: ((data: unknown) => void) | undefined;
+    const posted: unknown[] = [];
+    const messaging = definePageMessaging({
+      post: message => posted.push(message),
+      listen(next) {
         listener = next;
+        return () => {
+          listener = undefined;
+        };
+      }
+    });
+    return {
+      messaging,
+      posted,
+      arrive: (data: unknown) => listener?.(data),
+      isListening: () => listener !== undefined
+    };
+  }
+
+  it("sends a message flat, under its name", () => {
+    const { messaging, posted } = connected();
+    messaging.sendMessage(WalkthroughMessage.NEXT);
+    messaging.sendMessage(WalkthroughMessage.ASK, {
+      text: "How?"
+    });
+    expect(posted).toEqual([
+      {
+        type: "next"
       },
-      removeEventListener() {
-        listener = undefined;
+      {
+        type: "ask",
+        text: "How?"
+      }
+    ]);
+  });
+
+  it("delivers only well-formed messages of the name asked for, and stops after unsubscribe", () => {
+    const { messaging, arrive, isListening } = connected();
+    const received: unknown[] = [];
+    const stop = messaging.onMessage(WalkthroughMessage.FOCUS_PROMPT, ({ data }) => received.push(data));
+    arrive({
+      type: "focusPrompt",
+      data: {
+        text: null
+      }
+    });
+    arrive({
+      type: "focusPrompt"
+    });
+    arrive({
+      type: "state",
+      data: {}
+    });
+    expect(received).toEqual([
+      {
+        text: null
+      }
+    ]);
+    stop();
+    expect(isListening()).toBe(false);
+  });
+});
+
+describe("clip state", () => {
+  const state = {
+    type: "clipState",
+    data: {
+      clip: "answer-2",
+      isPlaying: true,
+      isEnded: false,
+      positionMs: 120.5
+    }
+  };
+
+  it("is read as sent", () => {
+    expect(clipStateSchema.safeParse(state.data).success).toBe(true);
+    expect(parseHostMessage(state)).toEqual(state);
+  });
+
+  it("is refused when the clip is unknown or the position is no number", () => {
+    const unknownClip = {
+      ...state,
+      data: {
+        ...state.data,
+        clip: "song"
       }
     };
-    const received: string[] = [];
-    const stop = onMessage({
-      source,
-      parse: parseWebviewMessage,
-      handler: message => received.push(message.type)
-    });
-    listener?.({
+    const badPosition = {
+      ...state,
       data: {
-        type: "next"
+        ...state.data,
+        positionMs: "soon"
       }
-    });
-    listener?.({
-      data: {
-        type: "bogus"
-      }
-    });
-    expect(received).toEqual(["next"]);
-    stop();
-    expect(listener).toBeUndefined();
+    };
+    expect(parseHostMessage(unknownClip)).toBeUndefined();
+    expect(parseHostMessage(badPosition)).toBeUndefined();
   });
 });

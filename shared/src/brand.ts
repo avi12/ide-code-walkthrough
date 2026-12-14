@@ -1,7 +1,7 @@
-declare const brandTag: unique symbol;
+import type { z } from "zod";
 
 /** A value of type [T] that is known to be a [Name]: a plain `string` or `number` cannot be passed in its place. */
-export type Brand<T, Name extends string> = T & { readonly [brandTag]: Name };
+export type Brand<T, Name extends string> = T & z.core.$brand<Name>;
 
 /** Result of a check that can fail, instead of a null that means two things. */
 export type Result<T, Failure = string> =

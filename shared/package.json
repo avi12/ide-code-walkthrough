@@ -1,28 +1,57 @@
 {
   "name": "@ide-code-walkthrough/shared",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "private": true,
   "description": "The walkthrough model, parser, prompt, agent loop, narration and wire protocol shared by the VS Code extension (a TypeScript port of the Kotlin core)",
+  "homepage": "https://github.com/avi12/ide-code-walkthrough#readme",
+  "bugs": "https://github.com/avi12/ide-code-walkthrough/issues",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avi12/ide-code-walkthrough.git",
+    "directory": "shared"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./node": "./src/node/index.ts",
     "./protocol": "./src/protocol/index.ts",
-    "./voice": "./src/voice/index.ts",
-    "./voice/audio": "./src/voice/audio.ts",
-    "./schemas/*": "./resources/schemas/*"
+    "./i18n": "./src/i18n/index.ts",
+    "./audio": "./src/audio/index.ts",
+    "./settings": "./src/settings/index.ts",
+    "./session": "./src/session/index.ts",
+    "./reliance": "./src/reliance/index.ts",
+    "./chat": "./src/chat/index.ts",
+    "./editor": "./src/editor/index.ts",
+    "./host": "./src/host/index.ts",
+    "./host/audio": "./src/host/audio/index.ts",
+    "./host/narration": "./src/host/narration/index.ts",
+    "./host/os-audio": "./src/host/os-audio/os-audio.ts",
+    "./host/pade": "./src/host/pade/index.ts",
+    "./host/recents": "./src/host/recents/index.ts",
+    "./host/secrets": "./src/host/secrets/index.ts",
+    "./host/tools": "./src/host/tools/index.ts",
+    "./host/views": "./src/host/views/index.ts",
+    "./host/webview": "./src/host/webview/index.ts",
+    "./page/*": "./src/page/*",
+    "./testing": "./src/testing/index.ts"
   },
   "scripts": {
     "compile": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "ajv": "^8.17.0",
-    "ajv-formats": "^3.0.1"
+    "@webext-core/messaging": "^4.0.2",
+    "marked": "^18.2.0",
+    "mpg123-decoder": "1.0.3",
+    "svelte": "^5.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.0.0",
+    "@tsconfig/svelte": "^5.0.0",
     "@types/node": "^24.0.0",
-    "oxlint": "1.72.0",
+    "oxlint": "1.94.0",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0"
   }

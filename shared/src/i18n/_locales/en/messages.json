@@ -1,0 +1,1159 @@
+{
+  "empty_chat": {
+    "message": "Ask how something in this project works. The answer comes back as a walkthrough you can step through beside the code."
+  },
+  "chat_mic_dictate": {
+    "message": "Dictate with voice typing"
+  },
+  "label_back_sentence": {
+    "message": "Back a sentence"
+  },
+  "pade_connected_label": {
+    "message": "PADE session connected"
+  },
+  "pade_connected_detail": {
+    "message": "Choose Change code on a step to send it there"
+  },
+  "pade_found_label": {
+    "message": "PADE session found, can't receive changes"
+  },
+  "pade_found_detail": {
+    "message": "Its model is used here; PADE offers no running connection to send a change to"
+  },
+  "tooltip_recents": {
+    "message": "Recent chats: pick up an earlier walkthrough where you left off, or clear them out"
+  },
+  "tooltip_toggle_editor": {
+    "message": "Turn the highlight in the editor off and on; the walkthrough carries on"
+  },
+  "tooltip_new_chat": {
+    "message": "New chat: start with a clean slate. The current chat stays in Recents"
+  },
+  "tooltip_model": {
+    "message": "Which agent answers, and its model"
+  },
+  "tooltip_effort": {
+    "message": "How hard the model thinks"
+  },
+  "tooltip_stale_step": {
+    "message": "Code this step relies on has changed. Regenerate from here."
+  },
+  "tooltip_back_sentence": {
+    "message": "Back a sentence: restarts this one if it is well under way"
+  },
+  "tooltip_forward_sentence": {
+    "message": "Forward a sentence"
+  },
+  "tooltip_previous_step": {
+    "message": "Previous step"
+  },
+  "tooltip_next_step": {
+    "message": "Next step"
+  },
+  "tooltip_play": {
+    "message": "Read this step aloud"
+  },
+  "tooltip_pause": {
+    "message": "Pause"
+  },
+  "picker_model": {
+    "message": "Agent and model"
+  },
+  "picker_search_models": {
+    "message": "Search agents and models"
+  },
+  "picker_no_models": {
+    "message": "No matches"
+  },
+  "picker_effort": {
+    "message": "Effort"
+  },
+  "picker_current": {
+    "message": "Current"
+  },
+  "picker_default_model": {
+    "message": "Default model"
+  },
+  "picker_manage_models": {
+    "message": "Manage models…"
+  },
+  "picker_add_agent": {
+    "message": "Add agent…"
+  },
+  "picker_other_agents": {
+    "message": "Other agents"
+  },
+  "recents_title": {
+    "message": "Recent chats"
+  },
+  "recents_empty": {
+    "message": "No recent chats"
+  },
+  "recents_delete": {
+    "message": "Delete this chat"
+  },
+  "recents_delete_all": {
+    "message": "Delete all"
+  },
+  "recents_pick": {
+    "message": "Pick up an earlier walkthrough"
+  },
+  "reply_ask_tab": {
+    "message": "Ask"
+  },
+  "reply_ask_placeholder": {
+    "message": "Ask about this step"
+  },
+  "reply_ask_submit": {
+    "message": "Ask"
+  },
+  "reply_change_tab": {
+    "message": "Change code"
+  },
+  "reply_change_placeholder": {
+    "message": "Describe the change to this step"
+  },
+  "reply_change_submit": {
+    "message": "Send to PADE"
+  },
+  "reply_legend": {
+    "message": "What to do with your text"
+  },
+  "reply_label_change": {
+    "message": "Change"
+  },
+  "reply_label_question": {
+    "message": "Question"
+  },
+  "reply_prompt": {
+    "message": "Reply about this step"
+  },
+  "change_note": {
+    "message": "Your PADE session makes it"
+  },
+  "auto_regenerate_label": {
+    "message": "Regenerate steps when their code changes"
+  },
+  "prompt_placeholder": {
+    "message": "How does ... work?"
+  },
+  "step_position": {
+    "message": "Step $INDEX$ of $COUNT$",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "index"
+      },
+      "count": {
+        "content": "$2",
+        "example": "count"
+      }
+    }
+  },
+  "step_position_titled": {
+    "message": "Step $INDEX$ of $COUNT$ · $TITLE$",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "index"
+      },
+      "count": {
+        "content": "$2",
+        "example": "count"
+      },
+      "title": {
+        "content": "$3",
+        "example": "title"
+      }
+    }
+  },
+  "busy_working": {
+    "message": "Working"
+  },
+  "busy_cancel": {
+    "message": "Cancel"
+  },
+  "composer_send": {
+    "message": "Send"
+  },
+  "diagram_drawing": {
+    "message": "Drawing diagram"
+  },
+  "diagram_failed": {
+    "message": "This diagram cannot be drawn, so its source is shown"
+  },
+  "diagram_source_label": {
+    "message": "Diagram source"
+  },
+  "diagram_open": {
+    "message": "Open diagram"
+  },
+  "thread_label": {
+    "message": "Conversation about this step"
+  },
+  "subtitles_label": {
+    "message": "Narration"
+  },
+  "answer_play": {
+    "message": "Read this answer aloud"
+  },
+  "voice_preparing": {
+    "message": "Preparing the voice..."
+  },
+  "step_press_play": {
+    "message": "Press play to listen"
+  },
+  "streaming_writing": {
+    "message": "Writing the walkthrough"
+  },
+  "streaming_steps_one": {
+    "message": "Writing the walkthrough: $COUNT$ step so far",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "count"
+      }
+    }
+  },
+  "streaming_steps_other": {
+    "message": "Writing the walkthrough: $COUNT$ steps so far",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "count"
+      }
+    }
+  },
+  "effort_low": {
+    "message": "Low"
+  },
+  "effort_medium": {
+    "message": "Medium"
+  },
+  "effort_high": {
+    "message": "High"
+  },
+  "effort_xhigh": {
+    "message": "Extra high"
+  },
+  "effort_max": {
+    "message": "Max"
+  },
+  "agents_pick": {
+    "message": "Add an agent from the ACP registry"
+  },
+  "agents_custom": {
+    "message": "Add a custom agent…"
+  },
+  "agents_custom_detail": {
+    "message": "Opens ~/.jetbrains/acp.json, which IntelliJ reads too"
+  },
+  "agents_remove": {
+    "message": "Remove an agent…"
+  },
+  "agents_remove_pick": {
+    "message": "Remove which agent from acp.json?"
+  },
+  "agents_registry": {
+    "message": "ACP registry"
+  },
+  "agents_installing": {
+    "message": "Adding $AGENT$…",
+    "placeholders": {
+      "agent": {
+        "content": "$1",
+        "example": "agent"
+      }
+    }
+  },
+  "agents_added": {
+    "message": "$AGENT$ added.",
+    "placeholders": {
+      "agent": {
+        "content": "$1",
+        "example": "agent"
+      }
+    }
+  },
+  "agents_removed": {
+    "message": "$AGENT$ removed.",
+    "placeholders": {
+      "agent": {
+        "content": "$1",
+        "example": "agent"
+      }
+    }
+  },
+  "agents_failed": {
+    "message": "The agent list could not be changed: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "agents_registry_failed": {
+    "message": "The ACP registry could not be read: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "api_key_pick_set": {
+    "message": "Set the API key for which provider?"
+  },
+  "api_key_pick_clear": {
+    "message": "Clear the API key for which provider?"
+  },
+  "api_key_prompt": {
+    "message": "$PROVIDER$ API key (kept in VS Code's secret storage; an environment variable overrides it)",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "provider"
+      }
+    }
+  },
+  "api_key_saved": {
+    "message": "$PROVIDER$ key saved.",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "provider"
+      }
+    }
+  },
+  "api_key_cleared": {
+    "message": "$PROVIDER$ key cleared.",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "provider"
+      }
+    }
+  },
+  "voices_unavailable": {
+    "message": "Couldn't get the Read Aloud voice list. Check the connection and try again."
+  },
+  "voice_language_title": {
+    "message": "Narration voice (1 of 2): language"
+  },
+  "voice_language_placeholder": {
+    "message": "Type to find a language"
+  },
+  "voice_voice_title": {
+    "message": "Narration voice (2 of 2): $LANGUAGE$",
+    "placeholders": {
+      "language": {
+        "content": "$1",
+        "example": "language"
+      }
+    }
+  },
+  "voice_voice_placeholder": {
+    "message": "Type to find a voice"
+  },
+  "system_dictation_failed": {
+    "message": "Your system's voice typing could not be opened: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "x"
+      }
+    }
+  },
+  "hint_narration_off": {
+    "message": "Narration is turned off. Turn on codeWalkthrough.narration.enabled to hear steps read aloud."
+  },
+  "narration_off": {
+    "message": "Narration is turned off in Settings"
+  },
+  "narration_failed": {
+    "message": "Could not read this aloud: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "pade_no_session": {
+    "message": "No PADE session opened this window"
+  },
+  "pade_closed": {
+    "message": "The PADE session has closed"
+  },
+  "change_request": {
+    "message": "Change request: $TEXT$",
+    "placeholders": {
+      "text": {
+        "content": "$1",
+        "example": "text"
+      }
+    }
+  },
+  "area_frontend": {
+    "message": "Frontend"
+  },
+  "area_backend": {
+    "message": "Backend"
+  },
+  "area_shared": {
+    "message": "Shared"
+  },
+  "area_data": {
+    "message": "Data"
+  },
+  "area_infra": {
+    "message": "Infra"
+  },
+  "area_tooling": {
+    "message": "Tooling"
+  },
+  "a11y_recents": {
+    "message": "Recent chats"
+  },
+  "a11y_toggle_editor": {
+    "message": "Toggle the highlight in the editor"
+  },
+  "a11y_new_chat": {
+    "message": "New chat"
+  },
+  "a11y_stale_step": {
+    "message": "Regenerate from this step"
+  },
+  "a11y_back_sentence": {
+    "message": "Back a sentence"
+  },
+  "a11y_forward_sentence": {
+    "message": "Forward a sentence"
+  },
+  "a11y_question": {
+    "message": "Question"
+  },
+  "a11y_messages": {
+    "message": "Chat messages"
+  },
+  "a11y_current_step": {
+    "message": "Current step"
+  },
+  "a11y_selected": {
+    "message": "Selected"
+  },
+  "a11y_audio": {
+    "message": "Narration audio"
+  },
+  "a11y_diagram": {
+    "message": "Diagram"
+  },
+  "a11y_preview": {
+    "message": "Voice preview"
+  },
+  "pade_sent": {
+    "message": "Sent to PADE; follow the change there"
+  },
+  "pade_unreachable": {
+    "message": "Could not reach PADE: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "step_file_missing": {
+    "message": "Walkthrough step file not found: $FILE$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "file"
+      }
+    }
+  },
+  "no_agent": {
+    "message": "No agent found. Install Claude Code, Codex, opencode, or Copilot CLI, or pick an API agent in Settings"
+  },
+  "no_folder": {
+    "message": "Open a folder first: the agent needs a project to read"
+  },
+  "asking_agent": {
+    "message": "Asking $AGENT$",
+    "placeholders": {
+      "agent": {
+        "content": "$1",
+        "example": "agent"
+      }
+    }
+  },
+  "agent_failed": {
+    "message": "The agent failed: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "editor_models_name": {
+    "message": "$VENDOR$ (VS Code)",
+    "placeholders": {
+      "vendor": {
+        "content": "$1",
+        "example": "vendor"
+      }
+    }
+  },
+  "editor_model_missing": {
+    "message": "$MODEL$ is no longer among VS Code's language models. Pick another one.",
+    "placeholders": {
+      "model": {
+        "content": "$1",
+        "example": "model"
+      }
+    }
+  },
+  "editor_model_justification": {
+    "message": "Code Walkthrough asks this model your questions about the code."
+  },
+  "audio_player_missing": {
+    "message": "No audio player found for the narration. Install one of: $TOOLS$.",
+    "placeholders": {
+      "tools": {
+        "content": "$1",
+        "example": "x"
+      }
+    }
+  },
+  "audio_player_failed": {
+    "message": "The narration could not be played: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "x"
+      }
+    }
+  },
+  "audio_decode_failed": {
+    "message": "The narration audio could not be read: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "x"
+      }
+    }
+  },
+  "audio_play_failed": {
+    "message": "Could not play the audio: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "manifest_display_name": {
+    "message": "Code Walkthrough"
+  },
+  "manifest_description": {
+    "message": "Ask a coding agent how something in your project works and follow the answer as a step-by-step walkthrough beside the code, with narration"
+  },
+  "manifest_container_title": {
+    "message": "Code Walkthrough"
+  },
+  "manifest_command_ask_title": {
+    "message": "Ask for a Walkthrough..."
+  },
+  "manifest_command_replyToStep_title": {
+    "message": "Reply About This Step..."
+  },
+  "manifest_command_next_title": {
+    "message": "Next Step"
+  },
+  "manifest_command_previous_title": {
+    "message": "Previous Step"
+  },
+  "manifest_command_showStep_title": {
+    "message": "Show Step Explanation"
+  },
+  "manifest_command_toggleEditor_title": {
+    "message": "Toggle Walkthrough in the Editor"
+  },
+  "manifest_command_addAgent_title": {
+    "message": "Add Agent…"
+  },
+  "manifest_command_chooseVoice_title": {
+    "message": "Choose Narration Voice"
+  },
+  "manifest_command_cancel_title": {
+    "message": "Stop the Agent"
+  },
+  "manifest_command_reset_title": {
+    "message": "New Chat"
+  },
+  "manifest_command_refreshAgents_title": {
+    "message": "Look for Agents Again"
+  },
+  "manifest_command_setApiKey_title": {
+    "message": "Set an API Key..."
+  },
+  "manifest_command_clearApiKey_title": {
+    "message": "Clear an API Key..."
+  },
+  "manifest_command_recentChats_title": {
+    "message": "Recent Chats"
+  },
+  "manifest_command_clearRecents_title": {
+    "message": "Clear Recent Chats"
+  },
+  "manifest_command_openSettings_title": {
+    "message": "Open Settings"
+  },
+  "manifest_config_title": {
+    "message": "Code Walkthrough"
+  },
+  "manifest_setting_agent_markdown": {
+    "message": "The agent that answers. API keys are never stored in settings: use the Set an API Key command, or the provider's environment variable. An Agent Client Protocol agent from `~/.jetbrains/acp.json` is `acp:` followed by its name, which the chat's agent picker sets for you."
+  },
+  "manifest_setting_agent_enum_0": {
+    "message": "The first installed CLI (never an API agent: those send code out)"
+  },
+  "manifest_setting_agent_enum_1": {
+    "message": "Claude Code CLI"
+  },
+  "manifest_setting_agent_enum_2": {
+    "message": "Codex CLI"
+  },
+  "manifest_setting_agent_enum_3": {
+    "message": "opencode CLI"
+  },
+  "manifest_setting_agent_enum_4": {
+    "message": "GitHub Copilot CLI"
+  },
+  "manifest_setting_agent_cli_agy": {
+    "message": "Antigravity CLI"
+  },
+  "manifest_setting_agent_cli_gemini": {
+    "message": "Gemini CLI"
+  },
+  "manifest_setting_agent_cli_cursor_agent": {
+    "message": "Cursor"
+  },
+  "manifest_setting_agent_cli_qwen": {
+    "message": "Qwen Code"
+  },
+  "manifest_setting_agent_cli_grok": {
+    "message": "Grok Build"
+  },
+  "manifest_setting_agent_cli_kimi": {
+    "message": "Kimi Code"
+  },
+  "manifest_setting_agent_cli_goose": {
+    "message": "goose"
+  },
+  "manifest_setting_agent_cli_droid": {
+    "message": "Factory Droid"
+  },
+  "manifest_setting_agent_cli_kiro_cli": {
+    "message": "Kiro CLI"
+  },
+  "manifest_setting_agent_cli_cline": {
+    "message": "Cline"
+  },
+  "manifest_setting_agent_cli_vibe_acp": {
+    "message": "Mistral Vibe"
+  },
+  "manifest_setting_agent_enum_5": {
+    "message": "Anthropic API"
+  },
+  "manifest_setting_agent_enum_6": {
+    "message": "OpenAI API"
+  },
+  "manifest_setting_agent_enum_7": {
+    "message": "Gemini API"
+  },
+  "manifest_setting_agent_enum_8": {
+    "message": "Meta Llama API"
+  },
+  "manifest_setting_agent_enum_9": {
+    "message": "xAI API"
+  },
+  "manifest_setting_agent_enum_10": {
+    "message": "Mistral API"
+  },
+  "manifest_setting_agent_enum_11": {
+    "message": "DeepSeek API"
+  },
+  "manifest_setting_agent_enum_12": {
+    "message": "Groq API"
+  },
+  "manifest_setting_agent_enum_13": {
+    "message": "OpenRouter"
+  },
+  "manifest_setting_agent_enum_14": {
+    "message": "Ollama (local)"
+  },
+  "manifest_setting_agent_enum_15": {
+    "message": "LM Studio (local)"
+  },
+  "manifest_setting_agent_enum_16": {
+    "message": "Any OpenAI-compatible server"
+  },
+  "manifest_setting_agent_enum_17": {
+    "message": "Microsoft Copilot (copilot.com)"
+  },
+  "manifest_setting_models_markdown": {
+    "message": "The model for each agent, by agent id, for example `{ \"claude\": \"sonnet\" }`. An agent with no entry uses its own default."
+  },
+  "manifest_setting_efforts_markdown": {
+    "message": "The reasoning effort for each agent that has the setting, by agent id, for example `{ \"claude\": \"high\" }`."
+  },
+  "manifest_setting_baseurls_markdown": {
+    "message": "The address of each API agent's server, by agent id, for example `{ \"ollama\": \"http://localhost:11434\" }`. An agent with no entry uses its default address."
+  },
+  "manifest_setting_narration_enabled_description": {
+    "message": "Offer to read each step's narration aloud with an Edge Read Aloud voice."
+  },
+  "manifest_setting_narration_autoplay_description": {
+    "message": "Start reading a step aloud as soon as it opens."
+  },
+  "manifest_setting_narration_voice_description": {
+    "message": "The Edge Read Aloud voice, by short name, for example en-US-AriaNeural."
+  },
+  "manifest_setting_narration_rate_description": {
+    "message": "How much faster (positive) or slower (negative) than the voice's normal speed to speak, in percent."
+  },
+  "manifest_setting_micmode_description": {
+    "message": "What the mic button does."
+  },
+  "manifest_setting_micmode_enum_0": {
+    "message": "Voice typing: Windows and macOS open the system's own; on Linux, press the mic, speak, and what you said is transcribed on your machine (the speech model is downloaded once, on first use)."
+  },
+  "manifest_setting_micmode_enum_1": {
+    "message": "No mic button"
+  },
+  "manifest_setting_padereply_enabled_description": {
+    "message": "Offer to send a change request about a step to the PADE session this window was opened from."
+  },
+  "manifest_setting_walkthrough_autoregenerate_description": {
+    "message": "Rewrite the affected steps by itself once code a walkthrough relies on has changed."
+  },
+  "jb_title": {
+    "message": "Code Walkthrough",
+    "description": "Name of the plugin: tool window, settings page, balloon title"
+  },
+  "jb_action_ask": {
+    "message": "Ask About the Code...",
+    "description": "Action: ask the agent about the code"
+  },
+  "jb_action_ask_description": {
+    "message": "Ask the agent how something in this project works",
+    "description": "Action description"
+  },
+  "jb_action_next": {
+    "message": "Next Walkthrough Step",
+    "description": "Action: next step"
+  },
+  "jb_action_next_description": {
+    "message": "Show the next step of the walkthrough",
+    "description": "Action description"
+  },
+  "jb_action_previous": {
+    "message": "Previous Walkthrough Step",
+    "description": "Action: previous step"
+  },
+  "jb_action_previous_description": {
+    "message": "Show the previous step of the walkthrough",
+    "description": "Action description"
+  },
+  "jb_action_toggle_editor": {
+    "message": "Show Walkthrough in the Editor",
+    "description": "Action: show the step in the editor"
+  },
+  "jb_action_toggle_editor_description": {
+    "message": "Turn the step's highlight and card in the editor off and on; the walkthrough carries on",
+    "description": "Action description"
+  },
+  "jb_hint_narration_off": {
+    "message": "Narration is turned off. Turn it on in Settings | Tools | Code Walkthrough to hear steps read aloud.",
+    "description": "Hint when the user presses play with narration off"
+  },
+  "jb_pick_agent": {
+    "message": "Pick which one answers in the chat panel.",
+    "description": "Help line in Settings"
+  },
+  "jb_agents": {
+    "message": "Agents",
+    "description": "Settings list name and header"
+  },
+  "jb_narration": {
+    "message": "Narration",
+    "description": "Settings header"
+  },
+  "jb_api_key": {
+    "message": "API key",
+    "description": "Field name"
+  },
+  "jb_base_url": {
+    "message": "Base URL",
+    "description": "Field name"
+  },
+  "jb_language": {
+    "message": "Language",
+    "description": "Field name"
+  },
+  "jb_language_placeholder": {
+    "message": "Type to find a language",
+    "description": "Placeholder of the language field"
+  },
+  "jb_voice": {
+    "message": "Voice",
+    "description": "Field name"
+  },
+  "jb_speed": {
+    "message": "Speed",
+    "description": "Field name"
+  },
+  "jb_preview_text": {
+    "message": "Preview text",
+    "description": "Field name"
+  },
+  "jb_mic_button": {
+    "message": "Mic button",
+    "description": "Field name"
+  },
+  "jb_save": {
+    "message": "Save",
+    "description": "Button"
+  },
+  "jb_clear": {
+    "message": "Clear",
+    "description": "Button"
+  },
+  "jb_voices_loading": {
+    "message": "Loading the voices...",
+    "description": "Shown while the voices load"
+  },
+  "jb_starting": {
+    "message": "Starting Code Walkthrough...",
+    "description": "Shown while the settings page starts"
+  },
+  "jb_offer_narration": {
+    "message": "Offer to read each step aloud",
+    "description": "Check box"
+  },
+  "jb_auto_play": {
+    "message": "Start reading as soon as a step opens",
+    "description": "Check box"
+  },
+  "jb_offer_pade_reply": {
+    "message": "Offer to reply into the PADE session",
+    "description": "Check box"
+  },
+  "jb_mic_voice_typing": {
+    "message": "Voice typing",
+    "description": "Mic mode"
+  },
+  "jb_mic_off": {
+    "message": "No mic button",
+    "description": "Mic mode"
+  },
+  "jb_status_acp": {
+    "message": "ACP",
+    "description": "Agent status label"
+  },
+  "jb_status_acp_note": {
+    "message": "Set up by AI Assistant, Air or acp.json. Nothing to do here.",
+    "description": "Agent status note"
+  },
+  "jb_status_ready": {
+    "message": "Ready",
+    "description": "Agent status label"
+  },
+  "jb_status_ready_note": {
+    "message": "The key is kept in the IDE's password store.",
+    "description": "Agent status note"
+  },
+  "jb_status_not_set_up": {
+    "message": "Not set up",
+    "description": "Agent status label"
+  },
+  "jb_status_not_set_up_note": {
+    "message": "Save an API key to use it.",
+    "description": "Agent status note"
+  },
+  "jb_status_installed": {
+    "message": "Installed",
+    "description": "Agent status label"
+  },
+  "jb_status_installed_note": {
+    "message": "Nothing to set up.",
+    "description": "Agent status note"
+  },
+  "jb_status_not_found": {
+    "message": "Not found",
+    "description": "Agent status label"
+  },
+  "jb_status_not_found_note": {
+    "message": "Install its command line tool, then reopen this page.",
+    "description": "Agent status note"
+  },
+  "jb_play_preview": {
+    "message": "Play the preview",
+    "description": "Tooltip of the preview play button"
+  },
+  "vs_cmd_ask": {
+    "message": "Ask..."
+  },
+  "vs_cmd_next": {
+    "message": "Next Step"
+  },
+  "vs_cmd_previous": {
+    "message": "Previous Step"
+  },
+  "vs_cmd_show_step": {
+    "message": "Show Step"
+  },
+  "vs_cmd_reply": {
+    "message": "Reply to Step..."
+  },
+  "vs_cmd_toggle_highlight": {
+    "message": "Toggle Editor Highlight"
+  },
+  "vs_cmd_cancel": {
+    "message": "Cancel"
+  },
+  "vs_cmd_reset": {
+    "message": "Reset"
+  },
+  "vs_cmd_narrate": {
+    "message": "Narrate Step"
+  },
+  "vs_cmd_choose_voice": {
+    "message": "Choose Narration Voice..."
+  },
+  "vs_cmd_refresh_agents": {
+    "message": "Refresh Agents"
+  },
+  "vs_cmd_set_api_key": {
+    "message": "Set API Key..."
+  },
+  "vs_cmd_clear_api_key": {
+    "message": "Clear API Key..."
+  },
+  "vs_cmd_clear_recents": {
+    "message": "Clear Recent Chats"
+  },
+  "vs_cmd_open_settings": {
+    "message": "Open Settings"
+  },
+  "vs_window_chat": {
+    "message": "Code Walkthrough Chat"
+  },
+  "vs_window_chat_tip": {
+    "message": "The chat with the coding agent"
+  },
+  "vs_window_step": {
+    "message": "Code Walkthrough Step"
+  },
+  "vs_window_step_tip": {
+    "message": "The current step of the walkthrough"
+  },
+  "vs_reply_title": {
+    "message": "Reply to Step"
+  },
+  "vs_voice_title": {
+    "message": "Choose Narration Voice"
+  },
+  "vs_voice_prompt": {
+    "message": "Type to filter, then pick the voice that narrates the steps"
+  },
+  "vs_api_key_title": {
+    "message": "API Key"
+  },
+  "vs_api_key_prompt": {
+    "message": "The API key for $1",
+    "description": "Prompt of the dialog that asks for a model provider's API key; $1 is the provider's name"
+  },
+  "vs_ok": {
+    "message": "OK"
+  },
+  "vs_cancel": {
+    "message": "Cancel"
+  },
+  "vs_filter_label": {
+    "message": "Filter the list",
+    "description": "Accessible name of the box that narrows a list of voices"
+  },
+  "vs_hint_narration_off": {
+    "message": "Narration is turned off. Set narration.enabled to true in the settings file (Open Settings) to hear steps read aloud."
+  },
+  "vs_host_not_running": {
+    "message": "$1: the host process is not running",
+    "description": "Error when a message is sent while the host process is down; $1 is the product name"
+  },
+  "vs_host_missing": {
+    "message": "$1: the host is missing ($2)",
+    "description": "Shown when the host program is not in the extension folder; $1 is the product name, $2 the file name"
+  },
+  "vs_host_stopped": {
+    "message": "$1: the host stopped $2 times in a row; reopen the solution or restart Visual Studio to try again",
+    "description": "Shown when the host crashed again and again; $1 is the product name, $2 the number of tries"
+  },
+  "comment_you": {
+    "message": "You"
+  },
+  "manifest_command_threadPlay_title": {
+    "message": "Read Aloud"
+  },
+  "manifest_command_threadPause_title": {
+    "message": "Pause"
+  },
+  "manifest_command_togglePlayback_title": {
+    "message": "Play or Pause the Narration"
+  },
+  "manifest_command_backSentence_title": {
+    "message": "Back a Sentence"
+  },
+  "manifest_command_forwardSentence_title": {
+    "message": "Forward a Sentence"
+  },
+  "manifest_configuration_stepChoice_description": {
+    "message": "The agent, models and efforts of questions about a step, once picked on the step card. Whatever is not set here follows the chat's choice."
+  },
+  "manifest_command_threadAsk_title": {
+    "message": "Ask About This Step"
+  },
+  "manifest_command_threadChange_title": {
+    "message": "Request a Code Change"
+  },
+  "manifest_command_pickModel_title": {
+    "message": "Choose Agent and Model"
+  },
+  "manifest_command_pickEffort_title": {
+    "message": "Choose Effort"
+  },
+  "manifest_command_diagram_title": {
+    "message": "Open Diagram"
+  },
+  "manifest_command_reload_title": {
+    "message": "Rewrite the Changed Steps"
+  },
+  "manifest_command_mic_title": {
+    "message": "Dictate or Talk"
+  },
+  "manifest_command_autoRegenerate_title": {
+    "message": "Regenerate steps when their code changes"
+  },
+  "waiting_for_connection": {
+    "message": "Waiting for the internet connection. It will continue from where it stopped."
+  },
+  "error_answer_keeps_dropping": {
+    "message": "The connection kept dropping, so it stopped trying: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_unreachable": {
+    "message": "Could not reach $SERVICE$. Check your internet connection.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_connection_lost": {
+    "message": "The connection to $SERVICE$ was lost before the answer arrived.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_timed_out": {
+    "message": "$SERVICE$ did not answer in time.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_local_unreachable": {
+    "message": "Could not connect to $SERVICE$ at $ADDRESS$. Start $PRODUCT$ and try again.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "address": {
+        "content": "$2"
+      },
+      "product": {
+        "content": "$3"
+      }
+    }
+  },
+  "voice_typing_stop": {
+    "message": "Stop and type what you said"
+  },
+  "voice_typing_listening": {
+    "message": "Listening… press again to stop"
+  },
+  "voice_typing_transcribing": {
+    "message": "Transcribing…"
+  },
+  "voice_typing_downloading": {
+    "message": "Downloading the speech model ($PERCENT$%)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "40"
+      }
+    }
+  },
+  "voice_typing_nothing_heard": {
+    "message": "Voice typing heard nothing."
+  },
+  "voice_typing_error_no_microphone": {
+    "message": "Voice typing: no microphone was found."
+  },
+  "voice_typing_error_microphone_blocked": {
+    "message": "Voice typing: the system blocks the microphone. Allow this IDE to use it in the system's privacy settings, then press the mic again."
+  },
+  "voice_typing_error_microphone_failed": {
+    "message": "Voice typing: the microphone failed: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "voice_typing_error_download_failed": {
+    "message": "Voice typing: the speech model could not be downloaded. Check the connection and press the mic again."
+  },
+  "voice_typing_error_model_corrupt": {
+    "message": "Voice typing: the downloaded speech model was damaged. Press the mic to download it again."
+  },
+  "voice_typing_error_model_failed": {
+    "message": "Voice typing: the speech model failed: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  },
+  "voice_typing_error_unavailable": {
+    "message": "Voice typing is not available: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "reason"
+      }
+    }
+  }
+}
