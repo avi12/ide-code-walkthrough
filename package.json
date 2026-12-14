@@ -1,35 +1,46 @@
 {
   "name": "ide-code-walkthrough",
   "private": true,
+  "homepage": "https://github.com/avi12/ide-code-walkthrough#readme",
+  "bugs": "https://github.com/avi12/ide-code-walkthrough/issues",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avi12/ide-code-walkthrough.git"
+  },
+  "workspaces": [
+    "shared",
+    "vscode",
+    "jetbrains",
+    "visualstudio/host"
+  ],
   "type": "module",
   "scripts": {
-    "install:plugin": "node --disable-warning=ExperimentalWarning intellij/scripts/install-plugin.ts",
-    "build:extension": "pnpm --filter @ide-code-walkthrough/extension build",
-    "check:extension": "pnpm --filter @ide-code-walkthrough/extension compile && pnpm --filter @ide-code-walkthrough/extension test",
-    "test:extension-chain": "pnpm --filter @ide-code-walkthrough/extension test:chain",
-    "check:shared": "pnpm --filter @ide-code-walkthrough/shared compile && pnpm --filter @ide-code-walkthrough/shared test",
-    "check:vscode": "pnpm --filter code-walkthrough-vscode compile && pnpm --filter code-walkthrough-vscode test",
+    "check:shared": "bun run --filter @ide-code-walkthrough/shared compile && bun run --filter @ide-code-walkthrough/shared test",
+    "check:vscode": "bun run --filter code-walkthrough-vscode compile && bun run --filter code-walkthrough-vscode test",
+    "check:jetbrains": "bun run --filter code-walkthrough-jetbrains compile && bun run --filter code-walkthrough-jetbrains test",
     "lint": "avi12-lint",
     "lint:fix": "avi12-lint --fix",
-    "build:vscode": "pnpm --filter code-walkthrough-vscode build"
+    "build:renderer": "bun shared/scripts/build-renderer.ts",
+    "build:vscode": "bun run --filter code-walkthrough-vscode build"
   },
   "devDependencies": {
-    "avi12-lint": "github:avi12/lint-config#v0.7.0&path:/packages/avi12-lint",
-    "kotlin-config-avi12": "github:avi12/lint-config#v0.7.0&path:/packages/kotlin-config",
-    "eslint": "^10.14.0",
-    "eslint-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/eslint-config",
-    "eslint-plugin-svelte": "3.23.1",
-    "oxfmt": "^0.78.0",
-    "oxfmt-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/oxfmt-config",
-    "oxlint": "1.90.0",
-    "oxlint-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/oxlint-config",
-    "oxlint-plugin-naming": "github:avi12/lint-config#v0.4.14&path:/packages/oxlint-plugin-naming",
-    "postcss": "^8.5.32",
-    "postcss-html": "^2.0.0",
-    "stylelint": "^17.16.0",
-    "stylelint-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/stylelint-config",
+    "eslint": "^10.15.0",
+    "eslint-plugin-svelte": "3.24.1",
+    "globals": "^17.14.0",
+    "lint-config": "github:avi12/lint-config#v0.13.2",
+    "oxfmt": "^0.79.0",
+    "oxlint": "1.94.0",
+    "postcss": "^8.5.33",
+    "postcss-html": "^2.0.1",
+    "stylelint": "^18.0.0",
+    "stylelint-config-ccb": "^3.32.0",
     "svelte-eslint-parser": "^1.10.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
   },
-  "packageManager": "pnpm@12.18.0"
+  "packageManager": "bun@1.4.5",
+  "trustedDependencies": [
+    "esbuild"
+  ]
 }

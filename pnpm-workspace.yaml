@@ -1,9 +1,0 @@
-packages:
-  - shared
-  - intellij/extension
-  - vscode
-allowBuilds:
-  esbuild: true
-  spawn-sync: false
-  "@vscode/vsce-sign": false
-  keytar: false

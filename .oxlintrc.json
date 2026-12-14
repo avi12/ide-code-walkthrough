@@ -1,15 +1,36 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "extends": ["./node_modules/oxlint-config-avi12/oxlint.json", "./node_modules/oxlint-plugin-naming/preset.json"],
+  "extends": [
+    "./node_modules/lint-config/packages/oxlint-config/oxlint.json",
+    "./node_modules/lint-config/packages/oxlint-plugin-naming/preset.json"
+  ],
   "ignorePatterns": [
+    "**/vscode.proposed.*.d.ts",
     "**/node_modules/**",
+    "**/.svelte-check/**",
     "**/.wxt/**",
     "**/.output/**",
     "**/out/**",
-    ".intellijPlatform/**",
-    "intellij/src/main/resources/web/vendor/**"
+    ".intellijPlatform/**"
   ],
   "overrides": [
+    {
+      "files": ["vscode/**"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "vscode/entrypoints/*/index.ts",
+        "vscode/vscode-svelte.config.ts",
+        "jetbrains/entrypoints/*.ts",
+        "jetbrains/intellij-svelte.config.ts"
+      ],
+      "rules": {
+        "no-restricted-exports": "off"
+      }
+    },
     {
       "files": ["shared/src/brand.ts", "shared/src/trust.ts", "vscode/test/support.ts"],
       "rules": {
@@ -17,19 +38,30 @@
       }
     },
     {
-      "files": ["vscode/test/vscode-mock.ts"],
+      "files": ["vscode/test/mock/api/editor.ts", "vscode/test/mock/types/uri.ts", "vscode/test/mock/api/webview.ts"],
       "rules": {
         "house/positional-parameters": "off"
       }
     },
     {
-      "files": ["intellij/extension/src/entrypoints/**"],
+      "files": ["shared/src/i18n/translator.ts"],
       "rules": {
-        "no-restricted-exports": "off"
+        "house/positional-parameters": "off"
       }
     }
   ],
   "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@/vscode/**"],
+            "message": "The VS Code extension is not a library: what two plugins share lives in shared/ and is imported as @ide-code-walkthrough/shared/<entry>"
+          }
+        ]
+      }
+    ],
     "naming/convention": [
       "error",
       {
@@ -40,20 +72,8 @@
             "names": ["max_tokens", "budget_tokens", "reasoning_effort"]
           },
           {
-            "reason": "A property the Gemini web page defines on window",
-            "names": ["default_BardChatUi"]
-          },
-          {
             "reason": "PADE session record field names",
             "names": ["session_id", "base_instructions"]
-          },
-          {
-            "reason": "Tool names of the Gemini CLI, matched against its streamed events",
-            "names": ["read_file", "read_many_files", "search_file_content", "grep_search", "list_directory"]
-          },
-          {
-            "reason": "Argument and tool names the Gemini Live function declarations define",
-            "names": ["step_number", "to_pade"]
           },
           {
             "reason": "A class that common.js hands out on window.Walkthrough",
@@ -63,15 +83,15 @@
         "fileOverrides": [
           {
             "reason": "The keys are the wire values: they are written into PADE's failed replies",
-            "files": ["shared/src/node/pade/bridge-protocol.ts"]
+            "files": ["shared/src/node/pade/bridge/bridge-protocol.ts"]
           },
           {
             "reason": "The keys are the Effort values the test iterates over",
-            "files": ["shared/src/agent/api/anthropic-transport.test.ts"]
+            "files": ["shared/src/agent/api/transports/anthropic-transport.test.ts"]
           },
           {
             "reason": "A fake of the VS Code API: its enums and signatures keep the real spelling",
-            "files": ["vscode/test/vscode-mock.ts"]
+            "files": ["vscode/test/mock/types/values.ts", "vscode/test/mock/api/webview.ts"]
           }
         ]
       }
