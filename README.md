@@ -1,8 +1,36 @@
 # Code Walkthrough
 
-A JetBrains IDE plugin: a chat tool window that asks an installed coding-agent CLI how something in the project works and shows the answer as a step-by-step walkthrough beside the code, read aloud by an Edge voice. See `CLAUDE.md` for the layout, the rules and the checks.
+Ask a coding agent how something in your project works, and follow the answer as a step-by-step walkthrough beside the code, read aloud. For JetBrains IDEs (WebStorm, IntelliJ IDEA and the rest), VS Code and Visual Studio.
 
-## Setup
+- Works with the agent you already have: Claude Code, Codex, GitHub Copilot, OpenCode and other ACP agents
+- Each step highlights its lines in the editor, with an optional diagram, and is narrated
+- Ask follow-up questions about any step; type or dictate them
+- English, Hebrew and French
+
+## Install
+
+No store release yet. Download the latest build from the [CI artifacts](https://github.com/avi12/ide-code-walkthrough/actions/workflows/ci.yml) on `main`, or [build it yourself](#build), then:
+
+- **JetBrains:** Settings → Plugins → ⚙ → Install Plugin from Disk, pick the `.zip`
+- **VS Code:** `code --install-extension code-walkthrough-vscode-0.0.1.vsix`
+
+## Quick start
+
+1. Install a coding agent CLI (for example `npm i -g @anthropic-ai/claude-code`) and sign in to it
+2. Open a project and the **Code Walkthrough** panel
+3. Pick the agent in the model menu
+4. Ask "How does the login flow work?"
+5. Step through the answer with the arrows, or let it play
+
+## Narration
+
+Steps are read aloud by Microsoft Edge's Read Aloud voices, which Code Walkthrough reaches the way Edge does. This is an unofficial use of a Microsoft online service: Code Walkthrough is not affiliated with or endorsed by Microsoft, the text of each step is sent to Microsoft to be spoken, the service's own terms apply, and it may change or stop working at any time. Narration can be turned off in the settings.
+
+## Development
+
+See [`CLAUDE.md`](CLAUDE.md) for the layout, the rules and the checks, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for how to send a change.
+
+### Setup
 
 You need [Bun](https://bun.sh) and [rustup](https://rustup.rs) (Cargo builds the native helpers). The JetBrains plugin also needs a JDK 21, and either WebStorm or IntelliJ IDEA installed. The two UI frameworks are linked from sibling checkouts, so register them once:
 
