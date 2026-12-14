@@ -1,11 +1,11 @@
 import { createServer } from "node:http";
-import type { IncomingHttpHeaders, Server } from "node:http";
+import type { IncomingHttpHeaders } from "node:http";
 
 import { modelId } from "@/shared/src/walkthrough/index.ts";
 
 import { apiKeyOrUndefined, baseUrl } from "./api-types.ts";
 
-export interface SeenRequest {
+interface SeenRequest {
   readonly method: string;
   readonly path: string;
   readonly headers: IncomingHttpHeaders;
@@ -18,52 +18,47 @@ export interface Canned {
 }
 
 /** A local HTTP server on 127.0.0.1 that answers each path with a canned reply and remembers what it was sent. */
-export class FakeServer {
-  private constructor(
-    private readonly server: Server,
-    readonly origin: string,
-    readonly seen: readonly SeenRequest[]
-  ) {}
-
-  static async start(replies: Readonly<Record<string, Canned>>) {
-    const seen: SeenRequest[] = [];
-    const server = createServer((request, response) => {
-      const chunks: Buffer[] = [];
-      request.on("data", (chunk: Buffer) => chunks.push(chunk));
-      request.on("end", () => {
-        const path = new URL(request.url ?? "/", "http://localhost").pathname;
-        seen.push({
-          method: request.method ?? "",
-          path,
-          headers: request.headers,
-          body: Buffer.concat(chunks).toString("utf8")
-        });
-        const canned = replies[path] ?? {
-          status: 404,
-          body: "{}"
-        };
-        response.writeHead(canned.status, { "content-type": "application/json" });
-        response.end(canned.body);
+export async function startFakeServer(replies: Readonly<Record<string, Canned>>) {
+  const seen: SeenRequest[] = [];
+  const server = createServer((request, response) => {
+    const chunks: Buffer[] = [];
+    request.on("data", (chunk: Buffer) => chunks.push(chunk));
+    request.on("end", () => {
+      const path = new URL(request.url ?? "/", "http://localhost").pathname;
+      seen.push({
+        method: request.method ?? "",
+        path,
+        headers: request.headers,
+        body: Buffer.concat(chunks).toString("utf8")
       });
+      const canned = replies[path] ?? {
+        status: 404,
+        body: "{}"
+      };
+      response.writeHead(canned.status, { "content-type": "application/json" });
+      response.end(canned.body);
     });
-    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
-    const address = server.address();
-    if (address === null || typeof address === "string") {
-      throw new Error("The fake server has no port");
+  });
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (address === null || typeof address === "string") {
+    throw new Error("The fake server has no port");
+  }
+
+  const origin = `http://127.0.0.1:${address.port}`;
+  return {
+    origin,
+    seen: seen satisfies readonly SeenRequest[],
+    baseUrl: baseUrl(`${origin}/v1`),
+    async close() {
+      server.closeAllConnections();
+      await new Promise<void>(resolve => server.close(() => resolve()));
     }
-
-    return new FakeServer(server, `http://127.0.0.1:${address.port}`, seen);
-  }
-
-  get baseUrl() {
-    return baseUrl(`${this.origin}/v1`);
-  }
-
-  async close() {
-    this.server.closeAllConnections();
-    await new Promise<void>(resolve => this.server.close(() => resolve()));
-  }
+  };
 }
+
+/** A started fake server. */
+export type FakeServer = Awaited<ReturnType<typeof startFakeServer>>;
 
 export async function withServer<T>({
   replies,
@@ -72,7 +67,7 @@ export async function withServer<T>({
   replies: Readonly<Record<string, Canned>>;
   body: (server: FakeServer) => Promise<T>;
 }) {
-  const server = await FakeServer.start(replies);
+  const server = await startFakeServer(replies);
   try {
     return await body(server);
   } finally {

@@ -1,29 +1,38 @@
+import { z } from "zod";
+
 import type { AgentId, Effort } from "@/shared/src/agent-contract.ts";
-import { type Brand, brand } from "@/shared/src/brand.ts";
+import { BuiltInAgentId } from "@/shared/src/agent-contract.ts";
 import type { ModelId } from "@/shared/src/model.ts";
 import { modelId } from "@/shared/src/walkthrough/index.ts";
 
 /** A secret for an API. Never printed into a message: callers scrub it from anything quoting a server. */
-export type ApiKey = Brand<string, "ApiKey">;
+export const apiKeySchema = z.string().trim().min(1).brand<"ApiKey">();
+export type ApiKey = z.infer<typeof apiKeySchema>;
+
+function isWebAddress(text: string) {
+  if (!URL.canParse(text)) {
+    return false;
+  }
+
+  const url = new URL(text);
+  return (url.protocol === "http:" || url.protocol === "https:") && url.hostname !== "";
+}
 
 /** The root a provider's paths hang off, such as `http://localhost:11434/v1`; always http(s), never a trailing slash. */
-export type BaseUrl = Brand<string, "BaseUrl">;
+export const baseUrlSchema = z
+  .string()
+  .trim()
+  .transform(text => text.replace(/\/+$/, ""))
+  .refine(isWebAddress)
+  .brand<"BaseUrl">();
+export type BaseUrl = z.infer<typeof baseUrlSchema>;
 
 export function apiKeyOrUndefined(text: string | undefined) {
-  const trimmed = text?.trim();
-  return (trimmed === undefined || trimmed === "" ? undefined : brand<ApiKey>(trimmed)) satisfies ApiKey | undefined;
+  return apiKeySchema.safeParse(text).data;
 }
 
 export function baseUrlOrUndefined(text: string | undefined) {
-  const trimmed = text?.trim().replace(/\/+$/, "");
-  const isInvalidUrl = trimmed === undefined || !URL.canParse(trimmed);
-  if (isInvalidUrl) {
-    return undefined;
-  }
-
-  const url = new URL(trimmed);
-  const isWebAddress = (url.protocol === "http:" || url.protocol === "https:") && url.hostname !== "";
-  return (isWebAddress ? brand<BaseUrl>(trimmed) : undefined) satisfies BaseUrl | undefined;
+  return baseUrlSchema.safeParse(text).data;
 }
 
 export function baseUrl(text: string) {
@@ -43,10 +52,20 @@ export function originOf(base: BaseUrl) {
   return new URL(base).origin;
 }
 
-export type ApiProtocol = "anthropic-messages" | "openai-chat-completions";
+export const ApiProtocol = {
+  ANTHROPIC_MESSAGES: "anthropic-messages",
+  OPENAI_CHAT_COMPLETIONS: "openai-chat-completions"
+} as const;
+
+export type ApiProtocol = (typeof ApiProtocol)[keyof typeof ApiProtocol];
 
 /** Where an API agent's key comes from, and whether it needs one. */
-export type ApiAccess = "key-required" | "key-optional";
+export const ApiAccess = {
+  KEY_REQUIRED: "key-required",
+  KEY_OPTIONAL: "key-optional"
+} as const;
+
+export type ApiAccess = (typeof ApiAccess)[keyof typeof ApiAccess];
 
 /** The agents that are API providers; each is one `AgentId`. */
 export type ApiProviderId = Extract<
@@ -100,8 +119,8 @@ function hosted(spec: HostedSpec) {
   return {
     id: spec.id,
     displayName: spec.displayName,
-    protocol: spec.protocol ?? "openai-chat-completions",
-    access: "key-required",
+    protocol: spec.protocol ?? ApiProtocol.OPENAI_CHAT_COMPLETIONS,
+    access: ApiAccess.KEY_REQUIRED,
     keyVariable: spec.keyVariable,
     defaultBaseUrl: baseUrl(spec.address),
     defaultModel: requiredModel(spec.model),
@@ -113,8 +132,8 @@ function local({ id, displayName, address }: { id: ApiProviderId; displayName: s
   return {
     id,
     displayName,
-    protocol: "openai-chat-completions",
-    access: "key-optional",
+    protocol: ApiProtocol.OPENAI_CHAT_COMPLETIONS,
+    access: ApiAccess.KEY_OPTIONAL,
     keyVariable: undefined,
     defaultBaseUrl: baseUrl(address),
     defaultModel: undefined,
@@ -124,84 +143,84 @@ function local({ id, displayName, address }: { id: ApiProviderId; displayName: s
 
 export const API_PROVIDERS: readonly ApiProvider[] = [
   hosted({
-    id: "anthropic-api",
+    id: BuiltInAgentId.ANTHROPIC_API,
     displayName: "Anthropic API",
-    protocol: "anthropic-messages",
+    protocol: ApiProtocol.ANTHROPIC_MESSAGES,
     keyVariable: "ANTHROPIC_API_KEY",
     address: "https://api.anthropic.com",
     model: "claude-sonnet-5-5"
   }),
   hosted({
-    id: "openai-api",
+    id: BuiltInAgentId.OPENAI_API,
     displayName: "OpenAI API",
     keyVariable: "OPENAI_API_KEY",
     address: "https://api.openai.com/v1",
     model: "gpt-5-mini"
   }),
   hosted({
-    id: "gemini-api",
+    id: BuiltInAgentId.GEMINI_API,
     displayName: "Gemini API",
     keyVariable: "GEMINI_API_KEY",
     address: "https://generativelanguage.googleapis.com/v1beta/openai",
     model: "gemini-2.5-flash"
   }),
   hosted({
-    id: "meta-api",
+    id: BuiltInAgentId.META_API,
     displayName: "Meta Llama API",
     keyVariable: "LLAMA_API_KEY",
     address: "https://api.llama.com/compat/v1",
     model: "Llama-3.3-70B-Instruct"
   }),
   hosted({
-    id: "xai-api",
+    id: BuiltInAgentId.XAI_API,
     displayName: "xAI API",
     keyVariable: "XAI_API_KEY",
     address: "https://api.x.ai/v1",
     model: "grok-4"
   }),
   hosted({
-    id: "mistral-api",
+    id: BuiltInAgentId.MISTRAL_API,
     displayName: "Mistral API",
     keyVariable: "MISTRAL_API_KEY",
     address: "https://api.mistral.ai/v1",
     model: "mistral-large-latest"
   }),
   hosted({
-    id: "deepseek-api",
+    id: BuiltInAgentId.DEEPSEEK_API,
     displayName: "DeepSeek API",
     keyVariable: "DEEPSEEK_API_KEY",
     address: "https://api.deepseek.com/v1",
     model: "deepseek-chat"
   }),
   hosted({
-    id: "groq-api",
+    id: BuiltInAgentId.GROQ_API,
     displayName: "Groq API",
     keyVariable: "GROQ_API_KEY",
     address: "https://api.groq.com/openai/v1",
     model: "llama-3.3-70b-versatile"
   }),
   hosted({
-    id: "openrouter-api",
+    id: BuiltInAgentId.OPENROUTER_API,
     displayName: "OpenRouter",
     keyVariable: "OPENROUTER_API_KEY",
     address: "https://openrouter.ai/api/v1",
     model: "openai/gpt-5-mini"
   }),
   local({
-    id: "ollama",
+    id: BuiltInAgentId.OLLAMA,
     displayName: "Ollama (local)",
     address: "http://localhost:11434/v1"
   }),
   local({
-    id: "lm-studio",
+    id: BuiltInAgentId.LM_STUDIO,
     displayName: "LM Studio (local)",
     address: "http://localhost:1234/v1"
   }),
   {
-    id: "openai-compatible",
+    id: BuiltInAgentId.OPENAI_COMPATIBLE,
     displayName: "OpenAI-compatible endpoint",
-    protocol: "openai-chat-completions",
-    access: "key-optional",
+    protocol: ApiProtocol.OPENAI_CHAT_COMPLETIONS,
+    access: ApiAccess.KEY_OPTIONAL,
     keyVariable: "OPENAI_COMPATIBLE_API_KEY",
     defaultBaseUrl: undefined,
     defaultModel: undefined,

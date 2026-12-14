@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AGENT_IDS } from "@/shared/src/agent-contract.ts";
+import { BUILT_IN_AGENT_IDS } from "@/shared/src/agent-contract.ts";
 
 import {
   API_PROVIDERS,
@@ -18,7 +18,7 @@ describe("API providers", () => {
     expect(ids).toHaveLength(12);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) {
-      expect(AGENT_IDS).toContain(id);
+      expect(BUILT_IN_AGENT_IDS).toContain(id);
     }
   });
 
