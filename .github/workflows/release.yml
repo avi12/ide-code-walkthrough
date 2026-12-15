@@ -78,9 +78,14 @@ jobs:
             echo "CHANGELOG.md has no section for $version" >&2
             exit 1
           fi
+          # Asset names say which IDE each one installs into; the label is what the release page shows
+          vscode="code-walkthrough-for-vscode-$version.vsix"
+          jetbrains="code-walkthrough-for-jetbrains-ides-$version.zip"
+          cp "vscode/code-walkthrough-vscode-$version.vsix" "$vscode"
+          cp "jetbrains/.intellij-svelte/host/build/distributions/dev.avi.walkthrough-$version.zip" "$jetbrains"
           gh release create "$TAG" --title "$TAG" --notes-file release-notes.md --verify-tag \
-            "vscode/code-walkthrough-vscode-$version.vsix" \
-            "jetbrains/.intellij-svelte/host/build/distributions/dev.avi.walkthrough-$version.zip"
+            "$vscode#VS Code (also Cursor, VSCodium)" \
+            "$jetbrains#JetBrains IDEs (WebStorm, IntelliJ IDEA, ...)"
       - name: JetBrains Marketplace
         if: env.PUBLISH_TOKEN != ''
         run: bun run intellij-svelte submit
