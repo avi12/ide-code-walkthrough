@@ -140,10 +140,9 @@
     flex: 1;
   }
 
-  /* Each list about a quarter of the page's height, scrolling inside it */
+  /* Each list a quarter of the window's height as it resizes, within bounds that keep it usable and unbloated */
   .form :global(.agent-list) {
-    height: 25vh;
-    min-height: 120px;
+    height: clamp(120px, 25vh, 360px);
   }
 
   /* The help line and a compact search field share one row, so the filter costs no height */
