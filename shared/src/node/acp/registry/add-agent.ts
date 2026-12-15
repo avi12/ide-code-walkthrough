@@ -39,6 +39,8 @@ export interface AddAgentOptions {
   readonly agent: RegistryAgent;
   readonly home?: string;
   readonly locate?: (command: string) => string | undefined;
+  /** Stops an add that is still downloading: nothing is written and it throws. */
+  readonly signal?: AbortSignal;
 }
 
 /**
@@ -48,7 +50,8 @@ export interface AddAgentOptions {
 export async function addRegistryAgent({
   agent,
   home = operatingSystem.homedir(),
-  locate = locateCommand
+  locate = locateCommand,
+  signal
 }: AddAgentOptions) {
   const name = configNameOf(agent);
   if (name === undefined) {
@@ -65,7 +68,8 @@ export async function addRegistryAgent({
       command: await installBinary({
         agent,
         target: binary,
-        root: path.join(home, ".jetbrains", "acp-binaries")
+        root: path.join(home, ".jetbrains", "acp-binaries"),
+        ...(signal === undefined ? {} : { signal })
       }),
       args: binary.args ?? [],
       env: binary.env ?? {}
@@ -80,6 +84,7 @@ export async function addRegistryAgent({
     );
   }
 
+  signal?.throwIfAborted();
   await writeAcpServer({
     file: acpConfigPath(home),
     server: {

@@ -18,8 +18,18 @@ type Download =
       readonly retry: RetryVerdict | undefined;
     };
 
-async function attemptDownload({ url, idleMs }: { url: string; idleMs: number }) {
+async function attemptDownload({
+  url,
+  idleMs,
+  signal
+}: {
+  url: string;
+  idleMs: number;
+  signal: AbortSignal | undefined;
+}) {
   const controller = new AbortController();
+  // A caller's stop ends the download at once, and is not tried again
+  signal?.addEventListener("abort", () => controller.abort(), { once: true });
   let idle = setTimeout(() => controller.abort(), idleMs);
   try {
     const response = await fetch(url, { signal: controller.signal });
@@ -46,6 +56,14 @@ async function attemptDownload({ url, idleMs }: { url: string; idleMs: number })
       bytes: Buffer.concat(chunks)
     } satisfies Download;
   } catch {
+    if (signal?.aborted === true) {
+      return {
+        isDone: false,
+        reason: "cancelled",
+        retry: undefined
+      } satisfies Download;
+    }
+
     return {
       isDone: false,
       reason: translate("error_unreachable", new URL(url).host),
@@ -59,17 +77,21 @@ async function attemptDownload({ url, idleMs }: { url: string; idleMs: number })
 export async function downloadBytes({
   url,
   policy = RETRY_POLICIES.request,
-  idleMs = DOWNLOAD_IDLE_TIMEOUT_MS
+  idleMs = DOWNLOAD_IDLE_TIMEOUT_MS,
+  signal
 }: {
   url: string;
   policy?: RetryPolicy;
   idleMs?: number;
+  /** Stops the download; it then throws. */
+  signal?: AbortSignal;
 }) {
   const download = await withRetry<Download>({
     attempt: () =>
       attemptDownload({
         url,
-        idleMs
+        idleMs,
+        signal
       }),
     judge: result => (result.isDone ? undefined : result.retry),
     policy

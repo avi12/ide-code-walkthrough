@@ -33,7 +33,19 @@
     return entry.name.toLowerCase().includes(query.trim().toLowerCase());
   }
 
-  const tools = $derived(readyFirst(agents.filter(entry => entry.kind === AgentKind.TOOL)));
+  // A row keeps the place it first had while the page is open, so adding or removing an agent never moves it (or
+  // the focus on its button)
+  // Not reactive: it is written while the list is derived
+  const places: Record<string, number> = {};
+  function inPlace(entries: readonly AgentEntry[]) {
+    for (const entry of entries) {
+      places[entry.agent] ??= Object.keys(places).length;
+    }
+
+    return entries.toSorted((first, second) => (places[first.agent] ?? 0) - (places[second.agent] ?? 0));
+  }
+
+  const tools = $derived(inPlace(readyFirst(agents.filter(entry => entry.kind === AgentKind.TOOL))));
   const providers = $derived(readyFirst(agents.filter(entry => entry.kind === AgentKind.PROVIDER)));
 
   // The provider whose fields are open, and the key typed there
@@ -76,17 +88,72 @@
     };
   }
 
-  // The registry agent being installed, whose button waits
-  let installing = $state<string | undefined>();
-
-  async function install(entry: AgentEntry) {
-    installing = entry.agent;
-    try {
-      await form.install(entry.agent);
-      await onkeyschange();
-    } finally {
-      installing = undefined;
+  // The agent being added, and what stops it: its button turns Cancel meanwhile
+  let adding = $state<
+    | {
+      agent: string;
+      stop: AbortController;
     }
+    | undefined
+  >();
+
+  async function add(entry: AgentEntry) {
+    const stop = new AbortController();
+    adding = {
+      agent: entry.agent,
+      stop
+    };
+    try {
+      await form.install({
+        agent: entry.agent,
+        signal: stop.signal
+      });
+      await onkeyschange();
+    } catch (error) {
+      if (!stop.signal.aborted) {
+        console.error(error);
+      }
+    } finally {
+      adding = undefined;
+    }
+  }
+
+  async function remove(entry: AgentEntry) {
+    await form.remove(entry.agent);
+    await onkeyschange();
+  }
+
+  /**
+   * A tool row's one button, which stays the same button as it turns from Add to Cancel to Remove, so focus stays
+   * on it: undefined when the row has nothing to do.
+   */
+  function toolAction(entry: AgentEntry) {
+    if (adding?.agent === entry.agent) {
+      const { stop } = adding;
+      return {
+        title: translate("jb_cancel"),
+        tooltip: "",
+        run: () => stop.abort()
+      };
+    }
+
+    if (entry.canRemove) {
+      return {
+        title: translate("jb_remove"),
+        tooltip: translate("jb_remove_note"),
+        run: () => remove(entry)
+      };
+    }
+
+    if (entry.canInstall) {
+      return {
+        title: translate("jb_install"),
+        tooltip: translate("jb_install_note"),
+        run: () => add(entry)
+      };
+    }
+
+    return undefined;
   }
 
   async function disconnect(entry: AgentEntry) {
@@ -117,15 +184,9 @@
     <Panel class="agent-rows">
       {#each tools as entry (entry.agent)}
         <AgentRow {entry} isShown={matches({ entry, query: toolQuery })}>
-          {#if entry.canInstall}
-            <Button
-              isEnabled={installing !== entry.agent}
-              onclick={() => install(entry)}
-              tooltip={translate("jb_install_note")}
-            >
-              {#if installing === entry.agent}
-                {translate("jb_installing")}{:else}{translate("jb_install")}{/if}
-            </Button>
+          {@const toolButton = toolAction(entry)}
+          {#if toolButton !== undefined}
+            <Button onclick={toolButton.run} tooltip={toolButton.tooltip}>{toolButton.title}</Button>
           {/if}
         </AgentRow>
       {/each}

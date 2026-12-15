@@ -1,11 +1,19 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 import { createStepPresenter } from "@ide-code-walkthrough/shared/editor";
 import { createCoreHost } from "@ide-code-walkthrough/shared/host";
 import type { CoreHost as WalkthroughHost } from "@ide-code-walkthrough/shared/host";
 import type * as HostModule from "@ide-code-walkthrough/shared/host";
-import { addRegistryAgent, readPublicRegistry, registryCacheFile } from "@ide-code-walkthrough/shared/node";
+import {
+  acpConfigPath,
+  addRegistryAgent,
+  readAcpConfig,
+  readPublicRegistry,
+  registryCacheFile,
+  removeAcpServer
+} from "@ide-code-walkthrough/shared/node";
 import type { SendToHost } from "@ide-code-walkthrough/shared/page/step-session.svelte.ts";
 import type { WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
 import { decodeSwapState, isKeptRun } from "@ide-code-walkthrough/shared/session";
@@ -192,7 +200,19 @@ async function start({ stepEmbed }: WalkthroughSetup) {
       offeredAgents: () => bindings.host.offeredAgents(),
       logosLoaded: () => bindings.host.loadLogos(),
       registryAgents: () => readPublicRegistry({ cacheFile: registryCacheFile(logoFolder) }),
-      installAgent: agent => addRegistryAgent({ agent }),
+      installAgent: ({ agent, signal }) =>
+        addRegistryAgent({
+          agent,
+          signal
+        }),
+      addedAgents: {
+        names: () => readAcpConfig(acpConfigPath(homedir())).servers.map(server => server.name),
+        remove: name =>
+          removeAcpServer({
+            file: acpConfigPath(homedir()),
+            name
+          })
+      },
       onLogosChange: listener => bindings.host.onLogosChange(listener),
       agentIcon(agent) {
         const logo = bindings.host.agentLogo(agent);

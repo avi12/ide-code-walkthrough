@@ -45,8 +45,17 @@ async function unpack({ archive, folder }: { archive: string; folder: string }) 
     : run("tar", ["-xf", archive, "-C", folder]));
 }
 
-async function downloaded({ archive, sha256 }: BinaryTarget) {
-  const bytes = await downloadBytes({ url: archive });
+async function downloaded({
+  target: { archive, sha256 },
+  signal
+}: {
+  target: BinaryTarget;
+  signal: AbortSignal | undefined;
+}) {
+  const bytes = await downloadBytes({
+    url: archive,
+    ...(signal === undefined ? {} : { signal })
+  });
   const digest = createHash("sha256").update(bytes).digest("hex");
   if (sha256 !== undefined && sha256.toLowerCase() !== digest) {
     throw new Error(`${archive} does not match the registry's checksum`);
@@ -59,11 +68,14 @@ async function downloaded({ archive, sha256 }: BinaryTarget) {
 export async function installBinary({
   agent,
   target,
-  root
+  root,
+  signal
 }: {
   agent: RegistryAgent;
   target: BinaryTarget;
   root: string;
+  /** Stops the download; nothing is kept and it throws. */
+  signal?: AbortSignal;
 }) {
   const folder = path.join(root, agent.id, agent.version);
   const command = commandPath({
@@ -81,7 +93,10 @@ export async function installBinary({
   });
   await mkdir(partial, { recursive: true });
 
-  const bytes = await downloaded(target);
+  const bytes = await downloaded({
+    target,
+    signal
+  });
   const fileName = path.posix.basename(new URL(target.archive).pathname);
   const unpacked = commandPath({
     folder: partial,

@@ -813,10 +813,6 @@
     "message": "Add to IDE",
     "description": "Settings, agents: a registry agent's install"
   },
-  "jb_installing": {
-    "message": "Adding…",
-    "description": "Settings, agents: a registry agent's install"
-  },
   "jb_status_not_installed": {
     "message": "Not added",
     "description": "Settings, agents: a registry agent's install"
@@ -856,6 +852,18 @@
   "api_key_refused": {
     "message": "It did not work: $1. Press Enter to keep it anyway.",
     "description": "VS Code: a typed API key the provider refused; $1 is why"
+  },
+  "jb_remove": {
+    "message": "Remove",
+    "description": "Settings, agents: taking an added agent out"
+  },
+  "jb_remove_note": {
+    "message": "Takes it out of the IDE's agents.",
+    "description": "Settings, agents: taking an added agent out"
+  },
+  "jb_cancel": {
+    "message": "Cancel",
+    "description": "Settings, agents: stops adding an agent"
   },
   "jb_agents": {
     "message": "Agents",

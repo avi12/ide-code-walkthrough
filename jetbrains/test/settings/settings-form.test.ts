@@ -29,6 +29,10 @@ function newForm(values: Record<string, unknown> = {}) {
     onLogosChange: () => () => {},
     registryAgents: () => Promise.resolve([]),
     installAgent: () => Promise.resolve(),
+    addedAgents: {
+      names: () => [],
+      remove: () => Promise.resolve()
+    },
     preview: () =>
       Promise.resolve({
         kind: "failed" as const,

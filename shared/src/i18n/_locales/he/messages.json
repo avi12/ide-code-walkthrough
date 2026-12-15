@@ -807,10 +807,6 @@
     "message": "הוספה ל-IDE",
     "description": "Settings, agents: a registry agent's install"
   },
-  "jb_installing": {
-    "message": "מוסיף…",
-    "description": "Settings, agents: a registry agent's install"
-  },
   "jb_status_not_installed": {
     "message": "לא נוסף",
     "description": "Settings, agents: a registry agent's install"
@@ -850,6 +846,18 @@
   "api_key_refused": {
     "message": "זה לא עבד: $1. הקישו Enter כדי לשמור בכל זאת.",
     "description": "VS Code: a typed API key the provider refused; $1 is why"
+  },
+  "jb_remove": {
+    "message": "הסרה",
+    "description": "Settings, agents: taking an added agent out"
+  },
+  "jb_remove_note": {
+    "message": "מוציא אותו מסוכני ה-IDE.",
+    "description": "Settings, agents: taking an added agent out"
+  },
+  "jb_cancel": {
+    "message": "ביטול",
+    "description": "Settings, agents: stops adding an agent"
   },
   "jb_agents": {
     "message": "סוכנים",

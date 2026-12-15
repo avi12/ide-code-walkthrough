@@ -1,4 +1,5 @@
 import {
+  acpNameOf,
   API_PROVIDERS,
   ApiAccess,
   apiProviderById,
@@ -8,7 +9,7 @@ import {
   createVoiceCatalog,
   isAcpAgentId
 } from "@ide-code-walkthrough/shared";
-import type { AgentId, ApiProvider, Voice, VoiceName } from "@ide-code-walkthrough/shared";
+import type { AcpAgentName, AgentId, ApiProvider, Voice, VoiceName } from "@ide-code-walkthrough/shared";
 import { agentCatalog, installableAgents, landingPageOf, verifyProvider } from "@ide-code-walkthrough/shared/host";
 import type { InstallableAgent } from "@ide-code-walkthrough/shared/host";
 import type { ApiKeys } from "@ide-code-walkthrough/shared/host/secrets";
@@ -107,6 +108,8 @@ export interface AgentEntry {
   readonly fallbackBaseUrl: string | undefined;
   /** Whether the row offers to install it from the ACP registry. */
   readonly canInstall: boolean;
+  /** Whether it is one `acp.json` lists, which the row offers to take out. */
+  readonly canRemove: boolean;
   /** Where to learn about and get an agent that is not installed, from the ACP registry. */
   readonly landingUrl: string | undefined;
   /** A provider's page that makes its API key, or its local server's download. */
@@ -181,7 +184,8 @@ export function createSettingsForm({
   logosLoaded,
   onLogosChange,
   registryAgents,
-  installAgent
+  installAgent,
+  addedAgents
 }: {
   config: {
     reader: ConfigReader;
@@ -200,7 +204,12 @@ export function createSettingsForm({
   /** The ACP registry's agents; none when it cannot be read. */
   registryAgents: () => Promise<readonly RegistryAgent[]>;
   /** Installs a registry agent where the IDE reads it too (`acp.json`). */
-  installAgent: (agent: RegistryAgent) => Promise<unknown>;
+  installAgent: (options: { agent: RegistryAgent; signal: AbortSignal }) => Promise<unknown>;
+  /** The names `acp.json` lists, and taking one out of it. */
+  addedAgents: {
+    names: () => readonly string[];
+    remove: (name: AcpAgentName) => Promise<unknown>;
+  };
 }) {
   function values() {
     const settings = readSettings(reader);
@@ -246,6 +255,7 @@ export function createSettingsForm({
       hasKeyField: false,
       fallbackBaseUrl: undefined,
       canInstall: true,
+      canRemove: false,
       setupPage: undefined,
       landingUrl: agent.website ?? agent.repository ?? undefined
     } satisfies AgentEntry;
@@ -269,13 +279,27 @@ export function createSettingsForm({
         key: typedKey.trim() === "" ? await apiKeys().keyFor(provider) : typedKey.trim()
       });
     },
-    async install(agent: AgentId) {
+    /** Takes an agent `acp.json` lists out of it, and reads the agents again. */
+    async remove(agent: AgentId) {
+      const name = acpNameOf(agent);
+      if (name === undefined) {
+        return;
+      }
+
+      await addedAgents.remove(name);
+      await onKeysChanged();
+    },
+    /** Adds a registry agent to `acp.json`; `signal` stops an add that is still downloading. */
+    async install({ agent, signal }: { agent: AgentId; signal: AbortSignal }) {
       const found = installable.find(candidate => candidate.id === agent);
       if (found === undefined) {
         return;
       }
 
-      await installAgent(found.agent);
+      await installAgent({
+        agent: found.agent,
+        signal
+      });
       await onKeysChanged();
     },
     async agents() {
@@ -283,6 +307,7 @@ export function createSettingsForm({
       // The IDE answers for ACP agents: those it has are offered, and the ACP tools this extension knows are not listed
       const builtIn = BUILT_IN_AGENT_IDS.filter(agent => !isAcpCliTool(agent));
       const every = [...new Set<AgentId>([...builtIn, ...offered])];
+      const added = new Set(addedAgents.names());
       const listed = every.map(agent => {
         const provider = apiProviderById(agent);
         const hasKeyField = KEY_PROVIDERS.some(candidate => candidate.id === agent);
@@ -303,6 +328,7 @@ export function createSettingsForm({
           hasKeyField,
           fallbackBaseUrl: provider === undefined ? undefined : (provider.defaultBaseUrl ?? ""),
           canInstall: false,
+          canRemove: added.has(acpNameOf(agent) ?? ""),
           setupPage: provider?.setupPage,
           landingUrl:
             isOffered || provider !== undefined
