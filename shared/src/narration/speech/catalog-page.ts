@@ -36,8 +36,8 @@ export const catalogEntrySchema = z.object({
 
 export type CatalogEntry = z.infer<typeof catalogEntrySchema>;
 
-/** `<code>en-GB-SoniaNeural</code><sup>4</sup> (Female)`; the footnote mark is optional. */
-const ENTRY_PATTERN = /<code>([^<]+)<\/code>(?:<sup>[^<]*<\/sup>)?\s*\((\w+)\)/g;
+/** `<code>en-GB-SoniaNeural</code><sup>4</sup> (Female)`, `(Female, Child)`; the footnote and the age are optional. */
+const ENTRY_PATTERN = /<code>([^<]+)<\/code>(?:<sup>[^<]*<\/sup>)?\s*\((\w+)(?:,[^)]*)?\)/g;
 const LOCALE_SEGMENTS = 2;
 
 /** The locale of a short name: its first two segments. */

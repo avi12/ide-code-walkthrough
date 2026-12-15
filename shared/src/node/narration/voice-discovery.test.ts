@@ -18,6 +18,7 @@ const CATALOG_PAGE = `
 <code>en-GB-HollieNeural</code> (Female)<br>
 <code>en-GB-SoniaNeural</code><sup>4</sup> (Female)<br>
 <code>en-GB-AbbiNeural</code> (Female)<br>
+<code>en-GB-MaisieNeural</code> (Female, Child)<br>
 <code>en-GB-Ada:DragonHDLatestNeural</code> (Female)<br>
 <code>en-GB-RyanNeural</code> (Robot)<br>
 <code>zh-CN-guangxi-YunqiNeural</code><sup>1</sup> (Male)<br>
@@ -104,6 +105,11 @@ describe("parseCatalogPage", () => {
         gender: "Female"
       },
       {
+        shortName: "en-GB-MaisieNeural",
+        locale: "en-GB",
+        gender: "Female"
+      },
+      {
         shortName: "zh-CN-guangxi-YunqiNeural",
         locale: "zh-CN",
         gender: "Male"
@@ -142,7 +148,12 @@ describe("voice discovery in the engine", () => {
       "en-GB-SoniaNeural",
       "zh-CN-guangxi-YunqiNeural"
     ]);
-    expect(gateway.voices.toSorted()).toEqual(["en-GB-AbbiNeural", "en-GB-SoniaNeural", "zh-CN-guangxi-YunqiNeural"]);
+    expect(gateway.voices.toSorted()).toEqual([
+      "en-GB-AbbiNeural",
+      "en-GB-MaisieNeural",
+      "en-GB-SoniaNeural",
+      "zh-CN-guangxi-YunqiNeural"
+    ]);
 
     const kept = voiceDiscoveryFileSchema.parse(JSON.parse(await readFile(voiceDiscoveryFile(folder), "utf8")));
     expect(kept.verdicts["en-GB-AbbiNeural"]?.verdict).toBe("refused");
@@ -197,7 +208,12 @@ describe("createVoiceDiscovery", () => {
       }
     ];
     await discovery.refresh(listed);
-    expect(tried.toSorted()).toEqual(["en-GB-AbbiNeural", "en-GB-SoniaNeural", "zh-CN-guangxi-YunqiNeural"]);
+    expect(tried.toSorted()).toEqual([
+      "en-GB-AbbiNeural",
+      "en-GB-MaisieNeural",
+      "en-GB-SoniaNeural",
+      "zh-CN-guangxi-YunqiNeural"
+    ]);
 
     tried.length = 0;
     await discovery.refresh(listed);
@@ -206,6 +222,11 @@ describe("createVoiceDiscovery", () => {
     tried.length = 0;
     clock = 8 * 86_400_000;
     await discovery.refresh(listed);
-    expect(tried.toSorted()).toEqual(["en-GB-AbbiNeural", "en-GB-SoniaNeural", "zh-CN-guangxi-YunqiNeural"]);
+    expect(tried.toSorted()).toEqual([
+      "en-GB-AbbiNeural",
+      "en-GB-MaisieNeural",
+      "en-GB-SoniaNeural",
+      "zh-CN-guangxi-YunqiNeural"
+    ]);
   });
 });
