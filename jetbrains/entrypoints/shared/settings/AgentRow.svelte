@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { Icon, Label, Link, Panel } from "intellij-svelte/components";
   import { open } from "intellij-svelte/web-apis";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
@@ -27,7 +28,7 @@
   <Label class="agent-name">{entry.name}</Label>
   <Label class="agent-status">{entry.status}</Label>
   {#if entry.landingUrl !== undefined}
-    <Link onclick={() => open(entry.landingUrl ?? "")} tooltip={entry.landingUrl}>{translate("agent_website")}</Link>
+    <Link icon={IdeIcon.EXTERNAL} onclick={() => open(entry.landingUrl ?? "")} tooltip={entry.landingUrl}>{translate("agent_website")}</Link>
   {/if}
   {@render children?.()}
 </Panel>

@@ -132,6 +132,7 @@
       const { stop } = adding;
       return {
         title: translate("jb_cancel"),
+        icon: IdeIcon.CANCEL,
         tooltip: "",
         run: () => stop.abort()
       };
@@ -140,6 +141,7 @@
     if (entry.canRemove) {
       return {
         title: translate("jb_remove"),
+        icon: IdeIcon.REMOVE,
         tooltip: translate("jb_remove_note"),
         run: () => remove(entry)
       };
@@ -148,6 +150,7 @@
     if (entry.canInstall) {
       return {
         title: translate("jb_install"),
+        icon: IdeIcon.ADD,
         tooltip: translate("jb_install_note"),
         run: () => add(entry)
       };
@@ -186,7 +189,7 @@
         <AgentRow {entry} isShown={matches({ entry, query: toolQuery })}>
           {@const toolButton = toolAction(entry)}
           {#if toolButton !== undefined}
-            <Button onclick={toolButton.run} tooltip={toolButton.tooltip}>{toolButton.title}</Button>
+            <Button icon={toolButton.icon} onclick={toolButton.run} tooltip={toolButton.tooltip}>{toolButton.title}</Button>
           {/if}
         </AgentRow>
       {/each}
@@ -212,7 +215,7 @@
         <Reveal isOpen={openAgent === entry.agent && matches({ entry, query: providerQuery })}>
           <Panel class="agent-fields">
             {#if entry.setupPage !== undefined}
-              <Link onclick={() => open(entry.setupPage ?? "")} tooltip={entry.setupPage}>
+              <Link icon={IdeIcon.EXTERNAL} onclick={() => open(entry.setupPage ?? "")} tooltip={entry.setupPage}>
                 {#if entry.hasKeyField}
                   {translate("api_key_get")}{:else}{translate("api_server_get")}{/if}
               </Link>
@@ -244,7 +247,7 @@
             {/if}
             {@const check = checks[entry.agent]}
             <Panel class="row">
-              <Button isEnabled={check !== "pending"} onclick={() => verify(entry)}>{translate("jb_verify")}</Button>
+              <Button icon={IdeIcon.VERIFY} isEnabled={check !== "pending"} onclick={() => verify(entry)}>{translate("jb_verify")}</Button>
               {#if entry.hasKeyField && entry.isReady}
                 <Button icon={IdeIcon.CANCEL} onclick={() => disconnect(entry)}>{translate("jb_disconnect")}</Button>
               {/if}
