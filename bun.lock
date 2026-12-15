@@ -24,7 +24,7 @@
       "name": "code-walkthrough-jetbrains",
       "version": "0.0.1",
       "dependencies": {
-        "intellij-svelte": "^0.0.2",
+        "intellij-svelte": "^0.0.3",
         "svelte": "5.58.0",
         "zod": "^4.6.7",
       },
@@ -1466,7 +1466,7 @@
 
     "cliui/strip-ansi": ["strip-ansi@6.0.1", "", { "dependencies": { "ansi-regex": "^5.0.1" } }, "sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A=="],
 
-    "code-walkthrough-jetbrains/intellij-svelte": ["intellij-svelte@0.0.2", "", { "dependencies": { "@webgpu/types": "^0.1.74", "es-module-lexer": "^3.0.5", "zod": "^4.6.7" }, "peerDependencies": { "svelte": "5.51.1 - 5.58.0", "vite": "8.x" }, "bin": { "intellij-svelte": "dist/cli/main.js" } }, "sha512-j3eZ9RmQKKsd5f85dU0X3X1oda9ZEstQm+FNtHk+KKQHPsrvTlGnOUMAVL1Dr7UamhzNGKYdAOFCPyuslH/POQ=="],
+    "code-walkthrough-jetbrains/intellij-svelte": ["intellij-svelte@0.0.3", "", { "dependencies": { "@webgpu/types": "^0.1.74", "es-module-lexer": "^3.0.5", "zod": "^4.6.7" }, "peerDependencies": { "svelte": "5.51.1 - 5.58.0", "vite": "^8.4.2" }, "bin": { "intellij-svelte": "dist/cli/main.js" } }, "sha512-6W6WplQ9jNKXu3W3KX93LLWyCTHRjtB5w5a3QowqH+15w2Zox6iFcQ+sHh+A3io1xRYO55uk2NnvDamWKH3rAQ=="],
 
     "code-walkthrough-jetbrains/svelte": ["svelte@5.58.0", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "@jridgewell/sourcemap-codec": "^1.6.0", "@sveltejs/acorn-typescript": "^1.0.13", "@types/estree": "^1.0.9", "acorn": "^8.18.0", "aria-query": "5.3.1", "axobject-query": "^4.1.0", "clsx": "^2.1.1", "devalue": "^5.9.2", "esm-env": "^1.2.1", "esrap": "^2.4.2", "is-reference": "^3.0.3", "locate-character": "^3.0.0", "magic-string": "^0.30.11", "zimmerframe": "^1.1.2" } }, "sha512-rOMKTD9WP2C6ahWDmntey4p+JqUxtup1w9G3KdVuTbNGHi5u97iMw0CIc8a+F5rZtiH7x98kVniDlBRRR5e98w=="],
 

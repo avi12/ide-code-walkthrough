@@ -41,6 +41,12 @@ jobs:
             ide-code-walkthrough/shared/native
             ide-code-walkthrough/shared/speech
             ide-code-walkthrough/shared/msal
+      - name: Cache the JetBrains IDE intellij-svelte builds against
+        uses: actions/cache@v5
+        with:
+          path: ~/.intellij-svelte/ides
+          key: intellij-svelte-ides-${{ runner.os }}-${{ hashFiles('ide-code-walkthrough/bun.lock') }}
+          restore-keys: intellij-svelte-ides-${{ runner.os }}-
       - run: bun install --frozen-lockfile
         working-directory: ide-code-walkthrough
       - run: bun run build:renderer
