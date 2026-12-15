@@ -109,11 +109,14 @@
   />
   <Panel class="actions">
     {#if view.isMicEnabled}
-      {#if voiceTyping.state === VoiceTypingState.TRANSCRIBING}
-        <Spinner class="mic-busy" tooltip={voiceTypingTitle(voiceTyping)} />
-      {:else}
-        <IconButton icon={micIcon} onclick={pressMic} tooltip={voiceTypingTitle(voiceTyping)} />
-      {/if}
+      <!-- One fixed box for every state, so the controls beside it never move -->
+      <Panel class="mic">
+        {#if voiceTyping.state === VoiceTypingState.TRANSCRIBING}
+          <Spinner tooltip={voiceTypingTitle(voiceTyping)} />
+        {:else}
+          <IconButton icon={micIcon} onclick={pressMic} tooltip={voiceTypingTitle(voiceTyping)} />
+        {/if}
+      </Panel>
       {@const meter = voiceTypingMeter(voiceTyping)}
       {#if meter !== null}
         <ProgressBar class="meter" tooltip={voiceTypingTitle(voiceTyping)} value={meter} />
@@ -156,8 +159,13 @@
     width: 48px;
   }
 
-  .mic-busy {
-    padding: 4px;
+  .mic {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
   }
 
   /* Too narrow for one row even with the drop-downs down to their icons: one control a row */
