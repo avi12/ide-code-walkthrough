@@ -12,10 +12,12 @@ import type { AgentId, ApiProvider, Voice, VoiceName } from "@ide-code-walkthrou
 import { agentCatalog } from "@ide-code-walkthrough/shared/host";
 import type { ApiKeys } from "@ide-code-walkthrough/shared/host/secrets";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
-import { NarrationOutcomeKind, stringRecordSchema } from "@ide-code-walkthrough/shared/node";
+import { executableName, isCliTool, NarrationOutcomeKind, stringRecordSchema } from "@ide-code-walkthrough/shared/node";
 import type { NarrationService } from "@ide-code-walkthrough/shared/node";
 import { CONFIG_KEYS, MIC_MODES, MicMode, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
 import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
+
+import { watchInstalls } from "@/jetbrains/src/settings/install-watch.ts";
 
 const MILLISECONDS = 1000;
 
@@ -162,7 +164,8 @@ export function createSettingsForm({
   preview: synthesize,
   offeredAgents,
   agentIcon,
-  logosLoaded
+  logosLoaded,
+  onLogosChange
 }: {
   config: {
     reader: ConfigReader;
@@ -176,6 +179,8 @@ export function createSettingsForm({
   agentIcon: (agent: AgentId) => string | undefined;
   /** Waits for the logos `agentIcon` draws from: the page asks once, as it opens. */
   logosLoaded: () => Promise<void>;
+  /** Calls its listener as each logo arrives; answers what stops it. */
+  onLogosChange: (listener: () => void) => () => void;
 }) {
   function values() {
     const settings = readSettings(reader);
@@ -197,7 +202,7 @@ export function createSettingsForm({
     return values();
   }
 
-  return {
+  const form = {
     values,
     change,
     /** Every built-in agent, then the ACP agents found here. */
@@ -225,6 +230,41 @@ export function createSettingsForm({
           fallbackBaseUrl: provider === undefined ? undefined : (provider.defaultBaseUrl ?? "")
         } satisfies AgentEntry;
       });
+    },
+    /**
+     * Calls `onChange` when what `agents` answers may differ: a logo arrived, or the tool of an agent not found was
+     * installed. Answers what stops it.
+     */
+    watchAgents(onChange: () => void) {
+      let stopInstalls: (() => void) | undefined;
+      let isStopped = false;
+      async function armInstalls() {
+        const missing = (await form.agents()).filter(entry => !entry.isReady && isCliTool(entry.agent));
+
+        stopInstalls?.();
+
+        if (isStopped) {
+          return;
+        }
+
+        stopInstalls = watchInstalls({
+          commands: missing.flatMap(entry => (isCliTool(entry.agent) ? [executableName(entry.agent)] : [])),
+          environment: process.env,
+          async onInstalled() {
+            await onKeysChanged();
+            onChange();
+            await armInstalls();
+          }
+        });
+      }
+
+      void armInstalls();
+      const stopLogos = onLogosChange(onChange);
+      return () => {
+        isStopped = true;
+        stopLogos();
+        stopInstalls?.();
+      };
     },
     chooseBaseUrl({ agent, address }: { agent: AgentId; address: string }) {
       return change({
@@ -282,6 +322,7 @@ export function createSettingsForm({
       await onKeysChanged();
     }
   };
+  return form;
 }
 
 export type SettingsForm = ReturnType<typeof createSettingsForm>;

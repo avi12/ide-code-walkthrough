@@ -125,10 +125,15 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
       ports.notifier.info(message);
     }
   });
+  // Who else draws the logos (the Settings page), told as one arrives
+  const logoListeners = new Set<() => void>();
   const { publisher, logos } = createHostPublisher({
     ports,
     onLogosChange() {
       publisher.publish(session.current);
+      for (const listener of logoListeners) {
+        listener();
+      }
     },
     steps,
     recents,
@@ -186,6 +191,7 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     narrator,
     publisher,
     logos,
+    logoListeners,
     stopModelWatch,
     editorModelWatch,
     settings,

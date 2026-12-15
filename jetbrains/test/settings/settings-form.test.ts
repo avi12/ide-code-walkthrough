@@ -26,6 +26,7 @@ function newForm(values: Record<string, unknown> = {}) {
     offeredAgents: () => Promise.resolve([]),
     agentIcon: () => undefined,
     logosLoaded: () => Promise.resolve(),
+    onLogosChange: () => () => {},
     preview: () =>
       Promise.resolve({
         kind: "failed" as const,

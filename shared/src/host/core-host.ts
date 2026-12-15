@@ -216,6 +216,13 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
       parts.promptFocus.focus({ text });
     },
     offeredAgents: () => parts.sources.offered(),
+    /** Calls `listener` as each logo arrives; answers what stops it. */
+    onLogosChange(listener: () => void) {
+      parts.logoListeners.add(listener);
+      return () => {
+        parts.logoListeners.delete(listener);
+      };
+    },
     /** Waits until the logos' catalogs are read, so `agentLogo` answers for every agent they name. */
     async loadLogos() {
       await parts.logos?.load();

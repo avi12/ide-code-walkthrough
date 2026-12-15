@@ -44,9 +44,17 @@
         return;
       }
 
-      stop = running.onSwap(() => {
+      // The rows follow a logo that arrives and a tool that is installed while the page is open
+      let stopWatch = running.settings.watchAgents(refreshAgents);
+      const stopSwaps = running.onSwap(() => {
+        stopWatch();
+        stopWatch = running.settings.watchAgents(refreshAgents);
         void load(running.settings);
       });
+      stop = () => {
+        stopSwaps();
+        stopWatch();
+      };
       void load(running.settings);
     });
     return () => {
@@ -61,6 +69,10 @@
 
   async function chooseBaseUrl(choice: Parameters<SettingsForm["chooseBaseUrl"]>[0]) {
     values = await form?.chooseBaseUrl(choice);
+  }
+
+  function refreshAgents() {
+    reloadAgents().catch((error: unknown) => console.error(error));
   }
 
   async function reloadAgents() {
