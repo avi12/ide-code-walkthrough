@@ -821,6 +821,18 @@
     "message": "Non installé",
     "description": "Settings, agents: a registry agent's install"
   },
+  "jb_website": {
+    "message": "Site web",
+    "description": "Settings, agents: the link to an agent's landing page"
+  },
+  "jb_get_api_key": {
+    "message": "Obtenir une clé d'API",
+    "description": "Settings, providers: a link to where its key or server comes from"
+  },
+  "jb_get_server": {
+    "message": "Télécharger le serveur",
+    "description": "Settings, providers: a link to where its key or server comes from"
+  },
   "jb_agents": {
     "message": "Agents",
     "description": "Settings list name and header"

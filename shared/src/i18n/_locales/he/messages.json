@@ -815,6 +815,18 @@
     "message": "לא מותקן",
     "description": "Settings, agents: a registry agent's install"
   },
+  "jb_website": {
+    "message": "אתר",
+    "description": "Settings, agents: the link to an agent's landing page"
+  },
+  "jb_get_api_key": {
+    "message": "קבלת מפתח API",
+    "description": "Settings, providers: a link to where its key or server comes from"
+  },
+  "jb_get_server": {
+    "message": "הורדת השרת",
+    "description": "Settings, providers: a link to where its key or server comes from"
+  },
   "jb_agents": {
     "message": "סוכנים",
     "description": "Settings list name and header"

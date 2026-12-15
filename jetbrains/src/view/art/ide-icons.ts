@@ -7,5 +7,7 @@ export const IdeIcon = {
   PREVIOUS: "AllIcons.General.ChevronLeft",
   NEXT: "AllIcons.General.ChevronRight",
   SAVE: "AllIcons.Actions.MenuSaveall",
+  EXPAND: "AllIcons.General.ChevronDown",
+  COLLAPSE: "AllIcons.General.ChevronUp",
   CANCEL: "AllIcons.Actions.Cancel"
 } as const;

@@ -13,6 +13,7 @@ import { agentCatalog } from "@ide-code-walkthrough/shared/host";
 import type { ApiKeys } from "@ide-code-walkthrough/shared/host/secrets";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import {
+  CLI_REGISTRY_NAMES,
   executableName,
   isAcpCliTool,
   isCliTool,
@@ -25,7 +26,7 @@ import { CONFIG_KEYS, MIC_MODES, MicMode, readSettings, withEntry } from "@ide-c
 import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
 
 import { watchInstalls } from "@/jetbrains/src/settings/install-watch.ts";
-import { installableAgents } from "@/jetbrains/src/settings/registry-rows.ts";
+import { installableAgents, landingPageOf } from "@/jetbrains/src/settings/registry-rows.ts";
 import type { InstallableAgent } from "@/jetbrains/src/settings/registry-rows.ts";
 
 const MILLISECONDS = 1000;
@@ -108,6 +109,10 @@ export interface AgentEntry {
   readonly fallbackBaseUrl: string | undefined;
   /** Whether the row offers to install it from the ACP registry. */
   readonly canInstall: boolean;
+  /** Where to learn about and get an agent that is not installed, from the ACP registry. */
+  readonly landingUrl: string | undefined;
+  /** A provider's page that makes its API key, or its local server's download. */
+  readonly setupPage: string | undefined;
 }
 
 /** What the Settings page shows, as plain values a form edits. */
@@ -222,6 +227,15 @@ export function createSettingsForm({
   // The registry agents the last reading offered, so a row's Install finds its agent
   let installable: InstallableAgent[] = [];
 
+  /** A tool's landing page, by its own name or the one the registry knows it by. */
+  function landingOf({ agent, registry }: { agent: AgentId; registry: readonly RegistryAgent[] }) {
+    const names = [agentCatalog.displayName(agent), ...(isCliTool(agent) ? [CLI_REGISTRY_NAMES[agent] ?? ""] : [])];
+    return landingPageOf({
+      registry,
+      names
+    });
+  }
+
   function registryRow({ id, agent }: InstallableAgent) {
     return {
       agent: id,
@@ -233,7 +247,9 @@ export function createSettingsForm({
       iconSrc: agentIcon(id),
       hasKeyField: false,
       fallbackBaseUrl: undefined,
-      canInstall: true
+      canInstall: true,
+      setupPage: undefined,
+      landingUrl: agent.website ?? agent.repository ?? undefined
     } satisfies AgentEntry;
   }
 
@@ -275,7 +291,15 @@ export function createSettingsForm({
           iconSrc: agentIcon(agent),
           hasKeyField,
           fallbackBaseUrl: provider === undefined ? undefined : (provider.defaultBaseUrl ?? ""),
-          canInstall: false
+          canInstall: false,
+          setupPage: provider?.setupPage,
+          landingUrl:
+            isOffered || provider !== undefined
+              ? undefined
+              : landingOf({
+                  agent,
+                  registry
+                })
         } satisfies AgentEntry;
       });
       installable = installableAgents({

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
-  import { Button, Label, Panel, Reveal, ScrollPane, SearchField, TextField } from "intellij-svelte/components";
+  import { Button, Label, Link, Panel, Reveal, ScrollPane, SearchField, TextField } from "intellij-svelte/components";
+  import { open } from "intellij-svelte/web-apis";
   import { AgentKind } from "#core";
   import type { AgentEntry, FormValues, SettingsForm } from "#core";
 
@@ -77,12 +78,15 @@
     if (entry.hasKeyField && entry.isReady) {
       return {
         title: translate("jb_disconnect"),
+        icon: IdeIcon.CANCEL,
         run: () => disconnect(entry)
       };
     }
 
+    // The chevron says the button opens fields below the row, and which way it goes now
     return {
       title: entry.hasKeyField ? translate("jb_connect") : translate("jb_configure"),
+      icon: openAgent === entry.agent ? IdeIcon.COLLAPSE : IdeIcon.EXPAND,
       run: () => toggle(entry)
     };
   }
@@ -125,10 +129,16 @@
       {#each providers as entry (entry.agent)}
         {@const action = actionOf(entry)}
         <AgentRow {entry} isShown={matches({ entry, query: providerQuery })}>
-          <Button onclick={action.run}>{action.title}</Button>
+          <Button icon={action.icon} onclick={action.run}>{action.title}</Button>
         </AgentRow>
         <Reveal isOpen={openAgent === entry.agent && matches({ entry, query: providerQuery })}>
           <Panel class="agent-fields">
+            {#if entry.setupPage !== undefined}
+              <Link onclick={() => open(entry.setupPage ?? "")} tooltip={entry.setupPage}>
+                {#if entry.hasKeyField}
+                  {translate("jb_get_api_key")}{:else}{translate("jb_get_server")}{/if}
+              </Link>
+            {/if}
             {#if entry.hasKeyField}
               <Panel class="row">
                 <Label class="name">{translate("jb_api_key")}:</Label>

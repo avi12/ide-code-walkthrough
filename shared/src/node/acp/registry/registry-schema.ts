@@ -25,6 +25,15 @@ const registryAgent = z.object({
   version: z.string().regex(/^[a-z0-9][a-z0-9.+_-]*$/i),
   description: z.string().optional(),
   license: z.string().optional(),
+  /** The agent's landing page, and its source; either may be null. */
+  website: z
+    .url({ protocol: /^https?$/ })
+    .nullish()
+    .catch(undefined),
+  repository: z
+    .url({ protocol: /^https?$/ })
+    .nullish()
+    .catch(undefined),
   icon: z.string().optional(),
   distribution: z.object({
     npx: packageTarget.optional(),

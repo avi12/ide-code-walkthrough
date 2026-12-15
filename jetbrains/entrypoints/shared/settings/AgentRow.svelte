@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { Icon, Label, Panel } from "intellij-svelte/components";
+  import { Icon, Label, Link, Panel } from "intellij-svelte/components";
+  import { open } from "intellij-svelte/web-apis";
+  import { translate } from "@ide-code-walkthrough/shared/i18n";
   import type { Snippet } from "svelte";
   import type { AgentEntry } from "#core";
 
@@ -24,5 +26,8 @@
   {/if}
   <Label class="agent-name">{entry.name}</Label>
   <Label class="agent-status">{entry.status}</Label>
+  {#if entry.landingUrl !== undefined}
+    <Link onclick={() => open(entry.landingUrl ?? "")} tooltip={entry.landingUrl}>{translate("jb_website")}</Link>
+  {/if}
   {@render children?.()}
 </Panel>

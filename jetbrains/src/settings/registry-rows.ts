@@ -50,5 +50,20 @@ export function installableAgents({
   });
 }
 
+/**
+ * The landing page of the registry agent named `name`: its website, else its repository.
+ *
+ * @param options - The registry's agents and the name to find (a tool's own name or the registry's).
+ * @returns The page's address, or undefined when the registry has none.
+ * @example
+ *   const url = landingPageOf({ registry, names: ["Grok Build"] });
+ *   url;
+ */
+export function landingPageOf({ registry, names }: { registry: readonly RegistryAgent[]; names: readonly string[] }) {
+  const keys = new Set(names.map(nameKey));
+  const found = registry.find(agent => keys.has(nameKey(agent.name)));
+  return found?.website ?? found?.repository ?? undefined;
+}
+
 /** An agent `installableAgents` offers. */
 export type InstallableAgent = ReturnType<typeof installableAgents>[number];

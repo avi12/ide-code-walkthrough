@@ -95,6 +95,8 @@ export interface ApiProvider {
   readonly defaultModel: ModelId | undefined;
   /** True when the model runs on this machine: nothing leaves it, and it costs nothing per call. */
   readonly isLocal: boolean;
+  /** Where to get what it needs: the page that makes an API key, or the local server's download. */
+  readonly setupPage: string | undefined;
 }
 
 interface HostedSpec {
@@ -103,6 +105,8 @@ interface HostedSpec {
   readonly keyVariable: string;
   readonly address: string;
   readonly model: string;
+  /** The page of the provider's console that makes an API key. */
+  readonly keysPage: string;
   readonly protocol?: ApiProtocol;
 }
 
@@ -124,11 +128,22 @@ function hosted(spec: HostedSpec) {
     keyVariable: spec.keyVariable,
     defaultBaseUrl: baseUrl(spec.address),
     defaultModel: requiredModel(spec.model),
-    isLocal: false
+    isLocal: false,
+    setupPage: spec.keysPage
   } satisfies ApiProvider;
 }
 
-function local({ id, displayName, address }: { id: ApiProviderId; displayName: string; address: string }) {
+function local({
+  id,
+  displayName,
+  address,
+  downloadPage
+}: {
+  id: ApiProviderId;
+  displayName: string;
+  address: string;
+  downloadPage: string;
+}) {
   return {
     id,
     displayName,
@@ -137,7 +152,8 @@ function local({ id, displayName, address }: { id: ApiProviderId; displayName: s
     keyVariable: undefined,
     defaultBaseUrl: baseUrl(address),
     defaultModel: undefined,
-    isLocal: true
+    isLocal: true,
+    setupPage: downloadPage
   } satisfies ApiProvider;
 }
 
@@ -148,73 +164,84 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
     protocol: ApiProtocol.ANTHROPIC_MESSAGES,
     keyVariable: "ANTHROPIC_API_KEY",
     address: "https://api.anthropic.com",
-    model: "claude-sonnet-5-5"
+    model: "claude-sonnet-5-5",
+    keysPage: "https://console.anthropic.com/settings/keys"
   }),
   hosted({
     id: BuiltInAgentId.OPENAI_API,
     displayName: "OpenAI API",
     keyVariable: "OPENAI_API_KEY",
     address: "https://api.openai.com/v1",
-    model: "gpt-5-mini"
+    model: "gpt-5-mini",
+    keysPage: "https://platform.openai.com/api-keys"
   }),
   hosted({
     id: BuiltInAgentId.GEMINI_API,
     displayName: "Gemini API",
     keyVariable: "GEMINI_API_KEY",
     address: "https://generativelanguage.googleapis.com/v1beta/openai",
-    model: "gemini-2.5-flash"
+    model: "gemini-2.5-flash",
+    keysPage: "https://aistudio.google.com/apikey"
   }),
   hosted({
     id: BuiltInAgentId.META_API,
     displayName: "Meta Llama API",
     keyVariable: "LLAMA_API_KEY",
     address: "https://api.llama.com/compat/v1",
-    model: "Llama-3.3-70B-Instruct"
+    model: "Llama-3.3-70B-Instruct",
+    keysPage: "https://llama.developer.meta.com/api-keys"
   }),
   hosted({
     id: BuiltInAgentId.XAI_API,
     displayName: "xAI API",
     keyVariable: "XAI_API_KEY",
     address: "https://api.x.ai/v1",
-    model: "grok-4"
+    model: "grok-4",
+    keysPage: "https://console.x.ai/"
   }),
   hosted({
     id: BuiltInAgentId.MISTRAL_API,
     displayName: "Mistral API",
     keyVariable: "MISTRAL_API_KEY",
     address: "https://api.mistral.ai/v1",
-    model: "mistral-large-latest"
+    model: "mistral-large-latest",
+    keysPage: "https://console.mistral.ai/api-keys"
   }),
   hosted({
     id: BuiltInAgentId.DEEPSEEK_API,
     displayName: "DeepSeek API",
     keyVariable: "DEEPSEEK_API_KEY",
     address: "https://api.deepseek.com/v1",
-    model: "deepseek-chat"
+    model: "deepseek-chat",
+    keysPage: "https://platform.deepseek.com/api_keys"
   }),
   hosted({
     id: BuiltInAgentId.GROQ_API,
     displayName: "Groq API",
     keyVariable: "GROQ_API_KEY",
     address: "https://api.groq.com/openai/v1",
-    model: "llama-3.3-70b-versatile"
+    model: "llama-3.3-70b-versatile",
+    keysPage: "https://console.groq.com/keys"
   }),
   hosted({
     id: BuiltInAgentId.OPENROUTER_API,
     displayName: "OpenRouter",
     keyVariable: "OPENROUTER_API_KEY",
     address: "https://openrouter.ai/api/v1",
-    model: "openai/gpt-5-mini"
+    model: "openai/gpt-5-mini",
+    keysPage: "https://openrouter.ai/settings/keys"
   }),
   local({
     id: BuiltInAgentId.OLLAMA,
     displayName: "Ollama (local)",
-    address: "http://localhost:11434/v1"
+    address: "http://localhost:11434/v1",
+    downloadPage: "https://ollama.com/download"
   }),
   local({
     id: BuiltInAgentId.LM_STUDIO,
     displayName: "LM Studio (local)",
-    address: "http://localhost:1234/v1"
+    address: "http://localhost:1234/v1",
+    downloadPage: "https://lmstudio.ai/download"
   }),
   {
     id: BuiltInAgentId.OPENAI_COMPATIBLE,
@@ -224,7 +251,8 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
     keyVariable: "OPENAI_COMPATIBLE_API_KEY",
     defaultBaseUrl: undefined,
     defaultModel: undefined,
-    isLocal: false
+    isLocal: false,
+    setupPage: undefined
   }
 ];
 
