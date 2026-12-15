@@ -188,6 +188,7 @@ async function start({ stepEmbed }: WalkthroughSetup) {
       voices: () => bindings.host.narrationVoices(),
       preview: text => bindings.host.previewVoice(text),
       offeredAgents: () => bindings.host.offeredAgents(),
+      logosLoaded: () => bindings.host.loadLogos(),
       agentIcon(agent) {
         const logo = bindings.host.agentLogo(agent);
         return logo === undefined ? undefined : agentIcons({ logo: logo.dataUrl });

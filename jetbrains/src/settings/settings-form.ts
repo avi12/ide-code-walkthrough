@@ -161,7 +161,8 @@ export function createSettingsForm({
   voices,
   preview: synthesize,
   offeredAgents,
-  agentIcon
+  agentIcon,
+  logosLoaded
 }: {
   config: {
     reader: ConfigReader;
@@ -173,6 +174,8 @@ export function createSettingsForm({
   preview: (text: string) => ReturnType<NarrationService["narrate"]>;
   offeredAgents: () => Promise<readonly AgentId[]>;
   agentIcon: (agent: AgentId) => string | undefined;
+  /** Waits for the logos `agentIcon` draws from: the page asks once, as it opens. */
+  logosLoaded: () => Promise<void>;
 }) {
   function values() {
     const settings = readSettings(reader);
@@ -199,7 +202,7 @@ export function createSettingsForm({
     change,
     /** Every built-in agent, then the ACP agents found here. */
     async agents() {
-      const offered = await offeredAgents();
+      const [offered] = await Promise.all([offeredAgents(), logosLoaded()]);
       const every = [...new Set<AgentId>([...BUILT_IN_AGENT_IDS, ...offered])];
       return every.map(agent => {
         const provider = apiProviderById(agent);

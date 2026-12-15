@@ -216,6 +216,10 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
       parts.promptFocus.focus({ text });
     },
     offeredAgents: () => parts.sources.offered(),
+    /** Waits until the logos' catalogs are read, so `agentLogo` answers for every agent they name. */
+    async loadLogos() {
+      await parts.logos?.load();
+    },
     /** The agent's own logo once it is downloaded, as the chat's model menu shows it. */
     agentLogo(agent: AgentId) {
       return parts.logos === undefined
