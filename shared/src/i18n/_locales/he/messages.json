@@ -772,7 +772,7 @@
     "description": "Hint when the user presses play with narration off"
   },
   "jb_tools_help": {
-    "message": "סוכני שורת פקודה שנמצאו במחשב. מי שעונה נבחר בחלונית הצ'אט.",
+    "message": "נמצאו במחשב. בחרו אחד בחלונית הצ'אט.",
     "description": "Settings, agents"
   },
   "jb_providers": {
@@ -780,7 +780,7 @@
     "description": "Settings, agents"
   },
   "jb_providers_help": {
-    "message": "חברו ספק עם מפתח ה-API שלו, או הפנו לכתובת של שרת מקומי.",
+    "message": "חברו עם מפתח API או כתובת מקומית.",
     "description": "Settings, agents"
   },
   "jb_connect": {

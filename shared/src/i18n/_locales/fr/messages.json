@@ -778,7 +778,7 @@
     "description": "Hint when the user presses play with narration off"
   },
   "jb_tools_help": {
-    "message": "Agents en ligne de commande trouvés sur cette machine. Choisissez qui répond dans le panneau de discussion.",
+    "message": "Trouvés sur cette machine. Choisissez-en un dans le chat.",
     "description": "Settings, agents"
   },
   "jb_providers": {
@@ -786,7 +786,7 @@
     "description": "Settings, agents"
   },
   "jb_providers_help": {
-    "message": "Connectez un fournisseur avec sa clé d'API, ou indiquez l'adresse d'un serveur local.",
+    "message": "Connectez avec une clé d'API ou une adresse locale.",
     "description": "Settings, agents"
   },
   "jb_connect": {

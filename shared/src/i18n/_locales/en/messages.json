@@ -778,7 +778,7 @@
     "description": "Hint when the user presses play with narration off"
   },
   "jb_tools_help": {
-    "message": "Command line agents found on this machine. Choose who answers in the chat panel.",
+    "message": "Found on this machine. Pick one in the chat panel.",
     "description": "Settings, agents"
   },
   "jb_providers": {
@@ -786,7 +786,7 @@
     "description": "Settings, agents"
   },
   "jb_providers_help": {
-    "message": "Connect a provider with its API key, or point a local server at its address.",
+    "message": "Connect with an API key or a local address.",
     "description": "Settings, agents"
   },
   "jb_connect": {
