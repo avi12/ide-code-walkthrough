@@ -1,14 +1,13 @@
 <script lang="ts">
   import { ClipEventName } from "@/shared/src/page/clip-audio.ts";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
-  import { Panel } from "intellij-svelte/components";
+  import { Button } from "intellij-svelte/components";
   import { createNativeClip } from "@/jetbrains/src/audio/native-clip.ts";
   import { reportClipFailure } from "@/jetbrains/src/audio/audio-notices.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { ACCESSIBLE_NAMES, TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
   import type { ClipAudio } from "@ide-code-walkthrough/shared/page/clip-audio.ts";
 
-  import IconButton from "@/jetbrains/entrypoints/shared/common/IconButton.svelte";
 
   const PROGRESS_MS = 100;
 
@@ -52,6 +51,11 @@
   });
 
   function toggle() {
+    // A clip that has ended plays again from its start
+    if (clip?.ended) {
+      clip.currentTime = 0;
+    }
+
     if (clip?.paused) {
       void clip.play().catch(() => undefined);
     } else {
@@ -60,11 +64,9 @@
   }
 </script>
 
-<Panel class="preview">
-  <IconButton
-    icon={isPlaying ? IdeIcon.PAUSE : IdeIcon.PLAY}
-    label={translate(ACCESSIBLE_NAMES.PREVIEW)}
-    onclick={toggle}
-    tooltip={isPlaying ? translate(TOOLTIPS.PAUSE) : translate(TOOLTIPS.PLAY)}
-  />
-</Panel>
+<Button
+  icon={isPlaying ? IdeIcon.PAUSE : IdeIcon.PLAY}
+  label={translate(ACCESSIBLE_NAMES.PREVIEW)}
+  onclick={toggle}
+  tooltip={isPlaying ? translate(TOOLTIPS.PAUSE) : translate(TOOLTIPS.PLAY)}
+/>

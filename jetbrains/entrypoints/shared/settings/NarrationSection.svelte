@@ -21,6 +21,8 @@
 
   let sample = $state("Hello! This is how I read your code walkthrough.");
   let preview = $state.raw<Preview>();
+  // The text the clip was made from: once the field differs, its one button makes a new clip
+  let previewed = $state("");
   /** Where in the sample the clip now playing starts, and how far into the clip the listener is. */
   let startCharacter = 0;
   let seconds = 0;
@@ -43,6 +45,7 @@
       seconds = 0;
       isEnded = false;
       preview = next;
+      previewed = sample;
     }
   }
 
@@ -160,15 +163,17 @@
   <Panel class="row">
     <Label class="name">{translate("jb_preview_text")}:</Label>
     <TextField class="field" label={translate("jb_preview_text")} onsubmit={playSample} bind:value={sample} />
-    <Button icon={IdeIcon.PLAY} onclick={playSample} tooltip={translate("jb_play_preview")} />
+    <!-- One button: the clip's play and pause once it is made from this text, otherwise a new clip -->
+    {#if preview?.kind === PreviewKind.READY && previewed === sample}
+      <PreviewPlayer audio={preview.audio} onprogress={onProgress} />
+    {:else}
+      <Button icon={IdeIcon.PLAY} onclick={playSample} tooltip={translate("jb_play_preview")} />
+    {/if}
   </Panel>
-  <Reveal isOpen={preview !== undefined}>
+  <Reveal isOpen={preview !== undefined && preview.kind !== PreviewKind.READY}>
     <Panel class="row">
-      {#if preview?.kind === PreviewKind.READY}
-        <Label class="name"></Label>
-        <PreviewPlayer audio={preview.audio} onprogress={onProgress} />
-      {:else}
-        <Label class="help">{preview?.message ?? ""}</Label>
+      {#if preview !== undefined && preview.kind !== PreviewKind.READY}
+        <Label class="help">{preview.message}</Label>
       {/if}
     </Panel>
   </Reveal>
