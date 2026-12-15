@@ -128,6 +128,18 @@
     flex: 1;
   }
 
+  /* Each list about a quarter of the page's height, scrolling inside it */
+  .form :global(.agent-list) {
+    height: 25vh;
+    min-height: 120px;
+  }
+
+  .form :global(.agent-rows) {
+    display: flex;
+    flex-direction: column;
+    padding-right: 4px;
+  }
+
   /* One agent a row, as the IDE's AI Assistant lists them: logo, name, state, and its button at the end */
   .form :global(.agent-row) {
     display: flex;

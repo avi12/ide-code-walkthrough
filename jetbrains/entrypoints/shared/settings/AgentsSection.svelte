@@ -1,7 +1,7 @@
 <script lang="ts">
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
-  import { Button, Label, Panel, Reveal, TextField } from "intellij-svelte/components";
+  import { Button, Label, Panel, Reveal, ScrollPane, TextField } from "intellij-svelte/components";
   import { AgentKind } from "#core";
   import type { AgentEntry, FormValues, SettingsForm } from "#core";
 
@@ -69,47 +69,55 @@
 <SectionHeader>{translate("jb_agents")}</SectionHeader>
 <Panel class="indented">
   <Label class="help">{translate("jb_tools_help")}</Label>
-  {#each tools as entry (entry.agent)}
-    <AgentRow {entry} />
-  {/each}
+  <ScrollPane class="agent-list" horizontalScrollBarPolicy="never">
+    <Panel class="agent-rows">
+      {#each tools as entry (entry.agent)}
+        <AgentRow {entry} />
+      {/each}
+    </Panel>
+  </ScrollPane>
 </Panel>
 
 <SectionHeader>{translate("jb_providers")}</SectionHeader>
 <Panel class="indented">
   <Label class="help">{translate("jb_providers_help")}</Label>
-  {#each providers as entry (entry.agent)}
-    {@const action = actionOf(entry)}
-    <AgentRow {entry}>
-      <Button onclick={action.run}>{action.title}</Button>
-    </AgentRow>
-    <Reveal isOpen={openAgent === entry.agent}>
-      <Panel class="agent-fields">
-        {#if entry.hasKeyField}
-          <Panel class="row">
-            <Label class="name">{translate("jb_api_key")}:</Label>
-            <TextField
-              class="field"
-              isPassword
-              label={translate("jb_api_key")}
-              onsubmit={() => saveApiKey(entry)}
-              bind:value={apiKey}
-            />
-            <Button icon={IdeIcon.SAVE} onclick={() => saveApiKey(entry)}>{translate("jb_save")}</Button>
+  <ScrollPane class="agent-list" horizontalScrollBarPolicy="never">
+    <Panel class="agent-rows">
+      {#each providers as entry (entry.agent)}
+        {@const action = actionOf(entry)}
+        <AgentRow {entry}>
+          <Button onclick={action.run}>{action.title}</Button>
+        </AgentRow>
+        <Reveal isOpen={openAgent === entry.agent}>
+          <Panel class="agent-fields">
+            {#if entry.hasKeyField}
+              <Panel class="row">
+                <Label class="name">{translate("jb_api_key")}:</Label>
+                <TextField
+                  class="field"
+                  isPassword
+                  label={translate("jb_api_key")}
+                  onsubmit={() => saveApiKey(entry)}
+                  bind:value={apiKey}
+                />
+                <Button icon={IdeIcon.SAVE} onclick={() => saveApiKey(entry)}>{translate("jb_save")}</Button>
+              </Panel>
+            {/if}
+            {#if entry.fallbackBaseUrl !== undefined}
+              <Panel class="row">
+                <Label class="name">{translate("jb_base_url")}:</Label>
+                <TextField
+                  class="field"
+                  label={translate("jb_base_url")}
+                  oninput={({ value }) => onbaseurl({ agent: entry.agent, address: value })}
+                  placeholder={entry.fallbackBaseUrl}
+                  value={baseUrls[entry.agent] ?? ""}
+                />
+              </Panel>
+            {/if}
           </Panel>
-        {/if}
-        {#if entry.fallbackBaseUrl !== undefined}
-          <Panel class="row">
-            <Label class="name">{translate("jb_base_url")}:</Label>
-            <TextField
-              class="field"
-              label={translate("jb_base_url")}
-              oninput={({ value }) => onbaseurl({ agent: entry.agent, address: value })}
-              placeholder={entry.fallbackBaseUrl}
-              value={baseUrls[entry.agent] ?? ""}
-            />
-          </Panel>
-        {/if}
-      </Panel>
-    </Reveal>
-  {/each}
+        </Reveal>
+      {/each}
+    </Panel>
+  </ScrollPane>
 </Panel>
