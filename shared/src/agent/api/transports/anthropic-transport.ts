@@ -1,12 +1,12 @@
 import type { ChatReply, ChatTransport } from "@/shared/src/agent-contract.ts";
 import { ChatReplyType } from "@/shared/src/agent-contract.ts";
 import type { ApiConfig } from "@/shared/src/agent/api/api-types.ts";
-import { resolveUrl } from "@/shared/src/agent/api/api-types.ts";
+import { ApiProtocol, resolveUrl } from "@/shared/src/agent/api/api-types.ts";
+import { authHeaders } from "@/shared/src/agent/api/transports/auth-headers.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
 
 import {
   ANTHROPIC_MESSAGES_PATH,
-  ANTHROPIC_VERSION,
   anthropicReply,
   anthropicRequestBody,
   anthropicRequestProblem
@@ -71,8 +71,10 @@ async function askAnthropic({ config, prompt, signal }: { config: ApiConfig; pro
     }),
     method: HttpMethod.POST,
     headers: {
-      "x-api-key": key,
-      "anthropic-version": ANTHROPIC_VERSION,
+      ...authHeaders({
+        protocol: ApiProtocol.ANTHROPIC_MESSAGES,
+        key
+      }),
       "content-type": "application/json"
     },
     body: JSON.stringify(body),

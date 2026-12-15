@@ -833,6 +833,22 @@
     "message": "Télécharger le serveur",
     "description": "Settings, providers: a link to where its key or server comes from"
   },
+  "jb_verify": {
+    "message": "Vérifier",
+    "description": "Settings, providers: checking a key and address"
+  },
+  "jb_verifying": {
+    "message": "Vérification…",
+    "description": "Settings, providers: checking a key and address"
+  },
+  "jb_verify_ok": {
+    "message": "Il a répondu et propose $1 modèles.",
+    "description": "Settings, providers: checking a key and address"
+  },
+  "jb_verify_no_address": {
+    "message": "Saisissez d'abord son adresse.",
+    "description": "Settings, providers: checking a key and address"
+  },
   "jb_agents": {
     "message": "Agents",
     "description": "Settings list name and header"

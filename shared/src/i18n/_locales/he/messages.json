@@ -827,6 +827,22 @@
     "message": "הורדת השרת",
     "description": "Settings, providers: a link to where its key or server comes from"
   },
+  "jb_verify": {
+    "message": "בדיקה",
+    "description": "Settings, providers: checking a key and address"
+  },
+  "jb_verifying": {
+    "message": "בודק…",
+    "description": "Settings, providers: checking a key and address"
+  },
+  "jb_verify_ok": {
+    "message": "הוא ענה ומציע $1 מודלים.",
+    "description": "Settings, providers: checking a key and address"
+  },
+  "jb_verify_no_address": {
+    "message": "הקלידו קודם את הכתובת שלו.",
+    "description": "Settings, providers: checking a key and address"
+  },
   "jb_agents": {
     "message": "סוכנים",
     "description": "Settings list name and header"

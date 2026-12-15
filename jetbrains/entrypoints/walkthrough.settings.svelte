@@ -194,6 +194,14 @@
     color: var(--muted);
   }
 
+  .form :global(.agent-status.verified) {
+    color: var(--success);
+  }
+
+  .form :global(.agent-status.failed) {
+    color: var(--danger);
+  }
+
   .form :global(.agent-row.ready .agent-status) {
     color: var(--success);
   }

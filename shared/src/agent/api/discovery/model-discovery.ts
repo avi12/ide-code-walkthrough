@@ -1,6 +1,7 @@
 import { BuiltInAgentId } from "@/shared/src/agent-contract.ts";
-import type { ApiKey, ApiProvider, BaseUrl } from "@/shared/src/agent/api/api-types.ts";
+import type { ApiKey, ApiProtocol, ApiProvider, BaseUrl } from "@/shared/src/agent/api/api-types.ts";
 import { originOf, resolveUrl } from "@/shared/src/agent/api/api-types.ts";
+import { authHeaders } from "@/shared/src/agent/api/transports/auth-headers.ts";
 import { HTTP_STATUS, HTTP_TIMEOUTS_MS, send } from "@/shared/src/agent/api/transports/http.ts";
 import { HttpMethod } from "@/shared/src/agent/api/transports/http.ts";
 import { HttpOutcomeKind } from "@/shared/src/agent/api/transports/http.ts";
@@ -43,11 +44,13 @@ function cacheKey({ provider, baseUrl }: { provider: ApiProvider; baseUrl: BaseU
 async function fetchModels({
   url,
   key,
+  protocol,
   isLocal,
   parse
 }: {
   url: string;
   key: ApiKey | undefined;
+  protocol: ApiProtocol;
   isLocal: boolean;
   parse: (body: string) => WireResult<ModelId[]>;
 }) {
@@ -56,7 +59,10 @@ async function fetchModels({
     method: HttpMethod.GET,
     headers: {
       accept: "application/json",
-      ...(key === undefined ? {} : { authorization: `Bearer ${key}` })
+      ...authHeaders({
+        protocol,
+        key
+      })
     },
     ...(isLocal
       ? { timeoutMs: HTTP_TIMEOUTS_MS.discovery }
@@ -114,6 +120,7 @@ export async function discoverModels({
       path: "models"
     }),
     key,
+    protocol: provider.protocol,
     isLocal: provider.isLocal,
     parse: body => parseOpenAiModels(body)
   });
@@ -125,6 +132,7 @@ export async function discoverModels({
   const tags = await fetchModels({
     url: `${originOf(baseUrl)}/api/tags`,
     key,
+    protocol: provider.protocol,
     isLocal: provider.isLocal,
     parse: body => parseOllamaTags(body)
   });

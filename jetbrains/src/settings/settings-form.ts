@@ -26,6 +26,7 @@ import { CONFIG_KEYS, MIC_MODES, MicMode, readSettings, withEntry } from "@ide-c
 import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
 
 import { watchInstalls } from "@/jetbrains/src/settings/install-watch.ts";
+import { verifyProvider } from "@/jetbrains/src/settings/provider-verify.ts";
 import { installableAgents, landingPageOf } from "@/jetbrains/src/settings/registry-rows.ts";
 import type { InstallableAgent } from "@/jetbrains/src/settings/registry-rows.ts";
 
@@ -258,6 +259,19 @@ export function createSettingsForm({
     change,
     /** Every built-in agent, then the ACP agents found here. */
     /** Installs the registry agent of a row `agents` offered, and reads the agents again. */
+    /** Checks a provider with the key typed for it (else the saved one) and the address typed for it. */
+    async verify({ agent, typedKey }: { agent: AgentId; typedKey: string }) {
+      const provider = apiProviderById(agent);
+      if (provider === undefined) {
+        return undefined;
+      }
+
+      return verifyProvider({
+        provider,
+        address: form.values().baseUrls[agent],
+        key: typedKey.trim() === "" ? await apiKeys().keyFor(provider) : typedKey.trim()
+      });
+    },
     async install(agent: AgentId) {
       const found = installable.find(candidate => candidate.id === agent);
       if (found === undefined) {

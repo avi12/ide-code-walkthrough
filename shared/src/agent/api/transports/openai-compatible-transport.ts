@@ -2,10 +2,11 @@ import type { Effort } from "@/shared/src/agent-contract.ts";
 import type { ChatReply, ChatTransport } from "@/shared/src/agent-contract.ts";
 import { ChatReplyType } from "@/shared/src/agent-contract.ts";
 import type { ApiConfig, ApiProvider } from "@/shared/src/agent/api/api-types.ts";
-import { resolveUrl, scrubKey } from "@/shared/src/agent/api/api-types.ts";
+import { ApiProtocol, resolveUrl, scrubKey } from "@/shared/src/agent/api/api-types.ts";
 import type { ModelDiscovery } from "@/shared/src/agent/api/discovery/model-discovery.ts";
 import { sharedModelDiscovery } from "@/shared/src/agent/api/discovery/model-discovery.ts";
 import { DiscoveryResultKind } from "@/shared/src/agent/api/discovery/model-discovery.ts";
+import { authHeaders } from "@/shared/src/agent/api/transports/auth-headers.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import type { ModelId } from "@/shared/src/model.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
@@ -182,7 +183,10 @@ async function askOpenAi({
     headers: {
       "content-type": "application/json",
       accept: "application/json",
-      ...(key === undefined ? {} : { authorization: `Bearer ${key}` })
+      ...authHeaders({
+        protocol: ApiProtocol.OPENAI_CHAT_COMPLETIONS,
+        key
+      })
     },
     body: JSON.stringify(body),
     timeoutMs: HTTP_TIMEOUTS_MS.chatReply,

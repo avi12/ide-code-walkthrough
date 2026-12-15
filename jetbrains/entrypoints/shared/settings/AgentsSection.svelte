@@ -4,7 +4,7 @@
   import { Button, Label, Link, Panel, Reveal, ScrollPane, SearchField, TextField } from "intellij-svelte/components";
   import { open } from "intellij-svelte/web-apis";
   import { AgentKind } from "#core";
-  import type { AgentEntry, FormValues, SettingsForm } from "#core";
+  import type { AgentEntry, FormValues, SettingsForm, VerifyResult } from "#core";
 
   import AgentRow from "@/jetbrains/entrypoints/shared/settings/AgentRow.svelte";
   import SectionHeader from "@/jetbrains/entrypoints/shared/settings/SectionHeader.svelte";
@@ -55,6 +55,27 @@
     await onkeyschange();
   }
 
+  // Each provider's last check, shown in place of its status until the page reads the agents again
+  let checks = $state<Record<string, VerifyResult | "pending">>({});
+
+  async function verify(entry: AgentEntry) {
+    checks = {
+      ...checks,
+      [entry.agent]: "pending"
+    };
+    const result = await form.verify({
+      agent: entry.agent,
+      typedKey: apiKey
+    });
+    checks = {
+      ...checks,
+      [entry.agent]: result ?? {
+        isOk: false,
+        message: ""
+      }
+    };
+  }
+
   // The registry agent being installed, whose button waits
   let installing = $state<string | undefined>();
 
@@ -73,19 +94,11 @@
     await onkeyschange();
   }
 
-  /** What the row's one button does: connect with a key, take the key away, or open the address. */
+  /** The row's one button opens its fields; once set up it says Configure, as Disconnect and Verify are inside. */
   function actionOf(entry: AgentEntry) {
-    if (entry.hasKeyField && entry.isReady) {
-      return {
-        title: translate("jb_disconnect"),
-        icon: IdeIcon.CANCEL,
-        run: () => disconnect(entry)
-      };
-    }
-
-    // The chevron says the button opens fields below the row, and which way it goes now
+    const isConnect = entry.hasKeyField && !entry.isReady;
     return {
-      title: entry.hasKeyField ? translate("jb_connect") : translate("jb_configure"),
+      title: isConnect ? translate("jb_connect") : translate("jb_configure"),
       icon: openAgent === entry.agent ? IdeIcon.COLLAPSE : IdeIcon.EXPAND,
       run: () => toggle(entry)
     };
@@ -164,6 +177,18 @@
                 />
               </Panel>
             {/if}
+            {@const check = checks[entry.agent]}
+            <Panel class="row">
+              <Button isEnabled={check !== "pending"} onclick={() => verify(entry)}>{translate("jb_verify")}</Button>
+              {#if entry.hasKeyField && entry.isReady}
+                <Button icon={IdeIcon.CANCEL} onclick={() => disconnect(entry)}>{translate("jb_disconnect")}</Button>
+              {/if}
+              {#if check === "pending"}
+                <Label class="agent-status">{translate("jb_verifying")}</Label>
+              {:else if check !== undefined}
+                <Label class={["agent-status", check.isOk ? "verified" : "failed"]}>{check.message}</Label>
+              {/if}
+            </Panel>
           </Panel>
         </Reveal>
       {/each}
