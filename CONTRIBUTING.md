@@ -9,6 +9,25 @@ from npm.
 
 Use Bun only. `bun.lock` is the one lockfile
 
+## Develop locally
+
+One command per plugin, from the repository root. Each runs the framework's own dev server, which builds the plugin,
+installs it and hot swaps every change into the running IDE, so nothing needs reopening:
+
+| Command                         | Opens                                                    |
+| ------------------------------- | -------------------------------------------------------- |
+| `bun run dev:vscode`            | your VS Code                                             |
+| `bun run dev:jetbrains`         | your WebStorm or IntelliJ IDEA (start it before the IDE) |
+| `bun run dev:jetbrains:sandbox` | a sandbox WebStorm or IntelliJ IDEA, apart from your own |
+
+Each first prints which copy of the UI frameworks it runs on. To try unreleased framework changes, check
+`intellij-svelte` and `vscode-svelte` out beside this repository and switch:
+
+- `bun run dev:local-frameworks`: the plugins run on those checkouts (`package.json` and `bun.lock` stay unchanged)
+- `bun run dev:npm-frameworks`: back to the npm releases in `bun.lock`
+
+The Visual Studio extension has no dev server yet
+
 ## Before you send a change
 
 | Command                   | What it checks                                      |

@@ -30,7 +30,12 @@
     "lint": "avi12-lint",
     "lint:fix": "avi12-lint --fix",
     "build:renderer": "bun shared/scripts/build-renderer.ts",
-    "build:vscode": "bun run --filter code-walkthrough-vscode build"
+    "build:vscode": "bun run --filter code-walkthrough-vscode build",
+    "dev:vscode": "bun shared/scripts/frameworks.ts status && bun run --filter code-walkthrough-vscode dev",
+    "dev:jetbrains": "bun shared/scripts/frameworks.ts status && bun run --filter code-walkthrough-jetbrains dev",
+    "dev:jetbrains:sandbox": "bun shared/scripts/frameworks.ts status && bun run --filter code-walkthrough-jetbrains dev:sandbox",
+    "dev:local-frameworks": "bun shared/scripts/frameworks.ts local",
+    "dev:npm-frameworks": "bun shared/scripts/frameworks.ts npm"
   },
   "devDependencies": {
     "eslint": "^10.17.0",
