@@ -910,7 +910,7 @@
     "description": "Agent status label"
   },
   "jb_status_not_found_note": {
-    "message": "Install its command line tool, then reopen this page.",
+    "message": "Install its command line tool; this row updates on its own.",
     "description": "Agent status note"
   },
   "jb_play_preview": {

@@ -904,7 +904,7 @@
     "description": "Agent status label"
   },
   "jb_status_not_found_note": {
-    "message": "התקן את כלי שורת הפקודה שלו ואז פתח את הדף הזה מחדש.",
+    "message": "התקינו את כלי שורת הפקודה שלו; השורה תתעדכן מעצמה.",
     "description": "Agent status note"
   },
   "jb_play_preview": {

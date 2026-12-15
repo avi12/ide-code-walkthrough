@@ -910,7 +910,7 @@
     "description": "Agent status label"
   },
   "jb_status_not_found_note": {
-    "message": "Installez son outil en ligne de commande, puis rouvrez cette page.",
+    "message": "Installez son outil en ligne de commande ; cette ligne se met à jour d'elle-même.",
     "description": "Agent status note"
   },
   "jb_play_preview": {
