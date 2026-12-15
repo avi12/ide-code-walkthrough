@@ -781,11 +781,11 @@
     "description": "Hint when the user presses play with narration off"
   },
   "jb_pick_agent": {
-    "message": "Pick which one answers in the chat panel.",
+    "message": "Set up an agent here: its status, API key and address. Choose which one answers from the chat panel's drop-down.",
     "description": "Help line in Settings"
   },
   "jb_agents": {
-    "message": "Agents",
+    "message": "Agent setup",
     "description": "Settings list name and header"
   },
   "jb_narration": {

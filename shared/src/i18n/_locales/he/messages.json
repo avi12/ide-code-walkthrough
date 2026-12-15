@@ -775,11 +775,11 @@
     "description": "Hint when the user presses play with narration off"
   },
   "jb_pick_agent": {
-    "message": "בחר מי עונה בחלונית הצ'אט.",
+    "message": "כאן מגדירים סוכן: מצב, מפתח API וכתובת. בוחרים מי עונה מהרשימה הנפתחת בחלונית הצ'אט.",
     "description": "Help line in Settings"
   },
   "jb_agents": {
-    "message": "סוכנים",
+    "message": "הגדרת סוכנים",
     "description": "Settings list name and header"
   },
   "jb_narration": {
