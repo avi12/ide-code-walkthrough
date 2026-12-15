@@ -173,7 +173,13 @@
     display: flex;
     gap: 8px;
     align-items: center;
-    min-height: 28px;
+    height: 28px;
+    transition: height 150ms ease-out;
+  }
+
+  /* A row the search no longer matches folds to nothing, and unfolds as the text matches it again */
+  .form :global(.agent-row.folded) {
+    height: 0;
   }
 
   .form :global(.agent-logo) {

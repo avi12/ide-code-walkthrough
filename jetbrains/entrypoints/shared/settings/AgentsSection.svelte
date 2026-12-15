@@ -27,26 +27,13 @@
   let toolQuery = $state("");
   let providerQuery = $state("");
 
-  /** The entries of one kind whose name holds the query, the ready ones first. */
-  function listOf({ kind, query }: { kind: AgentEntry["kind"]; query: string }) {
-    const needle = query.trim().toLowerCase();
-    return readyFirst(
-      agents.filter(entry => entry.kind === kind && entry.name.toLowerCase().includes(needle))
-    );
+  /** Whether the entry's name holds the query; a row that stops matching folds away rather than vanishing. */
+  function matches({ entry, query }: { entry: AgentEntry; query: string }) {
+    return entry.name.toLowerCase().includes(query.trim().toLowerCase());
   }
 
-  const tools = $derived(
-    listOf({
-      kind: AgentKind.TOOL,
-      query: toolQuery
-    })
-  );
-  const providers = $derived(
-    listOf({
-      kind: AgentKind.PROVIDER,
-      query: providerQuery
-    })
-  );
+  const tools = $derived(readyFirst(agents.filter(entry => entry.kind === AgentKind.TOOL)));
+  const providers = $derived(readyFirst(agents.filter(entry => entry.kind === AgentKind.PROVIDER)));
 
   // The provider whose fields are open, and the key typed there
   let openAgent = $state<string | undefined>();
@@ -99,7 +86,7 @@
   <ScrollPane class="agent-list" horizontalScrollBarPolicy="never">
     <Panel class="agent-rows">
       {#each tools as entry (entry.agent)}
-        <AgentRow {entry} />
+        <AgentRow {entry} isShown={matches({ entry, query: toolQuery })} />
       {/each}
     </Panel>
   </ScrollPane>
@@ -117,10 +104,10 @@
     <Panel class="agent-rows">
       {#each providers as entry (entry.agent)}
         {@const action = actionOf(entry)}
-        <AgentRow {entry}>
+        <AgentRow {entry} isShown={matches({ entry, query: providerQuery })}>
           <Button onclick={action.run}>{action.title}</Button>
         </AgentRow>
-        <Reveal isOpen={openAgent === entry.agent}>
+        <Reveal isOpen={openAgent === entry.agent && matches({ entry, query: providerQuery })}>
           <Panel class="agent-fields">
             {#if entry.hasKeyField}
               <Panel class="row">

@@ -6,14 +6,17 @@
   // One agent: its logo, its name, its state in a word, and what sets it up, if anything
   const {
     entry,
+    isShown = true,
     children
   }: {
     entry: AgentEntry;
+    /** False folds the row away, as a search that no longer matches it does. */
+    isShown?: boolean;
     children?: Snippet;
   } = $props();
 </script>
 
-<Panel class={["agent-row", entry.isReady && "ready"]} tooltip={entry.note}>
+<Panel class={["agent-row", entry.isReady && "ready", !isShown && "folded"]} tooltip={entry.note}>
   {#if entry.iconSrc === undefined}
     <Panel class="agent-logo"></Panel>
   {:else}
