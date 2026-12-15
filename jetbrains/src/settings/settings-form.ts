@@ -19,11 +19,14 @@ import {
   NarrationOutcomeKind,
   stringRecordSchema
 } from "@ide-code-walkthrough/shared/node";
+import type { RegistryAgent } from "@ide-code-walkthrough/shared/node";
 import type { NarrationService } from "@ide-code-walkthrough/shared/node";
 import { CONFIG_KEYS, MIC_MODES, MicMode, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
 import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
 
 import { watchInstalls } from "@/jetbrains/src/settings/install-watch.ts";
+import { installableAgents } from "@/jetbrains/src/settings/registry-rows.ts";
+import type { InstallableAgent } from "@/jetbrains/src/settings/registry-rows.ts";
 
 const MILLISECONDS = 1000;
 
@@ -103,6 +106,8 @@ export interface AgentEntry {
   readonly hasKeyField: boolean;
   /** Set for an agent reached over an API: where it is unless another address is typed. */
   readonly fallbackBaseUrl: string | undefined;
+  /** Whether the row offers to install it from the ACP registry. */
+  readonly canInstall: boolean;
 }
 
 /** What the Settings page shows, as plain values a form edits. */
@@ -171,7 +176,9 @@ export function createSettingsForm({
   offeredAgents,
   agentIcon,
   logosLoaded,
-  onLogosChange
+  onLogosChange,
+  registryAgents,
+  installAgent
 }: {
   config: {
     reader: ConfigReader;
@@ -187,6 +194,10 @@ export function createSettingsForm({
   logosLoaded: () => Promise<void>;
   /** Calls its listener as each logo arrives; answers what stops it. */
   onLogosChange: (listener: () => void) => () => void;
+  /** The ACP registry's agents; none when it cannot be read. */
+  registryAgents: () => Promise<readonly RegistryAgent[]>;
+  /** Installs a registry agent where the IDE reads it too (`acp.json`). */
+  installAgent: (agent: RegistryAgent) => Promise<unknown>;
 }) {
   function values() {
     const settings = readSettings(reader);
@@ -208,16 +219,44 @@ export function createSettingsForm({
     return values();
   }
 
+  // The registry agents the last reading offered, so a row's Install finds its agent
+  let installable: InstallableAgent[] = [];
+
+  function registryRow({ id, agent }: InstallableAgent) {
+    return {
+      agent: id,
+      name: agent.name,
+      kind: AgentKind.TOOL,
+      isReady: false,
+      status: translate("jb_status_not_installed"),
+      note: agent.description ?? "",
+      iconSrc: agentIcon(id),
+      hasKeyField: false,
+      fallbackBaseUrl: undefined,
+      canInstall: true
+    } satisfies AgentEntry;
+  }
+
   const form = {
     values,
     change,
     /** Every built-in agent, then the ACP agents found here. */
+    /** Installs the registry agent of a row `agents` offered, and reads the agents again. */
+    async install(agent: AgentId) {
+      const found = installable.find(candidate => candidate.id === agent);
+      if (found === undefined) {
+        return;
+      }
+
+      await installAgent(found.agent);
+      await onKeysChanged();
+    },
     async agents() {
-      const [offered] = await Promise.all([offeredAgents(), logosLoaded()]);
+      const [offered, registry] = await Promise.all([offeredAgents(), registryAgents().catch(() => []), logosLoaded()]);
       // The IDE answers for ACP agents: those it has are offered, and the ACP tools this extension knows are not listed
       const builtIn = BUILT_IN_AGENT_IDS.filter(agent => !isAcpCliTool(agent));
       const every = [...new Set<AgentId>([...builtIn, ...offered])];
-      return every.map(agent => {
+      const listed = every.map(agent => {
         const provider = apiProviderById(agent);
         const hasKeyField = KEY_PROVIDERS.some(candidate => candidate.id === agent);
         const isOffered = offered.includes(agent);
@@ -235,9 +274,15 @@ export function createSettingsForm({
           note: status.note,
           iconSrc: agentIcon(agent),
           hasKeyField,
-          fallbackBaseUrl: provider === undefined ? undefined : (provider.defaultBaseUrl ?? "")
+          fallbackBaseUrl: provider === undefined ? undefined : (provider.defaultBaseUrl ?? ""),
+          canInstall: false
         } satisfies AgentEntry;
       });
+      installable = installableAgents({
+        registry,
+        listedNames: listed.map(entry => entry.name)
+      });
+      return [...listed, ...installable.map(registryRow)];
     },
     /**
      * Calls `onChange` when what `agents` answers may differ: a logo arrived, or the tool of an agent not found was

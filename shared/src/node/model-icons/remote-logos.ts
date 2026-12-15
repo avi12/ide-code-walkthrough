@@ -15,6 +15,19 @@ const FILES = {
   LOGOS: "logos.json",
   REGISTRY: "acp-registry.json"
 } as const;
+/**
+ * The ACP registry copy the logos keep in `folder`, which a list of the registry's agents reads too.
+ *
+ * @param folder - The logos' folder.
+ * @returns The file's path.
+ * @example
+ *   const agents = await readPublicRegistry({ cacheFile: registryCacheFile(folder) });
+ *   agents.length;
+ */
+export function registryCacheFile(folder: string) {
+  return path.join(folder, FILES.REGISTRY);
+}
+
 /** Logos arrive one by one; the views are built once for those that arrive together. */
 const SETTLE_MS = 150;
 
@@ -80,7 +93,7 @@ export function createRemoteLogos({ folder, onChange }: { folder: string; onChan
 
   async function use(read: LogoCatalog) {
     // Without the registry the agents still have their providers' logos
-    const agents = await readPublicRegistry({ cacheFile: path.join(folder, FILES.REGISTRY) }).catch(() => []);
+    const agents = await readPublicRegistry({ cacheFile: registryCacheFile(folder) }).catch(() => []);
     catalog = read;
     matcher = createLogoMatcher({
       catalog: read,

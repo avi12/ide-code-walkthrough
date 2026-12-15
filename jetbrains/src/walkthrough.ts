@@ -5,6 +5,7 @@ import { createStepPresenter } from "@ide-code-walkthrough/shared/editor";
 import { createCoreHost } from "@ide-code-walkthrough/shared/host";
 import type { CoreHost as WalkthroughHost } from "@ide-code-walkthrough/shared/host";
 import type * as HostModule from "@ide-code-walkthrough/shared/host";
+import { addRegistryAgent, readPublicRegistry, registryCacheFile } from "@ide-code-walkthrough/shared/node";
 import type { SendToHost } from "@ide-code-walkthrough/shared/page/step-session.svelte.ts";
 import type { WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
 import { decodeSwapState, isKeptRun } from "@ide-code-walkthrough/shared/session";
@@ -190,6 +191,8 @@ async function start({ stepEmbed }: WalkthroughSetup) {
       preview: text => bindings.host.previewVoice(text),
       offeredAgents: () => bindings.host.offeredAgents(),
       logosLoaded: () => bindings.host.loadLogos(),
+      registryAgents: () => readPublicRegistry({ cacheFile: registryCacheFile(logoFolder) }),
+      installAgent: agent => addRegistryAgent({ agent }),
       onLogosChange: listener => bindings.host.onLogosChange(listener),
       agentIcon(agent) {
         const logo = bindings.host.agentLogo(agent);

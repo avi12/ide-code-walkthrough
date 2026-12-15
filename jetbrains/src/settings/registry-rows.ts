@@ -1,0 +1,54 @@
+// The ACP registry's agents as Settings rows, so the list follows the registry instead of a list kept by hand: each
+// agent not already listed (one of the command line tools, or one the IDE installed) is offered for install.
+import { acpAgentId } from "@ide-code-walkthrough/shared";
+import type { AgentId } from "@ide-code-walkthrough/shared";
+import { CLI_REGISTRY_NAMES, configNameOf } from "@ide-code-walkthrough/shared/node";
+import type { RegistryAgent } from "@ide-code-walkthrough/shared/node";
+
+/** What the IDE adds to the name of an agent it installed from the registry. */
+const IDE_SUFFIX = " (jetbrains)";
+
+/** A name as rows are matched by: lower case, without the IDE's suffix. */
+function nameKey(name: string) {
+  return name.trim().toLowerCase().replace(IDE_SUFFIX, "");
+}
+
+/**
+ * The registry agents not already among `listedNames`, each with the id it is offered under once installed.
+ *
+ * @param options - The registry's agents and the names of the rows there are.
+ * @returns The agents to offer for install.
+ * @example
+ *   const rows = installableAgents({ registry, listedNames: ["Claude Code"] });
+ *   rows.map(row => row.agent.name);
+ */
+export function installableAgents({
+  registry,
+  listedNames
+}: {
+  registry: readonly RegistryAgent[];
+  listedNames: readonly string[];
+}) {
+  const taken = new Set([...listedNames, ...Object.values(CLI_REGISTRY_NAMES)].map(nameKey));
+  return registry.flatMap(agent => {
+    if (taken.has(nameKey(agent.name))) {
+      return [];
+    }
+
+    const name = configNameOf(agent);
+    if (name === undefined) {
+      return [];
+    }
+
+    const id: AgentId = acpAgentId(name);
+    return [
+      {
+        id,
+        agent
+      }
+    ];
+  });
+}
+
+/** An agent `installableAgents` offers. */
+export type InstallableAgent = ReturnType<typeof installableAgents>[number];

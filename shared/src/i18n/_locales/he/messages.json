@@ -803,6 +803,18 @@
     "message": "חיפוש ספקים",
     "description": "Settings, agents: the search box of a list"
   },
+  "jb_install": {
+    "message": "התקנה",
+    "description": "Settings, agents: a registry agent's install"
+  },
+  "jb_installing": {
+    "message": "מתקין…",
+    "description": "Settings, agents: a registry agent's install"
+  },
+  "jb_status_not_installed": {
+    "message": "לא מותקן",
+    "description": "Settings, agents: a registry agent's install"
+  },
   "jb_agents": {
     "message": "סוכנים",
     "description": "Settings list name and header"

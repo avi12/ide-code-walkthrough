@@ -27,6 +27,8 @@ function newForm(values: Record<string, unknown> = {}) {
     agentIcon: () => undefined,
     logosLoaded: () => Promise.resolve(),
     onLogosChange: () => () => {},
+    registryAgents: () => Promise.resolve([]),
+    installAgent: () => Promise.resolve(),
     preview: () =>
       Promise.resolve({
         kind: "failed" as const,

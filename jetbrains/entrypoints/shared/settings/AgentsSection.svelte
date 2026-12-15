@@ -54,6 +54,19 @@
     await onkeyschange();
   }
 
+  // The registry agent being installed, whose button waits
+  let installing = $state<string | undefined>();
+
+  async function install(entry: AgentEntry) {
+    installing = entry.agent;
+    try {
+      await form.install(entry.agent);
+      await onkeyschange();
+    } finally {
+      installing = undefined;
+    }
+  }
+
   async function disconnect(entry: AgentEntry) {
     await form.clearApiKey(entry.agent);
     await onkeyschange();
@@ -86,7 +99,14 @@
   <ScrollPane class="agent-list" horizontalScrollBarPolicy="never">
     <Panel class="agent-rows">
       {#each tools as entry (entry.agent)}
-        <AgentRow {entry} isShown={matches({ entry, query: toolQuery })} />
+        <AgentRow {entry} isShown={matches({ entry, query: toolQuery })}>
+          {#if entry.canInstall}
+            <Button isEnabled={installing !== entry.agent} onclick={() => install(entry)}>
+              {#if installing === entry.agent}
+                {translate("jb_installing")}{:else}{translate("jb_install")}{/if}
+            </Button>
+          {/if}
+        </AgentRow>
       {/each}
     </Panel>
   </ScrollPane>
