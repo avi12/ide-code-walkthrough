@@ -1,6 +1,7 @@
 import { API_PROVIDERS, ApiAccess, apiProviderById, BuiltInAgentId } from "@ide-code-walkthrough/shared";
 import type { ApiProvider } from "@ide-code-walkthrough/shared";
 import { selectedLines, selectionQuestion } from "@ide-code-walkthrough/shared/editor";
+import { verifyProvider } from "@ide-code-walkthrough/shared/host";
 import { setLocale, translate } from "@ide-code-walkthrough/shared/i18n";
 import * as vscode from "vscode";
 
@@ -41,18 +42,81 @@ async function pickProvider(placeHolder: string) {
   return (picked === undefined ? undefined : apiProviderById(picked.id)) satisfies ApiProvider | undefined;
 }
 
-async function setApiKey(host: WalkthroughHost) {
+const KEY_PAGE_BUTTON = {
+  iconPath: new vscode.ThemeIcon("link-external"),
+  tooltip: translate("api_key_get")
+} satisfies vscode.QuickInputButton;
+
+/**
+ * Asks for the provider's key, with a button to the page that makes one, and checks it before it is kept: a key the
+ * provider refuses is shown why, and Enter again keeps it anyway.
+ */
+async function askVerifiedKey({ provider, verify }: { provider: ApiProvider; verify: typeof verifyProvider }) {
+  const input = vscode.window.createInputBox();
+  input.prompt = translate("api_key_prompt", provider.displayName);
+  input.password = true;
+  input.ignoreFocusOut = true;
+  input.buttons = provider.setupPage === undefined ? [] : [KEY_PAGE_BUTTON];
+  let refused: string | undefined;
+  const key = await new Promise<string | undefined>(resolve => {
+    input.onDidTriggerButton(() => {
+      if (provider.setupPage !== undefined) {
+        void vscode.env.openExternal(vscode.Uri.parse(provider.setupPage));
+      }
+    });
+    input.onDidChangeValue(() => {
+      input.validationMessage = undefined;
+    });
+    input.onDidAccept(async () => {
+      const typed = input.value.trim();
+      if (typed === "") {
+        return;
+      }
+
+      if (typed === refused) {
+        resolve(typed);
+        return;
+      }
+
+      input.busy = true;
+      input.enabled = false;
+      const result = await verify({
+        provider,
+        address: undefined,
+        key: typed
+      });
+      input.busy = false;
+      input.enabled = true;
+
+      if (result.isOk) {
+        resolve(typed);
+        return;
+      }
+
+      refused = typed;
+      input.validationMessage = {
+        message: translate("api_key_refused", result.message),
+        severity: vscode.InputBoxValidationSeverity.Warning
+      };
+    });
+    input.onDidHide(() => resolve(undefined));
+    input.show();
+  });
+  input.dispose();
+  return key;
+}
+
+async function setApiKey({ host, verify }: { host: WalkthroughHost; verify: typeof verifyProvider }) {
   const provider = await pickProvider(translate("api_key_pick_set"));
   if (provider === undefined) {
     return;
   }
 
-  const key = await vscode.window.showInputBox({
-    prompt: translate("api_key_prompt", provider.displayName),
-    password: true,
-    ignoreFocusOut: true
+  const key = await askVerifiedKey({
+    provider,
+    verify
   });
-  if (key === undefined || key.trim() === "") {
+  if (key === undefined) {
     return;
   }
 
@@ -207,7 +271,11 @@ export function activateWith({ context, options = {} }: { context: vscode.Extens
     }),
     command({
       id: Command.SET_API_KEY,
-      run: () => setApiKey(host)
+      run: () =>
+        setApiKey({
+          host,
+          verify: options.verify ?? verifyProvider
+        })
     }),
     command({
       id: Command.CLEAR_API_KEY,

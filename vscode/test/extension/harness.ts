@@ -7,7 +7,13 @@ import { EXTENSION_NAMESPACE } from "@/vscode/utils/ids.ts";
 export function activated(
   options: HostOptions = {
     registry: registryFor(holdingBackend()),
-    narration: fakeNarration()
+    narration: fakeNarration(),
+    // A typed key passes without asking the provider
+    verify: () =>
+      Promise.resolve({
+        isOk: true,
+        message: ""
+      })
   }
 ) {
   const context = new FakeContext();

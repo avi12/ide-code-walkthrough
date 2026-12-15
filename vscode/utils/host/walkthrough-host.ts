@@ -1,5 +1,6 @@
 import type { ChatId } from "@ide-code-walkthrough/shared";
 import { createStepPresenter, type StepPresenter } from "@ide-code-walkthrough/shared/editor";
+import type { verifyProvider } from "@ide-code-walkthrough/shared/host";
 import { createCoreHost } from "@ide-code-walkthrough/shared/host";
 import type { HostAudio, HostPorts } from "@ide-code-walkthrough/shared/host";
 import { createOsAudio } from "@ide-code-walkthrough/shared/host/os-audio";
@@ -41,6 +42,8 @@ export interface HostOptions {
   readonly registry?: AgentRegistry;
   readonly narration?: NarrationService;
   readonly audio?: HostAudio;
+  /** Checks a typed API key before it is kept; a test answers without the network. */
+  readonly verify?: typeof verifyProvider;
 }
 
 function hints() {

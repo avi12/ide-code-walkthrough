@@ -821,15 +821,15 @@
     "message": "Non ajouté",
     "description": "Settings, agents: a registry agent's install"
   },
-  "jb_website": {
+  "agent_website": {
     "message": "Site web",
     "description": "Settings, agents: the link to an agent's landing page"
   },
-  "jb_get_api_key": {
+  "api_key_get": {
     "message": "Obtenir une clé d'API",
     "description": "Settings, providers: a link to where its key or server comes from"
   },
-  "jb_get_server": {
+  "api_server_get": {
     "message": "Télécharger le serveur",
     "description": "Settings, providers: a link to where its key or server comes from"
   },
@@ -852,6 +852,10 @@
   "jb_install_note": {
     "message": "L'ajoute aux agents de l'IDE. Téléchargé au premier chat.",
     "description": "Settings, agents: what adding a registry agent does"
+  },
+  "api_key_refused": {
+    "message": "Échec : $1. Appuyez sur Entrée pour la garder quand même.",
+    "description": "VS Code: a typed API key the provider refused; $1 is why"
   },
   "jb_agents": {
     "message": "Agents",

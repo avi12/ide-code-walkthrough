@@ -51,6 +51,8 @@ export const window = {
     const accepted: (() => void)[] = [];
     const box: Record<string, unknown> = {
       onDidAccept: (listener: () => void) => accepted.push(listener),
+      onDidTriggerButton: () => ({ dispose: () => undefined }),
+      onDidChangeValue: () => ({ dispose: () => undefined }),
       onDidHide: (listener: () => void) => hidden.push(listener),
       show() {
         fake.recorded.inputBoxes.push(box);
@@ -58,7 +60,10 @@ export const window = {
         if (answer !== undefined) {
           box["value"] = answer;
           queueMicrotask(() => emit(accepted));
+          return;
         }
+
+        queueMicrotask(() => emit(hidden));
       },
       hide: () => emit(hidden),
       dispose: () => undefined

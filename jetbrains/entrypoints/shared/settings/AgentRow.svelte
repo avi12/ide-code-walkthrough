@@ -27,7 +27,7 @@
   <Label class="agent-name">{entry.name}</Label>
   <Label class="agent-status">{entry.status}</Label>
   {#if entry.landingUrl !== undefined}
-    <Link onclick={() => open(entry.landingUrl ?? "")} tooltip={entry.landingUrl}>{translate("jb_website")}</Link>
+    <Link onclick={() => open(entry.landingUrl ?? "")} tooltip={entry.landingUrl}>{translate("agent_website")}</Link>
   {/if}
   {@render children?.()}
 </Panel>

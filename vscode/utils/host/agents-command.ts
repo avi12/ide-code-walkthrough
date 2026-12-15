@@ -1,6 +1,7 @@
 // "Add agent…": the ACP registry, a hand-written agent, or one to take out. All of them edit `~/.jetbrains/acp.json`.
 import operatingSystem from "node:os";
 
+import { installableAgents } from "@ide-code-walkthrough/shared/host";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import {
   acpConfigPath,
@@ -39,6 +40,39 @@ interface AgentCommandPorts {
   readonly refresh: () => Promise<unknown>;
 }
 
+const WEBSITE_BUTTON = {
+  iconPath: new vscode.ThemeIcon("link-external"),
+  tooltip: translate("agent_website")
+} satisfies vscode.QuickInputButton;
+
+function landingOf(agent: RegistryAgent) {
+  return agent.website ?? agent.repository ?? undefined;
+}
+
+/** Shows the picks; a row's website button opens its page and leaves the list open. */
+async function pickAgent(context: vscode.ExtensionContext) {
+  const quickPick = vscode.window.createQuickPick<AgentPick>();
+  quickPick.placeholder = translate("agents_pick");
+  quickPick.matchOnDetail = true;
+  quickPick.busy = true;
+  quickPick.show();
+  const picked = new Promise<AgentPick | undefined>(resolve => {
+    quickPick.onDidTriggerItemButton(({ item }) => {
+      const page = item.action === AgentAction.ADD ? landingOf(item.agent) : undefined;
+      if (page !== undefined) {
+        void vscode.env.openExternal(vscode.Uri.parse(page));
+      }
+    });
+    quickPick.onDidAccept(() => resolve(quickPick.selectedItems[0]));
+    quickPick.onDidHide(() => resolve(undefined));
+  });
+  quickPick.items = await picks(context);
+  quickPick.busy = false;
+  const result = await picked;
+  quickPick.dispose();
+  return result;
+}
+
 function reasonOf(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
@@ -73,12 +107,17 @@ async function picks(context: vscode.ExtensionContext) {
         kind: vscode.QuickPickItemKind.Separator,
         label: translate("agents_registry")
       },
-      ...agents.map(agent => ({
+      // The ones already added are left out, as the JetBrains list does; each links to its landing page
+      ...installableAgents({
+        registry: agents,
+        listedNames: readAcpConfig(configFile()).servers.map(server => server.name)
+      }).map(({ agent }) => ({
         action: AgentAction.ADD,
         agent,
         label: agent.name,
         description: agent.version,
-        detail: agent.description ?? ""
+        detail: agent.description ?? "",
+        buttons: landingOf(agent) === undefined ? [] : [WEBSITE_BUTTON]
       }))
     ] satisfies AgentPick[];
   } catch (error) {
@@ -127,10 +166,7 @@ async function remove(refresh: AgentCommandPorts["refresh"]) {
 
 /** Asks which agent server to add or remove, then does it. */
 export async function manageAgents({ context, refresh }: AgentCommandPorts) {
-  const picked = await vscode.window.showQuickPick<AgentPick>(picks(context), {
-    placeHolder: translate("agents_pick"),
-    matchOnDetail: true
-  });
+  const picked = await pickAgent(context);
   try {
     switch (picked?.action) {
       case AgentAction.ADD:

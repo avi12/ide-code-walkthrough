@@ -153,7 +153,7 @@
             {#if entry.setupPage !== undefined}
               <Link onclick={() => open(entry.setupPage ?? "")} tooltip={entry.setupPage}>
                 {#if entry.hasKeyField}
-                  {translate("jb_get_api_key")}{:else}{translate("jb_get_server")}{/if}
+                  {translate("api_key_get")}{:else}{translate("api_server_get")}{/if}
               </Link>
             {/if}
             {#if entry.hasKeyField}
