@@ -146,10 +146,20 @@
     min-height: 120px;
   }
 
-  /* As the IDE puts a filter over a list: the list's width and left edge, a hint inside, a small gap below */
-  .form :global(.agent-search) {
-    width: 100%;
+  /* The help line and a compact search field share one row, so the filter costs no height */
+  .form :global(.agent-head) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
     margin-bottom: 4px;
+  }
+
+  .form :global(.agent-help) {
+    flex: 1;
+  }
+
+  .form :global(.agent-search) {
+    width: 180px;
   }
 
   .form :global(.agent-rows) {

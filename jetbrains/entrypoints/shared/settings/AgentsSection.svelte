@@ -90,10 +90,12 @@
 
 <SectionHeader>{translate("jb_agents")}</SectionHeader>
 <Panel class="indented">
-  <Label class="help">{translate("jb_tools_help")}</Label>
-  <SearchField
-    class="agent-search" label={translate("jb_search_agents")}
-    placeholder={translate("jb_search_agents")} bind:value={toolQuery} />
+  <Panel class="agent-head">
+    <Label class="help agent-help">{translate("jb_tools_help")}</Label>
+    <SearchField
+      class="agent-search" label={translate("jb_search_agents")}
+      placeholder={translate("jb_search_agents")} bind:value={toolQuery} />
+  </Panel>
   <ScrollPane class="agent-list" horizontalScrollBarPolicy="never">
     <Panel class="agent-rows">
       {#each tools as entry (entry.agent)}
@@ -105,10 +107,12 @@
 
 <SectionHeader>{translate("jb_providers")}</SectionHeader>
 <Panel class="indented">
-  <Label class="help">{translate("jb_providers_help")}</Label>
-  <SearchField
-    class="agent-search" label={translate("jb_search_providers")}
-    placeholder={translate("jb_search_providers")} bind:value={providerQuery} />
+  <Panel class="agent-head">
+    <Label class="help agent-help">{translate("jb_providers_help")}</Label>
+    <SearchField
+      class="agent-search" label={translate("jb_search_providers")}
+      placeholder={translate("jb_search_providers")} bind:value={providerQuery} />
+  </Panel>
   <ScrollPane class="agent-list" horizontalScrollBarPolicy="never">
     <Panel class="agent-rows">
       {#each providers as entry (entry.agent)}
