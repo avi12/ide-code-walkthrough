@@ -118,7 +118,11 @@
       {#each tools as entry (entry.agent)}
         <AgentRow {entry} isShown={matches({ entry, query: toolQuery })}>
           {#if entry.canInstall}
-            <Button isEnabled={installing !== entry.agent} onclick={() => install(entry)}>
+            <Button
+              isEnabled={installing !== entry.agent}
+              onclick={() => install(entry)}
+              tooltip={translate("jb_install_note")}
+            >
               {#if installing === entry.agent}
                 {translate("jb_installing")}{:else}{translate("jb_install")}{/if}
             </Button>

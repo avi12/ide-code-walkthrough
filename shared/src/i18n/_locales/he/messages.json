@@ -804,15 +804,15 @@
     "description": "Settings, agents: the search box of a list"
   },
   "jb_install": {
-    "message": "התקנה",
+    "message": "הוספה ל-IDE",
     "description": "Settings, agents: a registry agent's install"
   },
   "jb_installing": {
-    "message": "מתקין…",
+    "message": "מוסיף…",
     "description": "Settings, agents: a registry agent's install"
   },
   "jb_status_not_installed": {
-    "message": "לא מותקן",
+    "message": "לא נוסף",
     "description": "Settings, agents: a registry agent's install"
   },
   "jb_website": {
@@ -842,6 +842,10 @@
   "jb_verify_no_address": {
     "message": "הקלידו קודם את הכתובת שלו.",
     "description": "Settings, providers: checking a key and address"
+  },
+  "jb_install_note": {
+    "message": "מוסיף אותו לרשימת הסוכנים של ה-IDE (~/.jetbrains/acp.json), המשותפת עם AI Assistant. שום דבר לא רץ עכשיו: חבילה נמשכת בפעם הראשונה שמשוחחים איתו.",
+    "description": "Settings, agents: what adding a registry agent does"
   },
   "jb_agents": {
     "message": "סוכנים",

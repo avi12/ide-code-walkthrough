@@ -810,15 +810,15 @@
     "description": "Settings, agents: the search box of a list"
   },
   "jb_install": {
-    "message": "Installer",
+    "message": "Ajouter à l'IDE",
     "description": "Settings, agents: a registry agent's install"
   },
   "jb_installing": {
-    "message": "Installation…",
+    "message": "Ajout…",
     "description": "Settings, agents: a registry agent's install"
   },
   "jb_status_not_installed": {
-    "message": "Non installé",
+    "message": "Non ajouté",
     "description": "Settings, agents: a registry agent's install"
   },
   "jb_website": {
@@ -848,6 +848,10 @@
   "jb_verify_no_address": {
     "message": "Saisissez d'abord son adresse.",
     "description": "Settings, providers: checking a key and address"
+  },
+  "jb_install_note": {
+    "message": "L'ajoute à la liste d'agents de l'IDE (~/.jetbrains/acp.json), partagée avec AI Assistant. Rien ne s'exécute maintenant : un paquet est récupéré à votre première discussion avec lui.",
+    "description": "Settings, agents: what adding a registry agent does"
   },
   "jb_agents": {
     "message": "Agents",
