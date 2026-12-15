@@ -1,7 +1,7 @@
 <script lang="ts">
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
-  import { Button, Label, Panel, Reveal, ScrollPane, TextField } from "intellij-svelte/components";
+  import { Button, Label, Panel, Reveal, ScrollPane, SearchField, TextField } from "intellij-svelte/components";
   import { AgentKind } from "#core";
   import type { AgentEntry, FormValues, SettingsForm } from "#core";
 
@@ -23,8 +23,30 @@
     return [...entries.filter(entry => entry.isReady), ...entries.filter(entry => !entry.isReady)];
   }
 
-  const tools = $derived(readyFirst(agents.filter(entry => entry.kind === AgentKind.TOOL)));
-  const providers = $derived(readyFirst(agents.filter(entry => entry.kind === AgentKind.PROVIDER)));
+  // What each list's search box holds
+  let toolQuery = $state("");
+  let providerQuery = $state("");
+
+  /** The entries of one kind whose name holds the query, the ready ones first. */
+  function listOf({ kind, query }: { kind: AgentEntry["kind"]; query: string }) {
+    const needle = query.trim().toLowerCase();
+    return readyFirst(
+      agents.filter(entry => entry.kind === kind && entry.name.toLowerCase().includes(needle))
+    );
+  }
+
+  const tools = $derived(
+    listOf({
+      kind: AgentKind.TOOL,
+      query: toolQuery
+    })
+  );
+  const providers = $derived(
+    listOf({
+      kind: AgentKind.PROVIDER,
+      query: providerQuery
+    })
+  );
 
   // The provider whose fields are open, and the key typed there
   let openAgent = $state<string | undefined>();
@@ -69,6 +91,9 @@
 <SectionHeader>{translate("jb_agents")}</SectionHeader>
 <Panel class="indented">
   <Label class="help">{translate("jb_tools_help")}</Label>
+  <SearchField
+    class="agent-search" label={translate("jb_search_agents")}
+    placeholder={translate("jb_search_agents")} bind:value={toolQuery} />
   <ScrollPane class="agent-list" horizontalScrollBarPolicy="never">
     <Panel class="agent-rows">
       {#each tools as entry (entry.agent)}
@@ -81,6 +106,9 @@
 <SectionHeader>{translate("jb_providers")}</SectionHeader>
 <Panel class="indented">
   <Label class="help">{translate("jb_providers_help")}</Label>
+  <SearchField
+    class="agent-search" label={translate("jb_search_providers")}
+    placeholder={translate("jb_search_providers")} bind:value={providerQuery} />
   <ScrollPane class="agent-list" horizontalScrollBarPolicy="never">
     <Panel class="agent-rows">
       {#each providers as entry (entry.agent)}

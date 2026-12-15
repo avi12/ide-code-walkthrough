@@ -795,6 +795,14 @@
     "message": "הגדרה",
     "description": "Settings, agents"
   },
+  "jb_search_agents": {
+    "message": "חיפוש סוכנים",
+    "description": "Settings, agents: the search box of a list"
+  },
+  "jb_search_providers": {
+    "message": "חיפוש ספקים",
+    "description": "Settings, agents: the search box of a list"
+  },
   "jb_agents": {
     "message": "סוכנים",
     "description": "Settings list name and header"

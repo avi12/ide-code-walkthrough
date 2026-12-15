@@ -146,6 +146,12 @@
     min-height: 120px;
   }
 
+  /* As the IDE puts a filter over a list: the list's width and left edge, a hint inside, a small gap below */
+  .form :global(.agent-search) {
+    width: 100%;
+    margin-bottom: 4px;
+  }
+
   .form :global(.agent-rows) {
     display: flex;
     flex-direction: column;

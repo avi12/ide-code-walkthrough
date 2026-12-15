@@ -801,6 +801,14 @@
     "message": "Configurer",
     "description": "Settings, agents"
   },
+  "jb_search_agents": {
+    "message": "Rechercher des agents",
+    "description": "Settings, agents: the search box of a list"
+  },
+  "jb_search_providers": {
+    "message": "Rechercher des fournisseurs",
+    "description": "Settings, agents: the search box of a list"
+  },
   "jb_agents": {
     "message": "Agents",
     "description": "Settings list name and header"
