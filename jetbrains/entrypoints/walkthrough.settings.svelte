@@ -140,9 +140,9 @@
     flex: 1;
   }
 
-  /* Each list as tall as its rows, up to a quarter of the window as it resizes (never a cap under 120px) */
+  /* As youtube-time-manager sizes its lists: as tall as its rows, capped at a quarter of the window within bounds */
   .form :global(.agent-list) {
-    max-height: max(120px, 25vh);
+    max-height: clamp(120px, 25vh, 360px);
   }
 
   /* The help line and a compact search field share one row, so the filter costs no height */
