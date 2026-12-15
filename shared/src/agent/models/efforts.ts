@@ -32,7 +32,6 @@ function effortsOf(agent: AgentId) {
       return [Effort.HIGH, Effort.MAX] satisfies readonly Effort[];
     // Their levels, if any, come with each model's listing
     case BuiltInAgentId.AGY:
-    case BuiltInAgentId.GEMINI:
     case BuiltInAgentId.CURSOR_AGENT:
     case BuiltInAgentId.QWEN:
     case BuiltInAgentId.GROK:
@@ -65,7 +64,6 @@ function effortsOf(agent: AgentId) {
 /** The tools whose levels, if any, come with each model's listing (`effort-variants.ts`), not from the tool. */
 const LISTED_LEVEL_AGENTS: ReadonlySet<AgentId> = new Set<AgentId>([
   "agy",
-  "gemini",
   "cursor-agent",
   "qwen",
   "grok",

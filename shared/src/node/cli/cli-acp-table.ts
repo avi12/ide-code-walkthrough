@@ -14,10 +14,6 @@ export interface AcpCli {
 
 /** Keyed by executable name; each invocation is the one the ACP registry publishes. */
 export const ACP_CLIS = {
-  gemini: {
-    name: "Gemini CLI",
-    args: ["--acp"]
-  },
   "cursor-agent": {
     name: "Cursor",
     args: ["acp"]
@@ -67,7 +63,6 @@ export const ACP_CLIS = {
 export type AcpCliTool = keyof typeof ACP_CLIS;
 
 export const ACP_CLI_TOOLS = [
-  BuiltInAgentId.GEMINI,
   BuiltInAgentId.CURSOR_AGENT,
   BuiltInAgentId.QWEN,
   BuiltInAgentId.GROK,

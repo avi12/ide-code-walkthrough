@@ -26,7 +26,6 @@
   "manifest_setting_agent_enum_3": "opencode CLI",
   "manifest_setting_agent_enum_4": "GitHub Copilot CLI",
   "manifest_setting_agent_cli_agy": "Antigravity CLI",
-  "manifest_setting_agent_cli_gemini": "Gemini CLI",
   "manifest_setting_agent_cli_cursor_agent": "Cursor",
   "manifest_setting_agent_cli_qwen": "Qwen Code",
   "manifest_setting_agent_cli_grok": "Grok Build",

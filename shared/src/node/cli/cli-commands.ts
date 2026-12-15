@@ -36,7 +36,6 @@ export const CLI_DISPLAY_NAMES: Readonly<Record<CliTool, string>> = {
   opencode: "opencode",
   copilot: "GitHub Copilot CLI",
   agy: "Antigravity CLI",
-  gemini: ACP_CLIS.gemini.name,
   "cursor-agent": ACP_CLIS["cursor-agent"].name,
   qwen: ACP_CLIS.qwen.name,
   grok: ACP_CLIS.grok.name,
