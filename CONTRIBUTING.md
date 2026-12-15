@@ -17,6 +17,7 @@ installs it and hot swaps every change into the running IDE, so nothing needs re
 | Command                         | Opens                                                    |
 | ------------------------------- | -------------------------------------------------------- |
 | `bun run dev:vscode`            | your VS Code                                             |
+| `bun run dev:vscode:sandbox`    | a sandbox VS Code, apart from your own                   |
 | `bun run dev:jetbrains`         | your WebStorm or IntelliJ IDEA (start it before the IDE) |
 | `bun run dev:jetbrains:sandbox` | a sandbox WebStorm or IntelliJ IDEA, apart from your own |
 

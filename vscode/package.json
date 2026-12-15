@@ -37,6 +37,7 @@
     "build": "bun run build:renderer && vscode-svelte build",
     "package": "bun run build && vsce package --no-dependencies",
     "dev": "bun run build:renderer && vscode-svelte dev",
+    "dev:sandbox": "bun run build:renderer && vscode-svelte dev --sandbox",
     "install:dev": "vscode-svelte install"
   },
   "dependencies": {
@@ -58,7 +59,7 @@
     "typescript": "~6",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "vscode-svelte": "^0.0.2"
+    "vscode-svelte": "^0.0.3"
   },
   "contributes": {
     "configurationDefaults": {

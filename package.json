@@ -32,6 +32,7 @@
     "build:renderer": "bun shared/scripts/build-renderer.ts",
     "build:vscode": "bun run --filter code-walkthrough-vscode build",
     "dev:vscode": "bun shared/scripts/frameworks.ts status && bun run --filter code-walkthrough-vscode dev",
+    "dev:vscode:sandbox": "bun shared/scripts/frameworks.ts status && bun run --filter code-walkthrough-vscode dev:sandbox",
     "dev:jetbrains": "bun shared/scripts/frameworks.ts status && bun run --filter code-walkthrough-jetbrains dev",
     "dev:jetbrains:sandbox": "bun shared/scripts/frameworks.ts status && bun run --filter code-walkthrough-jetbrains dev:sandbox",
     "dev:local-frameworks": "bun shared/scripts/frameworks.ts local",
