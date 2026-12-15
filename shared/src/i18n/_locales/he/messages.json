@@ -771,12 +771,32 @@
     "message": "ההקראה כבויה. הפעל אותה ב-Settings | Tools | Code Walkthrough כדי לשמוע את השלבים.",
     "description": "Hint when the user presses play with narration off"
   },
-  "jb_pick_agent": {
-    "message": "בחרו סוכן כדי להגדיר אותו. מי שעונה נבחר בחלונית הצ'אט.",
-    "description": "Help line in Settings"
+  "jb_tools_help": {
+    "message": "סוכני שורת פקודה שנמצאו במחשב. מי שעונה נבחר בחלונית הצ'אט.",
+    "description": "Settings, agents"
+  },
+  "jb_providers": {
+    "message": "ספקי AI חיצוניים",
+    "description": "Settings, agents"
+  },
+  "jb_providers_help": {
+    "message": "חברו ספק עם מפתח ה-API שלו, או הפנו לכתובת של שרת מקומי.",
+    "description": "Settings, agents"
+  },
+  "jb_connect": {
+    "message": "חיבור",
+    "description": "Settings, agents"
+  },
+  "jb_disconnect": {
+    "message": "ניתוק",
+    "description": "Settings, agents"
+  },
+  "jb_configure": {
+    "message": "הגדרה",
+    "description": "Settings, agents"
   },
   "jb_agents": {
-    "message": "הגדרת סוכנים",
+    "message": "סוכנים",
     "description": "Settings list name and header"
   },
   "jb_narration": {
@@ -817,10 +837,6 @@
   },
   "jb_save": {
     "message": "שמור",
-    "description": "Button"
-  },
-  "jb_clear": {
-    "message": "נקה",
     "description": "Button"
   },
   "jb_voices_loading": {

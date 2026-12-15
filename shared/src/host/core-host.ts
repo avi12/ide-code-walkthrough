@@ -1,3 +1,4 @@
+import { agentCatalog, withLogos } from "@/shared/src/host/agent-catalog.ts";
 import { isClipCommand } from "@/shared/src/host/audio/host-clip-playback.ts";
 import { forwardedActions } from "@/shared/src/host/core/forwarded-actions.ts";
 import { saveEffortChoice, saveModelChoice } from "@/shared/src/host/core/model-choice.ts";
@@ -7,7 +8,7 @@ import { createHostParts } from "@/shared/src/host/host-parts.ts";
 import type { HostPorts } from "@/shared/src/host/host-ports.ts";
 import { routeMessage } from "@/shared/src/host/webview/message-router.ts";
 import type { HostActions } from "@/shared/src/host/webview/message-router.ts";
-import type { ChatId, TurnId, VoiceName } from "@/shared/src/index.ts";
+import type { AgentId, ChatId, TurnId, VoiceName } from "@/shared/src/index.ts";
 import { parseWebviewMessage } from "@/shared/src/protocol/index.ts";
 import type { WebviewMessage } from "@/shared/src/protocol/index.ts";
 import { currentStep } from "@/shared/src/session/index.ts";
@@ -215,6 +216,19 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
       parts.promptFocus.focus({ text });
     },
     offeredAgents: () => parts.sources.offered(),
+    /** The agent's own logo once it is downloaded, as the chat's model menu shows it. */
+    agentLogo(agent: AgentId) {
+      return parts.logos === undefined
+        ? undefined
+        : withLogos({
+            catalog: agentCatalog,
+            logos: parts.logos
+          }).logoOf({
+            agent,
+            model: "",
+            modelName: ""
+          });
+    },
     async refreshAgents() {
       parts.sources.refresh();
       await session.refresh();

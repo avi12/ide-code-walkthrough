@@ -44,6 +44,7 @@ import { ideFileChanges, ideReferences } from "@/jetbrains/src/reliance/ide-reli
 import { createSettingsForm, type SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 import { ICON_FOLDER } from "@/jetbrains/src/view/art/icon-art.ts";
 import { createIcons, type Icons } from "@/jetbrains/src/view/art/icons.ts";
+import { createModelFiles } from "@/jetbrains/src/view/art/model-art.ts";
 import { leftRuns } from "@/jetbrains/src/view/memory/swap-memory.ts";
 import { createUiMemory, type UiMemory } from "@/jetbrains/src/view/memory/ui-memory.ts";
 import { createGuard } from "@/shared/src/guard.ts";
@@ -177,6 +178,7 @@ async function start({ stepEmbed }: WalkthroughSetup) {
   };
   const bindings = { host: createCoreHost({ ports }) };
   const swapListeners = new Set<() => void>();
+  const agentIcons = createModelFiles(`${logoFolder}/icons`);
   function settingsForm() {
     return createSettingsForm({
       config,
@@ -185,7 +187,11 @@ async function start({ stepEmbed }: WalkthroughSetup) {
       onKeysChanged: () => bindings.host.refreshAgents(),
       voices: () => bindings.host.narrationVoices(),
       preview: text => bindings.host.previewVoice(text),
-      offeredAgents: () => bindings.host.offeredAgents()
+      offeredAgents: () => bindings.host.offeredAgents(),
+      agentIcon(agent) {
+        const logo = bindings.host.agentLogo(agent);
+        return logo === undefined ? undefined : agentIcons({ logo: logo.dataUrl });
+      }
     });
   }
 

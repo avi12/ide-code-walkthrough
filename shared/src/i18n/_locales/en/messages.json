@@ -777,12 +777,32 @@
     "message": "Narration is turned off. Turn it on in Settings | Tools | Code Walkthrough to hear steps read aloud.",
     "description": "Hint when the user presses play with narration off"
   },
-  "jb_pick_agent": {
-    "message": "Pick an agent to set it up. Choose who answers in the chat panel.",
-    "description": "Help line in Settings"
+  "jb_tools_help": {
+    "message": "Command line agents found on this machine. Choose who answers in the chat panel.",
+    "description": "Settings, agents"
+  },
+  "jb_providers": {
+    "message": "Third-party AI providers",
+    "description": "Settings, agents"
+  },
+  "jb_providers_help": {
+    "message": "Connect a provider with its API key, or point a local server at its address.",
+    "description": "Settings, agents"
+  },
+  "jb_connect": {
+    "message": "Connect",
+    "description": "Settings, agents"
+  },
+  "jb_disconnect": {
+    "message": "Disconnect",
+    "description": "Settings, agents"
+  },
+  "jb_configure": {
+    "message": "Configure",
+    "description": "Settings, agents"
   },
   "jb_agents": {
-    "message": "Agent setup",
+    "message": "Agents",
     "description": "Settings list name and header"
   },
   "jb_narration": {
@@ -823,10 +843,6 @@
   },
   "jb_save": {
     "message": "Save",
-    "description": "Button"
-  },
-  "jb_clear": {
-    "message": "Clear",
     "description": "Button"
   },
   "jb_voices_loading": {

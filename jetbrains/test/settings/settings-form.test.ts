@@ -24,6 +24,7 @@ function newForm(values: Record<string, unknown> = {}) {
   const form = createSettingsForm({
     voices: () => Promise.resolve([]),
     offeredAgents: () => Promise.resolve([]),
+    agentIcon: () => undefined,
     preview: () =>
       Promise.resolve({
         kind: "failed" as const,

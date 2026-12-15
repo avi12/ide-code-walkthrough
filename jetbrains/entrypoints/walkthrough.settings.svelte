@@ -128,9 +128,36 @@
     flex: 1;
   }
 
-  .form :global(.agents) {
-    width: 378px;
-    height: 180px;
+  /* One agent a row, as the IDE's AI Assistant lists them: logo, name, state, and its button at the end */
+  .form :global(.agent-row) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 28px;
+  }
+
+  .form :global(.agent-logo) {
+    width: 16px;
+    height: 16px;
+  }
+
+  .form :global(.agent-name) {
+    flex: 1;
+  }
+
+  .form :global(.agent-status) {
+    color: var(--muted);
+  }
+
+  .form :global(.agent-row.ready .agent-status) {
+    color: var(--success);
+  }
+
+  .form :global(.agent-fields) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-left: 24px;
   }
 
   .form :global(.apart) {

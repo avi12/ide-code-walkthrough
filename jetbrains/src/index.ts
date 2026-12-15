@@ -1,6 +1,12 @@
 export { pluginConfig, pluginSettings } from "@/jetbrains/src/config/plugin-settings.ts";
 export type { StepEmbedProps } from "@/jetbrains/src/ide/editor-calls.ts";
-export { CONFIG_KEYS, MIC_MODES, micModeNames, PreviewKind } from "@/jetbrains/src/settings/settings-form.ts";
+export {
+  AgentKind,
+  CONFIG_KEYS,
+  MIC_MODES,
+  micModeNames,
+  PreviewKind
+} from "@/jetbrains/src/settings/settings-form.ts";
 export type {
   AgentEntry,
   FormValues,

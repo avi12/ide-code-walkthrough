@@ -72,13 +72,26 @@ export const KEY_PROVIDERS = API_PROVIDERS.filter(
   provider => provider.access === ApiAccess.KEY_REQUIRED || provider.id === BuiltInAgentId.OPENAI_COMPATIBLE
 );
 
-/** One agent of the Settings list; which one answers is picked in the chat. */
+/** Where an agent of the Settings page is listed: run on this machine, or reached over a provider's API. */
+export const AgentKind = {
+  TOOL: "tool",
+  PROVIDER: "provider"
+} as const;
+export type AgentKind = (typeof AgentKind)[keyof typeof AgentKind];
+
+/** One agent of the Settings page; which one answers is picked in the chat. */
 export interface AgentEntry {
   readonly agent: AgentId;
-  /** Its name and whether it can be asked now. */
-  readonly label: string;
-  /** What to know about it, shown under the list. */
+  readonly name: string;
+  readonly kind: AgentKind;
+  /** Whether it can be asked now: installed, or its key saved. */
+  readonly isReady: boolean;
+  /** Its state in a word, beside its name. */
+  readonly status: string;
+  /** What to know about it, as the row's tooltip. */
   readonly note: string;
+  /** Its logo's file, once downloaded. */
+  readonly iconSrc: string | undefined;
   readonly hasKeyField: boolean;
   /** Set for an agent reached over an API: where it is unless another address is typed. */
   readonly fallbackBaseUrl: string | undefined;
@@ -147,7 +160,8 @@ export function createSettingsForm({
   onKeysChanged,
   voices,
   preview: synthesize,
-  offeredAgents
+  offeredAgents,
+  agentIcon
 }: {
   config: {
     reader: ConfigReader;
@@ -158,6 +172,7 @@ export function createSettingsForm({
   voices: () => Promise<readonly Voice[] | undefined>;
   preview: (text: string) => ReturnType<NarrationService["narrate"]>;
   offeredAgents: () => Promise<readonly AgentId[]>;
+  agentIcon: (agent: AgentId) => string | undefined;
 }) {
   function values() {
     const settings = readSettings(reader);
@@ -189,15 +204,20 @@ export function createSettingsForm({
       return every.map(agent => {
         const provider = apiProviderById(agent);
         const hasKeyField = KEY_PROVIDERS.some(candidate => candidate.id === agent);
+        const isOffered = offered.includes(agent);
         const status = agentStatus({
-          isOffered: offered.includes(agent),
+          isOffered,
           isAcp: isAcpAgentId(agent),
           isApi: provider !== undefined
         });
         return {
           agent,
-          label: `${agentCatalog.displayName(agent)}  ·  ${status.label}`,
+          name: agentCatalog.displayName(agent),
+          kind: provider === undefined ? AgentKind.TOOL : AgentKind.PROVIDER,
+          isReady: isOffered,
+          status: status.label,
           note: status.note,
+          iconSrc: agentIcon(agent),
           hasKeyField,
           fallbackBaseUrl: provider === undefined ? undefined : (provider.defaultBaseUrl ?? "")
         } satisfies AgentEntry;

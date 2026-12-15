@@ -777,12 +777,32 @@
     "message": "La narration est désactivée. Activez-la dans Settings | Tools | Code Walkthrough pour entendre les étapes.",
     "description": "Hint when the user presses play with narration off"
   },
-  "jb_pick_agent": {
-    "message": "Choisissez un agent pour le configurer. Le panneau de discussion choisit qui répond.",
-    "description": "Help line in Settings"
+  "jb_tools_help": {
+    "message": "Agents en ligne de commande trouvés sur cette machine. Choisissez qui répond dans le panneau de discussion.",
+    "description": "Settings, agents"
+  },
+  "jb_providers": {
+    "message": "Fournisseurs d'IA tiers",
+    "description": "Settings, agents"
+  },
+  "jb_providers_help": {
+    "message": "Connectez un fournisseur avec sa clé d'API, ou indiquez l'adresse d'un serveur local.",
+    "description": "Settings, agents"
+  },
+  "jb_connect": {
+    "message": "Connecter",
+    "description": "Settings, agents"
+  },
+  "jb_disconnect": {
+    "message": "Déconnecter",
+    "description": "Settings, agents"
+  },
+  "jb_configure": {
+    "message": "Configurer",
+    "description": "Settings, agents"
   },
   "jb_agents": {
-    "message": "Configuration des agents",
+    "message": "Agents",
     "description": "Settings list name and header"
   },
   "jb_narration": {
@@ -823,10 +843,6 @@
   },
   "jb_save": {
     "message": "Enregistrer",
-    "description": "Button"
-  },
-  "jb_clear": {
-    "message": "Effacer",
     "description": "Button"
   },
   "jb_voices_loading": {

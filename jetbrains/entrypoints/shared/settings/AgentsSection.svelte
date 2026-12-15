@@ -1,12 +1,15 @@
 <script lang="ts">
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
-  import { Button, Label, List, Panel, Reveal, TextField } from "intellij-svelte/components";
+  import { Button, Label, Panel, Reveal, TextField } from "intellij-svelte/components";
+  import { AgentKind } from "#core";
   import type { AgentEntry, FormValues, SettingsForm } from "#core";
 
+  import AgentRow from "@/jetbrains/entrypoints/shared/settings/AgentRow.svelte";
   import SectionHeader from "@/jetbrains/entrypoints/shared/settings/SectionHeader.svelte";
 
-  // The agents there are, and the key and address of the one picked in the list
+  // The agents there are, as the IDE's AI Assistant lists them: the command line tools first, then the providers,
+  // each a row with its state and one button that sets it up in place
   const { form, agents, baseUrls, onbaseurl, onkeyschange }: {
     form: SettingsForm;
     agents: readonly AgentEntry[];
@@ -15,75 +18,98 @@
     onkeyschange: () => Promise<void>;
   } = $props();
 
-  let agentIndex = $state(0);
+  /** The ready ones first, each group in the catalog's order. */
+  function readyFirst(entries: readonly AgentEntry[]) {
+    return [...entries.filter(entry => entry.isReady), ...entries.filter(entry => !entry.isReady)];
+  }
+
+  const tools = $derived(readyFirst(agents.filter(entry => entry.kind === AgentKind.TOOL)));
+  const providers = $derived(readyFirst(agents.filter(entry => entry.kind === AgentKind.PROVIDER)));
+
+  // The provider whose fields are open, and the key typed there
+  let openAgent = $state<string | undefined>();
   let apiKey = $state("");
-  const chosen = $derived(agents[agentIndex]);
 
-  function pickListed(index: number) {
-    const isOther = index >= 0 && index !== agentIndex;
-    if (isOther) {
-      apiKey = "";
-      agentIndex = index;
-    }
+  function toggle(entry: AgentEntry) {
+    apiKey = "";
+    openAgent = openAgent === entry.agent ? undefined : entry.agent;
   }
 
-  async function pickBaseUrl(address: string) {
-    if (chosen) {
-      await onbaseurl({
-        agent: chosen.agent,
-        address
-      });
-    }
+  async function saveApiKey(entry: AgentEntry) {
+    await form.saveApiKey({
+      providerId: entry.agent,
+      key: apiKey
+    });
+    apiKey = "";
+    openAgent = undefined;
+    await onkeyschange();
   }
 
-  async function saveApiKey() {
-    if (chosen) {
-      await form.saveApiKey({
-        providerId: chosen.agent,
-        key: apiKey
-      });
-      apiKey = "";
-      await onkeyschange();
-    }
+  async function disconnect(entry: AgentEntry) {
+    await form.clearApiKey(entry.agent);
+    await onkeyschange();
   }
 
-  async function clearApiKey() {
-    if (chosen) {
-      await form.clearApiKey(chosen.agent);
-      await onkeyschange();
+  /** What the row's one button does: connect with a key, take the key away, or open the address. */
+  function actionOf(entry: AgentEntry) {
+    if (entry.hasKeyField && entry.isReady) {
+      return {
+        title: translate("jb_disconnect"),
+        run: () => disconnect(entry)
+      };
     }
+
+    return {
+      title: entry.hasKeyField ? translate("jb_connect") : translate("jb_configure"),
+      run: () => toggle(entry)
+    };
   }
 </script>
 
 <SectionHeader>{translate("jb_agents")}</SectionHeader>
 <Panel class="indented">
-  <Label class="help">{translate("jb_pick_agent")}</Label>
-  <List
-    class="agents"
-    items={agents.map(entry => entry.label)}
-    label={translate("jb_agents")}
-    onselect={({ selectedIndex }) => pickListed(selectedIndex)}
-    selectedIndex={agentIndex}
-  />
-  <Label class="help">{chosen?.note ?? ""}</Label>
-  <Reveal isOpen={chosen?.hasKeyField ?? false}>
-    <Panel class="row">
-      <Label class="name">{translate("jb_api_key")}:</Label>
-      <TextField class="field" isPassword label={translate("jb_api_key")} onsubmit={saveApiKey} bind:value={apiKey} />
-      <Button icon={IdeIcon.SAVE} onclick={saveApiKey}>{translate("jb_save")}</Button>
-      <Button icon={IdeIcon.DELETE} onclick={clearApiKey}>{translate("jb_clear")}</Button>
-    </Panel>
-  </Reveal>
-  <Reveal isOpen={chosen?.fallbackBaseUrl !== undefined}>
-    <Panel class="row">
-      <Label class="name">{translate("jb_base_url")}:</Label>
-      <TextField
-        class="field"
-        label={translate("jb_base_url")}
-        oninput={({ value }) => pickBaseUrl(value)}
-        placeholder={chosen?.fallbackBaseUrl ?? ""}
-        value={(chosen && baseUrls[chosen.agent]) ?? ""}
-      />
-    </Panel>
-  </Reveal>
+  <Label class="help">{translate("jb_tools_help")}</Label>
+  {#each tools as entry (entry.agent)}
+    <AgentRow {entry} />
+  {/each}
+</Panel>
+
+<SectionHeader>{translate("jb_providers")}</SectionHeader>
+<Panel class="indented">
+  <Label class="help">{translate("jb_providers_help")}</Label>
+  {#each providers as entry (entry.agent)}
+    {@const action = actionOf(entry)}
+    <AgentRow {entry}>
+      <Button onclick={action.run}>{action.title}</Button>
+    </AgentRow>
+    <Reveal isOpen={openAgent === entry.agent}>
+      <Panel class="agent-fields">
+        {#if entry.hasKeyField}
+          <Panel class="row">
+            <Label class="name">{translate("jb_api_key")}:</Label>
+            <TextField
+              class="field"
+              isPassword
+              label={translate("jb_api_key")}
+              onsubmit={() => saveApiKey(entry)}
+              bind:value={apiKey}
+            />
+            <Button icon={IdeIcon.SAVE} onclick={() => saveApiKey(entry)}>{translate("jb_save")}</Button>
+          </Panel>
+        {/if}
+        {#if entry.fallbackBaseUrl !== undefined}
+          <Panel class="row">
+            <Label class="name">{translate("jb_base_url")}:</Label>
+            <TextField
+              class="field"
+              label={translate("jb_base_url")}
+              oninput={({ value }) => onbaseurl({ agent: entry.agent, address: value })}
+              placeholder={entry.fallbackBaseUrl}
+              value={baseUrls[entry.agent] ?? ""}
+            />
+          </Panel>
+        {/if}
+      </Panel>
+    </Reveal>
+  {/each}
 </Panel>
