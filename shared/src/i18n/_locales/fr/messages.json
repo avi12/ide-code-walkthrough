@@ -781,7 +781,7 @@
     "description": "Hint when the user presses play with narration off"
   },
   "jb_pick_agent": {
-    "message": "Configurez un agent ici : son état, sa clé d'API et son adresse. Choisissez celui qui répond dans la liste du panneau de discussion.",
+    "message": "Choisissez un agent pour le configurer. Le panneau de discussion choisit qui répond.",
     "description": "Help line in Settings"
   },
   "jb_agents": {
