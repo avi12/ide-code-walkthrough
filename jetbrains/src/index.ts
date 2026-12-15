@@ -4,8 +4,7 @@ export type { VerifyResult } from "@ide-code-walkthrough/shared/host";
 export {
   AgentKind,
   CONFIG_KEYS,
-  MIC_MODES,
-  micModeNames,
+  MicMode,
   PreviewKind
 } from "@/jetbrains/src/settings/settings-form.ts";
 export type {

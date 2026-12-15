@@ -896,8 +896,8 @@
     "description": "Field name"
   },
   "jb_mic_button": {
-    "message": "כפתור המיקרופון",
-    "description": "Field name"
+    "message": "הצגת כפתור מיקרופון להקלדה קולית",
+    "description": "Settings, voice: whether the chat shows the mic button"
   },
   "jb_save": {
     "message": "שמור",
@@ -922,14 +922,6 @@
   "jb_offer_pade_reply": {
     "message": "הצע להשיב לתוך סשן PADE",
     "description": "Check box"
-  },
-  "jb_mic_voice_typing": {
-    "message": "הקלדה קולית",
-    "description": "Mic mode"
-  },
-  "jb_mic_off": {
-    "message": "בלי כפתור מיקרופון",
-    "description": "Mic mode"
   },
   "jb_status_acp": {
     "message": "ACP",

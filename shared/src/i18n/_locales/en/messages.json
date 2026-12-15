@@ -902,8 +902,8 @@
     "description": "Field name"
   },
   "jb_mic_button": {
-    "message": "Mic button",
-    "description": "Field name"
+    "message": "Show a mic button for voice typing",
+    "description": "Settings, voice: whether the chat shows the mic button"
   },
   "jb_save": {
     "message": "Save",
@@ -928,14 +928,6 @@
   "jb_offer_pade_reply": {
     "message": "Offer to reply into the PADE session",
     "description": "Check box"
-  },
-  "jb_mic_voice_typing": {
-    "message": "Voice typing",
-    "description": "Mic mode"
-  },
-  "jb_mic_off": {
-    "message": "No mic button",
-    "description": "Mic mode"
   },
   "jb_status_acp": {
     "message": "ACP",

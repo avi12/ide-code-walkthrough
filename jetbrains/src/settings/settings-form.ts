@@ -25,7 +25,7 @@ import {
 } from "@ide-code-walkthrough/shared/node";
 import type { RegistryAgent } from "@ide-code-walkthrough/shared/node";
 import type { NarrationService } from "@ide-code-walkthrough/shared/node";
-import { CONFIG_KEYS, MIC_MODES, MicMode, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
+import { CONFIG_KEYS, MicMode, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
 import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
 
 const MILLISECONDS = 1000;
@@ -35,15 +35,6 @@ export const PreviewKind = {
   FAILED: "failed",
   READY: "ready"
 } as const;
-
-/** The mic modes' names, in the IDE's language when called. */
-export function micModeNames() {
-  const labels = {
-    [MicMode.VOICE_TYPING]: translate("jb_mic_voice_typing"),
-    [MicMode.OFF]: translate("jb_mic_off")
-  } satisfies Record<MicMode, string>;
-  return labels;
-}
 
 function agentStatus({ isOffered, isAcp, isApi }: { isOffered: boolean; isAcp: boolean; isApi: boolean }) {
   if (isAcp) {
@@ -76,7 +67,7 @@ function agentStatus({ isOffered, isAcp, isApi }: { isOffered: boolean; isAcp: b
       };
 }
 
-export { MIC_MODES };
+export { MicMode };
 
 /** The providers whose API key the user sets (the local servers need none, except the generic OpenAI-compatible one). */
 export const KEY_PROVIDERS = API_PROVIDERS.filter(
