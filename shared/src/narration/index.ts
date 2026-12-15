@@ -1,5 +1,4 @@
 export * from "./speech/assemble.ts";
-export * from "./speech/catalog-page.ts";
 export * from "./text/chunks.ts";
 export * from "./speech/frames.ts";
 export * from "./text/sentences.ts";
