@@ -16,7 +16,12 @@ import type { RecentChats } from "@/shared/src/host/recents/recents-store.ts";
 import { createApiKeys } from "@/shared/src/host/secrets/api-keys.ts";
 import { createStepMemory } from "@/shared/src/host/webview/step-memory.ts";
 import { newChatId, turnId } from "@/shared/src/index.ts";
-import { createNarrationService, sharedLocalModels } from "@/shared/src/node/index.ts";
+import {
+  createEdgeEngine,
+  createNarrationService,
+  sharedLocalModels,
+  voiceDiscoveryFile
+} from "@/shared/src/node/index.ts";
 import { systemDictation } from "@/shared/src/node/speech/system-dictation.ts";
 import { createSessionStore } from "@/shared/src/session/index.ts";
 import type { SessionSnapshot } from "@/shared/src/session/index.ts";
@@ -24,7 +29,11 @@ import { inheritFrom, readSettings, stepSettingsOf } from "@/shared/src/settings
 
 /** Builds a host's parts; `onPadeChange` is what they ask of the host itself. */
 export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onPadeChange: () => void }) {
-  const narration = ports.options?.narration ?? createNarrationService();
+  const narration =
+    ports.options?.narration ??
+    createNarrationService(
+      createEdgeEngine(ports.logoFolder === undefined ? {} : { discoveryFile: voiceDiscoveryFile(ports.logoFolder) })
+    );
   const apiKeys = createApiKeys({
     vault: ports.vault,
     environment: ports.environment

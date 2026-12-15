@@ -1,6 +1,7 @@
 import { HttpMethod, HttpOutcomeKind, send } from "@/shared/src/agent/api/transports/http.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
-import { assembleClip, parseVoiceList, splitIntoChunks, voiceFor } from "@/shared/src/narration/index.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
+import { assembleClip, parseVoiceList, RATE_NORMAL, splitIntoChunks, voiceFor } from "@/shared/src/narration/index.ts";
 import type {
   NarrationRequest,
   SpokenChunk,
@@ -15,10 +16,14 @@ import { EDGE_USER_AGENT, TRUSTED_CLIENT_TOKEN, VOICES_URL } from "./constants.t
 import { openEdgeSocket, synthesizeChunk } from "./socket.ts";
 import type { OpenSocket } from "./socket.ts";
 import { ChunkOutcomeKind } from "./socket.ts";
+import { createVoiceDiscovery, ProbeVerdict } from "./voice-discovery.ts";
+import type { VoiceDiscovery } from "./voice-discovery.ts";
 
 const MAX_CACHED_CLIPS = 64;
 const HTTP_OK = 200;
 const VOICE_LIST_TIMEOUT_MS = 10_000;
+/** What a voice is tried with: one word is enough to hear whether it speaks. */
+const PROBE_TEXT = "Hello.";
 
 export type FetchText = (request: { url: string; userAgent: string }) => Promise<{
   status: number;
@@ -45,6 +50,8 @@ async function fetchText({ url, userAgent }: Parameters<FetchText>[0]) {
 export interface NarrationEngine {
   speak({ request, signal }: { request: NarrationRequest; signal?: AbortSignal }): Promise<SynthesisOutcome>;
   voiceList(): Promise<VoiceListResult>;
+  /** Settles once the background search for unlisted voices is done; at once where there is none. */
+  discovered?(): Promise<void>;
 }
 
 /**
@@ -55,13 +62,46 @@ export interface NarrationEngine {
 export function createEdgeEngine({
   openSocket = openEdgeSocket,
   fetchVoiceText = fetchText,
-  now = () => new Date()
+  now = () => new Date(),
+  discoveryFile
 }: {
   openSocket?: OpenSocket;
   fetchVoiceText?: FetchText;
   now?: () => Date;
+  /** Where the voices found beyond Read Aloud's list are kept; none, and only the list is offered. */
+  discoveryFile?: string;
 } = {}) {
   let cachedVoices: VoiceListResult | undefined;
+  let discoveryPass: Promise<void> | undefined;
+
+  async function probe(voice: VoiceName) {
+    const outcome = await synthesizeChunk({
+      text: PROBE_TEXT,
+      voice,
+      rate: RATE_NORMAL,
+      openSocket,
+      now
+    });
+    if (outcome.kind === ChunkOutcomeKind.REFUSED) {
+      return ProbeVerdict.REFUSED;
+    }
+
+    const hasAudio = outcome.kind === ChunkOutcomeKind.SPOKEN && outcome.audio.byteLength > 0;
+    return hasAudio ? ProbeVerdict.SPEAKS : ProbeVerdict.UNKNOWN;
+  }
+
+  const discovery: VoiceDiscovery | undefined =
+    discoveryFile === undefined
+      ? undefined
+      : createVoiceDiscovery({
+          file: discoveryFile,
+          fetchPage: url =>
+            fetchVoiceText({
+              url,
+              userAgent: EDGE_USER_AGENT
+            }),
+          probe
+        });
 
   async function fetchVoiceList() {
     const query = new URLSearchParams({ trustedclienttoken: TRUSTED_CLIENT_TOKEN });
@@ -104,13 +144,35 @@ export function createEdgeEngine({
   }
 
   /** Kept once fetched, fetched again after a failure. */
-  async function voiceList() {
+  async function listedVoices() {
     if (cachedVoices?.kind === VoiceListKind.VOICES) {
       return cachedVoices;
     }
 
     cachedVoices = await fetchVoiceList();
     return cachedVoices;
+  }
+
+  /** The listed voices and those found to speak beyond them; a pass looking for more starts in the background. */
+  async function voiceList() {
+    const listed = await listedVoices();
+    const isListOnly = discovery === undefined || listed.kind !== VoiceListKind.VOICES;
+    if (isListOnly) {
+      return listed;
+    }
+
+    discoveryPass ??= discovery.refresh(listed.voices).finally(() => {
+      discoveryPass = undefined;
+    });
+    return {
+      kind: VoiceListKind.VOICES,
+      voices: [...listed.voices, ...(await discovery.extra(listed.voices))]
+    } satisfies VoiceListResult;
+  }
+
+  /** Waits for the background pass, so a caller (a test, a script) sees what it found. */
+  async function discovered() {
+    await discoveryPass;
   }
 
   async function voicesOrUndefined() {
@@ -175,7 +237,8 @@ export function createEdgeEngine({
 
   return {
     speak,
-    voiceList
+    voiceList,
+    discovered
   } satisfies NarrationEngine;
 }
 

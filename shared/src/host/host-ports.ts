@@ -52,7 +52,7 @@ export interface HostPorts {
   readonly files: ProjectFiles | undefined;
   /** The editor's own language models; absent where it offers none. */
   readonly editorModels?: EditorModelSource;
-  /** Where the downloaded model and agent logos are kept; absent where none are shown. */
+  /** Where the downloaded model and agent logos (and the narration voices found) are kept; absent under a test. */
   readonly logoFolder?: string;
   /** The folder of the shipped native binaries; absent under a test. */
   readonly nativeFolder?: string;
