@@ -12,6 +12,16 @@ permissions:
 concurrency:
   group: release-${{ github.ref }}
 
+# Each store step runs only when its secret is set, so a release never fails for a store account it doesn't have.
+# The native helpers in both packages are built here, on Windows, so the stores get a Windows build
+env:
+  PUBLISH_TOKEN: ${{ secrets.JETBRAINS_PUBLISH_TOKEN }}
+  CERTIFICATE_CHAIN: ${{ secrets.JETBRAINS_CERTIFICATE_CHAIN }}
+  PRIVATE_KEY: ${{ secrets.JETBRAINS_PRIVATE_KEY }}
+  PRIVATE_KEY_PASSWORD: ${{ secrets.JETBRAINS_PRIVATE_KEY_PASSWORD }}
+  VSCE_PAT: ${{ secrets.VSCE_PAT }}
+  OVSX_PAT: ${{ secrets.OVSX_PAT }}
+
 jobs:
   release:
     # Windows: the native helpers ship for the machine that built them
@@ -71,3 +81,15 @@ jobs:
           gh release create "$TAG" --title "$TAG" --notes-file release-notes.md --verify-tag \
             "vscode/code-walkthrough-vscode-$version.vsix" \
             "jetbrains/.intellij-svelte/host/build/distributions/dev.avi.walkthrough-$version.zip"
+      - name: JetBrains Marketplace
+        if: env.PUBLISH_TOKEN != ''
+        run: bun run intellij-svelte submit
+        working-directory: ide-code-walkthrough/jetbrains
+      - name: VS Code Marketplace
+        if: env.VSCE_PAT != ''
+        run: bun run vscode-svelte submit --registry marketplace --target win32-x64
+        working-directory: ide-code-walkthrough/vscode
+      - name: Open VSX
+        if: env.OVSX_PAT != ''
+        run: bun run vscode-svelte submit --registry openvsx --target win32-x64
+        working-directory: ide-code-walkthrough/vscode
