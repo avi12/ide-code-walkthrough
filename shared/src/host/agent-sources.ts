@@ -13,6 +13,7 @@ import type { ProjectFiles } from "@/shared/src/host/tools/project-tools.ts";
 import type { AgentId } from "@/shared/src/index.ts";
 import { API_PROVIDERS, apiKeyOrUndefined, baseUrlOrUndefined, createApiAgentBackend } from "@/shared/src/index.ts";
 import type { AgentRegistry } from "@/shared/src/node/agents/agent-registry.ts";
+import { isAcpCliTool } from "@/shared/src/node/cli/cli-acp-table.ts";
 import { CLI_DISPLAY_NAMES, CLI_REGISTRY_NAMES } from "@/shared/src/node/cli/cli-commands.ts";
 import type { CliTool } from "@/shared/src/node/cli/cli-commands.ts";
 import {
@@ -48,13 +49,16 @@ export function createAgentSources({
   settings,
   apiKeys,
   registry,
-  nativeFolder
+  nativeFolder,
+  isAcpFromIde = false
 }: {
   files: ProjectFiles | undefined;
   settings: () => WalkthroughSettings;
   apiKeys: ApiKeys;
   registry: AgentRegistry | undefined;
   nativeFolder: string | undefined;
+  /** The IDE's own ACP agents only; see `HostPorts.isAcpFromIde`. */
+  isAcpFromIde?: boolean;
 }) {
   const editorMemory = createConversationMemory();
   const copilotState = newMicrosoftCopilotState({
@@ -124,6 +128,11 @@ export function createAgentSources({
       }
     });
 
+  /** The installed command line tools, less those whose ACP the IDE answers for. */
+  function installedTools() {
+    return agents.installed().filter(tool => !isAcpFromIde || !isAcpCliTool(tool));
+  }
+
   return {
     registry: agents,
     async offered() {
@@ -133,14 +142,14 @@ export function createAgentSources({
         )
       );
       return [
-        ...agents.installed(),
+        ...installedTools(),
         ...sharedEditorModels.agents(),
         ...withKeys.filter(id => id !== undefined),
         // Every OS reaches it, and a run says what is missing (a browser, a sign-in)
         BuiltInAgentId.MICROSOFT_COPILOT,
         ...withoutDuplicates({
           acp: agents.installedAcp(),
-          tools: agents.installed()
+          tools: installedTools()
         })
       ] satisfies readonly AgentId[];
     },

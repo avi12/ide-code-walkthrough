@@ -54,7 +54,8 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     settings,
     apiKeys,
     registry: ports.options?.registry,
-    nativeFolder: ports.nativeFolder
+    nativeFolder: ports.nativeFolder,
+    isAcpFromIde: ports.isAcpFromIde === true
   });
   const steps = createStepMemory(ports.step);
   const store = createSessionStore({

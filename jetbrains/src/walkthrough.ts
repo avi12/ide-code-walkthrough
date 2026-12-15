@@ -158,6 +158,7 @@ async function start({ stepEmbed }: WalkthroughSetup) {
     },
     files: root === undefined ? undefined : diskProjectFiles(root),
     nativeFolder: fileURLToPath(runtime.getURL(RENDERER_FOLDER)),
+    isAcpFromIde: true,
     // The agents are set up on the Settings page
     addAgent() {
       void runtime.openOptionsPage();

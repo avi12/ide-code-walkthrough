@@ -80,6 +80,11 @@ export interface HostPorts {
   openDiagram?(source: string): PromiseLike<unknown>;
   /** The state the Next, Previous and Show-in-editor actions are drawn from. */
   onContext(state: ContextState): void;
+  /**
+   * True where the IDE keeps its own ACP agents (a JetBrains IDE: `acp.json` and AI Assistant's registry installs):
+   * those are the ACP agents offered, and the command line tools this extension knows to speak ACP are not looked for.
+   */
+  readonly isAcpFromIde?: boolean;
   /** What a test swaps: the agent registry and the narration service. */
   readonly options?: {
     readonly registry?: AgentRegistry;

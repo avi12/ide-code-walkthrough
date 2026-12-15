@@ -12,7 +12,13 @@ import type { AgentId, ApiProvider, Voice, VoiceName } from "@ide-code-walkthrou
 import { agentCatalog } from "@ide-code-walkthrough/shared/host";
 import type { ApiKeys } from "@ide-code-walkthrough/shared/host/secrets";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
-import { executableName, isCliTool, NarrationOutcomeKind, stringRecordSchema } from "@ide-code-walkthrough/shared/node";
+import {
+  executableName,
+  isAcpCliTool,
+  isCliTool,
+  NarrationOutcomeKind,
+  stringRecordSchema
+} from "@ide-code-walkthrough/shared/node";
 import type { NarrationService } from "@ide-code-walkthrough/shared/node";
 import { CONFIG_KEYS, MIC_MODES, MicMode, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
 import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
@@ -208,7 +214,9 @@ export function createSettingsForm({
     /** Every built-in agent, then the ACP agents found here. */
     async agents() {
       const [offered] = await Promise.all([offeredAgents(), logosLoaded()]);
-      const every = [...new Set<AgentId>([...BUILT_IN_AGENT_IDS, ...offered])];
+      // The IDE answers for ACP agents: those it has are offered, and the ACP tools this extension knows are not listed
+      const builtIn = BUILT_IN_AGENT_IDS.filter(agent => !isAcpCliTool(agent));
+      const every = [...new Set<AgentId>([...builtIn, ...offered])];
       return every.map(agent => {
         const provider = apiProviderById(agent);
         const hasKeyField = KEY_PROVIDERS.some(candidate => candidate.id === agent);
