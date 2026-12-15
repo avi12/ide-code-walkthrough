@@ -142,8 +142,11 @@ export function createEdgeEngine({
         now,
         ...(signal === undefined ? {} : { signal })
       });
-      if (outcome.kind === ChunkOutcomeKind.FAILED) {
-        return outcome;
+      if (outcome.kind !== ChunkOutcomeKind.SPOKEN) {
+        return {
+          kind: SynthesisKind.FAILED,
+          reason: outcome.reason
+        } satisfies SynthesisOutcome;
       }
 
       spoken.push({

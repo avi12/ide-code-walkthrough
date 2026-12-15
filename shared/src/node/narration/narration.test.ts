@@ -167,6 +167,16 @@ describe("synthesizeChunk", () => {
     });
   });
 
+  it("reports a voice the service will not speak in, without asking again", async () => {
+    const socket = fakeSocket(handlers => handlers.onClose(1007));
+    const outcome = await synthesizeChunk({
+      ...request,
+      openSocket: socket.open
+    });
+    expect(outcome.kind).toBe("refused");
+    expect(socket.urls).toHaveLength(1);
+  });
+
   it("stops when aborted", async () => {
     const controller = new AbortController();
     controller.abort();

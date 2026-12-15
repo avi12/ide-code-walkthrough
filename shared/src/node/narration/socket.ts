@@ -36,7 +36,9 @@ export type OpenSocket = (connection: { url: string; handlers: SocketHandlers })
 
 export const ChunkOutcomeKind = {
   SPOKEN: "spoken",
-  FAILED: "failed"
+  FAILED: "failed",
+  /** The service closed with 1007: it will not speak in this voice, and asking again changes nothing. */
+  REFUSED: "refused"
 } as const;
 
 /** What one synthesis request came back with. */
@@ -47,11 +49,13 @@ export type ChunkOutcome =
       readonly words: readonly SpokenWord[];
     }
   | {
-      readonly kind: typeof ChunkOutcomeKind.FAILED;
+      readonly kind: typeof ChunkOutcomeKind.FAILED | typeof ChunkOutcomeKind.REFUSED;
       readonly reason: string;
     };
 
 const NORMAL_CLOSURE_CODE = 1000;
+/** The close code the service answers a voice it does not offer with. */
+export const REFUSED_VOICE_CLOSE_CODE = 1007;
 /** A connection that says nothing for this long is gone; a long chunk keeps talking, so it survives. */
 export const IDLE_TIMEOUT_MILLISECONDS = 15_000;
 
@@ -240,6 +244,16 @@ function attemptChunk({
         drop(reason);
       },
       onClose(code) {
+        if (code === REFUSED_VOICE_CLOSE_CODE) {
+          finish({
+            outcome: {
+              kind: ChunkOutcomeKind.REFUSED,
+              reason: `The Read Aloud service does not speak in voice ${voice}`
+            }
+          });
+          return;
+        }
+
         drop(`Connection dropped before the audio finished (${code})`);
       }
     };
