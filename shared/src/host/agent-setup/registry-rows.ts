@@ -1,9 +1,10 @@
 // The ACP registry's agents as Settings rows, so the list follows the registry instead of a list kept by hand: each
 // agent not already listed (one of the command line tools, or one the IDE installed) is offered for install.
-import { acpAgentId } from "@ide-code-walkthrough/shared";
-import type { AgentId } from "@ide-code-walkthrough/shared";
-import { CLI_REGISTRY_NAMES, configNameOf } from "@ide-code-walkthrough/shared/node";
-import type { RegistryAgent } from "@ide-code-walkthrough/shared/node";
+import { acpAgentId } from "@/shared/src/agent-contract.ts";
+import type { AgentId } from "@/shared/src/agent-contract.ts";
+import { configNameOf } from "@/shared/src/node/acp/registry/add-agent.ts";
+import type { RegistryAgent } from "@/shared/src/node/acp/registry/registry-schema.ts";
+import { CLI_REGISTRY_NAMES } from "@/shared/src/node/cli/cli-commands.ts";
 
 /** What the IDE adds to the name of an agent it installed from the registry. */
 const IDE_SUFFIX = " (jetbrains)";

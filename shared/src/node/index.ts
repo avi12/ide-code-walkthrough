@@ -3,6 +3,7 @@ export * from "./agents/agent-registry.ts";
 export * from "./cli/cli-acp-table.ts";
 export * from "./cli/cli-acp.ts";
 export * from "./cli/cli-agent-backend.ts";
+export * from "./cli/install-watch.ts";
 export * from "./cli/cli-commands.ts";
 export * from "./agents/executable-locator.ts";
 export * from "./stream-parsers/json-lines.ts";

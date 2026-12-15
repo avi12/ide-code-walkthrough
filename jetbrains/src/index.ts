@@ -1,6 +1,6 @@
 export { pluginConfig, pluginSettings } from "@/jetbrains/src/config/plugin-settings.ts";
 export type { StepEmbedProps } from "@/jetbrains/src/ide/editor-calls.ts";
-export type { VerifyResult } from "@/jetbrains/src/settings/provider-verify.ts";
+export type { VerifyResult } from "@ide-code-walkthrough/shared/host";
 export {
   AgentKind,
   CONFIG_KEYS,

@@ -1,13 +1,9 @@
 // Verify on a provider's row: asks the provider for its models with the saved key and address, which proves both
 // without spending a request on a reply.
-import {
-  apiKeyOrUndefined,
-  baseUrlOrUndefined,
-  discoverModels,
-  DiscoveryResultKind
-} from "@ide-code-walkthrough/shared";
-import type { ApiProvider } from "@ide-code-walkthrough/shared";
-import { translate } from "@ide-code-walkthrough/shared/i18n";
+import type { ApiProvider } from "@/shared/src/agent/api/api-types.ts";
+import { apiKeyOrUndefined, baseUrlOrUndefined } from "@/shared/src/agent/api/api-types.ts";
+import { discoverModels, DiscoveryResultKind } from "@/shared/src/agent/api/discovery/model-discovery.ts";
+import { translate } from "@/shared/src/i18n/index.ts";
 
 /** What a check came to: whether the provider answered, and the words the row shows. */
 export interface VerifyResult {

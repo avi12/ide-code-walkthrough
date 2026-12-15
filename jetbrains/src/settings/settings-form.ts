@@ -9,7 +9,8 @@ import {
   isAcpAgentId
 } from "@ide-code-walkthrough/shared";
 import type { AgentId, ApiProvider, Voice, VoiceName } from "@ide-code-walkthrough/shared";
-import { agentCatalog } from "@ide-code-walkthrough/shared/host";
+import { agentCatalog, installableAgents, landingPageOf, verifyProvider } from "@ide-code-walkthrough/shared/host";
+import type { InstallableAgent } from "@ide-code-walkthrough/shared/host";
 import type { ApiKeys } from "@ide-code-walkthrough/shared/host/secrets";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import {
@@ -18,17 +19,13 @@ import {
   isAcpCliTool,
   isCliTool,
   NarrationOutcomeKind,
-  stringRecordSchema
+  stringRecordSchema,
+  watchInstalls
 } from "@ide-code-walkthrough/shared/node";
 import type { RegistryAgent } from "@ide-code-walkthrough/shared/node";
 import type { NarrationService } from "@ide-code-walkthrough/shared/node";
 import { CONFIG_KEYS, MIC_MODES, MicMode, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
 import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
-
-import { watchInstalls } from "@/jetbrains/src/settings/install-watch.ts";
-import { verifyProvider } from "@/jetbrains/src/settings/provider-verify.ts";
-import { installableAgents, landingPageOf } from "@/jetbrains/src/settings/registry-rows.ts";
-import type { InstallableAgent } from "@/jetbrains/src/settings/registry-rows.ts";
 
 const MILLISECONDS = 1000;
 
