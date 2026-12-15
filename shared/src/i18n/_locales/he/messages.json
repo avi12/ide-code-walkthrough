@@ -844,7 +844,7 @@
     "description": "Settings, providers: checking a key and address"
   },
   "jb_install_note": {
-    "message": "מוסיף אותו לרשימת הסוכנים של ה-IDE (~/.jetbrains/acp.json), המשותפת עם AI Assistant. שום דבר לא רץ עכשיו: חבילה נמשכת בפעם הראשונה שמשוחחים איתו.",
+    "message": "מוסיף לסוכני ה-IDE. יורד בצ'אט הראשון.",
     "description": "Settings, agents: what adding a registry agent does"
   },
   "jb_agents": {

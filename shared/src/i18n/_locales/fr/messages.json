@@ -850,7 +850,7 @@
     "description": "Settings, providers: checking a key and address"
   },
   "jb_install_note": {
-    "message": "L'ajoute à la liste d'agents de l'IDE (~/.jetbrains/acp.json), partagée avec AI Assistant. Rien ne s'exécute maintenant : un paquet est récupéré à votre première discussion avec lui.",
+    "message": "L'ajoute aux agents de l'IDE. Téléchargé au premier chat.",
     "description": "Settings, agents: what adding a registry agent does"
   },
   "jb_agents": {
