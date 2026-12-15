@@ -88,23 +88,30 @@ describe("opaqueColor", () => {
   });
 });
 
+// A fresh CI runner starts the native renderer cold (antivirus scan, page-in): two spawns take well over vitest's 5 s.
+const COLD_START_TIMEOUT_MS = 60_000;
+
 const BUILT = fileURLToPath(
   new URL(`../../../native/target/release/${rendererFileName(process.platform)}`, import.meta.url)
 );
 
 describe.skipIf(!existsSync(BUILT))("the built renderer (bun run build:renderer)", () => {
-  it("draws a sequence diagram and refuses text that is no diagram", async () => {
-    const drawn = await drawDiagram({
-      source: "sequenceDiagram\n  User->>App: click",
-      palette: FIXED_PALETTES.light,
-      binary: BUILT
-    });
-    expect(drawn.kind).toBe("svg");
-    const refused = await drawDiagram({
-      source: "this is not mermaid",
-      palette: FIXED_PALETTES.light,
-      binary: BUILT
-    });
-    expect(refused.kind).toBe("source");
-  });
+  it(
+    "draws a sequence diagram and refuses text that is no diagram",
+    async () => {
+      const drawn = await drawDiagram({
+        source: "sequenceDiagram\n  User->>App: click",
+        palette: FIXED_PALETTES.light,
+        binary: BUILT
+      });
+      expect(drawn.kind).toBe("svg");
+      const refused = await drawDiagram({
+        source: "this is not mermaid",
+        palette: FIXED_PALETTES.light,
+        binary: BUILT
+      });
+      expect(refused.kind).toBe("source");
+    },
+    COLD_START_TIMEOUT_MS
+  );
 });
