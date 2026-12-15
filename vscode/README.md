@@ -38,7 +38,7 @@ Checks: `tsc --noEmit`, `oxlint --deny-warnings utils components webview`, `vite
 
 ## Develop with hot swap
 
-The extension runs under [vscode-svelte](../../vscode-svelte), linked with `bun link` (run `bun link` once in that checkout; `package.json` names it `link:vscode-svelte`):
+The extension runs under [vscode-svelte](https://github.com/avi12/vscode-svelte), installed from npm:
 
 1. Install the packaged `.vsix` once, run `bun run install:dev` here, then reload the window once
 2. `bun run dev` serves the chat page

@@ -58,7 +58,7 @@
     "typescript": "~6",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "vscode-svelte": "link:vscode-svelte"
+    "vscode-svelte": "^0.0.2"
   },
   "contributes": {
     "configurationDefaults": {

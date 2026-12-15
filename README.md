@@ -36,12 +36,10 @@ See [`CLAUDE.md`](CLAUDE.md) for the layout, the rules and the checks, and [`CON
 
 ### Setup
 
-You need [Bun](https://bun.sh) and [rustup](https://rustup.rs) (Cargo builds the native helpers). The JetBrains plugin also needs a JDK 21, and either WebStorm or IntelliJ IDEA installed. The two UI frameworks are linked from sibling checkouts, so register them once:
+You need [Bun](https://bun.sh) and [rustup](https://rustup.rs) (Cargo builds the native helpers). The JetBrains plugin also needs a JDK 21, and either WebStorm or IntelliJ IDEA installed. Then install the dependencies, the two UI frameworks ([`intellij-svelte`](https://www.npmjs.com/package/intellij-svelte) and [`vscode-svelte`](https://www.npmjs.com/package/vscode-svelte)) included:
 
 ```
-cd ../intellij-svelte && bun link
-cd ../vscode-svelte && bun link
-cd ../ide-code-walkthrough && bun install
+bun install
 ```
 
 ## Dev servers

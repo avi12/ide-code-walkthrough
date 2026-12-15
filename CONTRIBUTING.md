@@ -3,9 +3,9 @@
 ## Set up
 
 [`README.md`](README.md) lists what you need and how to run the dev servers. In short: [Bun](https://bun.sh),
-[rustup](https://rustup.rs), a JDK 21 for the JetBrains plugin, and the two UI frameworks checked out beside this
-repository ([`intellij-svelte`](https://github.com/avi12/intellij-svelte) and
-[`vscode-svelte`](https://github.com/avi12/vscode-svelte)), registered with `bun link`.
+[rustup](https://rustup.rs), and a JDK 21 for the JetBrains plugin; `bun install` brings the two UI frameworks
+([`intellij-svelte`](https://github.com/avi12/intellij-svelte) and [`vscode-svelte`](https://github.com/avi12/vscode-svelte))
+from npm.
 
 Use Bun only. `bun.lock` is the one lockfile
 
