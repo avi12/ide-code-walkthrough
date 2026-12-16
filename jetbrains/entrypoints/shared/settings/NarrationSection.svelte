@@ -1,5 +1,6 @@
 <script lang="ts">
   import { translate } from "@ide-code-walkthrough/shared/i18n";
+  import { TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
   import { MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE } from "@ide-code-walkthrough/shared";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { CheckBox, ComboBox, Label, Panel, Reveal, Slider, TextField } from "intellij-svelte/components";
@@ -164,10 +165,16 @@
   <Panel class="row">
     <Label class="name">{translate("jb_preview_text")}:</Label>
     <TextField class="field" label={translate("jb_preview_text")} onsubmit={playSample} bind:value={sample} />
-    <!-- One button: the clip's play and pause once it is made from this text, otherwise a new clip -->
+    <!-- Rewind, then play: the clip's own once it is made from this text, otherwise rewind is grayed and play makes one -->
     {#if preview?.kind === PreviewKind.READY && previewed === sample}
       <PreviewPlayer audio={preview.audio} onprogress={onProgress} />
     {:else}
+      <IconButton
+        icon={IdeIcon.RESTART}
+        isEnabled={false}
+        onclick={() => undefined}
+        tooltip={translate(TOOLTIPS.FROM_START)}
+      />
       <IconButton icon={IdeIcon.PLAY} onclick={playSample} tooltip={translate("jb_play_preview")} />
     {/if}
   </Panel>
