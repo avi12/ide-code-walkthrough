@@ -6,8 +6,8 @@ import { BuiltInAgentId } from "@/shared/src/agent-contract.ts";
 import { createEditorModelBackend } from "@/shared/src/agent/editor-models/editor-model-backend.ts";
 import { sharedEditorModels } from "@/shared/src/agent/editor-models/editor-models.ts";
 import { createConversationMemory } from "@/shared/src/agent/run/conversation-memory.ts";
+import { createVerifiedProviders } from "@/shared/src/host/agent-setup/verified-providers.ts";
 import type { ApiKeys } from "@/shared/src/host/secrets/api-keys.ts";
-import { KeySource } from "@/shared/src/host/secrets/api-keys.ts";
 import { createProjectTools } from "@/shared/src/host/tools/project-tools.ts";
 import type { ProjectFiles } from "@/shared/src/host/tools/project-tools.ts";
 import type { AgentId } from "@/shared/src/index.ts";
@@ -43,7 +43,7 @@ export function withoutDuplicates({ acp, tools }: { acp: readonly AcpAgentId[]; 
   });
 }
 
-/** Which agents are here: the installed CLIs, the API providers that have a key, Microsoft Copilot, ACP agents. */
+/** Which agents are here: the installed CLIs, the API providers whose key was verified, Microsoft Copilot, ACP agents. */
 export function createAgentSources({
   files,
   settings,
@@ -61,6 +61,7 @@ export function createAgentSources({
   isAcpFromIde?: boolean;
 }) {
   const editorMemory = createConversationMemory();
+  const verified = createVerifiedProviders();
   const copilotState = newMicrosoftCopilotState({
     addonFile: nativeFolder === undefined ? undefined : path.join(nativeFolder, MSAL_ADDON_FILE)
   });
@@ -136,10 +137,21 @@ export function createAgentSources({
   return {
     registry: agents,
     async offered() {
+      // A key is offered once its provider accepted it, never on being saved alone
       const withKeys = await Promise.all(
-        API_PROVIDERS.map(async provider =>
-          (await apiKeys.sourceOf(provider)) === KeySource.NONE ? undefined : provider.id
-        )
+        API_PROVIDERS.map(async provider => {
+          const key = await apiKeys.keyFor(provider);
+          if (key === undefined) {
+            return undefined;
+          }
+
+          const isAccepted = await verified.isAccepted({
+            provider,
+            address: settings().baseUrl(provider.id),
+            key
+          });
+          return isAccepted ? provider.id : undefined;
+        })
       );
       return [
         ...installedTools(),
