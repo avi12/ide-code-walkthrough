@@ -2,12 +2,14 @@ import { API_PROVIDERS, ApiAccess, apiProviderById, BuiltInAgentId } from "@ide-
 import type { ApiProvider } from "@ide-code-walkthrough/shared";
 import { selectedLines, selectionQuestion } from "@ide-code-walkthrough/shared/editor";
 import { verifyProvider } from "@ide-code-walkthrough/shared/host";
+import { createOsAudio } from "@ide-code-walkthrough/shared/host/os-audio";
 import { setLocale, translate } from "@ide-code-walkthrough/shared/i18n";
 import * as vscode from "vscode";
 
 import { manageAgents, watchAgentConfig } from "@/vscode/utils/host/agents-command.ts";
 import { showRecentChats } from "@/vscode/utils/host/recents-command.ts";
 import { chooseNarrationVoice } from "@/vscode/utils/host/voice-command.ts";
+import { showVoicePreview } from "@/vscode/utils/host/voice-preview.ts";
 import { createWalkthroughHost } from "@/vscode/utils/host/walkthrough-host.ts";
 import type { WalkthroughHost } from "@/vscode/utils/host/walkthrough-host.ts";
 import type { HostOptions } from "@/vscode/utils/host/walkthrough-host.ts";
@@ -258,12 +260,30 @@ export function activateWith({ context, options = {} }: { context: vscode.Extens
     }),
     command({
       id: Command.CHOOSE_VOICE,
-      run: () =>
-        chooseNarrationVoice({
+      async run() {
+        const voice = await chooseNarrationVoice({
           voices: () => host.narrationVoices(),
           current: () => host.settings().narration.voice,
-          save: voice => host.chooseVoice(voice)
-        })
+          save: chosen => host.chooseVoice(chosen)
+        });
+        if (voice === undefined) {
+          return;
+        }
+
+        showVoicePreview({
+          voiceName: voice,
+          host: {
+            narrate: text => host.previewVoice(text),
+            clips: post =>
+              createOsAudio({
+                post,
+                warn(message) {
+                  vscode.window.showWarningMessage(message).then(undefined, () => undefined);
+                }
+              }).clips
+          }
+        });
+      }
     }),
     command({
       id: Command.REFRESH_AGENTS,

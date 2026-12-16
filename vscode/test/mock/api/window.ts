@@ -135,6 +135,24 @@ export const window = {
       })
     );
   },
+  // A quick pick the code drives itself (the voice preview): it shows nothing and never fires
+  createQuickPick() {
+    function subscribe() {
+      return { dispose: () => undefined };
+    }
+
+    return {
+      title: "",
+      items: [],
+      buttons: [],
+      busy: false,
+      onDidTriggerButton: subscribe,
+      onDidAccept: subscribe,
+      onDidHide: subscribe,
+      show: () => undefined,
+      dispose: () => undefined
+    };
+  },
   showInputBox(options: unknown) {
     fake.recorded.inputBoxes.push(options);
     return Promise.resolve(fake.inputAnswers.shift());
