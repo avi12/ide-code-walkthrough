@@ -3,6 +3,7 @@ import { translate } from "@/shared/src/i18n/index.ts";
 import { isRetryableStatus } from "@/shared/src/net/network-failure.ts";
 import { RETRY_POLICIES, retryAfterMs, withRetry } from "@/shared/src/net/retry.ts";
 import type { RetryPolicy, RetryVerdict } from "@/shared/src/net/retry.ts";
+import { readChunks } from "@/shared/src/node/web-stream.ts";
 
 const DOWNLOAD_IDLE_TIMEOUT_MS = 30_000;
 
@@ -46,7 +47,7 @@ async function attemptDownload({
     }
 
     const chunks: Uint8Array[] = [];
-    for await (const chunk of response.body) {
+    for await (const chunk of readChunks(response.body)) {
       clearTimeout(idle);
       idle = setTimeout(() => controller.abort(), idleMs);
       chunks.push(chunk);

@@ -2,6 +2,7 @@
 import { z } from "zod";
 
 import { createGuard } from "@/shared/src/guard.ts";
+import { readChunks } from "@/shared/src/node/web-stream.ts";
 
 const MODELS_DEV = "https://models.dev";
 
@@ -64,7 +65,7 @@ export async function fetchText({ url, limit }: { url: string; limit: number }) 
 
   const chunks: Uint8Array[] = [];
   let size = 0;
-  for await (const chunk of response.body) {
+  for await (const chunk of readChunks(response.body)) {
     size += chunk.byteLength;
 
     if (size > limit) {
