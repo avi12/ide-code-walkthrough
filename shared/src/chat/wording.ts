@@ -34,7 +34,8 @@ export const TOOLTIPS = {
   PREVIOUS_STEP: "tooltip_previous_step",
   NEXT_STEP: "tooltip_next_step",
   PLAY: "tooltip_play",
-  PAUSE: "tooltip_pause"
+  PAUSE: "tooltip_pause",
+  FROM_START: "tooltip_from_start"
 } as const satisfies Record<string, MessageKey>;
 
 /** What a screen reader says for a control whose tooltip is a whole sentence, or that has no text of its own. */

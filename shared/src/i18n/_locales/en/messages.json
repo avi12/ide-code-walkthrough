@@ -56,6 +56,9 @@
   "tooltip_pause": {
     "message": "Pause"
   },
+  "tooltip_from_start": {
+    "message": "Back to the beginning"
+  },
   "picker_model": {
     "message": "Agent and model"
   },

@@ -43,27 +43,42 @@
         }),
       PROGRESS_MS
     );
-    void next.play().catch(() => undefined);
+    next.play().catch(() => undefined);
     return () => {
       clearInterval(timer);
       next.dispose();
     };
   });
 
-  function toggle() {
+  async function toggle() {
     // A clip that has ended plays again from its start
     if (clip?.ended) {
       clip.currentTime = 0;
     }
 
     if (clip?.paused) {
-      void clip.play().catch(() => undefined);
+      await clip.play().catch(() => undefined);
     } else {
       clip?.pause();
     }
   }
+
+  // Starts the clip over, playing if it was playing or had ended
+  async function rewind() {
+    if (clip === undefined) {
+      return;
+    }
+
+    const shouldPlay = !clip.paused || clip.ended;
+    clip.currentTime = 0;
+
+    if (shouldPlay) {
+      await clip.play().catch(() => undefined);
+    }
+  }
 </script>
 
+<Button icon={IdeIcon.RESTART} label={translate(TOOLTIPS.FROM_START)} onclick={rewind} tooltip={translate(TOOLTIPS.FROM_START)} />
 <Button
   icon={isPlaying ? IdeIcon.PAUSE : IdeIcon.PLAY}
   label={translate(ACCESSIBLE_NAMES.PREVIEW)}

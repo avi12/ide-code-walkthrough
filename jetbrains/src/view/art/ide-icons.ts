@@ -2,6 +2,7 @@
 export const IdeIcon = {
   PLAY: "AllIcons.Actions.Execute",
   PAUSE: "AllIcons.Actions.Pause",
+  RESTART: "AllIcons.Actions.Restart",
   REFRESH: "AllIcons.Actions.Refresh",
   DELETE: "AllIcons.Actions.GC",
   PREVIOUS: "AllIcons.General.ChevronLeft",

@@ -56,6 +56,9 @@
   "tooltip_pause": {
     "message": "השהיה"
   },
+  "tooltip_from_start": {
+    "message": "חזרה להתחלה"
+  },
   "picker_model": {
     "message": "סוכן ומודל"
   },
