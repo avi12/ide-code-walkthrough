@@ -1089,6 +1089,9 @@
   },
   "manifest_configuration_stepChoice_description": {
     "message": "L'agent, les modèles et les niveaux d'effort des questions sur une étape, une fois choisis sur la carte d'étape. Ce qui n'est pas défini ici suit le choix de la discussion."
+  "manifest_command_threadFromStart_title": {
+    "message": "Revenir au début"
+  },
   },
   "manifest_command_threadAsk_title": {
     "message": "Poser une question sur cette étape"

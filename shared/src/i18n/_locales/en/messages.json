@@ -1094,6 +1094,9 @@
   },
   "manifest_configuration_stepChoice_description": {
     "message": "The agent, models and efforts of questions about a step, once picked on the step card. Whatever is not set here follows the chat's choice."
+  "manifest_command_threadFromStart_title": {
+    "message": "Back to the Beginning"
+  },
   },
   "manifest_command_threadAsk_title": {
     "message": "Ask About This Step"

@@ -1083,6 +1083,9 @@
   },
   "manifest_configuration_stepChoice_description": {
     "message": "הסוכן, המודלים ורמות המאמץ של שאלות על שלב, לאחר שנבחרו בכרטיס השלב. כל מה שלא הוגדר כאן עוקב אחרי הבחירה של הצ'אט."
+  "manifest_command_threadFromStart_title": {
+    "message": "חזרה להתחלה"
+  },
   },
   "manifest_command_threadAsk_title": {
     "message": "שאלה על השלב הזה"
