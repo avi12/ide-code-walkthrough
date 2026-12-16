@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ClipEventName } from "@/shared/src/page/clip-audio.ts";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
-  import { Button } from "intellij-svelte/components";
+  import IconButton from "@/jetbrains/entrypoints/shared/common/IconButton.svelte";
   import { createNativeClip } from "@/jetbrains/src/audio/native-clip.ts";
   import { reportClipFailure } from "@/jetbrains/src/audio/audio-notices.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
@@ -63,23 +63,19 @@
     }
   }
 
-  // Starts the clip over, playing if it was playing or had ended
+  // Plays the clip again from its start, whether it was playing, paused or done
   async function rewind() {
     if (clip === undefined) {
       return;
     }
 
-    const shouldPlay = !clip.paused || clip.ended;
     clip.currentTime = 0;
-
-    if (shouldPlay) {
-      await clip.play().catch(() => undefined);
-    }
+    await clip.play().catch(() => undefined);
   }
 </script>
 
-<Button icon={IdeIcon.RESTART} label={translate(TOOLTIPS.FROM_START)} onclick={rewind} tooltip={translate(TOOLTIPS.FROM_START)} />
-<Button
+<IconButton icon={IdeIcon.RESTART} label={translate(TOOLTIPS.FROM_START)} onclick={rewind} tooltip={translate(TOOLTIPS.FROM_START)} />
+<IconButton
   icon={isPlaying ? IdeIcon.PAUSE : IdeIcon.PLAY}
   label={translate(ACCESSIBLE_NAMES.PREVIEW)}
   onclick={toggle}

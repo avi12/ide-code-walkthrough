@@ -2,10 +2,11 @@
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE } from "@ide-code-walkthrough/shared";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
-  import { Button, CheckBox, ComboBox, Label, Panel, Reveal, Slider, TextField } from "intellij-svelte/components";
+  import { CheckBox, ComboBox, Label, Panel, Reveal, Slider, TextField } from "intellij-svelte/components";
   import { CONFIG_KEYS, PreviewKind } from "#core";
   import type { FormValues, Preview, SaveSetting, SettingsForm, VoiceCatalog } from "#core";
 
+  import IconButton from "@/jetbrains/entrypoints/shared/common/IconButton.svelte";
   import PreviewPlayer from "@/jetbrains/entrypoints/shared/common/PreviewPlayer.svelte";
   import SectionHeader from "@/jetbrains/entrypoints/shared/settings/SectionHeader.svelte";
 
@@ -167,7 +168,7 @@
     {#if preview?.kind === PreviewKind.READY && previewed === sample}
       <PreviewPlayer audio={preview.audio} onprogress={onProgress} />
     {:else}
-      <Button icon={IdeIcon.PLAY} onclick={playSample} tooltip={translate("jb_play_preview")} />
+      <IconButton icon={IdeIcon.PLAY} onclick={playSample} tooltip={translate("jb_play_preview")} />
     {/if}
   </Panel>
   <Reveal isOpen={preview !== undefined && preview.kind !== PreviewKind.READY}>
