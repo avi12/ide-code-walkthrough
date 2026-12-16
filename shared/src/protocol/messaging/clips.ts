@@ -5,11 +5,16 @@ import { createGuard } from "@/shared/src/guard.ts";
 import type { TurnId } from "@/shared/src/model.ts";
 
 export const STEP_CLIP = "step";
+/** The sample a voice is heard by right after it is picked. */
+export const PREVIEW_CLIP = "preview";
 const ANSWER_CLIP_PATTERN = /^answer-\d+$/u;
 
-/** The narration of the step card, or the reading aloud of one answer. */
-export const clipIdSchema = z.custom<typeof STEP_CLIP | `answer-${number}`>(
-  value => value === STEP_CLIP || (typeof value === "string" && ANSWER_CLIP_PATTERN.test(value))
+/** The narration of the step card, the voice preview, or the reading aloud of one answer. */
+export const clipIdSchema = z.custom<typeof STEP_CLIP | typeof PREVIEW_CLIP | `answer-${number}`>(
+  value =>
+    value === STEP_CLIP ||
+    value === PREVIEW_CLIP ||
+    (typeof value === "string" && ANSWER_CLIP_PATTERN.test(value))
 );
 export type ClipId = z.infer<typeof clipIdSchema>;
 
