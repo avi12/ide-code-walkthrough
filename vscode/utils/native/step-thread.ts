@@ -93,6 +93,7 @@ export class StepThread implements StepSurface, vscode.Disposable {
         [ThreadCommand.PLAY]: () => this.#toggle(),
         [ThreadCommand.PAUSE]: () => this.#toggle(),
         [Command.TOGGLE_PLAYBACK]: () => this.#toggle(),
+        [ThreadCommand.FROM_START]: () => this.#playback.fromStart(),
         [ThreadCommand.BACK_SENTENCE]: () => this.#playback.skip(SkipDirection.BACK),
         [ThreadCommand.FORWARD_SENTENCE]: () => this.#playback.skip(SkipDirection.FORWARD),
         [ThreadCommand.MODEL]: () =>

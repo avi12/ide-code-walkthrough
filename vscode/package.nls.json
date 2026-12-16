@@ -63,6 +63,7 @@
   "manifest_command_threadPlay_title": "Read Aloud",
   "manifest_command_threadPause_title": "Pause",
   "manifest_command_togglePlayback_title": "Play or Pause the Narration",
+  "manifest_command_threadFromStart_title": "Back to the Beginning",
   "manifest_command_backSentence_title": "Back a Sentence",
   "manifest_command_forwardSentence_title": "Forward a Sentence",
   "manifest_configuration_stepChoice_description": "The agent, models and efforts of questions about a step, once picked on the step card. Whatever is not set here follows the chat's choice.",

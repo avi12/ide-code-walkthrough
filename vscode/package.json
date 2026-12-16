@@ -203,6 +203,13 @@
         "icon": "$(debug-pause)"
       },
       {
+        "command": "codeWalkthrough.thread.fromStart",
+        "title": "%manifest_command_threadFromStart_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(debug-restart)",
+        "enablement": "commentThread =~ /\\bloaded\\b/"
+      },
+      {
         "command": "codeWalkthrough.thread.backSentence",
         "title": "%manifest_command_backSentence_title%",
         "category": "%manifest_container_title%",
@@ -385,6 +392,10 @@
           "when": "false"
         },
         {
+          "command": "codeWalkthrough.thread.fromStart",
+          "when": "false"
+        },
+        {
           "command": "codeWalkthrough.thread.backSentence",
           "when": "false"
         },
@@ -434,6 +445,11 @@
           "command": "codeWalkthrough.thread.reload",
           "when": "commentController == codeWalkthrough.step && commentThread =~ /\\bstale\\b/",
           "group": "navigation@0"
+        },
+        {
+          "command": "codeWalkthrough.thread.fromStart",
+          "when": "commentController == codeWalkthrough.step && commentThread =~ /\\b(paused|playing)\\b/",
+          "group": "navigation@0.5"
         },
         {
           "command": "codeWalkthrough.thread.play",

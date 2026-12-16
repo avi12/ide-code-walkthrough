@@ -147,6 +147,22 @@ export function createStepPlayback({ send, onChange }: { send: Send; onChange: (
         seconds: target / MILLISECONDS_PER_SECOND
       });
     },
+    /** Plays the clip again from its start, whether it was playing, paused or over. */
+    fromStart() {
+      if (clip === undefined) {
+        return;
+      }
+
+      send({
+        type: WalkthroughMessage.CLIP_SEEK,
+        clip: STEP_CLIP,
+        seconds: 0
+      });
+      send({
+        type: WalkthroughMessage.CLIP_PLAY,
+        clip: STEP_CLIP
+      });
+    },
     stop() {
       if (clip !== undefined) {
         send({

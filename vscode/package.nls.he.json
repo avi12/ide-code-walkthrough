@@ -63,6 +63,7 @@
   "manifest_command_threadPlay_title": "הקראה",
   "manifest_command_threadPause_title": "השהיה",
   "manifest_command_togglePlayback_title": "הפעלה או השהיה של ההקראה",
+  "manifest_command_threadFromStart_title": "חזרה להתחלה",
   "manifest_command_backSentence_title": "משפט אחורה",
   "manifest_command_forwardSentence_title": "משפט קדימה",
   "manifest_configuration_stepChoice_description": "הסוכן, המודלים ורמות המאמץ של שאלות על שלב, לאחר שנבחרו בכרטיס השלב. כל מה שלא הוגדר כאן עוקב אחרי הבחירה של הצ'אט.",

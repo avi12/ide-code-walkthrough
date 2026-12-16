@@ -63,6 +63,7 @@
   "manifest_command_threadPlay_title": "Lire à voix haute",
   "manifest_command_threadPause_title": "Pause",
   "manifest_command_togglePlayback_title": "Lire ou mettre en pause la narration",
+  "manifest_command_threadFromStart_title": "Revenir au début",
   "manifest_command_backSentence_title": "Phrase précédente",
   "manifest_command_forwardSentence_title": "Phrase suivante",
   "manifest_configuration_stepChoice_description": "L'agent, les modèles et les niveaux d'effort des questions sur une étape, une fois choisis sur la carte d'étape. Ce qui n'est pas défini ici suit le choix de la discussion.",

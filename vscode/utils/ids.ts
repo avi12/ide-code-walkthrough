@@ -34,7 +34,8 @@ export type Command = (typeof Command)[keyof typeof Command];
 export const ThreadCommand = {
   PLAY: `${THREAD_NAMESPACE}.play`,
   PAUSE: `${THREAD_NAMESPACE}.pause`,
-  BACK_SENTENCE: `${THREAD_NAMESPACE}.backSentence`,
+  FROM_START: `${THREAD_NAMESPACE}.fromStart`,
+  BACK_SENTENCE:`${THREAD_NAMESPACE}.backSentence`,
   FORWARD_SENTENCE: `${THREAD_NAMESPACE}.forwardSentence`,
   MODEL: `${THREAD_NAMESPACE}.model`,
   EFFORT: `${THREAD_NAMESPACE}.effort`,
