@@ -20,14 +20,17 @@
     }) => void;
   } = $props();
 
-  // Only the button's handler reads it, so it is no state
+  // Only the buttons' handlers read them, so they are no state
   let clip: ClipAudio | undefined;
+  let stopClip: (() => void) | undefined;
   let isPlaying = $state(false);
 
-  $effect(() => {
+  /** Makes the clip and plays it from its start: a new speaker line holds nothing of an old one to play first. */
+  function playAfresh(sound: string) {
+    stopClip?.();
     const next = createNativeClip({
       clip: {
-        audio
+        audio: sound
       },
       onFailure: reportClipFailure
     });
@@ -43,17 +46,23 @@
         }),
       PROGRESS_MS
     );
-    next.play().catch(() => undefined);
-    return () => {
+    stopClip = () => {
       clearInterval(timer);
       next.dispose();
     };
+    next.play().catch(() => undefined);
+  }
+
+  $effect(() => {
+    playAfresh(audio);
+    return () => stopClip?.();
   });
 
   async function toggle() {
     // A clip that has ended plays again from its start
     if (clip?.ended) {
-      clip.currentTime = 0;
+      playAfresh(audio);
+      return;
     }
 
     if (clip?.paused) {
@@ -64,13 +73,8 @@
   }
 
   // Plays the clip again from its start, whether it was playing, paused or done
-  async function rewind() {
-    if (clip === undefined) {
-      return;
-    }
-
-    clip.currentTime = 0;
-    await clip.play().catch(() => undefined);
+  function rewind() {
+    playAfresh(audio);
   }
 </script>
 
