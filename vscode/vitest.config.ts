@@ -1,12 +1,13 @@
 import { fileURLToPath } from "node:url";
 
+import { normalizePath } from "vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
     alias: {
-      "@": fileURLToPath(new URL("..", import.meta.url)),
-      vscode: fileURLToPath(new URL("./test/vscode-mock.ts", import.meta.url))
+      "@": normalizePath(fileURLToPath(new URL("..", import.meta.url))),
+      vscode: normalizePath(fileURLToPath(new URL("./test/vscode-mock.ts", import.meta.url)))
     }
   },
   test: {
