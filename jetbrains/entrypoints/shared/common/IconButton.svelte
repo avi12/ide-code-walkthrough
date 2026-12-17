@@ -17,7 +17,6 @@
 
 <style>
   .icon {
-    flex-shrink: 0;
     padding: 4px;
     border-radius: 4px;
     background-color: transparent;
