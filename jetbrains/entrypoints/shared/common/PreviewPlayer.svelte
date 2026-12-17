@@ -12,8 +12,10 @@
   const PROGRESS_MS = 100;
 
   // The voice preview: plays the sample on the IDE's speakers, and tells how far it has got
-  const { audio, onprogress }: {
+  const { audio, onprogress, onrewind }: {
     audio: string;
+    /** Makes the clip again when it holds only the sentence's end, such as after a change of voice midway. */
+    onrewind?: (() => Promise<void>) | undefined;
     onprogress: (progress: {
       seconds: number;
       isEnded: boolean;
@@ -61,7 +63,7 @@
   async function toggle() {
     // A clip that has ended plays again from its start
     if (clip?.ended) {
-      playAfresh(audio);
+      await rewind();
       return;
     }
 
@@ -73,7 +75,12 @@
   }
 
   // Plays the clip again from its start, whether it was playing, paused or done
-  function rewind() {
+  async function rewind() {
+    if (onrewind !== undefined) {
+      await onrewind();
+      return;
+    }
+
     playAfresh(audio);
   }
 </script>

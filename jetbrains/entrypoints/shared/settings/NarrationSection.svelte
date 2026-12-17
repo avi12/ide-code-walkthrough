@@ -26,7 +26,7 @@
   // The text the clip was made from: once the field differs, its one button makes a new clip
   let previewed = $state("");
   /** Where in the sample the clip now playing starts, and how far into the clip the listener is. */
-  let startCharacter = 0;
+  let startCharacter = $state(0);
   let seconds = 0;
   let isEnded = false;
   let request = 0;
@@ -167,7 +167,11 @@
     <TextField class="field" label={translate("jb_preview_text")} onsubmit={playSample} bind:value={sample} />
     <!-- Rewind, then play: the clip's own once it is made from this text, otherwise rewind is grayed and play makes one -->
     {#if preview?.kind === PreviewKind.READY && previewed === sample}
-      <PreviewPlayer audio={preview.audio} onprogress={onProgress} />
+      <PreviewPlayer
+        audio={preview.audio}
+        onprogress={onProgress}
+        onrewind={startCharacter === 0 ? undefined : () => playFrom(0)}
+      />
     {:else}
       <IconButton
         icon={IdeIcon.RESTART}
