@@ -24,6 +24,13 @@
   const rewritten = $derived(rewrittenSteps(view));
   const rewrittenFrom = $derived(rewritten?.turn === turnId ? rewritten.step : undefined);
 
+  const rowColors = $derived.by(() => {
+    const theme = themeColors();
+    return theme
+      ? `--row-current: ${theme.selection}; --row-hover: color-mix(in srgb, ${theme.foreground} 12%, transparent)`
+      : "";
+  });
+
   function isCurrent(index: number) {
     return view.cursor?.turn === turnId && view.cursor.stepIndex === index;
   }
@@ -34,7 +41,8 @@
   }
 </script>
 
-<Panel class="walkthrough">
+<!-- The rows take the IDE's own list look: its selection for the current step, a faint wash of its text on hover -->
+<Panel style={rowColors} class="walkthrough">
   <HtmlPane html={titleHtml(walkthrough.title)} />
   <Markdown {send} source={walkthrough.summary} />
   <Switch
@@ -118,11 +126,11 @@
   }
 
   .link:hover {
-    background-color: var(--hover);
+    background-color: var(--row-hover, var(--hover));
   }
 
   .link.current {
-    background-color: light-dark(#d4e2ff, #2e436e);
+    background-color: var(--row-current, light-dark(#d4e2ff, #2e436e));
   }
 
   /* For rows drawn before the title button went, until the dev server redraws them; remove once it does */
