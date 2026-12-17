@@ -2,6 +2,7 @@
   import { HtmlPane, Label, Panel } from "intellij-svelte/components";
   import type { StepView, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
   import { areaColor } from "@/jetbrains/src/view/art/area-color.ts";
+  import { themeColors } from "@/jetbrains/src/view/art/theme-colors.svelte.ts";
   import { titleHtml } from "@/jetbrains/src/view/html.ts";
   import { stepPosition } from "@ide-code-walkthrough/shared/chat";
 
@@ -12,6 +13,14 @@
     step: StepView;
     send: (message: WebviewMessage) => void;
   } = $props();
+
+  const color = $derived(
+    step.area &&
+    areaColor({
+      label: step.area.label,
+      foreground: themeColors()?.foreground
+    })
+  );
 
   const title = $derived(
     stepPosition({
@@ -27,8 +36,8 @@
   <Panel class="where">
     {#if step.area}
       <!-- Outlined in its own colour, like the VS Code chip; only a panel draws a border -->
-      <Panel style={`border-color: ${areaColor(step.area.label)}`} class="area">
-        <Label style={`color: ${areaColor(step.area.label)}`} class="area-name" isBold>
+      <Panel style={`border-color: ${color}`} class="area">
+        <Label style={`color: ${color}`} class="area-name" isBold>
           {step.area.label.toUpperCase()}
         </Label>
       </Panel>

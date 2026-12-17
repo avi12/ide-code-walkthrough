@@ -4,6 +4,7 @@
   import { Button, HtmlPane, Label, Panel, Switch } from "intellij-svelte/components";
   import type { ChatView, TurnView, WalkthroughView, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
   import { areaColor } from "@/jetbrains/src/view/art/area-color.ts";
+  import { themeColors } from "@/jetbrains/src/view/art/theme-colors.svelte.ts";
   import { titleHtml } from "@/jetbrains/src/view/html.ts";
   import { rewrittenSteps } from "@/jetbrains/src/view/memory/rewritten-steps.ts";
   import { ACCESSIBLE_NAMES, AUTO_REGENERATE_LABEL } from "@ide-code-walkthrough/shared/chat";
@@ -49,7 +50,7 @@
   </Switch>
   {#each walkthrough.steps as step, index (index)}
     {#if step.area && startsRun(index)}
-      <Label style={`color: ${areaColor(step.area.label)}`} isBold>{step.area.label}</Label>
+      <Label style={`color: ${areaColor({ label: step.area.label, foreground: themeColors()?.foreground })}`} isBold>{step.area.label}</Label>
     {/if}
     <!-- One box with no gap of its own, so a closed progress block takes no room -->
     <Panel class="slot">

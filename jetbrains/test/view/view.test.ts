@@ -119,8 +119,24 @@ describe("icon files", () => {
     expect(badged).toContain('width="12"');
   });
 
-  it("gives an area a color of its own for each theme", () => {
-    expect(areaColor("Host")).toMatch(/^light-dark\(#[0-9a-f]{6}, #[0-9a-f]{6}\)$/);
+  it("gives an area a hue of its own on the theme's text color", () => {
+    const host = areaColor({
+      label: "Host",
+      foreground: "#dfe1e5"
+    });
+    expect(host).toMatch(/^oklch\(from #dfe1e5 l [\d.]+ \d+\)$/);
+    expect(host).not.toBe(
+      areaColor({
+        label: "Panel core",
+        foreground: "#dfe1e5"
+      })
+    );
+    expect(
+      areaColor({
+        label: "Host",
+        foreground: undefined
+      })
+    ).toBe("currentcolor");
   });
 });
 
