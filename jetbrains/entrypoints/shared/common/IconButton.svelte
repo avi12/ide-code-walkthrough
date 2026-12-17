@@ -12,17 +12,21 @@
   } = $props();
 </script>
 
-<Button class="icon" {icon} {isEnabled} {label} {onclick} {tooltip} />
+<!-- A grayed button shows no hover and no hand, so it reads as off -->
+<Button class={["icon", { live: isEnabled }]} {icon} {isEnabled} {label} {onclick} {tooltip} />
 
 <style>
   .icon {
     padding: 4px;
     border-radius: 4px;
     background-color: transparent;
+  }
+
+  .live {
     cursor: pointer;
   }
 
-  .icon:hover {
+  .live:hover {
     background-color: var(--hover);
   }
 </style>
