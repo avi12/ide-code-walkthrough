@@ -79,7 +79,7 @@
   /* Shrinks to its icon and arrow in a narrow tool window; the tooltip says the choice */
   .effort {
     display: flex;
-    width: 124px;
+    width: 134px;
     min-width: 56px;
   }
 

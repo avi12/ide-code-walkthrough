@@ -4,7 +4,6 @@
   import { Button, HtmlPane, Label, Panel, Switch } from "intellij-svelte/components";
   import type { ChatView, TurnView, WalkthroughView, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
   import { areaColor } from "@/jetbrains/src/view/art/area-color.ts";
-  import { themeColors } from "@/jetbrains/src/view/art/theme-colors.svelte.ts";
   import { titleHtml } from "@/jetbrains/src/view/html.ts";
   import { rewrittenSteps } from "@/jetbrains/src/view/memory/rewritten-steps.ts";
   import { ACCESSIBLE_NAMES, AUTO_REGENERATE_LABEL } from "@ide-code-walkthrough/shared/chat";
@@ -24,13 +23,6 @@
   const rewritten = $derived(rewrittenSteps(view));
   const rewrittenFrom = $derived(rewritten?.turn === turnId ? rewritten.step : undefined);
 
-  const rowColors = $derived.by(() => {
-    const theme = themeColors();
-    return theme
-      ? `--row-current: ${theme.selection}; --row-hover: color-mix(in srgb, ${theme.foreground} 12%, transparent)`
-      : "";
-  });
-
   function isCurrent(index: number) {
     return view.cursor?.turn === turnId && view.cursor.stepIndex === index;
   }
@@ -41,8 +33,7 @@
   }
 </script>
 
-<!-- The rows take the IDE's own list look: its selection for the current step, a faint wash of its text on hover -->
-<Panel style={rowColors} class="walkthrough">
+<Panel class="walkthrough">
   <HtmlPane html={titleHtml(walkthrough.title)} />
   <Markdown {send} source={walkthrough.summary} />
   <Switch
@@ -58,7 +49,7 @@
   </Switch>
   {#each walkthrough.steps as step, index (index)}
     {#if step.area && startsRun(index)}
-      <Label style={`color: ${areaColor({ label: step.area.label, foreground: themeColors()?.foreground })}`} isBold>{step.area.label}</Label>
+      <Label style={`color: ${areaColor(step.area.label)}`} isBold>{step.area.label}</Label>
     {/if}
     <!-- One box with no gap of its own, so a closed progress block takes no room -->
     <Panel class="slot">
@@ -126,11 +117,11 @@
   }
 
   .link:hover {
-    background-color: var(--row-hover, var(--hover));
+    background-color: var(--row-hover);
   }
 
   .link.current {
-    background-color: var(--row-current, light-dark(#d4e2ff, #2e436e));
+    background-color: var(--row-current);
   }
 
   /* For rows drawn before the title button went, until the dev server redraws them; remove once it does */

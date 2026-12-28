@@ -162,8 +162,8 @@
   .mic {
     display: flex;
     flex-shrink: 0;
-    align-items: center;
     justify-content: center;
+    align-items: center;
     width: 28px;
     height: 28px;
   }

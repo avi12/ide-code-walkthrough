@@ -2,6 +2,9 @@
 :root {
   --muted: light-dark(#565a68, #b4b7bf);
   --hover: light-dark(#dfe1e5, #43454a);
+  /* A row of a list, as the IDE draws its own: the selection, and a faint wash of the text under the pointer */
+  --row-current: light-dark(#d4e2ff, #2e436e);
+  --row-hover: light-dark(#0000001a, #ffffff1a);
   --danger: light-dark(#c7222d, #ff8a94);
   --success: light-dark(#1f7a37, #6cc070);
   /* A primary button's fill; white text is 4.5:1 or better on both */

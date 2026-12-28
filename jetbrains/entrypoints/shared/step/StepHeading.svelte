@@ -2,7 +2,6 @@
   import { HtmlPane, Label, Panel } from "intellij-svelte/components";
   import type { StepView, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
   import { areaColor } from "@/jetbrains/src/view/art/area-color.ts";
-  import { themeColors } from "@/jetbrains/src/view/art/theme-colors.svelte.ts";
   import { titleHtml } from "@/jetbrains/src/view/html.ts";
   import { stepPosition } from "@ide-code-walkthrough/shared/chat";
 
@@ -14,13 +13,7 @@
     send: (message: WebviewMessage) => void;
   } = $props();
 
-  const color = $derived(
-    step.area &&
-    areaColor({
-      label: step.area.label,
-      foreground: themeColors()?.foreground
-    })
-  );
+  const color = $derived(step.area && areaColor(step.area.label));
 
   const title = $derived(
     stepPosition({
