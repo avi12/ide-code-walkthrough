@@ -19,15 +19,9 @@ $bytes = [Security.Cryptography.ProtectedData]::Unprotect($sealed, $null, 'Curre
 [Console]::Out.Write([Text.Encoding]::UTF8.GetString($bytes))
 `;
 
-export class NoProtectedStoreError extends Error {
-  constructor() {
-    super("Keeping a sign-in safe needs Windows (DPAPI); on another system there is no store for it yet");
-  }
-}
-
 function runPowerShell({ script, input }: { script: string; input: string }) {
   if (process.platform !== "win32") {
-    throw new NoProtectedStoreError();
+    throw new Error("Keeping a sign-in safe needs Windows (DPAPI); on another system there is no store for it yet");
   }
 
   return execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], {

@@ -1,16 +1,17 @@
 import { createHash } from "node:crypto";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { NarrationRequest, SpokenWord } from "@/shared/src/narration/index.ts";
-import { DEFAULT_VOICE, GOOGLE_VOICES, RATE_NORMAL } from "@/shared/src/narration/index.ts";
+import { DEFAULT_VOICE, GOOGLE_VOICES, NORMAL_RATE } from "@/shared/src/narration/index.ts";
+import { createEdgeClient } from "@/shared/src/node/narration/edge/client.ts";
 
 import { secMsGec, TRUSTED_CLIENT_TOKEN } from "./edge/constants.ts";
 import { synthesizeChunk } from "./edge/socket.ts";
-import type { OpenSocket, SocketHandlers, SpeechSocket } from "./edge/socket.ts";
-import { createEdgeEngine } from "./engine.ts";
+import { createSpeechEngine } from "./engine.ts";
 import type { NarrationEngine } from "./engine.ts";
 import { createNarrationService } from "./service.ts";
+import type { OpenSocket, SocketHandlers, SpeechSocket } from "./speech-socket.ts";
 
 const NOW = new Date("2026-10-04T12:03:59Z");
 
@@ -68,7 +69,7 @@ function fakeSocket(script: (handlers: SocketHandlers) => void) {
 const request: NarrationRequest = {
   text: "Hello world.",
   voice: DEFAULT_VOICE,
-  rate: RATE_NORMAL
+  rate: NORMAL_RATE
 };
 
 describe("secMsGec", () => {
@@ -156,7 +157,7 @@ describe("synthesizeChunk", () => {
   });
 
   it("reports a refused connection", async () => {
-    const socket = fakeSocket(handlers => handlers.onError("refused"));
+    const socket = fakeSocket(handlers => handlers.onError());
     expect(
       await synthesizeChunk({
         ...request,
@@ -164,7 +165,7 @@ describe("synthesizeChunk", () => {
       })
     ).toEqual({
       kind: "failed",
-      reason: "refused"
+      reason: "The Read Aloud service refused the connection"
     });
   });
 
@@ -190,9 +191,26 @@ describe("synthesizeChunk", () => {
     expect(outcome.kind).toBe("failed");
     expect(socket.urls).toHaveLength(0);
   });
+
+  it("leaves no timer behind when the socket cannot be made", async () => {
+    vi.useFakeTimers();
+
+    try {
+      const failing = synthesizeChunk({
+        ...request,
+        openSocket() {
+          throw new TypeError("bad header");
+        }
+      });
+      await expect(failing).rejects.toThrow("bad header");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
-describe("createEdgeEngine", () => {
+describe("Edge's engine", () => {
   function speakingSocket() {
     return fakeSocket(handlers => {
       handlers.onBinary(binaryFrame([9, 9]));
@@ -211,10 +229,12 @@ describe("createEdgeEngine", () => {
 
   it("turns the request into a clip with word timings in the original text", async () => {
     const socket = speakingSocket();
-    const engine = createEdgeEngine({
-      openSocket: socket.open,
-      fetchVoiceText: () => Promise.reject(new Error("no voice list for Latin text"))
-    });
+    const engine = createSpeechEngine(
+      createEdgeClient({
+        openSocket: socket.open,
+        fetchVoiceText: () => Promise.reject(new Error("no voice list for Latin text"))
+      })
+    );
     const outcome = await engine.speak({
       request: {
         ...request,
@@ -237,9 +257,11 @@ describe("createEdgeEngine", () => {
   });
 
   it("refuses blank text and silent replies", async () => {
-    const engine = createEdgeEngine({
-      openSocket: fakeSocket(handlers => handlers.onText("Path:turn.end\r\n\r\n{}")).open
-    });
+    const engine = createSpeechEngine(
+      createEdgeClient({
+        openSocket: fakeSocket(handlers => handlers.onText("Path:turn.end\r\n\r\n{}")).open
+      })
+    );
     expect(
       (
         await engine.speak({
@@ -255,22 +277,24 @@ describe("createEdgeEngine", () => {
 
   it("keeps the voice list once fetched and fetches again after a failure", async () => {
     let calls = 0;
-    const engine = createEdgeEngine({
-      fetchVoiceText() {
-        calls += 1;
-        return Promise.resolve(
-          calls === 1
-            ? {
-                status: 503,
-                body: ""
-              }
-            : {
-                status: 200,
-                body: '[{"ShortName":"en-US-AriaNeural","Locale":"en-US","Gender":"Female"}]'
-              }
-        );
-      }
-    });
+    const engine = createSpeechEngine(
+      createEdgeClient({
+        fetchVoiceText() {
+          calls += 1;
+          return Promise.resolve(
+            calls === 1
+              ? {
+                  status: 503,
+                  body: ""
+                }
+              : {
+                  status: 200,
+                  body: '[{"ShortName":"en-US-AriaNeural","Locale":"en-US","Gender":"Female"}]'
+                }
+          );
+        }
+      })
+    );
     expect(await engine.voiceList()).toEqual({
       kind: "failed",
       reason: "Couldn't get the voice list (503)"
@@ -301,8 +325,7 @@ describe("createNarrationService", () => {
         asked.push(voice);
         return Promise.resolve({
           kind: "spoken",
-          clip,
-          voice
+          clip
         });
       },
       voiceList: untouched.voiceList
@@ -323,8 +346,8 @@ describe("createNarrationService", () => {
         ...request,
         voice: orbit?.shortName ?? DEFAULT_VOICE
       })
-    ).toMatchObject({ kind: "ready" });
-    expect(await microsoft.narrate(request)).toMatchObject({ kind: "ready" });
+    ).toMatchObject({ kind: "spoken" });
+    expect(await microsoft.narrate(request)).toMatchObject({ kind: "spoken" });
     expect(asked).toEqual(["google-Orbit", DEFAULT_VOICE]);
   });
 
@@ -349,7 +372,7 @@ describe("createNarrationService", () => {
       })
     ).toEqual({
       kind: "failed",
-      message: "silent"
+      reason: "silent"
     });
   });
 
@@ -403,11 +426,11 @@ describe("createNarrationService", () => {
     });
     expect(await service.narrate(request)).toEqual({
       kind: "failed",
-      message: "boom"
+      reason: "boom"
     });
     await Promise.resolve();
     const [first, second] = await Promise.all([service.narrate(request), service.narrate(request)]);
-    expect(first.kind).toBe("ready");
+    expect(first.kind).toBe("spoken");
     expect(second).toBe(first);
     expect(calls).toBe(2);
     expect(await service.voices()).toEqual({
@@ -428,7 +451,7 @@ describe("createNarrationService", () => {
     });
     expect(await service.narrate(request)).toEqual({
       kind: "failed",
-      message: "offline"
+      reason: "offline"
     });
   });
 });

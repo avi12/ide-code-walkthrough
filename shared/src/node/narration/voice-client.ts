@@ -1,5 +1,5 @@
 import type { VoiceName } from "@/shared/src/model.ts";
-import type { AudioFormat, RatePercent, SpokenWord, VoiceListResult } from "@/shared/src/narration/index.ts";
+import type { RatePercent, SpokenWord, VoiceListResult } from "@/shared/src/narration/index.ts";
 import { RETRY_POLICIES, withRetry } from "@/shared/src/net/retry.ts";
 
 export const ChunkOutcomeKind = {
@@ -27,25 +27,44 @@ export interface ChunkAttempt {
   readonly isDropped: boolean;
 }
 
+/** An attempt that brought no speech. */
+export function failedAttempt({ reason, isDropped = false }: { reason: string; isDropped?: boolean }) {
+  return {
+    outcome: {
+      kind: ChunkOutcomeKind.FAILED,
+      reason
+    },
+    isDropped
+  } satisfies ChunkAttempt;
+}
+
+export function refusedOutcome(reason: string) {
+  return {
+    kind: ChunkOutcomeKind.REFUSED,
+    reason
+  } satisfies ChunkOutcome;
+}
+
+/** One piece of a text to speak. */
+export interface ChunkRequest {
+  readonly text: string;
+  readonly voice: VoiceName;
+  readonly rate: RatePercent;
+  readonly signal?: AbortSignal;
+}
+
 /** One company's speech service: what differs between them, and nothing else. */
 export interface VoiceClient {
   /** The most text one request may carry. */
   readonly maxChunkLength: number;
   /** How many pieces of one text are asked for at once. */
   readonly parallelRequests: number;
-  /** The constant bit rate of the mp3 it sends. */
-  readonly bitsPerSecond: number;
-  /** What its audio is: an mp3 unless said (WAV is joined by its samples, so `bitsPerSecond` is not read). */
-  readonly audioFormat?: AudioFormat;
+  /** The constant bit rate of the mp3 it sends; undefined for a service whose audio is WAV, which says its own. */
+  readonly bitsPerSecond: number | undefined;
   /** Whether the audio comes at the asked speed; when it does not, the finished clip is brought to it. */
   readonly isRateInAudio: boolean;
   voiceList(): Promise<VoiceListResult>;
-  synthesize(request: {
-    text: string;
-    voice: VoiceName;
-    rate: RatePercent;
-    signal?: AbortSignal;
-  }): Promise<ChunkOutcome>;
+  synthesize(request: ChunkRequest): Promise<ChunkOutcome>;
 }
 
 /** Speaks one chunk, asking again while the service turns the connection down or it drops. */

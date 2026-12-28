@@ -7,31 +7,16 @@ import type {
 } from "@/shared/src/narration/index.ts";
 import { SynthesisKind, VoiceListKind } from "@/shared/src/narration/speech/types.ts";
 import { voiceProvider, voiceProviderSchema } from "@/shared/src/narration/speech/voice-provider.ts";
+import { errorText } from "@/shared/src/text.ts";
 
 import { createNarrationEngines } from "./engine.ts";
 import type { NarrationEngine, NarrationEngines } from "./engine.ts";
 
 const MAX_CACHED_CLIPS = 64;
 
-export const NarrationOutcomeKind = {
-  READY: "ready",
-  SPOKEN: "spoken",
-  FAILED: "failed"
-} as const;
-
-export type NarrationOutcome =
-  | {
-      readonly kind: typeof NarrationOutcomeKind.READY;
-      readonly outcome: Extract<SynthesisOutcome, { kind: typeof NarrationOutcomeKind.SPOKEN }>;
-    }
-  | {
-      readonly kind: typeof NarrationOutcomeKind.FAILED;
-      readonly message: string;
-    };
-
 export interface NarrationService {
   /** Failures are values, never exceptions; identical requests (text, voice, rate) share one synthesis. */
-  narrate(request: NarrationRequest): Promise<NarrationOutcome>;
+  narrate(request: NarrationRequest): Promise<SynthesisOutcome>;
   voices(): Promise<VoiceListing>;
 }
 
@@ -45,7 +30,7 @@ async function listVoices({ provider, engine }: { provider: VoiceProvider; engin
     (error: unknown) =>
       ({
         kind: VoiceListKind.FAILED,
-        reason: error instanceof Error ? error.message : String(error)
+        reason: errorText(error)
       }) satisfies VoiceListResult
   );
   return (
@@ -63,27 +48,16 @@ async function listVoices({ provider, engine }: { provider: VoiceProvider; engin
 
 /** Narrates text through the engine of the voice's company, remembering the most recent successful clips. */
 export function createNarrationService(engines: NarrationEngines = createNarrationEngines()) {
-  const clips = new Map<string, Promise<NarrationOutcome>>();
+  const clips = new Map<string, Promise<SynthesisOutcome>>();
 
   async function synthesize(request: NarrationRequest) {
     try {
-      const outcome = await engines[voiceProvider(request.voice)].speak({ request });
-      return (
-        outcome.kind === SynthesisKind.SPOKEN
-          ? {
-              kind: NarrationOutcomeKind.READY,
-              outcome
-            }
-          : {
-              kind: NarrationOutcomeKind.FAILED,
-              message: outcome.reason
-            }
-      ) satisfies NarrationOutcome;
+      return await engines[voiceProvider(request.voice)].speak({ request });
     } catch (error) {
       return {
-        kind: NarrationOutcomeKind.FAILED,
-        message: error instanceof Error ? error.message : String(error)
-      } satisfies NarrationOutcome;
+        kind: SynthesisKind.FAILED,
+        reason: errorText(error)
+      } satisfies SynthesisOutcome;
     }
   }
 
@@ -97,7 +71,7 @@ export function createNarrationService(engines: NarrationEngines = createNarrati
     const pending = synthesize(request);
     clips.set(key, pending);
     void pending.then(outcome => {
-      if (outcome.kind === NarrationOutcomeKind.FAILED) {
+      if (outcome.kind === SynthesisKind.FAILED) {
         clips.delete(key);
       }
     });

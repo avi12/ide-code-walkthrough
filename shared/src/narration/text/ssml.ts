@@ -57,7 +57,7 @@ export function unescapeXml(text: string) {
 }
 
 /** A voice's short name starts with its locale, e.g. `en-US-AriaNeural`. */
-export function voiceLocale(voice: VoiceName) {
+function voiceLocale(voice: VoiceName) {
   return voice.split(LOCALE_SEPARATOR).slice(0, VOICE_LOCALE_PARTS).join(LOCALE_SEPARATOR);
 }
 

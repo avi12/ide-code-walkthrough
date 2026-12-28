@@ -2,14 +2,13 @@ import type { ClipPlayback } from "@/shared/src/host/audio/host-clip-playback.ts
 import { LoadOutcomeKind } from "@/shared/src/host/audio/host-clip-playback.ts";
 import { stepKeyOf } from "@/shared/src/host/views/view-builders.ts";
 import type { StepSurface } from "@/shared/src/host/webview/surfaces.ts";
+import { buildSubtitleSpans } from "@/shared/src/index.ts";
+import { SynthesisKind } from "@/shared/src/narration/speech/types.ts";
 import type { NarrationService } from "@/shared/src/node/index.ts";
-import { NarrationOutcomeKind } from "@/shared/src/node/narration/service.ts";
-import { STEP_CLIP } from "@/shared/src/protocol/index.ts";
+import { milliseconds, STEP_CLIP } from "@/shared/src/protocol/index.ts";
 import type { SessionSnapshot } from "@/shared/src/session/index.ts";
 import { currentStep } from "@/shared/src/session/index.ts";
 import type { WalkthroughSettings } from "@/shared/src/settings/index.ts";
-
-import { narrationViewOf } from "./narration-view.ts";
 
 export interface StepNarratorOptions {
   readonly narration: NarrationService;
@@ -19,10 +18,11 @@ export interface StepNarratorOptions {
   readonly offHint: string;
   readonly inform: (message: string) => void;
   /** Where the audio plays when the host plays it; without it the step card gets the audio to play itself. */
-  readonly playback?: ClipPlayback;
+  readonly playback: ClipPlayback | undefined;
 }
 
-async function narrateCurrentStep({
+/** Turns the current step's narration into audio for the step card; says so when narration is off. */
+export async function narrateCurrentStep({
   narration: service,
   snapshot,
   settings,
@@ -52,56 +52,42 @@ async function narrateCurrentStep({
     return;
   }
 
-  if (result.kind !== NarrationOutcomeKind.READY) {
+  if (result.kind !== SynthesisKind.SPOKEN) {
     surface.showNarrationFailed({
       key,
-      message: result.message
+      message: result.reason
     });
     return;
   }
 
-  const { clip } = result.outcome;
-  if (playback === undefined) {
-    surface.showNarration(
-      narrationViewOf({
+  const { clip } = result;
+  if (playback !== undefined) {
+    const loaded = await playback.load({
+      clip: STEP_CLIP,
+      audio: clip.audio
+    });
+    if (stepKeyOf(snapshot()) !== key) {
+      return;
+    }
+
+    if (loaded.kind === LoadOutcomeKind.FAILED) {
+      surface.showNarrationFailed({
         key,
-        text: step.narration,
-        clip
-      })
-    );
-    return;
+        message: loaded.message
+      });
+      return;
+    }
   }
 
-  const loaded = await playback.load({
-    clip: STEP_CLIP,
-    audio: clip.audio
-  });
-  if (stepKeyOf(snapshot()) !== key) {
-    return;
-  }
-
-  if (loaded.kind === LoadOutcomeKind.FAILED) {
-    surface.showNarrationFailed({
-      key,
-      message: loaded.message
-    });
-    return;
-  }
-
-  // The host plays it: the page only follows the words, so the audio itself stays here
-  surface.showNarration(
-    narrationViewOf({
-      key,
+  surface.showNarration({
+    key,
+    mimeType: clip.mimeType,
+    // Empty where the host plays it: the card then only follows the words
+    audio: playback === undefined ? Buffer.from(clip.audio).toString("base64") : "",
+    spans: buildSubtitleSpans({
       text: step.narration,
-      clip: {
-        ...clip,
-        audio: new Uint8Array()
-      }
-    })
-  );
-}
-
-/** Turns the current step's narration into audio for the step card; says so when narration is off. */
-export function createStepNarrator(options: StepNarratorOptions) {
-  return { narrateCurrentStep: () => narrateCurrentStep(options) };
+      words: clip.words
+    }),
+    starts: clip.words.map(word => milliseconds(word.offsetMilliseconds))
+  });
 }

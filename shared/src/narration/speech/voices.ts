@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { fail, ok } from "@/shared/src/brand.ts";
 import { voiceNameSchema } from "@/shared/src/model.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
@@ -113,19 +114,8 @@ export function detectScriptLanguage(text: string) {
       patterns: language.scripts
     })
   }));
-  let best: (typeof counted)[number] | undefined;
-  for (const entry of counted) {
-    const isLeader = best === undefined || entry.letters > best.letters;
-    if (isLeader) {
-      best = entry;
-    }
-  }
-
-  if (best === undefined) {
-    return undefined;
-  }
-
-  const isMostLetters = best.letters > latinLetters;
+  const [best] = counted.toSorted((first, second) => second.letters - first.letters);
+  const isMostLetters = best !== undefined && best.letters > latinLetters;
   return (isMostLetters ? best.language : undefined) satisfies ScriptLanguage | undefined;
 }
 
@@ -253,13 +243,6 @@ const voiceListSchema = z
   .transform(entries => entries.filter(entry => entry !== null));
 
 export function parseVoiceList(body: string) {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unreadable voice list");
-  }
-
-  const list = voiceListSchema.safeParse(parsed);
+  const list = voiceListSchema.safeParse(parseJson(body));
   return list.success ? ok(list.data) : fail("The voice list is not an array");
 }

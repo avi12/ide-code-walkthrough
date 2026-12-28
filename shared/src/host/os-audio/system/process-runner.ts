@@ -2,17 +2,9 @@ import { spawn } from "node:child_process";
 
 import type { ToolCommand } from "./commands.ts";
 
-/** What a process says when it ends: its exit code (null when a signal ended it) and what it wrote to stderr. */
-export interface ProcessExit {
-  readonly code: number | null;
-  readonly stderr: string;
-}
-
 /** A started tool. */
 export interface RunningProcess {
-  write(bytes: Uint8Array): void;
-  onStdout(listener: (bytes: Uint8Array) => void): void;
-  onExit(listener: (exit: ProcessExit) => void): void;
+  onExit(listener: () => void): void;
   kill(): void;
 }
 
@@ -28,7 +20,6 @@ export const StartOutcomeKind = {
 export type StartOutcome =
   | {
       readonly kind: typeof StartOutcomeKind.STARTED;
-      readonly tool: string;
       readonly process: RunningProcess;
     }
   | { readonly kind: typeof StartOutcomeKind.MISSING }
@@ -56,18 +47,12 @@ export async function startFirst({ runner, commands }: { runner: ProcessRunner; 
 
 /** Real processes through `child_process`; a program that is not on the PATH answers `missing`. */
 export const nodeProcessRunner: ProcessRunner = {
-  start({ tool, command, args }) {
+  start({ command, args }) {
     return new Promise<StartOutcome>(resolve => {
       const child = spawn(command, [...args], {
-        stdio: ["pipe", "pipe", "pipe"],
+        stdio: "ignore",
         windowsHide: true
       });
-      const exitListeners: ((exit: ProcessExit) => void)[] = [];
-      let stderr = "";
-      child.stderr.on("data", (chunk: Buffer) => {
-        stderr += chunk.toString("utf8");
-      });
-      child.stdin.on("error", () => undefined);
       child.once("error", (error: NodeJS.ErrnoException) => {
         resolve(
           error.code === NOT_FOUND_CODE
@@ -78,22 +63,11 @@ export const nodeProcessRunner: ProcessRunner = {
               }
         );
       });
-      child.once("close", code => {
-        for (const listener of exitListeners) {
-          listener({
-            code,
-            stderr
-          });
-        }
-      });
       child.once("spawn", () => {
         resolve({
           kind: StartOutcomeKind.STARTED,
-          tool,
           process: {
-            write: bytes => child.stdin.write(bytes),
-            onStdout: listener => child.stdout.on("data", (chunk: Buffer) => listener(chunk)),
-            onExit: listener => exitListeners.push(listener),
+            onExit: listener => child.once("close", listener),
             kill: () => child.kill()
           }
         });

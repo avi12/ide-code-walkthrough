@@ -4,6 +4,9 @@ export const NodePlatform = {
   MAC_OS: "darwin"
 } as const;
 
+/** Whether this machine runs Windows. */
+export const IS_WINDOWS = process.platform === NodePlatform.WINDOWS;
+
 /** The operating systems the host's own audio runs on; each has its own tools. */
 export const OsPlatform = {
   WINDOWS: "windows",

@@ -1,5 +1,6 @@
 import { translate } from "@/shared/src/i18n/index.ts";
 import { PROVIDER_NAMES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import { errorText } from "@/shared/src/text.ts";
 
 import { claudeSessionStore } from "./claude/session-store.ts";
 import { signInToClaude } from "./claude/sign-in.ts";
@@ -34,10 +35,7 @@ export async function signInToProvider({ provider, signal }: { provider: VoicePr
   } catch (error) {
     return {
       kind: SignInResultKind.FAILED,
-      message: translate("voices_sign_in_failed", [
-        error instanceof Error ? error.message : String(error),
-        PROVIDER_NAMES[provider]
-      ])
+      message: translate("voices_sign_in_failed", [errorText(error), PROVIDER_NAMES[provider]])
     } satisfies SignInResult;
   }
 }

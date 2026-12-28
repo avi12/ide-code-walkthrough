@@ -7,7 +7,7 @@ import type {
   Voice,
   VoiceListResult
 } from "@/shared/src/narration/index.ts";
-import { AudioFormat, SynthesisKind, VoiceListKind } from "@/shared/src/narration/speech/types.ts";
+import { SynthesisKind, VoiceListKind } from "@/shared/src/narration/speech/types.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 
 import { assembleWavClip } from "./assemble-wav.ts";
@@ -78,7 +78,7 @@ export function createSpeechEngine(client: VoiceClient) {
       }
     }
     const clip =
-      client.audioFormat === AudioFormat.WAV
+      client.bitsPerSecond === undefined
         ? assembleWavClip({
             text: request.text,
             chunks: spoken
@@ -99,8 +99,7 @@ export function createSpeechEngine(client: VoiceClient) {
         : await clipAtRate({
             clip,
             rate: request.rate
-          }),
-      voice
+          })
     } satisfies SynthesisOutcome;
   }
 
@@ -110,25 +109,13 @@ export function createSpeechEngine(client: VoiceClient) {
   } satisfies NarrationEngine;
 }
 
-export function createEdgeEngine(options?: Parameters<typeof createEdgeClient>[0]) {
-  return createSpeechEngine(createEdgeClient(options));
-}
-
-export function createGoogleEngine(options?: Parameters<typeof createGoogleClient>[0]) {
-  return createSpeechEngine(createGoogleClient(options));
-}
-
-export function createClaudeEngine(options?: Parameters<typeof createClaudeClient>[0]) {
-  return createSpeechEngine(createClaudeClient(options));
-}
-
 /** The engine of each company: a text goes to the one whose voice was picked, and to no other. */
 export type NarrationEngines = Readonly<Record<VoiceProvider, NarrationEngine>>;
 
 export function createNarrationEngines() {
   return {
-    [VoiceProvider.MICROSOFT]: createEdgeEngine(),
-    [VoiceProvider.GOOGLE]: createGoogleEngine(),
-    [VoiceProvider.CLAUDE]: createClaudeEngine()
+    [VoiceProvider.MICROSOFT]: createSpeechEngine(createEdgeClient()),
+    [VoiceProvider.GOOGLE]: createSpeechEngine(createGoogleClient()),
+    [VoiceProvider.CLAUDE]: createSpeechEngine(createClaudeClient())
   } satisfies NarrationEngines;
 }

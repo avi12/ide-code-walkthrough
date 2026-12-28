@@ -1,13 +1,18 @@
-// Google's side of the narration: the speech service behind Gemini's Listen button. It is private and can change at
-// any time. Ported from avi/reverse-engineer-edge-tts/src/lib/google-tts (see research/gemini.md there)
 import { translate } from "@/shared/src/i18n/index.ts";
-import type { VoiceName } from "@/shared/src/model.ts";
 import { GOOGLE_VOICES, googleVoiceSchema, sanitizeText } from "@/shared/src/narration/index.ts";
 import type { GoogleVoice } from "@/shared/src/narration/index.ts";
 import { VoiceListKind } from "@/shared/src/narration/speech/types.ts";
 import { isRetryableStatus } from "@/shared/src/net/network-failure.ts";
-import { ChunkOutcomeKind, speakWithRetry } from "@/shared/src/node/narration/voice-client.ts";
-import type { ChunkAttempt, ChunkOutcome, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
+import {
+  ChunkOutcomeKind,
+  failedAttempt,
+  refusedOutcome,
+  speakWithRetry
+} from "@/shared/src/node/narration/voice-client.ts";
+import type { ChunkAttempt, ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
+// Google's side of the narration: the speech service behind Gemini's Listen button. It is private and can change at
+// any time. Ported from avi/reverse-engineer-edge-tts/src/lib/google-tts (see research/gemini.md there)
+import { errorText } from "@/shared/src/text.ts";
 
 import { createApiKeySource } from "./api-key.ts";
 import type { FetchPage, GoogleApiKey } from "./api-key.ts";
@@ -33,26 +38,7 @@ export const SILENCE_TIMEOUT_MILLISECONDS = 10_000;
 
 interface GoogleAttempt extends ChunkAttempt {
   /** The server took the request and never said a thing, as it does with a key it does not know. */
-  readonly isUnanswered: boolean;
-}
-
-function failure({
-  reason,
-  isDropped = false,
-  isUnanswered = false
-}: {
-  reason: string;
-  isDropped?: boolean;
-  isUnanswered?: boolean;
-}) {
-  return {
-    outcome: {
-      kind: ChunkOutcomeKind.FAILED,
-      reason
-    },
-    isDropped,
-    isUnanswered
-  } satisfies GoogleAttempt;
+  readonly isUnanswered?: boolean;
 }
 
 const SILENCE = Symbol("silence");
@@ -116,7 +102,7 @@ async function attemptChunk({
       watch.heard();
       const { status, audio, isEndOfData, mark } = parseSpeechResponse(bytes);
       if (status === ResponseStatus.ERROR) {
-        return failure({ reason: translate("narration_google_unreadable") });
+        return failedAttempt({ reason: translate("narration_google_unreadable") });
       }
 
       if (audio !== undefined) {
@@ -135,30 +121,31 @@ async function attemptChunk({
             audio: new Uint8Array(Buffer.concat(audioParts)),
             words: reader.words()
           },
-          isDropped: false,
-          isUnanswered: false
+          isDropped: false
         } satisfies GoogleAttempt;
       }
     }
-    return failure({
+    return failedAttempt({
       reason: translate("narration_google_dropped"),
       isDropped: true
     });
   } catch (error) {
     if (signal?.aborted === true) {
-      return failure({ reason: translate("narration_google_dropped") });
+      return failedAttempt({ reason: translate("narration_google_dropped") });
     }
 
     if (watch.isSilent()) {
-      return failure({
-        reason: translate("narration_google_silent"),
-        isDropped: isAnswered,
+      return {
+        ...failedAttempt({
+          reason: translate("narration_google_silent"),
+          isDropped: isAnswered
+        }),
         isUnanswered: !isAnswered
-      });
+      } satisfies GoogleAttempt;
     }
 
     if (error instanceof ChannelRefusal) {
-      return failure({
+      return failedAttempt({
         reason: translate("narration_google_refused", error.status),
         isDropped: isRetryableStatus({
           status: error.status,
@@ -167,8 +154,8 @@ async function attemptChunk({
       });
     }
 
-    return failure({
-      reason: translate("narration_google_failed", error instanceof Error ? error.message : String(error)),
+    return failedAttempt({
+      reason: translate("narration_google_failed", errorText(error)),
       // `fetch` says a connection that failed with a TypeError; anything else is an answer that cannot be read
       isDropped: error instanceof TypeError
     });
@@ -188,7 +175,7 @@ export function createGoogleClient({
   const keys = createApiKeySource(fetchPage);
 
   function speakWith({ apiKey, ...request }: SpeechRequest & { apiKey: GoogleApiKey }) {
-    return speakWithRetry({
+    return speakWithRetry<GoogleAttempt>({
       attempt: () =>
         attemptChunk({
           ...request,
@@ -199,18 +186,15 @@ export function createGoogleClient({
     });
   }
 
-  async function synthesize({ text, voice, signal }: { text: string; voice: VoiceName; signal?: AbortSignal }) {
+  async function synthesize({ text, voice, signal }: Omit<ChunkRequest, "rate">) {
     const known = googleVoiceSchema.safeParse(voice);
     if (!known.success) {
-      return {
-        kind: ChunkOutcomeKind.REFUSED,
-        reason: translate("narration_google_unknown_voice", voice)
-      } satisfies ChunkOutcome;
+      return refusedOutcome(translate("narration_google_unknown_voice", voice));
     }
 
     const apiKey = await keys.read();
     if (apiKey === undefined) {
-      return failure({ reason: translate("narration_google_no_key") }).outcome satisfies ChunkOutcome;
+      return failedAttempt({ reason: translate("narration_google_no_key") }).outcome;
     }
 
     const request = {

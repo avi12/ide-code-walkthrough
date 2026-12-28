@@ -4,17 +4,13 @@ import { sanitizeText } from "@/shared/src/narration/text/ssml.ts";
 import { AudioFormat } from "./types.ts";
 import type { NarrationClip, SpokenChunk, WordBoundary } from "./types.ts";
 
-const BITS_PER_BYTE = 8;
+export const BITS_PER_BYTE = 8;
 export const MILLISECONDS_PER_SECOND = 1000;
 const TICKS_PER_MILLISECOND = 10_000;
-
-/** Each service's mp3 has a constant bit rate, so a byte count is a duration. */
-export function mp3Milliseconds({ byteCount, bitsPerSecond }: { byteCount: number; bitsPerSecond: number }) {
-  return Math.floor((byteCount * BITS_PER_BYTE * MILLISECONDS_PER_SECOND) / bitsPerSecond);
-}
+export const TICKS_PER_SECOND = TICKS_PER_MILLISECOND * MILLISECONDS_PER_SECOND;
 
 /** Puts every word of the chunks on the joined timeline and in the original text; `chunkStarts` says when each chunk begins. */
-export function placeWords({
+function placeWords({
   text,
   chunks,
   chunkStarts
@@ -57,18 +53,13 @@ export function assembleClip({
 }: {
   text: string;
   chunks: readonly SpokenChunk[];
-  /** The bit rate of the service's mp3. */
+  /** The audio's constant bit rate, so a byte count is a duration. */
   bitsPerSecond: number;
 }) {
   const chunkStarts: number[] = [];
   let audioLength = 0;
   for (const spoken of chunks) {
-    chunkStarts.push(
-      mp3Milliseconds({
-        byteCount: audioLength,
-        bitsPerSecond
-      })
-    );
+    chunkStarts.push(Math.floor((audioLength * BITS_PER_BYTE * MILLISECONDS_PER_SECOND) / bitsPerSecond));
     audioLength += spoken.audio.byteLength;
   }
   const audio = new Uint8Array(audioLength);

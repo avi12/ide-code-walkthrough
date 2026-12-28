@@ -1,8 +1,8 @@
 // The voice preview: a sample read in the voice just picked, played by the host, with rewind and play or pause.
 import type { ClipPlayback } from "@/shared/src/host/audio/host-clip-playback.ts";
 import { LoadOutcomeKind } from "@/shared/src/host/audio/host-clip-playback.ts";
-import type { NarrationOutcome } from "@/shared/src/node/narration/service.ts";
-import { NarrationOutcomeKind } from "@/shared/src/node/narration/service.ts";
+import type { SynthesisOutcome } from "@/shared/src/narration/speech/types.ts";
+import { SynthesisKind } from "@/shared/src/narration/speech/types.ts";
 import type { ClipStateView } from "@/shared/src/protocol/index.ts";
 import { PREVIEW_CLIP } from "@/shared/src/protocol/messaging/clips.ts";
 import { WalkthroughMessage } from "@/shared/src/protocol/messaging/protocol-map.ts";
@@ -11,7 +11,7 @@ export interface VoicePreviewPorts {
   /** The playback the preview plays through; it reports to `post`. */
   readonly clips: (post: (state: ClipStateView) => void) => ClipPlayback;
   /** The sample as audio, in the chosen voice and at the chosen speed. */
-  readonly narrate: (text: string) => Promise<NarrationOutcome>;
+  readonly narrate: (text: string) => Promise<SynthesisOutcome>;
   readonly warn: (message: string) => void;
   /** Called whenever what the controls show differs. */
   readonly onChange: () => void;
@@ -73,14 +73,14 @@ export function createVoicePreview(ports: VoicePreviewPorts) {
         return;
       }
 
-      if (result.kind !== NarrationOutcomeKind.READY) {
-        ports.warn(result.message);
+      if (result.kind !== SynthesisKind.SPOKEN) {
+        ports.warn(result.reason);
         return;
       }
 
       const loaded = await clips.load({
         clip: PREVIEW_CLIP,
-        audio: result.outcome.clip.audio
+        audio: result.clip.audio
       });
       if (isDisposed) {
         return;

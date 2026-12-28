@@ -1,9 +1,9 @@
+import { TICKS_PER_SECOND } from "@/shared/src/narration/index.ts";
 import type { SpokenWord } from "@/shared/src/narration/index.ts";
 
 import { MarkKind } from "./messages.ts";
 import type { WordMark } from "./messages.ts";
 
-const TICKS_PER_SECOND = 10_000_000;
 const LETTER = /[\p{L}\p{N}]/u;
 /** The first word of a text that starts with something else, such as a quote. */
 const WORD_BEHIND = /^(?<before>[^\s\p{L}\p{N}]*)(?<word>[\p{L}\p{N}\p{M}]+)/u;

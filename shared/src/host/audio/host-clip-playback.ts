@@ -6,6 +6,7 @@ import { translate } from "@/shared/src/i18n/index.ts";
 import { MILLISECONDS_PER_SECOND } from "@/shared/src/narration/speech/assemble.ts";
 import type { ClipId, ClipStateView, WebviewMessage } from "@/shared/src/protocol/index.ts";
 import { WalkthroughMessage } from "@/shared/src/protocol/messaging/protocol-map.ts";
+import { errorText } from "@/shared/src/text.ts";
 
 const STATE_INTERVAL_MS = 100;
 
@@ -128,7 +129,7 @@ export function createHostClipPlayback(ports: ClipPlaybackPorts) {
       } catch (error) {
         return {
           kind: LoadOutcomeKind.FAILED,
-          message: translate("audio_decode_failed", error instanceof Error ? error.message : String(error))
+          message: translate("audio_decode_failed", errorText(error))
         };
       }
 

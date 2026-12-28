@@ -2,6 +2,8 @@
 // stdout line. The Rust twin is `shared/speech/src/protocol.rs`; change both together.
 import { z } from "zod";
 
+import { parseJson } from "@/shared/src/agent/tools/json.ts";
+
 /** A Whisper language code (`en`, `he`). */
 export const speechLanguageSchema = z
   .string()
@@ -83,10 +85,5 @@ export type SpeechEvent = Readonly<z.infer<typeof speechEventSchema>>;
 
 /** One stdout line as an event; `undefined` for a line that is not one (logged by the caller). */
 export function parseSpeechEvent(line: string) {
-  try {
-    const parsed = speechEventSchema.safeParse(JSON.parse(line));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
+  return speechEventSchema.safeParse(parseJson(line)).data;
 }

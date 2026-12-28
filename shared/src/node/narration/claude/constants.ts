@@ -31,6 +31,5 @@ export const NORMAL_SPEED = "1.00";
 
 /** The page splits text at 800 characters; the service streams a longer one, but only ends when all of it is spoken. */
 export const MAX_REQUEST_LENGTH = 800;
-export const NORMAL_CLOSE_CODE = 1000;
 /** With no session the handshake is refused, and a socket reports that as a plain failure to connect. */
 export const FIRST_ANSWER_TIMEOUT_MS = 10_000;

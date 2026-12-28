@@ -8,8 +8,6 @@ const PIECES_PER_SECOND = 50;
 const SEARCH_SHARE = 0.6;
 /** The search looks at every fourth place and sample, then closely around the best. */
 const COARSE_STEP = 4;
-const PCM16_MAX = 0x7fff;
-const PCM16_MIN = -0x8000;
 
 interface Search {
   readonly samples: Int16Array;
@@ -102,7 +100,7 @@ export function stretchTime({ clip, speed }: { clip: PcmClip; speed: number }) {
     for (let i = 0; i < end; i += 1) {
       const share = i / length;
       const mixed = (samples[target + i] ?? 0) * (1 - share) + (samples[start + i] ?? 0) * share;
-      stretched[position + i] = Math.min(PCM16_MAX, Math.max(PCM16_MIN, Math.round(mixed)));
+      stretched[position + i] = Math.round(mixed);
     }
   }
   return {

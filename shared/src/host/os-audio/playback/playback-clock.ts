@@ -18,11 +18,6 @@ export function createPlaybackClock({ now, latencyMs = 0 }: { now: () => number;
       fromMs = from;
       startedAt = now();
     },
-    /** Holds the position where it is. */
-    pause() {
-      fromMs = position();
-      startedAt = undefined;
-    },
     /** Holds the clock at a position, stopped. */
     stopAt(positionMs: number) {
       fromMs = positionMs;
@@ -30,6 +25,3 @@ export function createPlaybackClock({ now, latencyMs = 0 }: { now: () => number;
     }
   };
 }
-
-/** A wall-clock playback position: what `createPlaybackClock` returns. */
-export type PlaybackClock = ReturnType<typeof createPlaybackClock>;

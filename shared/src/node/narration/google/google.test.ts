@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TONE_MP3_BASE64 } from "@/shared/src/audio/tone-fixture.ts";
 import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
-import { RATE_NORMAL } from "@/shared/src/narration/index.ts";
+import { NORMAL_RATE } from "@/shared/src/narration/index.ts";
 import type { RatePercent } from "@/shared/src/narration/index.ts";
-import { createGoogleEngine } from "@/shared/src/node/narration/engine.ts";
+import { createSpeechEngine } from "@/shared/src/node/narration/engine.ts";
 
 import type { OpenChannel } from "./channel.ts";
 import { createGoogleClient, SILENCE_TIMEOUT_MILLISECONDS } from "./client.ts";
@@ -441,18 +441,20 @@ describe("Google's client and time", () => {
 
 describe("Google's engine", () => {
   const tone = Uint8Array.from(Buffer.from(TONE_MP3_BASE64, "base64"));
-  const engine = createGoogleEngine({
-    openChannel: answering([
-      sound(tone),
-      ...word({
-        from: 0,
-        to: 5,
-        at: 0.1
-      }),
-      endOfData
-    ]),
-    fetchPage
-  });
+  const engine = createSpeechEngine(
+    createGoogleClient({
+      openChannel: answering([
+        sound(tone),
+        ...word({
+          from: 0,
+          to: 5,
+          at: 0.1
+        }),
+        endOfData
+      ]),
+      fetchPage
+    })
+  );
   function speakAt(rate: RatePercent) {
     return engine.speak({
       request: {
@@ -464,9 +466,8 @@ describe("Google's engine", () => {
   }
 
   it("leaves the service's own mp3 alone at normal speed", async () => {
-    expect(await speakAt(RATE_NORMAL)).toMatchObject({
+    expect(await speakAt(NORMAL_RATE)).toMatchObject({
       kind: "spoken",
-      voice: orbit,
       clip: {
         mimeType: "audio/mpeg",
         audio: tone,
@@ -495,31 +496,33 @@ describe("Google's engine", () => {
 
   it("cuts a long text to what one request may carry and joins it in order", async () => {
     const lengths: number[] = [];
-    const long = createGoogleEngine({
-      openChannel(request) {
-        const query = new URLSearchParams(new URL(request.url).searchParams.get("$req") ?? "");
-        const sent = decodeMessage(Uint8Array.from(Buffer.from(query.get("req1___data__") ?? "", "base64")));
-        const text = new TextDecoder().decode(decodeMessage(sent.bytes(TTS_REQUEST)).bytes(1));
-        lengths.push(text.length);
-        const from = text.length - text.trimStart().length;
-        return answering([
-          sound(new Uint8Array(8000)),
-          ...word({
-            from,
-            to: from + 3,
-            at: 0
-          }),
-          endOfData
-        ])();
-      },
-      fetchPage
-    });
+    const long = createSpeechEngine(
+      createGoogleClient({
+        openChannel(request) {
+          const query = new URLSearchParams(new URL(request.url).searchParams.get("$req") ?? "");
+          const sent = decodeMessage(Uint8Array.from(Buffer.from(query.get("req1___data__") ?? "", "base64")));
+          const text = new TextDecoder().decode(decodeMessage(sent.bytes(TTS_REQUEST)).bytes(1));
+          lengths.push(text.length);
+          const from = text.length - text.trimStart().length;
+          return answering([
+            sound(new Uint8Array(8000)),
+            ...word({
+              from,
+              to: from + 3,
+              at: 0
+            }),
+            endOfData
+          ])();
+        },
+        fetchPage
+      })
+    );
     const text = "One sentence that says something. ".repeat(40).trim();
     const outcome = await long.speak({
       request: {
         text,
         voice: orbit,
-        rate: RATE_NORMAL
+        rate: NORMAL_RATE
       }
     });
     expect(Math.max(...lengths)).toBeLessThanOrEqual(500);

@@ -3,22 +3,23 @@ import { rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 
+import { browserSessionSchema } from "@/shared/src/node/narration/browser-sign-in.ts";
+import type { BrowserSession } from "@/shared/src/node/narration/browser-sign-in.ts";
+
 import { readProtectedFile, writeProtectedFile } from "./protected-file.ts";
-import { claudeSessionSchema } from "./session.ts";
-import type { ClaudeSession } from "./session.ts";
 
 const SESSION_FILE = path.join(homedir(), ".ide-code-walkthrough", "claude-session.dpapi");
 
 /** Where the signed-in session is kept, sealed to this operating-system account. */
 export interface SessionStore {
   /** Undefined until the listener has signed in; a file that cannot be read back counts as not signed in. */
-  load(): Promise<ClaudeSession | undefined>;
-  save(session: ClaudeSession): Promise<void>;
+  load(): Promise<BrowserSession | undefined>;
+  save(session: BrowserSession): Promise<void>;
   forget(): Promise<void>;
 }
 
 export function createSessionStore(file = SESSION_FILE) {
-  let cached: ClaudeSession | undefined;
+  let cached: BrowserSession | undefined;
   return {
     async load() {
       if (cached !== undefined) {
@@ -30,7 +31,7 @@ export function createSessionStore(file = SESSION_FILE) {
       }
 
       try {
-        cached = claudeSessionSchema.parse(JSON.parse(await readProtectedFile(file)));
+        cached = browserSessionSchema.parse(JSON.parse(await readProtectedFile(file)));
       } catch {
         return undefined;
       }
@@ -39,7 +40,7 @@ export function createSessionStore(file = SESSION_FILE) {
     async save(session) {
       await writeProtectedFile({
         file,
-        text: JSON.stringify(claudeSessionSchema.parse(session))
+        text: JSON.stringify(browserSessionSchema.parse(session))
       });
       cached = session;
     },

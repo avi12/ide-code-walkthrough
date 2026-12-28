@@ -5,10 +5,11 @@ import type { VoiceListResult } from "@/shared/src/narration/index.ts";
 import { VoiceListKind } from "@/shared/src/narration/speech/types.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
 import type { VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
+import { errorText } from "@/shared/src/text.ts";
 
 import { EDGE_USER_AGENT, TRUSTED_CLIENT_TOKEN, VOICES_URL } from "./constants.ts";
-import { openEdgeSocket, synthesizeChunk } from "./socket.ts";
-import type { OpenSocket } from "./socket.ts";
+import { synthesizeChunk } from "./socket.ts";
+import type { EdgeSeams } from "./socket.ts";
 
 const VOICE_LIST_TIMEOUT_MS = 10_000;
 /** Ours, not the service's. */
@@ -51,14 +52,9 @@ function listFailed(reason: string) {
  * Aloud scope is known to accept an account token.
  */
 export function createEdgeClient({
-  openSocket = openEdgeSocket,
   fetchVoiceText = fetchText,
-  now = () => new Date()
-}: {
-  openSocket?: OpenSocket;
-  fetchVoiceText?: FetchText;
-  now?: () => Date;
-} = {}) {
+  ...seams
+}: EdgeSeams & { fetchVoiceText?: FetchText } = {}) {
   let cachedVoices: VoiceListResult | undefined;
 
   async function fetchVoiceList() {
@@ -70,7 +66,7 @@ export function createEdgeClient({
         userAgent: EDGE_USER_AGENT
       });
     } catch (error) {
-      return listFailed(`Couldn't get the voice list: ${error instanceof Error ? error.message : String(error)}`);
+      return listFailed(`Couldn't get the voice list: ${errorText(error)}`);
     }
 
     if (response.status !== HttpStatus.OK) {
@@ -106,8 +102,7 @@ export function createEdgeClient({
     synthesize: request =>
       synthesizeChunk({
         ...request,
-        openSocket,
-        now
+        ...seams
       })
   } satisfies VoiceClient;
 }

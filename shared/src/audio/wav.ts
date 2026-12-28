@@ -1,11 +1,10 @@
 // A WAV file around a clip: the one container every operating system's own player opens.
-import { type PcmClip } from "./pcm-clip.ts";
+import { frameBytes, type PcmClip } from "./pcm-clip.ts";
 
 const HEADER_BYTES = 44;
 const FORMAT_CHUNK_BYTES = 16;
 const FORMAT_PCM = 1;
 const BITS_PER_SAMPLE = 16;
-const BYTES_PER_SAMPLE = BITS_PER_SAMPLE / 8;
 
 /** Where each field sits in the 44-byte header of a canonical WAV file. */
 const OFFSET = {
@@ -58,7 +57,7 @@ function writeText({ view, offset, text }: { view: DataView; offset: number; tex
 export function encodeWav({ pcm, sampleRate, channels }: PcmClip) {
   const bytes = new Uint8Array(HEADER_BYTES + pcm.length);
   const view = new DataView(bytes.buffer);
-  const blockAlign = channels * BYTES_PER_SAMPLE;
+  const blockAlign = frameBytes({ channels });
   writeText({
     view,
     offset: OFFSET.RIFF,

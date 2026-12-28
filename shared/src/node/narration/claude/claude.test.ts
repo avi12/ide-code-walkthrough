@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { decodeWav } from "@/shared/src/audio/index.ts";
 import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
-import { ClaudeVoice, RATE_NORMAL, SynthesisKind, VoiceListKind } from "@/shared/src/narration/index.ts";
-import { createClaudeEngine } from "@/shared/src/node/narration/engine.ts";
+import { ClaudeVoice, NORMAL_RATE, SynthesisKind, VoiceListKind } from "@/shared/src/narration/index.ts";
+import { createSpeechEngine } from "@/shared/src/node/narration/engine.ts";
+import type { OpenSocket, SpeechSocket } from "@/shared/src/node/narration/speech-socket.ts";
 
 import { createClaudeClient, spreadWords } from "./client.ts";
-import type { ClaudeSocket } from "./client.ts";
 import { createSessionStore } from "./session-store.ts";
 import type { SessionStore } from "./session-store.ts";
 import { chooseOrganization } from "./session.ts";
@@ -27,46 +27,31 @@ function storeWith(session: typeof SESSION | undefined) {
   } satisfies SessionStore;
 }
 
-function fakeSocket({ isComplete = true }: { isComplete?: boolean } = {}) {
-  const listeners: {
-    open?: () => void;
-    text?: (text: string) => void;
-    binary?: (bytes: Uint8Array) => void;
-  } = {};
+function fakeSocket() {
   const sent: string[] = [];
-  const socket = {
-    onOpen(listener) {
-      listeners.open = listener;
-      queueMicrotask(listener);
-    },
-    onText(listener) {
-      listeners.text = listener;
-    },
-    onBinary(listener) {
-      listeners.binary = listener;
-    },
-    onError() {},
-    onClose() {},
-    send(text) {
-      sent.push(text);
+  function open({ handlers }: Parameters<OpenSocket>[0]) {
+    queueMicrotask(() => handlers.onOpen());
+    return {
+      send(text) {
+        sent.push(text);
 
-      const isEnd = text.includes("close_stream") && isComplete;
-      if (isEnd) {
-        for (let packet = 0; packet < 5; packet += 1) {
-          listeners.binary?.(SILENT_PACKET);
+        if (text.includes("close_stream")) {
+          for (let packet = 0; packet < 5; packet += 1) {
+            handlers.onBinary(SILENT_PACKET);
+          }
+          handlers.onText(
+            JSON.stringify({
+              type: "SpeechComplete",
+              audio_sent_ms: 100
+            })
+          );
         }
-        listeners.text?.(
-          JSON.stringify({
-            type: "SpeechComplete",
-            audio_sent_ms: 100
-          })
-        );
-      }
-    },
-    close() {}
-  } satisfies ClaudeSocket;
+      },
+      close() {}
+    } satisfies SpeechSocket;
+  }
   return {
-    socket,
+    open,
     sent
   };
 }
@@ -114,7 +99,7 @@ describe("Claude's voices", () => {
     const request = {
       text: "Hello",
       voice: brand<VoiceName>(ClaudeVoice.AIRY),
-      rate: RATE_NORMAL
+      rate: NORMAL_RATE
     };
     expect(await client.synthesize(request)).toMatchObject({ kind: "failed" });
     expect(
@@ -165,17 +150,19 @@ describe("Claude's voices", () => {
   });
 
   it("speaks a text over the socket and returns one WAV clip", async () => {
-    const { socket, sent } = fakeSocket();
-    const engine = createClaudeEngine({
-      store: storeWith(SESSION),
-      openSocket: () => socket,
-      findOrganization: () => Promise.resolve("00000000-0000-4000-8000-000000000000")
-    });
+    const { open, sent } = fakeSocket();
+    const engine = createSpeechEngine(
+      createClaudeClient({
+        store: storeWith(SESSION),
+        openSocket: open,
+        findOrganization: () => Promise.resolve("00000000-0000-4000-8000-000000000000")
+      })
+    );
     const outcome = await engine.speak({
       request: {
         text: "Hello there",
         voice: brand<VoiceName>(ClaudeVoice.AIRY),
-        rate: RATE_NORMAL
+        rate: NORMAL_RATE
       }
     });
     expect(outcome.kind).toBe(SynthesisKind.SPOKEN);

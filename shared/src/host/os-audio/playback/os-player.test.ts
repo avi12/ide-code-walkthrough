@@ -85,10 +85,7 @@ describe("OsPlayer", () => {
     player.pause();
     expect(ended.count).toBe(0);
     await player.play();
-    runner.started[1]?.process.finish({
-      code: 0,
-      stderr: ""
-    });
+    runner.started[1]?.process.finish();
     expect(ended.count).toBe(1);
     expect(player.isPlaying).toBe(false);
     expect(player.positionMs).toBe(1000);
@@ -97,10 +94,7 @@ describe("OsPlayer", () => {
   it("removes the file once its player is done", async () => {
     const { runner, files, player } = setUp(["paplay"]);
     await player.play();
-    runner.started[0]?.process.finish({
-      code: 0,
-      stderr: ""
-    });
+    runner.started[0]?.process.finish();
     expect(files.removed).toContain("/tmp/0.wav");
   });
 });

@@ -17,16 +17,14 @@ describe("PlaybackClock", () => {
     expect(clock.isRunning()).toBe(true);
   });
 
-  it("holds the position when paused and when stopped at one", () => {
+  it("holds the position it is stopped at", () => {
     const time = { now: 0 };
     const clock = createPlaybackClock({ now: () => time.now });
     clock.start(0);
     time.now = 200;
-    clock.pause();
-    time.now = 900;
-    expect(clock.position()).toBe(200);
-    expect(clock.isRunning()).toBe(false);
     clock.stopAt(40);
+    time.now = 900;
+    expect(clock.isRunning()).toBe(false);
     expect(clock.position()).toBe(40);
   });
 });

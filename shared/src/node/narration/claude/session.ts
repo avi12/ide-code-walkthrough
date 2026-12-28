@@ -1,30 +1,18 @@
 import { z } from "zod";
 
 import { HttpMethod, HttpOutcomeKind, HttpStatus, send } from "@/shared/src/agent/api/transports/http.ts";
+import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
-import { browserSessionSchema } from "@/shared/src/node/narration/browser-sign-in.ts";
 import type { BrowserSession } from "@/shared/src/node/narration/browser-sign-in.ts";
 
-import { CHAT_CAPABILITY, CLAUDE_ORIGIN, LAST_ORGANIZATION_COOKIE, ORGANIZATIONS_URL } from "./constants.ts";
+import { CHAT_CAPABILITY, LAST_ORGANIZATION_COOKIE, ORGANIZATIONS_URL } from "./constants.ts";
 
 const LOOKUP_TIMEOUT_MS = 10_000;
 
-/** What stands in for the browser outside one: the cookies of a signed-in claude.ai and the browser's User-Agent. */
-export const claudeSessionSchema = browserSessionSchema;
-export type ClaudeSession = BrowserSession;
-
-export function sessionHeaders({ cookie, userAgent }: ClaudeSession) {
+export function sessionHeaders({ cookie, userAgent }: BrowserSession) {
   return {
     Cookie: cookie,
     "User-Agent": userAgent
-  } satisfies Record<string, string>;
-}
-
-/** The headers of the socket's handshake, as the page's own would be. */
-export function handshakeHeaders(session: ClaudeSession) {
-  return {
-    Origin: CLAUDE_ORIGIN,
-    ...sessionHeaders(session)
   } satisfies Record<string, string>;
 }
 
@@ -57,7 +45,7 @@ export function chooseOrganization({
 }
 
 /** The id of the organization to speak with; undefined when the session is no sign-in, or does not say which one. */
-export async function findChatOrganization(session: ClaudeSession) {
+export async function findChatOrganization(session: BrowserSession) {
   const outcome = await send({
     url: ORGANIZATIONS_URL,
     method: HttpMethod.GET,
@@ -70,15 +58,11 @@ export async function findChatOrganization(session: ClaudeSession) {
     return undefined;
   }
 
-  try {
-    const parsed = organizationsSchema.safeParse(JSON.parse(outcome.body));
-    return parsed.success
-      ? chooseOrganization({
-          organizations: parsed.data,
-          cookie: session.cookie
-        })
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  const { data: organizations } = organizationsSchema.safeParse(parseJson(outcome.body));
+  return organizations === undefined
+    ? undefined
+    : chooseOrganization({
+        organizations,
+        cookie: session.cookie
+      });
 }

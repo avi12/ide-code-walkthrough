@@ -1,42 +1,25 @@
 import type { PcmClip } from "@/shared/src/audio/index.ts";
 import type { PcmPlayer, PlayOutcome } from "@/shared/src/host/audio/index.ts";
 import type { ToolCommand } from "@/shared/src/host/os-audio/system/commands.ts";
-import type { ProcessExit, ProcessRunner, RunningProcess } from "@/shared/src/host/os-audio/system/process-runner.ts";
+import type { ProcessRunner, RunningProcess } from "@/shared/src/host/os-audio/system/process-runner.ts";
 import type { TempFiles } from "@/shared/src/host/os-audio/system/temp-files.ts";
 
 /** A tool that runs until the test ends it or kills it. */
 function createFakeProcess() {
-  const written: Uint8Array[] = [];
-  const stdoutListeners: ((bytes: Uint8Array) => void)[] = [];
-  const exitListeners: ((exit: ProcessExit) => void)[] = [];
-  function finish(exit: ProcessExit) {
+  const exitListeners: (() => void)[] = [];
+  function finish() {
     for (const listener of exitListeners) {
-      listener(exit);
+      listener();
     }
   }
   const process = {
-    written,
     isKilled: false,
-    write(bytes: Uint8Array) {
-      process.written.push(bytes);
-    },
-    onStdout(listener: (bytes: Uint8Array) => void) {
-      stdoutListeners.push(listener);
-    },
-    onExit(listener: (exit: ProcessExit) => void) {
+    onExit(listener: () => void) {
       exitListeners.push(listener);
     },
     kill() {
       process.isKilled = true;
-      finish({
-        code: null,
-        stderr: ""
-      });
-    },
-    emit(bytes: Uint8Array) {
-      for (const listener of stdoutListeners) {
-        listener(bytes);
-      }
+      finish();
     },
     finish
   } satisfies RunningProcess & Record<string, unknown>;
@@ -64,7 +47,6 @@ export function createFakeRunner(installed: readonly string[]) {
       });
       return Promise.resolve({
         kind: "started",
-        tool: command.tool,
         process
       });
     }
@@ -81,8 +63,8 @@ export function createFakeFiles() {
   return {
     written,
     removed,
-    write({ bytes, extension }: { bytes: Uint8Array; extension: string }) {
-      const path = `/tmp/${written.length}.${extension}`;
+    write(bytes: Uint8Array) {
+      const path = `/tmp/${written.length}.wav`;
       written.push({
         path,
         bytes

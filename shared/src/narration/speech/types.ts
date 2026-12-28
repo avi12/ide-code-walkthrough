@@ -1,38 +1,12 @@
 import { z } from "zod";
 
-import type { Result } from "@/shared/src/brand.ts";
-import { brand, fail, ok } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
-import {
-  DEFAULT_VOICE,
-  MAX_RATE_PERCENT,
-  MIN_RATE_PERCENT,
-  NORMAL_RATE,
-  ratePercent
-} from "@/shared/src/walkthrough/model/brands.ts";
 import type { RatePercent } from "@/shared/src/walkthrough/model/brands.ts";
 
 import type { VoiceProvider } from "./voice-provider.ts";
 
-export { DEFAULT_VOICE };
+export { DEFAULT_VOICE, NORMAL_RATE } from "@/shared/src/walkthrough/model/brands.ts";
 export type { RatePercent };
-
-export const RATE_MINIMUM = MIN_RATE_PERCENT;
-export const RATE_MAXIMUM = MAX_RATE_PERCENT;
-export const RATE_NORMAL = NORMAL_RATE;
-
-export function toRatePercent(value: number) {
-  const rate = ratePercent(value);
-  return (
-    rate === undefined ? fail(`Rate ${value} is outside ${RATE_MINIMUM}..${RATE_MAXIMUM}`) : ok(rate)
-  ) satisfies Result<RatePercent>;
-}
-
-export function toVoiceName(value: string) {
-  return (
-    value.trim() === "" ? fail("A voice name is never blank") : ok(brand<VoiceName>(value))
-  ) satisfies Result<VoiceName>;
-}
 
 /** When a spoken word starts, in milliseconds from the clip's start, and where it sits in the narrated text. */
 export interface WordBoundary {
@@ -96,8 +70,7 @@ export const VoiceAccent = {
   AMERICAN: "en-US",
   BRITISH: "en-GB"
 } as const;
-export const voiceAccentSchema = z.enum(VoiceAccent);
-export type VoiceAccent = z.infer<typeof voiceAccentSchema>;
+export type VoiceAccent = (typeof VoiceAccent)[keyof typeof VoiceAccent];
 
 /** What ISO 639-2 calls "multiple languages": the locale of a voice that reads whichever the text is in. */
 export const ANY_LANGUAGE = "mul";
@@ -127,7 +100,6 @@ export type SynthesisOutcome =
   | {
       readonly kind: typeof SynthesisKind.SPOKEN;
       readonly clip: NarrationClip;
-      readonly voice: VoiceName;
     }
   | {
       readonly kind: typeof SynthesisKind.FAILED;

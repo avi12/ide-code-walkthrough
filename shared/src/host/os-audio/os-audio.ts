@@ -7,10 +7,6 @@ import { osPlatformOf } from "./system/platform.ts";
 import { nodeProcessRunner } from "./system/process-runner.ts";
 import { nodeTempFiles } from "./system/temp-files.ts";
 
-function readNow() {
-  return performance.now();
-}
-
 /** The host's own audio on this machine: narration playback. */
 export function createOsAudio({
   post,
@@ -19,24 +15,19 @@ export function createOsAudio({
   post: (state: ClipStateView) => void;
   warn: (message: string) => void;
 }) {
-  const platform = osPlatformOf(process.platform);
-  const files = nodeTempFiles();
-  const runner = nodeProcessRunner;
-  return {
-    clips: createHostClipPlayback({
-      player: createOsPlayer({
-        platform,
-        runner,
-        files,
-        now: readNow
-      }),
-      decode: decodeAudio,
-      post,
-      warn,
-      every({ milliseconds, tick }) {
-        const timer = setInterval(tick, milliseconds);
-        return () => clearInterval(timer);
-      }
-    })
-  };
+  return createHostClipPlayback({
+    player: createOsPlayer({
+      platform: osPlatformOf(process.platform),
+      runner: nodeProcessRunner,
+      files: nodeTempFiles(),
+      now: () => performance.now()
+    }),
+    decode: decodeAudio,
+    post,
+    warn,
+    every({ milliseconds, tick }) {
+      const timer = setInterval(tick, milliseconds);
+      return () => clearInterval(timer);
+    }
+  });
 }

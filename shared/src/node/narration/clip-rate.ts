@@ -1,5 +1,5 @@
 import { decodeAudio, encodeWav, stretchTime } from "@/shared/src/audio/index.ts";
-import { RATE_NORMAL } from "@/shared/src/narration/index.ts";
+import { NORMAL_RATE } from "@/shared/src/narration/index.ts";
 import type { NarrationClip, RatePercent } from "@/shared/src/narration/index.ts";
 import { AudioFormat } from "@/shared/src/narration/speech/types.ts";
 
@@ -7,7 +7,7 @@ const PERCENT = 100;
 
 /** Brings a clip spoken at normal speed to `rate`, its words included; the voice keeps its pitch. */
 export async function clipAtRate({ clip, rate }: { clip: NarrationClip; rate: RatePercent }) {
-  if (rate === RATE_NORMAL) {
+  if (rate === NORMAL_RATE) {
     return clip;
   }
 

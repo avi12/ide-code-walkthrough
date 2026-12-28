@@ -1,7 +1,7 @@
 import type { WordBoundary } from "@/shared/src/narration/speech/types.ts";
 
 export const NOT_A_WORD = -1;
-export const SENTENCE_RESTART_MILLISECONDS = 1500;
+const SENTENCE_RESTART_MILLISECONDS = 1500;
 
 const SENTENCE_END = /[.!?…]["')\]]*$/;
 const SENTENCE_BREAK = /[.!?…]|\n\s*\n/;
@@ -139,25 +139,6 @@ export function sentenceIndexOfWord({
   return sentenceWords.findLastIndex(word => word <= wordIndex);
 }
 
-/** The sentence being spoken at a playback time, or -1 before the first. */
-export function sentenceIndexAt({
-  timeline,
-  wordStarts,
-  milliseconds
-}: {
-  timeline: SentenceTimeline;
-  wordStarts: readonly number[];
-  milliseconds: number;
-}) {
-  return sentenceIndexOfWord({
-    sentenceWords: timeline.sentenceWords,
-    wordIndex: wordIndexAt({
-      starts: wordStarts,
-      milliseconds
-    })
-  });
-}
-
 /** Which way a skip goes through the sentences. */
 export const SkipDirection = {
   BACK: -1,
@@ -183,9 +164,4 @@ export function skipTarget({
   const current = sentenceStarts[index] ?? 0;
   const isEarly = index >= 0 && now - current < SENTENCE_RESTART_MILLISECONDS;
   return sentenceStarts[Math.max(0, isEarly ? index - 1 : index)] ?? 0;
-}
-
-/** The `focus` line range lit for a sentence: the one at the same index, else none. */
-export function focusForSentence<T>({ focus, sentenceIndex }: { focus: readonly T[]; sentenceIndex: number }) {
-  return (sentenceIndex < 0 ? undefined : focus[sentenceIndex]) satisfies T | undefined;
 }

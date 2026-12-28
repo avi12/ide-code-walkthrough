@@ -1,4 +1,6 @@
 // The host's one line to the speech engine: started on first use, kept for the host's life, restarted after a crash.
+import { errorText } from "@/shared/src/text.ts";
+
 import { parseSpeechEvent, SpeechCommandType, SpeechErrorKind, SpeechEventType } from "./protocol.ts";
 import type { SpeechCommand, SpeechEvent } from "./protocol.ts";
 import { spawnSpeechProcess } from "./speech-process.ts";
@@ -72,7 +74,7 @@ export function createSpeechClient(options: SpeechClientOptions) {
       } catch (error) {
         return {
           kind: SpeechSendKind.UNAVAILABLE,
-          reason: error instanceof Error ? error.message : String(error)
+          reason: errorText(error)
         } satisfies SpeechSendResult;
       }
 

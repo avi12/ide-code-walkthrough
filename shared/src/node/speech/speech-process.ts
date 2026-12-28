@@ -1,16 +1,10 @@
 // Runs the `speech-to-text` binary (`shared/speech`) as a long-lived child process, off the host's thread.
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { createInterface } from "node:readline";
 
 import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
+import { nativeCopy } from "@/shared/src/node/native-copy.ts";
 
-const COPY_FOLDER = path.join(tmpdir(), "ide-code-walkthrough");
-const HASH_LENGTH = 16;
-const EXECUTABLE_MODE = 0o755;
 const MODEL_DIR_FLAG = "--model-dir";
 
 /** The file name of the binary on a platform: Cargo names it `speech-to-text`, with `.exe` on Windows. */
@@ -31,29 +25,9 @@ export interface SpeechProcess {
 
 export type SpawnSpeech = (call: { binary: string; modelFolder: string }) => SpeechProcess;
 
-/**
- * A copy named by its contents is what runs: Windows locks a running executable, and a rebuild must replace the
- * shipped one while a host still runs the old.
- */
-function runnableCopy(binary: string) {
-  const hash = createHash("sha256").update(readFileSync(binary)).digest("hex").slice(0, HASH_LENGTH);
-  const { name, ext } = path.parse(binary);
-  const copy = path.join(COPY_FOLDER, `${name}-${hash}${ext}`);
-  if (!existsSync(copy)) {
-    mkdirSync(COPY_FOLDER, { recursive: true });
-    copyFileSync(binary, copy);
-
-    if (process.platform !== NodePlatform.WINDOWS) {
-      chmodSync(copy, EXECUTABLE_MODE);
-    }
-  }
-
-  return copy;
-}
-
 /** Starts the binary with the model's folder; throws when the binary cannot be copied. */
 export function spawnSpeechProcess({ binary, modelFolder }: Parameters<SpawnSpeech>[0]) {
-  const child = spawn(runnableCopy(binary), [MODEL_DIR_FLAG, modelFolder], {
+  const child = spawn(nativeCopy(binary), [MODEL_DIR_FLAG, modelFolder], {
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true
   });

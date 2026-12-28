@@ -94,15 +94,14 @@ export function createOsPlayer({
     clock.stopAt(from);
     starting += 1;
     const token = starting;
-    const file = await files.write({
-      bytes: encodeWav(
+    const file = await files.write(
+      encodeWav(
         sliceFrom({
           clip,
           milliseconds: from
         })
-      ),
-      extension: "wav"
-    });
+      )
+    );
     const started = await startFirst({
       runner,
       commands: filePlayerCommands({

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { fail, ok } from "@/shared/src/brand.ts";
 import { unescapeXml } from "@/shared/src/narration/text/ssml.ts";
 
@@ -14,7 +15,6 @@ export const FramePath = {
   TURN_END: "turn.end",
   AUDIO: "audio"
 } as const;
-export type FramePath = (typeof FramePath)[keyof typeof FramePath];
 
 const HEADER_REQUEST_ID = "X-RequestId";
 const HEADER_TIMESTAMP = "X-Timestamp";
@@ -28,21 +28,6 @@ const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
 const SSML_CONTENT_TYPE = "application/ssml+xml";
 const WORD_BOUNDARY_TYPE = "WordBoundary";
 
-export interface TextFrame {
-  readonly path: FramePath | undefined;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly body: string;
-}
-
-export interface BinaryFrame {
-  readonly path: FramePath | undefined;
-  readonly audio: Uint8Array;
-}
-
-function toFramePath(value: string | undefined) {
-  return Object.values(FramePath).find(path => path === value);
-}
-
 /** Edge sends `Date.toString()` with a stray "Z" appended, which the server accepts. */
 export function frameTimestamp(now: Date) {
   return `${now.toString()}Z`;
@@ -54,13 +39,7 @@ function textFrame({ headers, body }: { headers: readonly (readonly [string, str
 }
 
 /** The speech.config body Edge's config.js sends, booleans quoted as strings and all. */
-export function configMessage({
-  timestamp,
-  outputFormat = MP3_OUTPUT_FORMAT
-}: {
-  timestamp: string;
-  outputFormat?: string;
-}) {
+export function configMessage({ timestamp }: { timestamp: string }) {
   const config = {
     context: {
       synthesis: {
@@ -69,7 +48,7 @@ export function configMessage({
             sentenceBoundaryEnabled: "false",
             wordBoundaryEnabled: "true"
           },
-          outputFormat
+          outputFormat: MP3_OUTPUT_FORMAT
         }
       }
     }
@@ -110,12 +89,10 @@ function parseHeaders(block: string) {
 export function parseTextFrame(data: string) {
   const iSeparator = data.indexOf(HEADER_BODY_SEPARATOR);
   const hasBody = iSeparator >= 0;
-  const headers = parseHeaders(hasBody ? data.slice(0, iSeparator) : data);
   return {
-    path: toFramePath(headers[HEADER_PATH]),
-    headers,
+    path: parseHeaders(hasBody ? data.slice(0, iSeparator) : data)[HEADER_PATH],
     body: hasBody ? data.slice(iSeparator + HEADER_BODY_SEPARATOR.length) : ""
-  } satisfies TextFrame;
+  };
 }
 
 /** Undefined when the frame is too short to hold the header length it claims. */
@@ -134,9 +111,9 @@ export function parseBinaryFrame(data: Uint8Array) {
 
   const header = new TextDecoder().decode(data.subarray(BINARY_HEADER_LENGTH_BYTES, audioStart));
   return {
-    path: toFramePath(parseHeaders(header)[HEADER_PATH]),
+    path: parseHeaders(header)[HEADER_PATH],
     audio: data.subarray(audioStart)
-  } satisfies BinaryFrame | undefined;
+  };
 }
 
 const wordBoundarySchema = z.object({
@@ -168,13 +145,7 @@ function toSpokenWords(entry: unknown) {
 
 /** The WordBoundary entries of an audio.metadata body; every other metadata type is dropped. */
 export function parseWordMetadata(body: string) {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unreadable audio metadata");
-  }
-  const metadata = audioMetadataSchema.safeParse(parsed);
+  const metadata = audioMetadataSchema.safeParse(parseJson(body));
   if (!metadata.success) {
     return fail("Audio metadata without a Metadata array");
   }

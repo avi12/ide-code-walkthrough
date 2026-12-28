@@ -7,10 +7,7 @@ export interface ToolCommand {
   readonly args: readonly string[];
 }
 
-const POWERSHELL = "powershell.exe";
-const POWERSHELL_FLAGS = ["-NoProfile", "-NonInteractive"] as const;
 const FFPLAY_QUIET = ["-nodisp", "-autoexit", "-loglevel", "quiet"] as const;
-const SOX_RAW = ["-t", "raw", "-b", "16", "-e", "signed-integer", "-c", "1"] as const;
 
 function tool({ command, args }: { command: string; args: readonly string[] }) {
   return {
@@ -31,9 +28,10 @@ export function filePlayerCommands({ platform, file }: { platform: OsPlatform; f
       return [
         {
           tool: "PowerShell",
-          command: POWERSHELL,
+          command: "powershell.exe",
           args: [
-            ...POWERSHELL_FLAGS,
+            "-NoProfile",
+            "-NonInteractive",
             "-Command",
             `(New-Object System.Media.SoundPlayer ${quotedForPowerShell(file)}).PlaySync()`
           ]
@@ -63,65 +61,6 @@ export function filePlayerCommands({ platform, file }: { platform: OsPlatform; f
         tool({
           command: "ffplay",
           args: [...FFPLAY_QUIET, file]
-        })
-      ];
-  }
-}
-
-/** The tools that write raw 16-bit mono PCM of the microphone to standard output. */
-export function recorderCommands({
-  platform,
-  sampleRate,
-  script
-}: {
-  platform: OsPlatform;
-  sampleRate: number;
-  script: string;
-}) {
-  const rate = String(sampleRate);
-  switch (platform) {
-    case OsPlatform.WINDOWS:
-      return [
-        {
-          tool: "PowerShell",
-          command: POWERSHELL,
-          args: [...POWERSHELL_FLAGS, "-ExecutionPolicy", "Bypass", "-File", script, rate]
-        }
-      ];
-    case OsPlatform.MACOS:
-      return [
-        tool({
-          command: "rec",
-          args: ["-q", "-r", rate, ...SOX_RAW, "-"]
-        }),
-        tool({
-          command: "ffmpeg",
-          args: [
-            "-loglevel",
-            "error",
-            "-f",
-            "avfoundation",
-            "-i",
-            ":default",
-            "-ac",
-            "1",
-            "-ar",
-            rate,
-            "-f",
-            "s16le",
-            "-"
-          ]
-        })
-      ];
-    case OsPlatform.LINUX:
-      return [
-        tool({
-          command: "arecord",
-          args: ["-q", "-t", "raw", "-f", "S16_LE", "-r", rate, "-c", "1"]
-        }),
-        tool({
-          command: "parecord",
-          args: ["--raw", "--format=s16le", `--rate=${rate}`, "--channels=1"]
         })
       ];
   }

@@ -13,7 +13,7 @@ import {
   parseWordMetadata,
   ssmlMessage
 } from "./speech/frames.ts";
-import { RATE_NORMAL, toRatePercent, toVoiceName } from "./speech/types.ts";
+import { NORMAL_RATE } from "./speech/types.ts";
 import type { RatePercent } from "./speech/types.ts";
 import { createWordLocator, splitIntoChunks } from "./text/chunks.ts";
 import { buildSsml, sanitizeText, unescapeXml } from "./text/ssml.ts";
@@ -23,23 +23,12 @@ function rate(value: number) {
   return brand<RatePercent>(value);
 }
 
-describe("rate and voice brands", () => {
-  it("accepts -50..100 and refuses the rest", () => {
-    expect(toRatePercent(-50).ok).toBe(true);
-    expect(toRatePercent(100).ok).toBe(true);
-    expect(toRatePercent(101).ok).toBe(false);
-    expect(toRatePercent(-51).ok).toBe(false);
-    expect(toRatePercent(1.5).ok).toBe(false);
-    expect(toVoiceName(" ").ok).toBe(false);
-  });
-});
-
 describe("ssml", () => {
   it("escapes XML and straightens quotes", () => {
     const ssml = buildSsml({
       text: "Tom & “Jerry” <3",
       voice: aria,
-      rate: RATE_NORMAL
+      rate: NORMAL_RATE
     });
     expect(ssml).toContain("Tom &amp; &quot;Jerry&quot; &lt;3");
     expect(ssml).toContain("xml:lang='en-US'");
@@ -80,7 +69,6 @@ describe("frames", () => {
     const frame = parseTextFrame("X-RequestId:abc\r\nPath:turn.end\r\n\r\n{}");
     expect(frame.path).toBe(FramePath.TURN_END);
     expect(frame.body).toBe("{}");
-    expect(frame.headers["X-RequestId"]).toBe("abc");
   });
 
   it("builds the frames Edge sends", () => {

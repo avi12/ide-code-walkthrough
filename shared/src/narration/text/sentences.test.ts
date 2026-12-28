@@ -5,9 +5,8 @@ import type { WordBoundary } from "@/shared/src/narration/speech/types.ts";
 import {
   buildSentenceTimeline,
   buildSubtitleSpans,
-  focusForSentence,
   NOT_A_WORD,
-  sentenceIndexAt,
+  sentenceIndexOfWord,
   sentenceStartWords,
   skipTarget,
   wordIndexAt
@@ -190,34 +189,19 @@ describe("sentences", () => {
         milliseconds: 1200
       })
     ).toBe(2);
-    expect(
-      sentenceIndexAt({
-        timeline,
-        wordStarts,
-        milliseconds: -1
-      })
-    ).toBe(-1);
-    expect(
-      sentenceIndexAt({
-        timeline,
-        wordStarts,
-        milliseconds: 0
-      })
-    ).toBe(0);
-    expect(
-      sentenceIndexAt({
-        timeline,
-        wordStarts,
-        milliseconds: 1500
-      })
-    ).toBe(1);
-    expect(
-      sentenceIndexAt({
-        timeline,
-        wordStarts,
-        milliseconds: 999_999
-      })
-    ).toBe(4);
+    function sentenceAt(milliseconds: number) {
+      return sentenceIndexOfWord({
+        sentenceWords: timeline.sentenceWords,
+        wordIndex: wordIndexAt({
+          starts: wordStarts,
+          milliseconds
+        })
+      });
+    }
+    expect(sentenceAt(-1)).toBe(-1);
+    expect(sentenceAt(0)).toBe(0);
+    expect(sentenceAt(1500)).toBe(1);
+    expect(sentenceAt(999_999)).toBe(4);
   });
 
   it("leaves out sentences whose first word has no timing", () => {
@@ -227,27 +211,6 @@ describe("sentences", () => {
     });
     expect(timeline.sentenceWords).toEqual([0]);
     expect(timeline.sentenceStarts).toEqual([0]);
-  });
-
-  it("picks the focus line for the sentence being spoken", () => {
-    expect(
-      focusForSentence({
-        focus: ["a", "b"],
-        sentenceIndex: 1
-      })
-    ).toBe("b");
-    expect(
-      focusForSentence({
-        focus: ["a", "b"],
-        sentenceIndex: -1
-      })
-    ).toBeUndefined();
-    expect(
-      focusForSentence({
-        focus: ["a"],
-        sentenceIndex: 3
-      })
-    ).toBeUndefined();
   });
 });
 
