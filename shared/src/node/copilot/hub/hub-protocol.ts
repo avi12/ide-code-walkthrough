@@ -92,16 +92,31 @@ const TYPE_CLOSE = 7;
 const SUCCESS = "Success";
 const OUT_OF_CREDITS = "OutOfCredits";
 
+/** What the upgrade request's address carries, by the names the service spells. */
+type HubParameter =
+  | "chatsessionid"
+  | "clientrequestid"
+  | "X-SessionId"
+  | "ConversationId"
+  | "access_token"
+  | "source"
+  | "product"
+  | "agentHost"
+  | "licenseType"
+  | "isEdu"
+  | "agent"
+  | "scenario";
+
 /** The parameters after the token are required: without them the upgrade fails. */
-const FIXED_PARAMETERS: readonly (readonly [string, string])[] = [
-  ["source", `"${SOURCE}"`],
-  ["product", "Edge"],
-  ["agentHost", "Bizchat.Sidepane"],
-  ["licenseType", "Free"],
-  ["isEdu", "false"],
-  ["agent", "web"],
-  ["scenario", "EdgeWebFreeConsumerCopilot"]
-];
+const FIXED_PARAMETERS = {
+  source: `"${SOURCE}"`,
+  product: "Edge",
+  agentHost: "Bizchat.Sidepane",
+  licenseType: "Free",
+  isEdu: "false",
+  agent: "web",
+  scenario: "EdgeWebFreeConsumerCopilot"
+} as const satisfies Partial<Record<HubParameter, string>>;
 
 /** The ids one `chat` call carries; `conversation` names the chat it starts in the account's history. */
 export interface CallIds {
@@ -125,15 +140,14 @@ export function chatUrl({
   token: AccessToken;
   sessionHeaderId?: string;
 }) {
-  const parameters: readonly (readonly [string, string])[] = [
-    ["chatsessionid", ids.session],
-    ["clientrequestid", ids.session],
-    ["X-SessionId", sessionHeaderId],
-    ["ConversationId", ids.conversation],
-    ["access_token", token],
+  const query = new URLSearchParams({
+    chatsessionid: ids.session,
+    clientrequestid: ids.session,
+    "X-SessionId": sessionHeaderId,
+    ConversationId: ids.conversation,
+    access_token: token,
     ...FIXED_PARAMETERS
-  ];
-  const query = parameters.map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join("&");
+  } satisfies Record<HubParameter, string>);
   return `${HUB}?${query}`;
 }
 
