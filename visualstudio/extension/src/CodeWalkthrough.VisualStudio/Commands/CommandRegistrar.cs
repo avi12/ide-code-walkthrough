@@ -13,15 +13,8 @@ using Microsoft.VisualStudio.Shell;
 namespace CodeWalkthrough.VisualStudio.Commands;
 
 /// <summary>Binds every command of CodeWalkthrough.vsct to its action (microsoft/VSSDK-Extensibility-Samples, Commands).</summary>
-internal sealed class CommandRegistrar
+internal sealed class CommandRegistrar(CommandServices services)
 {
-    private readonly CommandServices services;
-
-    public CommandRegistrar(CommandServices services)
-    {
-        this.services = services;
-    }
-
     public void Register(OleMenuCommandService commandService)
     {
         ThreadHelper.ThrowIfNotOnUIThread();

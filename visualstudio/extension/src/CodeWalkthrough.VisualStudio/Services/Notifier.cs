@@ -8,21 +8,8 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace CodeWalkthrough.VisualStudio.Services;
 
 /// <summary><c>notify</c>: a warning becomes an info bar on the Chat window, information goes to the status bar.</summary>
-internal sealed class Notifier
+internal sealed class Notifier(AsyncPackage package, IVsStatusbar statusBar, ToolWindowService toolWindows, OutputLog log)
 {
-    private readonly AsyncPackage package;
-    private readonly IVsStatusbar statusBar;
-    private readonly ToolWindowService toolWindows;
-    private readonly OutputLog log;
-
-    public Notifier(AsyncPackage package, IVsStatusbar statusBar, ToolWindowService toolWindows, OutputLog log)
-    {
-        this.package = package;
-        this.statusBar = statusBar;
-        this.toolWindows = toolWindows;
-        this.log = log;
-    }
-
     public async Task ShowAsync(Notification notification)
     {
         log.Write(notification.Message);

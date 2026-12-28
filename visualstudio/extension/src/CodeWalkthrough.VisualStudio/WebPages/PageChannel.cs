@@ -10,7 +10,7 @@ namespace CodeWalkthrough.VisualStudio.WebPages;
 /// One page's link to the host, outliving its view: host messages wait in a bounded queue until the page has
 /// loaded, and the page's messages and loads are raised as events. Used on the UI thread only.
 /// </summary>
-internal sealed class PageChannel
+internal sealed class PageChannel(PageName page)
 {
     private const int MaximumQueued = 1000;
 
@@ -18,16 +18,11 @@ internal sealed class PageChannel
     private PageView? view;
     private bool isLoaded;
 
-    public PageChannel(PageName page)
-    {
-        Page = page;
-    }
-
     public event Action<PageName>? Loaded;
 
     public event Action<PageName, JToken>? MessageReceived;
 
-    public PageName Page { get; }
+    public PageName Page { get; } = page;
 
     public PageView? View => view;
 

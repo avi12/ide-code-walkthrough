@@ -11,15 +11,8 @@ using Newtonsoft.Json.Linq;
 namespace CodeWalkthrough.VisualStudio.Host;
 
 /// <summary>Hands each host-to-extension message of visualstudio/PROTOCOL.md to the part of the package that owns it.</summary>
-internal sealed class HostMessageRouter : IProtocolHandler
+internal sealed class HostMessageRouter(HostRouterServices services) : IProtocolHandler
 {
-    private readonly HostRouterServices services;
-
-    public HostMessageRouter(HostRouterServices services)
-    {
-        this.services = services;
-    }
-
     public Task HandleNotificationAsync(string method, JObject parameters) => method switch
     {
         MethodNames.PAGE_POST => PostToPageAsync(parameters),

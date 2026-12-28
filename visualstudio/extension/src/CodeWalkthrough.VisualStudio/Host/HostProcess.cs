@@ -17,21 +17,15 @@ namespace CodeWalkthrough.VisualStudio.Host;
 /// Runs <c>CodeWalkthroughHost.exe</c> with stdin and stdout as the protocol and stderr into the Output pane,
 /// starting it again within a <see cref="RestartBudget"/> when it dies. Only the process started here is ever killed.
 /// </summary>
-internal sealed class HostProcess : IDisposable
+internal sealed class HostProcess(HostProcessOptions options) : IDisposable
 {
     private static readonly Encoding Utf8 = new UTF8Encoding(false);
     private static readonly TimeSpan ShutdownGrace = TimeSpan.FromSeconds(2);
 
-    private readonly HostProcessOptions options;
     private readonly RestartBudget restartBudget = new();
     private Process? process;
     private JsonLineConnection? connection;
     private bool isDisposed;
-
-    public HostProcess(HostProcessOptions options)
-    {
-        this.options = options;
-    }
 
     public async Task StartAsync()
     {
@@ -87,7 +81,7 @@ internal sealed class HostProcess : IDisposable
 
     public Task<JToken?> RequestAsync(string method, JObject parameters, CancellationToken cancellationToken)
     {
-        var current = connection ?? throw new InvalidOperationException(ProductText.HostNotRunning);
+        var current = connection ?? throw new InvalidOperationException(Text.HostNotRunning(ProductText.DisplayName));
         return current.RequestAsync(method, parameters, cancellationToken);
     }
 

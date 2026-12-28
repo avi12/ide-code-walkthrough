@@ -6,16 +6,9 @@ using Microsoft.VisualStudio.Shell;
 namespace CodeWalkthrough.VisualStudio.Services;
 
 /// <summary>Open Settings: the host's settings file in the editor, created as an empty object first.</summary>
-internal sealed class SettingsFile
+internal sealed class SettingsFile(AsyncPackage package)
 {
     private const string EmptySettings = "{}";
-
-    private readonly AsyncPackage package;
-
-    public SettingsFile(AsyncPackage package)
-    {
-        this.package = package;
-    }
 
     public async Task OpenAsync()
     {

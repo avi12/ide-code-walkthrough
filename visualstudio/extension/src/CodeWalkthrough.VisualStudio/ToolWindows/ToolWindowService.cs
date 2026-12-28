@@ -7,17 +7,10 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace CodeWalkthrough.VisualStudio.ToolWindows;
 
 /// <summary>Shows the page tool windows and puts info bars on the Chat window.</summary>
-internal sealed class ToolWindowService
+internal sealed class ToolWindowService(AsyncPackage package)
 {
     private const int SingleInstance = 0;
     private const bool IsCloseButtonVisible = true;
-
-    private readonly AsyncPackage package;
-
-    public ToolWindowService(AsyncPackage package)
-    {
-        this.package = package;
-    }
 
     public async Task ShowAsync(PageName page, bool isFocused)
     {

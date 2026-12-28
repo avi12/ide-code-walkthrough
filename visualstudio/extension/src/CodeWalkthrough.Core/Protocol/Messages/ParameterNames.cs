@@ -19,7 +19,6 @@ public static class ParameterNames {
   public const string FOCUS_PROMPT = "focusPrompt";
   public const string STEP = "step";
   public const string FOCUS = "focus";
-  public const string REVEAL = "reveal";
   public const string CAN_NEXT = "canNext";
   public const string CAN_PREVIOUS = "canPrevious";
   public const string IS_EDITOR_SHOWN = "isEditorShown";

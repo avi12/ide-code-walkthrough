@@ -7,24 +7,22 @@ namespace CodeWalkthrough.Core.Tests;
 
 public sealed class ProtocolParamsTests {
   [Fact]
-  public void EditorShowReadsSpansAndReveal() {
+  public void EditorShowReadsSpans() {
     var request = EditorShowRequest.From(JObject.Parse("""
-            {"file":"C:/src/a.cs","step":{"startLine":3,"endLine":9},"focus":{"startLine":5,"endLine":5},"reveal":"top"}
+            {"file":"C:/src/a.cs","step":{"startLine":3,"endLine":9},"focus":{"startLine":5,"endLine":5}}
             """))!;
     Assert.Equal(@"C:\src\a.cs", request.File);
     Assert.Equal(3, request.Step!.StartLine);
     Assert.Same(request.Focus, request.Target);
-    Assert.Equal(RevealMode.Top, request.Reveal);
   }
 
   [Fact]
   public void EditorShowWithoutFocusTargetsTheStep() {
     var request = EditorShowRequest.From(JObject.Parse("""
-            {"file":"C:/a.cs","step":{"startLine":1,"endLine":2},"focus":null,"reveal":"center"}
+            {"file":"C:/a.cs","step":{"startLine":1,"endLine":2},"focus":null}
             """))!;
     Assert.Null(request.Focus);
     Assert.Same(request.Step, request.Target);
-    Assert.Equal(RevealMode.Center, request.Reveal);
     Assert.Null(EditorShowRequest.From([]));
   }
 

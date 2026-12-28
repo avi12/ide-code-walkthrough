@@ -10,23 +10,12 @@ namespace CodeWalkthrough.Core.Protocol;
 /// <summary>
 /// One JSON message per line in each direction, with request ids per sender (visualstudio/PROTOCOL.md, Transport).
 /// </summary>
-public sealed class JsonLineConnection {
+public sealed class JsonLineConnection(TextReader reader, TextWriter writer, IProtocolHandler handler, Action<string> log) {
   private const string CLOSED_MESSAGE = "The connection closed before the answer arrived";
 
-  private readonly TextReader reader;
-  private readonly TextWriter writer;
-  private readonly IProtocolHandler handler;
-  private readonly Action<string> log;
   private readonly SemaphoreSlim writeLock = new(1, 1);
   private readonly ConcurrentDictionary<long, TaskCompletionSource<JToken?>> pending = new();
   private long lastRequestId;
-
-  public JsonLineConnection(TextReader reader, TextWriter writer, IProtocolHandler handler, Action<string> log) {
-    this.reader = reader;
-    this.writer = writer;
-    this.handler = handler;
-    this.log = log;
-  }
 
   public Task NotifyAsync(string method, JObject parameters) =>
       WriteAsync(new JObject { [ProtocolFields.METHOD] = method, [ProtocolFields.PARAMS] = parameters });

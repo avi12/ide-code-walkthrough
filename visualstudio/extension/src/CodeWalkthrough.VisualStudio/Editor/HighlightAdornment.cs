@@ -13,20 +13,9 @@ using Microsoft.VisualStudio.Text.Formatting;
 namespace CodeWalkthrough.VisualStudio.Editor;
 
 /// <summary>Paints the step's and the sentence's lines across the whole viewport width in one editor view.</summary>
-internal sealed class HighlightAdornment
+internal sealed class HighlightAdornment(IWpfTextView view, HighlightStore store, IEditorFormatMap formatMap)
 {
-    private readonly IWpfTextView view;
-    private readonly HighlightStore store;
-    private readonly IEditorFormatMap formatMap;
-    private readonly IAdornmentLayer layer;
-
-    private HighlightAdornment(IWpfTextView view, HighlightStore store, IEditorFormatMap formatMap)
-    {
-        this.view = view;
-        this.store = store;
-        this.formatMap = formatMap;
-        layer = view.GetAdornmentLayer(HighlightFormatNames.Layer);
-    }
+    private readonly IAdornmentLayer layer = view.GetAdornmentLayer(HighlightFormatNames.Layer);
 
     public static void Attach(IWpfTextView view, HighlightStore store, IEditorFormatMap formatMap)
     {

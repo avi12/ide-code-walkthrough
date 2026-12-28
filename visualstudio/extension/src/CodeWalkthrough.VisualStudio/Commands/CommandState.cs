@@ -6,18 +6,9 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace CodeWalkthrough.VisualStudio.Commands;
 
 /// <summary>The last <c>context</c> from the host, which Next, Previous and Toggle Editor Highlight read.</summary>
-internal sealed class CommandState
+internal sealed class CommandState(AsyncPackage package, IVsUIShell shell)
 {
     private const int UpdateImmediately = 0;
-
-    private readonly AsyncPackage package;
-    private readonly IVsUIShell shell;
-
-    public CommandState(AsyncPackage package, IVsUIShell shell)
-    {
-        this.package = package;
-        this.shell = shell;
-    }
 
     public WalkthroughContext Current { get; private set; } = WalkthroughContext.Initial;
 

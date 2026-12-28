@@ -22,10 +22,7 @@ public static class ExtensionMessages {
         [ParameterNames.MESSAGE] = message
       };
 
-  public static JObject Ask(AskSelection? selection) =>
-      new() {
-        [ParameterNames.SELECTION] = selection is null ? JValue.CreateNull() : selection.ToJson()
-      };
+  public static JObject Ask(EditorSelection? selection) => new() { [ParameterNames.SELECTION] = selection?.ToJson() };
 
   public static JObject Command(string name) => new() { [ParameterNames.NAME] = name };
 

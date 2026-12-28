@@ -32,7 +32,7 @@ public sealed class PureLogicTests {
 
   [Fact]
   public void AskCarriesForwardSlashedPathAndLines() {
-    var selection = AskSelection.From(new EditorSelection(@"C:\src\App\Program.cs", 10, 40, 2, 5, 0));
+    var selection = new EditorSelection(@"C:\src\App\Program.cs", 10, 40, 2, 5, 0);
     var payload = ExtensionMessages.Ask(selection)[ParameterNames.SELECTION]!;
     Assert.Equal("C:/src/App/Program.cs", payload.Value<string>(ParameterNames.FILE));
     Assert.Equal(2, payload.Value<int>(ParameterNames.START_LINE));
@@ -42,17 +42,15 @@ public sealed class PureLogicTests {
 
   [Fact]
   public void AskWithoutSelectionIsNull() {
-    var empty = AskSelection.From(new EditorSelection(@"C:\a.cs", 4, 4, 1, 1, 3));
-    var noFile = AskSelection.From(new EditorSelection(null, 0, 4, 0, 0, 4));
-    Assert.Null(empty);
-    Assert.Null(noFile);
+    Assert.Null(new EditorSelection(@"C:\a.cs", 4, 4, 1, 1, 3).ToJson());
+    Assert.Null(new EditorSelection(null, 0, 4, 0, 0, 4).ToJson());
     Assert.Equal(JTokenType.Null, ExtensionMessages.Ask(null)[ParameterNames.SELECTION]!.Type);
   }
 
   [Fact]
   public void AskEndingMidLineIsNotAtLineStart() {
-    var selection = AskSelection.From(new EditorSelection(@"C:\a.cs", 0, 9, 0, 1, 3));
-    Assert.False(selection!.IsEndAtLineStart);
+    var selection = new EditorSelection(@"C:\a.cs", 0, 9, 0, 1, 3).ToJson()!;
+    Assert.False(selection.Value<bool>(ParameterNames.IS_END_AT_LINE_START));
   }
 
   [Theory]

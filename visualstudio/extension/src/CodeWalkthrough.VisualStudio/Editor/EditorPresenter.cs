@@ -14,21 +14,8 @@ namespace CodeWalkthrough.VisualStudio.Editor;
 /// <c>editor/show</c> and <c>editor/clear</c>: opens the file as a preview tab without taking focus from a tool window,
 /// lights its lines through the <see cref="HighlightStore"/> and scrolls the target lines into view.
 /// </summary>
-internal sealed class EditorPresenter
+internal sealed class EditorPresenter(AsyncPackage package, HighlightStore store, EditorServices services)
 {
-    private const int TopOffset = 0;
-
-    private readonly AsyncPackage package;
-    private readonly HighlightStore store;
-    private readonly EditorServices services;
-
-    public EditorPresenter(AsyncPackage package, HighlightStore store, EditorServices services)
-    {
-        this.package = package;
-        this.store = store;
-        this.services = services;
-    }
-
     public async Task ShowAsync(EditorShowRequest request)
     {
         await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
@@ -49,7 +36,7 @@ internal sealed class EditorPresenter
         var wpfView = textView is null ? null : services.Adapters.GetWpfTextView(textView);
         if (wpfView is not null && request.Target is not null)
         {
-            Reveal(wpfView, request.Target, request.Reveal);
+            Reveal(wpfView, request.Target);
         }
     }
 
@@ -91,18 +78,12 @@ internal sealed class EditorPresenter
         return isToolWindow ? frame : null;
     }
 
-    private static void Reveal(IWpfTextView view, LineSpan target, RevealMode reveal)
+    private static void Reveal(IWpfTextView view, LineSpan target)
     {
         var snapshot = view.TextSnapshot;
         var lastLine = snapshot.LineCount - 1;
         var startLine = snapshot.GetLineFromLineNumber(Math.Min(target.StartLine, lastLine));
         var endLine = snapshot.GetLineFromLineNumber(Math.Min(target.EndLine, lastLine));
-        if (reveal == RevealMode.Top)
-        {
-            view.DisplayTextLineContainingBufferPosition(startLine.Start, TopOffset, ViewRelativePosition.Top);
-            return;
-        }
-
         view.ViewScroller.EnsureSpanVisible(
             new SnapshotSpan(startLine.Start, endLine.End),
             EnsureSpanVisibleOptions.AlwaysCenter);

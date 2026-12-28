@@ -8,41 +8,29 @@ using Microsoft.VisualStudio.Threading;
 namespace CodeWalkthrough.VisualStudio.Host;
 
 /// <summary>Everything the host's messages are routed to.</summary>
-internal sealed class HostRouterServices
+internal sealed class HostRouterServices(
+    JoinableTaskFactory joinableTaskFactory,
+    PageChannels pages,
+    ToolWindowService toolWindows,
+    EditorPresenter editor,
+    CommandState state,
+    Notifier notifier,
+    ExternalBrowser browser,
+    SecretStore secrets)
 {
-    public HostRouterServices(
-        JoinableTaskFactory joinableTaskFactory,
-        PageChannels pages,
-        ToolWindowService toolWindows,
-        EditorPresenter editor,
-        CommandState state,
-        Notifier notifier,
-        ExternalBrowser browser,
-        SecretStore secrets)
-    {
-        JoinableTaskFactory = joinableTaskFactory;
-        Pages = pages;
-        ToolWindows = toolWindows;
-        Editor = editor;
-        State = state;
-        Notifier = notifier;
-        Browser = browser;
-        Secrets = secrets;
-    }
+    public JoinableTaskFactory JoinableTaskFactory { get; } = joinableTaskFactory;
 
-    public JoinableTaskFactory JoinableTaskFactory { get; }
+    public PageChannels Pages { get; } = pages;
 
-    public PageChannels Pages { get; }
+    public ToolWindowService ToolWindows { get; } = toolWindows;
 
-    public ToolWindowService ToolWindows { get; }
+    public EditorPresenter Editor { get; } = editor;
 
-    public EditorPresenter Editor { get; }
+    public CommandState State { get; } = state;
 
-    public CommandState State { get; }
+    public Notifier Notifier { get; } = notifier;
 
-    public Notifier Notifier { get; }
+    public ExternalBrowser Browser { get; } = browser;
 
-    public ExternalBrowser Browser { get; }
-
-    public SecretStore Secrets { get; }
+    public SecretStore Secrets { get; } = secrets;
 }

@@ -9,17 +9,8 @@ using Newtonsoft.Json.Linq;
 namespace CodeWalkthrough.VisualStudio.Commands;
 
 /// <summary>The commands that ask the user something before they ask the host.</summary>
-internal sealed class PromptCommands
+internal sealed class PromptCommands(AsyncPackage package, HostProcess host)
 {
-    private readonly AsyncPackage package;
-    private readonly HostProcess host;
-
-    public PromptCommands(AsyncPackage package, HostProcess host)
-    {
-        this.package = package;
-        this.host = host;
-    }
-
     public async Task ReplyToStepAsync()
     {
         await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);

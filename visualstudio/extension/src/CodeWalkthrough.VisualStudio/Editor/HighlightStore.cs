@@ -20,7 +20,7 @@ internal sealed class HighlightStore
 
     public LineSpan? Focus { get; private set; }
 
-    public void Show(string file, LineSpan? step, LineSpan? focus)
+    public void Show(string? file, LineSpan? step, LineSpan? focus)
     {
         File = file;
         Step = step;
@@ -28,11 +28,5 @@ internal sealed class HighlightStore
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public void Clear()
-    {
-        File = null;
-        Step = null;
-        Focus = null;
-        Changed?.Invoke(this, EventArgs.Empty);
-    }
+    public void Clear() => Show(null, null, null);
 }

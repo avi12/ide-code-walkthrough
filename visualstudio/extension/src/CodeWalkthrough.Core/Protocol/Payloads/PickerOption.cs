@@ -5,28 +5,14 @@ using Newtonsoft.Json.Linq;
 namespace CodeWalkthrough.Core.Protocol;
 
 /// <summary>One choice of a picker: the value sent back and the text shown.</summary>
-public sealed class PickerOption {
+public sealed class PickerOption(string value, string label, string detail) {
   private const string DETAIL_SEPARATOR = "  ";
 
-  public PickerOption(string value, string label, string detail) {
-    Value = value;
-    Label = label;
-    Detail = detail;
-  }
+  public string Value { get; } = value;
 
-  public string Value {
-    get;
-  }
+  public string Label { get; } = label;
 
-  public string Label {
-    get;
-  }
-
-  public string Detail {
-    get;
-  }
-
-  public string Text => Detail.Length == 0 ? Label : Label + DETAIL_SEPARATOR + Detail;
+  public string Text => detail.Length == 0 ? Label : Label + DETAIL_SEPARATOR + detail;
 
   /// <summary>The <c>apiProviders</c> result: <c>[{ id, displayName }]</c>.</summary>
   public static IReadOnlyList<PickerOption> FromProviders(JToken? result) =>

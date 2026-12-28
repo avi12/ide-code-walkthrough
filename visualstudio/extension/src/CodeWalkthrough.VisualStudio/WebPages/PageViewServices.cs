@@ -5,33 +5,23 @@ using Microsoft.VisualStudio.Threading;
 namespace CodeWalkthrough.VisualStudio.WebPages;
 
 /// <summary>What every <see cref="PageView"/> shares.</summary>
-internal sealed class PageViewServices
+internal sealed class PageViewServices(
+    JoinableTaskFactory joinableTaskFactory,
+    WebViewEnvironment environment,
+    PageTheme theme,
+    ExternalBrowser browser,
+    BackgroundWork work,
+    OutputLog log)
 {
-    public PageViewServices(
-        JoinableTaskFactory joinableTaskFactory,
-        WebViewEnvironment environment,
-        PageTheme theme,
-        ExternalBrowser browser,
-        BackgroundWork work,
-        OutputLog log)
-    {
-        JoinableTaskFactory = joinableTaskFactory;
-        Environment = environment;
-        Theme = theme;
-        Browser = browser;
-        Work = work;
-        Log = log;
-    }
+    public JoinableTaskFactory JoinableTaskFactory { get; } = joinableTaskFactory;
 
-    public JoinableTaskFactory JoinableTaskFactory { get; }
+    public WebViewEnvironment Environment { get; } = environment;
 
-    public WebViewEnvironment Environment { get; }
+    public PageTheme Theme { get; } = theme;
 
-    public PageTheme Theme { get; }
+    public ExternalBrowser Browser { get; } = browser;
 
-    public ExternalBrowser Browser { get; }
+    public BackgroundWork Work { get; } = work;
 
-    public BackgroundWork Work { get; }
-
-    public OutputLog Log { get; }
+    public OutputLog Log { get; } = log;
 }

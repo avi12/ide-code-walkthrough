@@ -13,9 +13,11 @@ public static class ThemeVariableTable {
   private const ThemeColorKeyType FOREGROUND = ThemeColorKeyType.Foreground;
   private const ThemeScope ALWAYS = ThemeScope.Always;
   private const ThemeScope HIGH_CONTRAST_ONLY = ThemeScope.HighContrastOnly;
-  private static readonly Guid Environment = ThemeCategories.Environment;
-  private static readonly Guid CommonControls = ThemeCategories.CommonControls;
-  private static readonly Guid TreeView = ThemeCategories.TreeView;
+
+  // The Visual Studio colour categories (EnvironmentColors.Category and friends)
+  private static readonly Guid Environment = new("624ed9c3-bdfd-41fa-96c3-7c824ea32e3d");
+  private static readonly Guid CommonControls = new("c01072a1-a915-4abf-89b7-e2f9e8ec4c7f");
+  private static readonly Guid TreeView = new("92ecf08e-8b13-4cf4-99e9-ae2692382185");
 
   public static IReadOnlyList<ThemeVariable> Colors {
     get;

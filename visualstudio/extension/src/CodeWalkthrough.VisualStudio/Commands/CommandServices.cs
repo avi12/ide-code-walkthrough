@@ -8,41 +8,29 @@ using Microsoft.VisualStudio.Threading;
 namespace CodeWalkthrough.VisualStudio.Commands;
 
 /// <summary>What the commands act on.</summary>
-internal sealed class CommandServices
+internal sealed class CommandServices(
+    JoinableTaskFactory joinableTaskFactory,
+    HostProcess host,
+    CommandState state,
+    PromptCommands prompts,
+    SelectionReader selection,
+    SettingsFile settings,
+    ToolWindowService toolWindows,
+    BackgroundWork work)
 {
-    public CommandServices(
-        JoinableTaskFactory joinableTaskFactory,
-        HostProcess host,
-        CommandState state,
-        PromptCommands prompts,
-        SelectionReader selection,
-        SettingsFile settings,
-        ToolWindowService toolWindows,
-        BackgroundWork work)
-    {
-        JoinableTaskFactory = joinableTaskFactory;
-        Host = host;
-        State = state;
-        Prompts = prompts;
-        Selection = selection;
-        Settings = settings;
-        ToolWindows = toolWindows;
-        Work = work;
-    }
+    public JoinableTaskFactory JoinableTaskFactory { get; } = joinableTaskFactory;
 
-    public JoinableTaskFactory JoinableTaskFactory { get; }
+    public HostProcess Host { get; } = host;
 
-    public HostProcess Host { get; }
+    public CommandState State { get; } = state;
 
-    public CommandState State { get; }
+    public PromptCommands Prompts { get; } = prompts;
 
-    public PromptCommands Prompts { get; }
+    public SelectionReader Selection { get; } = selection;
 
-    public SelectionReader Selection { get; }
+    public SettingsFile Settings { get; } = settings;
 
-    public SettingsFile Settings { get; }
+    public ToolWindowService ToolWindows { get; } = toolWindows;
 
-    public ToolWindowService ToolWindows { get; }
-
-    public BackgroundWork Work { get; }
+    public BackgroundWork Work { get; } = work;
 }

@@ -8,18 +8,11 @@ using Microsoft.VisualStudio.TextManager.Interop;
 namespace CodeWalkthrough.VisualStudio.WebPages;
 
 /// <summary>The text editor's font from Tools > Options > Fonts and Colors, for the pages' code.</summary>
-internal sealed class EditorFontReader
+internal sealed class EditorFontReader(IVsFontAndColorStorage storage)
 {
     private const string DefaultFamily = "Consolas";
     private const double DefaultSize = 13;
     private const double PixelsPerPoint = 96.0 / 72.0;
-
-    private readonly IVsFontAndColorStorage storage;
-
-    public EditorFontReader(IVsFontAndColorStorage storage)
-    {
-        this.storage = storage;
-    }
 
     public ThemeFont Read()
     {

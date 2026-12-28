@@ -3,19 +3,10 @@ using Newtonsoft.Json.Linq;
 namespace CodeWalkthrough.Core.Protocol;
 
 /// <summary>The protocol's <c>Span</c>: 0-based lines, <c>endLine</c> inclusive.</summary>
-public sealed class LineSpan {
-  public LineSpan(int startLine, int endLine) {
-    StartLine = startLine;
-    EndLine = endLine < startLine ? startLine : endLine;
-  }
+public sealed class LineSpan(int startLine, int endLine) {
+  public int StartLine { get; } = startLine;
 
-  public int StartLine {
-    get;
-  }
-
-  public int EndLine {
-    get;
-  }
+  public int EndLine { get; } = endLine < startLine ? startLine : endLine;
 
   public bool Contains(int line) => line >= StartLine && line <= EndLine;
 

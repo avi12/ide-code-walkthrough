@@ -8,15 +8,7 @@ internal static class ToolWindowTypes
 {
     public static Type Of(PageName page) => page == PageName.Chat ? typeof(ChatToolWindow) : typeof(StepToolWindow);
 
-    public static PageName? PageOf(Type toolWindowType)
-    {
-        if (toolWindowType == typeof(ChatToolWindow))
-        {
-            return PageName.Chat;
-        }
-
-        return toolWindowType == typeof(StepToolWindow) ? PageName.Step : null;
-    }
+    public static PageName? PageOf(Type toolWindowType) => PageOf(toolWindowType.GUID);
 
     public static PageName? PageOf(Guid toolWindowGuid)
     {

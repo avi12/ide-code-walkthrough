@@ -3,7 +3,6 @@ using System.ComponentModel.Design;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
-using CodeWalkthrough.VisualStudio.Infrastructure;
 using CodeWalkthrough.VisualStudio.Localization;
 using CodeWalkthrough.VisualStudio.ToolWindows;
 using CodeWalkthrough.VisualStudio.WebPages;
@@ -49,7 +48,7 @@ public sealed class CodeWalkthroughPackage : AsyncPackage
     }
 
     protected override string GetToolWindowTitle(Type toolWindowType, int id) =>
-        toolWindowType == typeof(ChatToolWindow) ? ProductText.ChatCaption : ProductText.StepCaption;
+        toolWindowType == typeof(ChatToolWindow) ? Text.WindowChat : Text.WindowStep;
 
     protected override async Task<object?> InitializeToolWindowAsync(Type toolWindowType, int id, CancellationToken cancellationToken)
     {

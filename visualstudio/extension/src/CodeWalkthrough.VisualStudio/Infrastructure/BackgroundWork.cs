@@ -6,18 +6,9 @@ using Microsoft.VisualStudio.Threading;
 namespace CodeWalkthrough.VisualStudio.Infrastructure;
 
 /// <summary>Starts work a synchronous event handler cannot await, writing any failure to the Output pane.</summary>
-internal sealed class BackgroundWork
+internal sealed class BackgroundWork(JoinableTaskFactory joinableTaskFactory, OutputLog log)
 {
     private const string FaultEventPrefix = "CodeWalkthrough/";
-
-    private readonly JoinableTaskFactory joinableTaskFactory;
-    private readonly OutputLog log;
-
-    public BackgroundWork(JoinableTaskFactory joinableTaskFactory, OutputLog log)
-    {
-        this.joinableTaskFactory = joinableTaskFactory;
-        this.log = log;
-    }
 
     public void Start(string description, Func<Task> work) =>
         joinableTaskFactory.RunAsync(async () =>

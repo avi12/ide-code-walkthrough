@@ -7,20 +7,11 @@ using Microsoft.VisualStudio.Threading;
 namespace CodeWalkthrough.VisualStudio.Infrastructure;
 
 /// <summary>The "Code Walkthrough" Output pane: the host's stderr and the extension's own diagnostics.</summary>
-internal sealed class OutputLog
+internal sealed class OutputLog(IVsOutputWindowPane pane, JoinableTaskFactory joinableTaskFactory)
 {
     private const int IsVisible = 1;
     private const int IsClearedWithSolution = 0;
     private const string FaultEventName = "CodeWalkthrough/OutputLog";
-
-    private readonly IVsOutputWindowPane pane;
-    private readonly JoinableTaskFactory joinableTaskFactory;
-
-    private OutputLog(IVsOutputWindowPane pane, JoinableTaskFactory joinableTaskFactory)
-    {
-        this.pane = pane;
-        this.joinableTaskFactory = joinableTaskFactory;
-    }
 
     public static async Task<OutputLog> CreateAsync(AsyncPackage package)
     {
