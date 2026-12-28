@@ -2,13 +2,13 @@
   import { Key } from "@/vscode/utils/page/keys.ts";
   import { onMount, tick } from "svelte";
   import { stepPosition } from "@ide-code-walkthrough/shared/chat";
-  import { type StepHostMessage, WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
+  import { WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
   import AreaChip from "@/vscode/components/AreaChip.svelte";
   import Diagram from "@/vscode/components/Diagram.svelte";
   import Markdown from "@/vscode/components/Markdown.svelte";
   import ReloadButton from "@/vscode/components/ReloadButton.svelte";
-  import { onMessage, sendMessage, stopEach } from "@/vscode/utils/page/host.ts";
-  import { pageHost, remoteClipHost } from "@/vscode/utils/page/page-host.ts";
+  import { onMessage, send, sendMessage, stopEach } from "@/vscode/utils/page/host.ts";
+  import { createRemoteClipHost } from "@/vscode/utils/page/remote-clip-host.ts";
   import { StepSession } from "@ide-code-walkthrough/shared/page/step-session.svelte.ts";
   import Controls from "@/vscode/webview/chat/step/Controls.svelte";
   import ReplyBox from "@/vscode/webview/chat/composer/ReplyBox.svelte";
@@ -46,30 +46,26 @@
     return () => observer.disconnect();
   }
 
-  const session = new StepSession(pageHost);
+  // The extension host plays the narration; the page asks it to and follows what it reports
+  const clipHost = createRemoteClipHost({ send });
+  const session = new StepSession({
+    send,
+    clipHost
+  });
   const { player } = session;
   const step = $derived(session.step);
-  const status = $derived(session.status);
-  const spans = $derived(session.spans);
-
-  async function togglePlay() {
-    await session.togglePlay();
-  }
 
   onMount(() => {
-    async function showStep(message: StepHostMessage) {
-      await session.receive(message);
-    }
     const stopListening = stopEach([
       onMessage(WalkthroughMessage.FOCUS_REPLY, () => reply?.focus()),
-      onMessage(WalkthroughMessage.CLIP_STATE, ({ data }) => remoteClipHost.receive(data)),
+      onMessage(WalkthroughMessage.CLIP_STATE, ({ data }) => clipHost.receive(data)),
       onMessage(WalkthroughMessage.STEP, async message => {
-        await showStep(message);
+        await session.receive(message);
         await tick();
         onshown?.();
       }),
-      onMessage(WalkthroughMessage.NARRATION, showStep),
-      onMessage(WalkthroughMessage.NARRATION_FAILED, showStep)
+      onMessage(WalkthroughMessage.NARRATION, message => session.receive(message)),
+      onMessage(WalkthroughMessage.NARRATION_FAILED, message => session.receive(message))
     ]);
     return () => {
       stopListening();
@@ -89,7 +85,7 @@
     const shouldTogglePlayback = step?.isNarrationEnabled && event.key === Key.SPACE && !hasModifier && !isInteractive(event.target);
     if (shouldTogglePlayback) {
       event.preventDefault();
-      await togglePlay();
+      await session.togglePlay();
     }
   }
 </script>
@@ -117,16 +113,16 @@
           <span class="location mono muted">{step.location}</span>
         </span>
       </div>
-      <Controls onplay={togglePlay} {player} {step} />
+      <Controls onplay={() => session.togglePlay()} {player} {step} />
     </header>
 
     <div bind:this={body} class="body">
       <div bind:this={content} class="content">
-        {#if status}
-          <p class="status muted">{status}</p>
+        {#if session.status}
+          <p class="status muted">{session.status}</p>
         {/if}
-        {#if spans}
-          <Subtitles currentWord={player.currentWord} {spans} />
+        {#if session.spans}
+          <Subtitles currentWord={player.currentWord} spans={session.spans} />
         {/if}
 
         <div class="explanation"><Markdown source={step.explanation} /></div>

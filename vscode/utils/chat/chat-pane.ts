@@ -14,7 +14,8 @@ import { showPage } from "vscode-svelte/webview";
 
 import { CHAT_PAGE, CHAT_VIEW_ID } from "@/vscode/utils/chat/names.ts";
 import { pageWiring } from "@/vscode/utils/chat/page-wiring.ts";
-import { ContextKey, VsCodeCommand } from "@/vscode/utils/ids.ts";
+import { setContext } from "@/vscode/utils/host/vscode-adapters.ts";
+import { ContextKey } from "@/vscode/utils/ids.ts";
 import { askNoHost, pickEffort, pickModel } from "@/vscode/utils/native/pickers.ts";
 import type { Send } from "@/vscode/utils/native/pickers.ts";
 
@@ -28,14 +29,14 @@ function inUse({ model, effort }: ChatView) {
     .join(" · ");
 }
 
-function setContext({ key, isOn }: { key: ContextKey; isOn: boolean }) {
-  void vscode.commands.executeCommand(VsCodeCommand.SET_CONTEXT, key, isOn);
-}
-
 /** The chat page in the side bar, and the surface the host draws the chat on. */
 export class ChatPane implements ChatSurface, vscode.WebviewViewProvider, vscode.Disposable {
   readonly #extensionUri: vscode.Uri;
   readonly #page = webviewChatSurface(message => this.#post(message));
+  readonly showVoiceTyping = this.#page.showVoiceTyping;
+  readonly showAnswerNarration = this.#page.showAnswerNarration;
+  readonly showAnswerNarrationFailed = this.#page.showAnswerNarrationFailed;
+  readonly showClip = this.#page.showClip;
   #send: Send = askNoHost;
   #registration: vscode.Disposable | undefined;
   #view: vscode.WebviewView | undefined;
@@ -77,12 +78,8 @@ export class ChatPane implements ChatSurface, vscode.WebviewViewProvider, vscode
   showState(state: ChatView) {
     this.#state = state;
     setContext({
-      key: ContextKey.BUSY,
-      isOn: state.isBusy
-    });
-    setContext({
-      key: ContextKey.HAS_WALKTHROUGH,
-      isOn: state.cursor !== null && state.stepCount > 0
+      [ContextKey.BUSY]: state.isBusy,
+      [ContextKey.HAS_WALKTHROUGH]: state.cursor !== null && state.stepCount > 0
     });
 
     if (this.#view) {
@@ -102,22 +99,6 @@ export class ChatPane implements ChatSurface, vscode.WebviewViewProvider, vscode
   async insertPrompt(prompt: InsertPromptView) {
     await vscode.commands.executeCommand(FOCUS_VIEW);
     this.#page.insertPrompt(prompt);
-  }
-
-  showVoiceTyping(...[view]: Parameters<ChatSurface["showVoiceTyping"]>) {
-    this.#page.showVoiceTyping(view);
-  }
-
-  showAnswerNarration(...[view]: Parameters<ChatSurface["showAnswerNarration"]>) {
-    this.#page.showAnswerNarration(view);
-  }
-
-  showAnswerNarrationFailed(...[view]: Parameters<ChatSurface["showAnswerNarrationFailed"]>) {
-    this.#page.showAnswerNarrationFailed(view);
-  }
-
-  showClip(...[view]: Parameters<ChatSurface["showClip"]>) {
-    this.#page.showClip(view);
   }
 
   get isAutoRegenerate() {

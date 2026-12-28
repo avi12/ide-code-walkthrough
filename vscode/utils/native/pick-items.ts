@@ -1,20 +1,19 @@
-import { effortMenuLevels, isSameOption, PICKER_COPY } from "@ide-code-walkthrough/shared/chat";
+import { effortMenuLevels, isSameOption, modelOptionLabel, PICKER_COPY } from "@ide-code-walkthrough/shared/chat";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
-// The rows of the model and effort quick picks, one home for the host's pickers and the page's.
-import type { EffortView, ModelView } from "@ide-code-walkthrough/shared/protocol";
-
-type ModelOption = ModelView["options"][number];
+// The rows of the model and effort quick picks.
+import type { EffortView, ModelOption, ModelView } from "@ide-code-walkthrough/shared/protocol";
+import * as vscode from "vscode";
 
 function currentNote(isCurrent: boolean) {
   return isCurrent ? { description: translate(PICKER_COPY.CURRENT) } : {};
 }
 
 /** Each agent's models under its name; the agents with no choice of model share one last group. */
-export function modelItems<Kind extends number>({ model, separatorKind }: { model: ModelView; separatorKind: Kind }) {
+export function modelItems(model: ModelView) {
   function separator(label: string) {
     return {
       label,
-      kind: separatorKind,
+      kind: vscode.QuickPickItemKind.Separator,
       option: undefined
     };
   }
@@ -40,11 +39,7 @@ export function modelItems<Kind extends number>({ model, separatorKind }: { mode
       ...options.map(option =>
         item({
           option,
-          label:
-            option.modelName ||
-            [translate(PICKER_COPY.DEFAULT_MODEL), option.defaultName && `(${option.defaultName})`]
-              .filter(Boolean)
-              .join(" ")
+          label: modelOptionLabel(option)
         })
       )
     ]);

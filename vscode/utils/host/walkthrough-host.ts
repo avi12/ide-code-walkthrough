@@ -2,7 +2,7 @@ import type { ChatId } from "@ide-code-walkthrough/shared";
 import { createStepPresenter, type StepPresenter } from "@ide-code-walkthrough/shared/editor";
 import type { verifyProvider } from "@ide-code-walkthrough/shared/host";
 import { createCoreHost } from "@ide-code-walkthrough/shared/host";
-import type { HostAudio, HostPorts } from "@ide-code-walkthrough/shared/host";
+import type { HostPorts } from "@ide-code-walkthrough/shared/host";
 import { createOsAudio } from "@ide-code-walkthrough/shared/host/os-audio";
 import { clipStateTo } from "@ide-code-walkthrough/shared/host/webview";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
@@ -18,38 +18,24 @@ import { CONFIG_SECTION } from "@ide-code-walkthrough/shared/settings";
 import * as vscode from "vscode";
 import { swapMemory } from "vscode-svelte/entrypoints";
 
+import { diskFileHasher } from "@/shared/src/node/files/disk-file-hasher.ts";
 import { StepCard } from "@/vscode/utils/card/step-card.ts";
 import { ChatPane } from "@/vscode/utils/chat/chat-pane.ts";
 import { createDiagramOpener } from "@/vscode/utils/diagram/vscode-diagram-surface.ts";
 import { vscodeEditorPort } from "@/vscode/utils/editor/editor-port.ts";
 import type { VsCodeFile } from "@/vscode/utils/editor/editor-port.ts";
-import {
-  workspaceConfigReader,
-  workspaceConfigWriter,
-  workspaceLineReader,
-  workspaceProjectFiles
-} from "@/vscode/utils/host/vscode-adapters.ts";
+import { setContext, workspaceConfig, workspaceProjectFiles } from "@/vscode/utils/host/vscode-adapters.ts";
 import { BUNDLED_NATIVE_PATH, Command, ContextKey, FILE_SCHEME, VsCodeCommand } from "@/vscode/utils/ids.ts";
 import { vscodeLanguageModels } from "@/vscode/utils/language-models/vscode-language-models.ts";
-import {
-  languageServerReferences,
-  workspaceFileChanges,
-  workspaceFileHasher
-} from "@/vscode/utils/reliance/vscode-reliance.ts";
+import { languageServerReferences, workspaceFileChanges } from "@/vscode/utils/reliance/vscode-reliance.ts";
 
 /** What a test (or another composition root) can swap: the agent registry, the narration service and the audio. */
 export interface HostOptions {
   readonly registry?: AgentRegistry;
   readonly narration?: NarrationService;
-  readonly audio?: HostAudio;
+  readonly audio?: HostPorts["audio"];
   /** Checks a typed API key before it is kept; a test answers without the network. */
   readonly verify?: typeof verifyProvider;
-}
-
-function hints() {
-  return {
-    narrationOff: translate("hint_narration_off")
-  } satisfies HostPorts["hints"];
 }
 
 function vscodePorts({
@@ -69,12 +55,7 @@ function vscodePorts({
 }) {
   return {
     root: root?.scheme === FILE_SCHEME ? root.fsPath : undefined,
-    config: {
-      reader: workspaceConfigReader(),
-      writer: {
-        update: (key, value) => workspaceConfigWriter().update(key, value)
-      }
-    },
+    config: workspaceConfig,
     memento: context.workspaceState,
     vault: context.secrets,
     environment: process.env,
@@ -94,7 +75,7 @@ function vscodePorts({
     presenter,
     reliance: {
       references: languageServerReferences(),
-      hasher: workspaceFileHasher(),
+      hasher: diskFileHasher,
       changes: workspaceFileChanges()
     },
     files: root === undefined ? undefined : workspaceProjectFiles(root),
@@ -102,7 +83,6 @@ function vscodePorts({
     logoFolder: vscode.Uri.joinPath(context.globalStorageUri, "logos").fsPath,
     nativeFolder: vscode.Uri.joinPath(context.extensionUri, ...BUNDLED_NATIVE_PATH).fsPath,
     speechFolder: vscode.Uri.joinPath(context.globalStorageUri, "speech").fsPath,
-    readLines: workspaceLineReader(root),
     notifier: {
       info(message) {
         void vscode.window.showInformationMessage(message);
@@ -111,7 +91,9 @@ function vscodePorts({
         void vscode.window.showWarningMessage(message);
       }
     },
-    hints: hints(),
+    hints: {
+      narrationOff: translate("hint_narration_off")
+    },
     openExternal: url => vscode.env.openExternal(vscode.Uri.parse(url)),
     openDiagram: createDiagramOpener(context),
     addAgent() {
@@ -122,9 +104,11 @@ function vscodePorts({
       void vscode.commands.executeCommand(VsCodeCommand.MANAGE_CHAT_MODELS);
     },
     onContext({ canNext, canPrevious, isEditorShown }) {
-      void vscode.commands.executeCommand(VsCodeCommand.SET_CONTEXT, ContextKey.CAN_NEXT, canNext);
-      void vscode.commands.executeCommand(VsCodeCommand.SET_CONTEXT, ContextKey.CAN_PREVIOUS, canPrevious);
-      void vscode.commands.executeCommand(VsCodeCommand.SET_CONTEXT, ContextKey.EDITOR_SHOWN, isEditorShown);
+      setContext({
+        [ContextKey.CAN_NEXT]: canNext,
+        [ContextKey.CAN_PREVIOUS]: canPrevious,
+        [ContextKey.EDITOR_SHOWN]: isEditorShown
+      });
     },
     options
   } satisfies HostPorts;
@@ -151,7 +135,6 @@ export function createWalkthroughHost({
             card
           })
         );
-  const disposables: vscode.Disposable[] = [];
 
   /** Opens the current step's lines with its card below them again. */
   function showStep() {
@@ -204,14 +187,12 @@ export function createWalkthroughHost({
   chat.connect(core.receive);
   // The comment card has no page to say it has loaded: it gets the state, and PADE is looked for, at once
   core.ready();
-  void vscode.commands.executeCommand(VsCodeCommand.SET_CONTEXT, ContextKey.EDITOR_SHOWN, true);
-  disposables.push(
-    vscode.workspace.onDidChangeConfiguration(event => {
-      if (event.affectsConfiguration(CONFIG_SECTION)) {
-        core.publish();
-      }
-    })
-  );
+  setContext({ [ContextKey.EDITOR_SHOWN]: true });
+  const configWatch = vscode.workspace.onDidChangeConfiguration(event => {
+    if (event.affectsConfiguration(CONFIG_SECTION)) {
+      core.publish();
+    }
+  });
 
   return {
     ...core,
@@ -231,9 +212,7 @@ export function createWalkthroughHost({
       presenter?.dispose();
       card.dispose();
       chat.dispose();
-      for (const disposable of disposables) {
-        disposable.dispose();
-      }
+      configWatch.dispose();
     }
   };
 }

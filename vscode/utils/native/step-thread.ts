@@ -131,8 +131,20 @@ export class StepThread implements StepSurface, vscode.Disposable {
     });
   }
 
-  showStep(view: StepView) {
-    this.#show(view);
+  showStep(step: StepView) {
+    const isNewStep = step.key !== this.#step?.key;
+    if (isNewStep) {
+      this.#playback.stop();
+      this.#note = undefined;
+      this.#isRequested = false;
+    }
+
+    this.#step = step;
+    this.#render();
+
+    if (isNewStep && step.isAutoPlay && step.isNarrationEnabled) {
+      this.#request();
+    }
   }
 
   showNarration(view: NarrationView) {
@@ -184,22 +196,6 @@ export class StepThread implements StepSurface, vscode.Disposable {
     this.close();
     this.#view.dispose();
     this.#status.dispose();
-  }
-
-  #show(step: StepView) {
-    const isNewStep = step.key !== this.#step?.key;
-    if (isNewStep) {
-      this.#playback.stop();
-      this.#note = undefined;
-      this.#isRequested = false;
-    }
-
-    this.#step = step;
-    this.#render();
-
-    if (isNewStep && step.isAutoPlay && step.isNarrationEnabled) {
-      this.#request();
-    }
   }
 
   #toggle() {

@@ -6,12 +6,9 @@
 
   const {
     area,
-    isPlain = false,
     children
   }: {
     area: AreaView;
-    /** Coloured text alone, for a line of details. */
-    isPlain?: boolean;
     /** What belongs to the area: it goes under the name, beside a line in the area's colour. */
     children?: Snippet;
   } = $props();
@@ -35,7 +32,7 @@
     <div class="members">{@render children()}</div>
   </div>
 {:else}
-  <span class={{ chip: !isPlain, area: true }} {...colouring}>{area.label}</span>
+  <span class="area chip" {...colouring}>{area.label}</span>
 {/if}
 
 <style>

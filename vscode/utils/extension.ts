@@ -1,8 +1,7 @@
-import { API_PROVIDERS, ApiAccess, apiProviderById, BuiltInAgentId } from "@ide-code-walkthrough/shared";
+import { KEY_PROVIDERS } from "@ide-code-walkthrough/shared";
 import type { ApiProvider } from "@ide-code-walkthrough/shared";
 import { selectedLines, selectionQuestion } from "@ide-code-walkthrough/shared/editor";
 import { verifyProvider } from "@ide-code-walkthrough/shared/host";
-import { createOsAudio } from "@ide-code-walkthrough/shared/host/os-audio";
 import { setLocale, translate } from "@ide-code-walkthrough/shared/i18n";
 import { signInToProvider } from "@ide-code-walkthrough/shared/node";
 import * as vscode from "vscode";
@@ -34,15 +33,14 @@ function placementPorts({ globalState }: vscode.ExtensionContext) {
 
 async function pickProvider(placeHolder: string) {
   const picked = await vscode.window.showQuickPick(
-    API_PROVIDERS.filter(
-      provider => provider.access === ApiAccess.KEY_REQUIRED || provider.id === BuiltInAgentId.OPENAI_COMPATIBLE
-    ).map(provider => ({
+    KEY_PROVIDERS.map(provider => ({
       label: provider.displayName,
-      id: provider.id
+      id: provider.id,
+      provider
     })),
     { placeHolder }
   );
-  return (picked === undefined ? undefined : apiProviderById(picked.id)) satisfies ApiProvider | undefined;
+  return picked?.provider;
 }
 
 const KEY_PAGE_BUTTON = {
@@ -160,6 +158,22 @@ async function askFromEditor(host: WalkthroughHost) {
   host.focusPrompt(prefill);
 }
 
+/** Asks for a voice, then plays a sample of the one picked. */
+async function chooseVoice(host: WalkthroughHost) {
+  const voiceName = await chooseNarrationVoice({
+    voices: () => host.narrationVoices(),
+    current: () => host.settings().narration.voice,
+    save: chosen => host.chooseVoice(chosen),
+    signIn: provider => signInToProvider({ provider })
+  });
+  if (voiceName !== undefined) {
+    showVoicePreview({
+      voiceName,
+      narrate: text => host.previewVoice(text)
+    });
+  }
+}
+
 /** VS Code's entry: it passes the context alone, as one positional argument. */
 export function activate(context: vscode.ExtensionContext) {
   activateWith({ context });
@@ -179,146 +193,41 @@ export function activateWith({ context, options = {} }: { context: vscode.Extens
     context,
     options
   });
-  function command({ id, run }: { id: Command; run: () => unknown }) {
-    return vscode.commands.registerCommand(id, run);
-  }
+  const commands = {
+    [Command.ADD_AGENT]: () =>
+      manageAgents({
+        context,
+        refresh: () => host.refreshAgents()
+      }),
+    [Command.MIC]: () => host.mic(),
+    [Command.PICK_MODEL]: () => host.chat.pickModel(),
+    [Command.PICK_EFFORT]: () => host.chat.pickEffort(),
+    [Command.ASK]: () => askFromEditor(host),
+    [Command.REPLY_TO_STEP]: () => host.replyToStep(),
+    [Command.NEXT]: () => host.session.next(),
+    [Command.PREVIOUS]: () => host.session.previous(),
+    [Command.CANCEL]: () => host.session.cancel(),
+    [Command.RESET]: () => host.session.reset(),
+    [Command.SHOW_STEP]: () => host.showStep(),
+    [Command.TOGGLE_EDITOR]: () => host.toggleEditor(),
+    [Command.TOGGLE_AUTO_REGENERATE]: () => host.setAutoRegenerate(!host.chat.isAutoRegenerate),
+    [Command.CHOOSE_VOICE]: () => chooseVoice(host),
+    [Command.REFRESH_AGENTS]: () => host.refreshAgents(),
+    [Command.SET_API_KEY]: () =>
+      setApiKey({
+        host,
+        verify: options.verify ?? verifyProvider
+      }),
+    [Command.CLEAR_API_KEY]: () => clearApiKey(host),
+    [Command.RECENT_CHATS]: () => showRecentChats(host),
+    [Command.CLEAR_RECENTS]: () => host.clearRecents(),
+    [Command.OPEN_SETTINGS]: () => vscode.commands.executeCommand(VsCodeCommand.OPEN_SETTINGS, SETTINGS_FILTER)
+    // The step's card registers the last one itself
+  } satisfies Record<Exclude<Command, typeof Command.TOGGLE_PLAYBACK>, () => unknown>;
   context.subscriptions.push(
     host,
     watchAgentConfig(() => host.refreshAgents()),
-    command({
-      id: Command.ADD_AGENT,
-      run: () =>
-        manageAgents({
-          context,
-          refresh: () => host.refreshAgents()
-        })
-    }),
-    command({
-      id: Command.MIC,
-      run() {
-        host.mic();
-      }
-    }),
-    command({
-      id: Command.PICK_MODEL,
-      run: () => host.chat.pickModel()
-    }),
-    command({
-      id: Command.PICK_EFFORT,
-      run: () => host.chat.pickEffort()
-    }),
-    command({
-      id: Command.ASK,
-      run: () => askFromEditor(host)
-    }),
-    command({
-      id: Command.REPLY_TO_STEP,
-      run() {
-        host.replyToStep();
-      }
-    }),
-    command({
-      id: Command.NEXT,
-      run() {
-        host.session.next();
-      }
-    }),
-    command({
-      id: Command.PREVIOUS,
-      run() {
-        host.session.previous();
-      }
-    }),
-    command({
-      id: Command.CANCEL,
-      run() {
-        host.session.cancel();
-      }
-    }),
-    command({
-      id: Command.RESET,
-      run() {
-        host.session.reset();
-      }
-    }),
-    command({
-      id: Command.SHOW_STEP,
-      run() {
-        host.showStep();
-      }
-    }),
-    command({
-      id: Command.TOGGLE_EDITOR,
-      run() {
-        host.toggleEditor();
-      }
-    }),
-    command({
-      id: Command.TOGGLE_AUTO_REGENERATE,
-      run() {
-        host.setAutoRegenerate(!host.chat.isAutoRegenerate);
-      }
-    }),
-    command({
-      id: Command.CHOOSE_VOICE,
-      async run() {
-        const voice = await chooseNarrationVoice({
-          voices: () => host.narrationVoices(),
-          current: () => host.settings().narration.voice,
-          save: chosen => host.chooseVoice(chosen),
-          signIn: provider => signInToProvider({ provider })
-        });
-        if (voice === undefined) {
-          return;
-        }
-
-        showVoicePreview({
-          voiceName: voice,
-          host: {
-            narrate: text => host.previewVoice(text),
-            clips: post =>
-              createOsAudio({
-                post,
-                warn(message) {
-                  vscode.window.showWarningMessage(message).then(undefined, () => undefined);
-                }
-              }).clips
-          }
-        });
-      }
-    }),
-    command({
-      id: Command.REFRESH_AGENTS,
-      run: () => host.refreshAgents()
-    }),
-    command({
-      id: Command.SET_API_KEY,
-      run: () =>
-        setApiKey({
-          host,
-          verify: options.verify ?? verifyProvider
-        })
-    }),
-    command({
-      id: Command.CLEAR_API_KEY,
-      run: () => clearApiKey(host)
-    }),
-    command({
-      id: Command.RECENT_CHATS,
-      run() {
-        showRecentChats(host);
-      }
-    }),
-    command({
-      id: Command.CLEAR_RECENTS,
-      run() {
-        host.clearRecents();
-      }
-    }),
-    command({
-      id: Command.OPEN_SETTINGS,
-      run: () => vscode.commands.executeCommand(VsCodeCommand.OPEN_SETTINGS, SETTINGS_FILTER)
-    })
+    ...Object.entries(commands).map(([id, run]) => vscode.commands.registerCommand(id, run))
   );
 }
 

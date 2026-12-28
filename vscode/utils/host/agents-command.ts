@@ -1,6 +1,7 @@
-// "Add agent…": the ACP registry, a hand-written agent, or one to take out. All of them edit `~/.jetbrains/acp.json`.
 import operatingSystem from "node:os";
 
+// "Add agent…": the ACP registry, a hand-written agent, or one to take out. All of them edit `~/.jetbrains/acp.json`.
+import { errorText } from "@ide-code-walkthrough/shared";
 import { installableAgents } from "@ide-code-walkthrough/shared/host";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import {
@@ -73,10 +74,6 @@ async function pickAgent(context: vscode.ExtensionContext) {
   return result;
 }
 
-function reasonOf(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function configFile() {
   return acpConfigPath(operatingSystem.homedir());
 }
@@ -121,7 +118,7 @@ async function picks(context: vscode.ExtensionContext) {
       }))
     ] satisfies AgentPick[];
   } catch (error) {
-    void vscode.window.showWarningMessage(translate("agents_registry_failed", reasonOf(error)));
+    void vscode.window.showWarningMessage(translate("agents_registry_failed", errorText(error)));
     return own;
   }
 }
@@ -182,7 +179,7 @@ export async function manageAgents({ context, refresh }: AgentCommandPorts) {
         await remove(refresh);
     }
   } catch (error) {
-    void vscode.window.showErrorMessage(translate("agents_failed", reasonOf(error)));
+    void vscode.window.showErrorMessage(translate("agents_failed", errorText(error)));
   }
 }
 

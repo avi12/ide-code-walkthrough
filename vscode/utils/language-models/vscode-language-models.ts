@@ -1,4 +1,5 @@
 // VS Code's language models, the ones its Chat panel offers. Listing asks no consent; the first question does.
+import { errorText } from "@ide-code-walkthrough/shared";
 import { chatPicker, ChatReplyType, editorVendorNames, modelId } from "@ide-code-walkthrough/shared";
 import type { ChatTransport, EditorModel, EditorModelSource } from "@ide-code-walkthrough/shared";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
@@ -37,7 +38,7 @@ function transportOf(model: vscode.LanguageModelChat) {
       } catch (error) {
         return {
           type: ChatReplyType.FAILED,
-          message: error instanceof Error ? error.message : String(error)
+          message: errorText(error)
         };
       } finally {
         signal.removeEventListener("abort", cancel);

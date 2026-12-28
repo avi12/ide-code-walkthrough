@@ -1,9 +1,7 @@
-import { createHash } from "node:crypto";
 import { posix } from "node:path";
 
-import { contentHash } from "@ide-code-walkthrough/shared";
-import type { AbsolutePath, FileChanges, FileHasher, ReferenceFinder } from "@ide-code-walkthrough/shared/reliance";
-import { absolutePath, mapLimit, MAX_HASHED_FILE_BYTES } from "@ide-code-walkthrough/shared/reliance";
+import type { AbsolutePath, FileChanges, ReferenceFinder } from "@ide-code-walkthrough/shared/reliance";
+import { absolutePath, mapLimit } from "@ide-code-walkthrough/shared/reliance";
 import * as vscode from "vscode";
 
 import { FILE_SCHEME, VsCodeCommand } from "@/vscode/utils/ids.ts";
@@ -12,10 +10,6 @@ const MAX_QUERIES = 200;
 const QUERY_CONCURRENCY = 8;
 const TOKEN = /[A-Za-z_$][\w$]*|(?<=["'`])[^"'`\n]{2,200}(?=["'`])/g;
 const GLOB_SPECIAL = /[*?[\]{}!]/;
-
-function uriOf(file: AbsolutePath) {
-  return vscode.Uri.file(file);
-}
 
 /** Where each distinct identifier or quoted specifier of `text` first appears, in file order (imports come first). */
 function queryPositions(document: vscode.TextDocument) {
@@ -43,7 +37,7 @@ function locationUri(result: vscode.Location | vscode.LocationLink) {
 export function languageServerReferences() {
   return {
     async referencedFiles(file) {
-      const uri = uriOf(file);
+      const uri = vscode.Uri.file(file);
       let document: vscode.TextDocument;
       try {
         document = await vscode.workspace.openTextDocument(uri);
@@ -77,33 +71,6 @@ export function languageServerReferences() {
       return [...found];
     }
   } satisfies ReferenceFinder;
-}
-
-/** SHA-256 of the file's bytes through `workspace.fs`; files over 1 MB are not tracked. */
-export function workspaceFileHasher() {
-  return {
-    async hash(file) {
-      const uri = uriOf(file);
-      try {
-        const stat = await vscode.workspace.fs.stat(uri);
-        if (stat.size > MAX_HASHED_FILE_BYTES) {
-          return undefined;
-        }
-
-        const bytes = await vscode.workspace.fs.readFile(uri);
-        return contentHash(createHash("sha256").update(bytes).digest("hex"));
-      } catch {
-        return undefined;
-      }
-    },
-    async modifiedAt(file) {
-      try {
-        return (await vscode.workspace.fs.stat(uriOf(file))).mtime;
-      } catch {
-        return undefined;
-      }
-    }
-  } satisfies FileHasher;
 }
 
 /** File system watchers (one per folder) plus saves of open documents. */

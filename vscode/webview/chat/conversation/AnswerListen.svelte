@@ -1,11 +1,12 @@
 <!-- Reads a plain answer aloud: asks the host for it once, then plays and pauses what the host plays. -->
 <script lang="ts">
   import ButtonIcon from "@/vscode/components/ButtonIcon.svelte";
+  import { LISTEN_LABELS } from "@ide-code-walkthrough/shared/chat";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import type { TurnId } from "@ide-code-walkthrough/shared";
   import { answerClip, WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
   import { Button, ButtonAppearance } from "vscode-svelte/components";
-  import { AnswerAudio, LISTEN_LABELS } from "@ide-code-walkthrough/shared/page/answer-audio.svelte.ts";
+  import { AnswerAudio } from "@ide-code-walkthrough/shared/page/answer-audio.svelte.ts";
   import { onMessage, send, sendMessage, stopEach } from "@/vscode/utils/page/host.ts";
 
   const { turn }: { turn: TurnId } = $props();

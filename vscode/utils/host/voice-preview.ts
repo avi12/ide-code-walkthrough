@@ -1,11 +1,9 @@
 import { TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
 import { createVoicePreview } from "@ide-code-walkthrough/shared/host/audio";
 import type { VoicePreviewPorts } from "@ide-code-walkthrough/shared/host/audio";
+import { createOsAudio } from "@ide-code-walkthrough/shared/host/os-audio";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import * as vscode from "vscode";
-
-/** What the preview needs of the host: the playback to play through and the sample as audio. */
-export type VoicePreviewHost = Pick<VoicePreviewPorts, "clips" | "narrate">;
 
 const Icon = {
   FROM_START: "debug-restart",
@@ -13,11 +11,18 @@ const Icon = {
   PAUSE: "debug-pause"
 } as const;
 
+function warn(message: string) {
+  vscode.window.showWarningMessage(message).then(undefined, () => undefined);
+}
+
 /**
  * Lets the user hear the voice just picked: a quick pick with the sample, and in its title the rewind (once there is
  * a clip) and play or pause; picking the sample plays or pauses it too. Closing it stops the sample.
  */
-export function showVoicePreview({ host, voiceName }: { host: VoicePreviewHost; voiceName: string }) {
+export function showVoicePreview({
+  voiceName,
+  narrate
+}: Pick<VoicePreviewPorts, "narrate"> & { readonly voiceName: string }) {
   const sample = translate("voice_preview_sample");
   const panel = vscode.window.createQuickPick();
   const fromStart: vscode.QuickInputButton = {
@@ -34,10 +39,13 @@ export function showVoicePreview({ host, voiceName }: { host: VoicePreviewHost; 
   };
 
   const preview = createVoicePreview({
-    ...host,
-    warn(message) {
-      vscode.window.showWarningMessage(message).then(undefined, () => undefined);
-    },
+    narrate,
+    clips: post =>
+      createOsAudio({
+        post,
+        warn
+      }),
+    warn,
     onChange: render
   });
 

@@ -254,7 +254,7 @@ export const stepMessage: StepHostMessage = {
 const words = SPEECH.split(" ");
 
 /** Subtitles with timings but no sound, enough to see the highlight styles. */
-export const narrationSpans = words.flatMap((word, index) => [
+const narrationSpans = words.flatMap((word, index) => [
   {
     text: word,
     word: index
@@ -268,7 +268,7 @@ export const narrationSpans = words.flatMap((word, index) => [
       ]
     : [])
 ]);
-export const narrationStarts = words.map((_, index) => milliseconds(index * 350));
+const narrationStarts = words.map((_, index) => milliseconds(index * 350));
 
 export const narrationMessage: StepHostMessage = {
   type: "narration",

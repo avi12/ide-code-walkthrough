@@ -21,13 +21,7 @@ export async function pickModel({ model, send, scope }: { model: ModelView | nul
     return;
   }
 
-  const chosen = await vscode.window.showQuickPick(
-    modelItems({
-      model,
-      separatorKind: vscode.QuickPickItemKind.Separator
-    }),
-    { title: translate(PICKER_COPY.MODEL) }
-  );
+  const chosen = await vscode.window.showQuickPick(modelItems(model), { title: translate(PICKER_COPY.MODEL) });
   if (chosen?.option) {
     send({
       type: WalkthroughMessage.SET_MODEL,

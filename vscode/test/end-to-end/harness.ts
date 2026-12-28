@@ -1,3 +1,4 @@
+import type { AgentBackend } from "@ide-code-walkthrough/shared";
 import { expect, vi } from "vitest";
 
 import { isRecord } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
@@ -25,7 +26,8 @@ export interface Harness {
   readonly audio: ReturnType<typeof fakeAudio>;
 }
 
-export function startHost() {
+/** A host whose agent is `backend`, over a project with the one file the walkthrough is about. */
+export function startHostWith<Backend extends AgentBackend>(backend: Backend) {
   fake.reset();
   fake.setConfig({
     key: "agent",
@@ -35,7 +37,6 @@ export function startHost() {
     path: "/work/src/app.ts",
     lines: APP_LINES
   });
-  const backend = fakeBackend({ answer: WALKTHROUGH_ANSWER });
   const narration = fakeNarration();
   const audio = fakeAudio();
   const host = createWalkthroughHost({
@@ -53,7 +54,11 @@ export function startHost() {
     backend,
     narration,
     audio
-  } satisfies Harness;
+  };
+}
+
+export function startHost() {
+  return startHostWith(fakeBackend({ answer: WALKTHROUGH_ANSWER })) satisfies Harness;
 }
 
 export function lastState(chat: FakeWebview) {

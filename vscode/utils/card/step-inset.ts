@@ -5,7 +5,6 @@ import type { StepSurface } from "@ide-code-walkthrough/shared/host/webview";
 import { STEP_CLIP, WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
 import type {
   ClipStateView,
-  NarrationFailedView,
   NarrationView,
   StepHostMessage,
   StepView,
@@ -26,6 +25,8 @@ import type { StepPlace } from "@/vscode/utils/native/step-thread.ts";
 export class StepInset implements StepSurface, vscode.Disposable {
   readonly #extensionUri: vscode.Uri;
   readonly #page = webviewStepSurface(message => this.#post(message));
+  readonly showNarrationFailed = this.#page.showNarrationFailed;
+  readonly focusReply = this.#page.focusReply;
   readonly #onShown: () => void;
   readonly #onRefused: () => void;
   #isDisposed = false;
@@ -93,20 +94,12 @@ export class StepInset implements StepSurface, vscode.Disposable {
     this.#page.showNarration(view);
   }
 
-  showNarrationFailed(view: NarrationFailedView) {
-    this.#page.showNarrationFailed(view);
-  }
-
   showClip(view: ClipStateView) {
     if (view.clip === STEP_CLIP) {
       this.#clip = view;
     }
 
     this.#page.showClip(view);
-  }
-
-  focusReply() {
-    this.#page.focusReply();
   }
 
   /** Where the current step's lines are; `undefined` while they are being opened. */

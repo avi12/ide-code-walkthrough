@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { MANIFEST_LOCALES, manifestBundle, manifestBundleFile } from "@ide-code-walkthrough/shared/i18n";
+import { LOCALES, manifestBundle, manifestBundleFile } from "@ide-code-walkthrough/shared/i18n";
 import { describe, expect, it } from "vitest";
 
 import { filesUnder } from "@/shared/src/i18n/test-support.ts";
@@ -14,7 +14,7 @@ function read(file: string) {
 }
 
 describe("manifest", () => {
-  it.each(MANIFEST_LOCALES)("package.nls for %s is what the catalog generates", locale => {
+  it.each(LOCALES)("package.nls for %s is what the catalog generates", locale => {
     const file = path.join(ROOT, manifestBundleFile(locale));
     expect(JSON.parse(read(file))).toEqual(manifestBundle(locale));
   });
@@ -95,6 +95,6 @@ describe("components", () => {
   });
 
   it("sets the page's dir from the locale", () => {
-    expect(read(path.join(ROOT, "utils/page/locale.ts"))).toContain("document.documentElement.dir");
+    expect(read(path.join(ROOT, "utils/page/mount-page.ts"))).toContain("document.documentElement.dir");
   });
 });

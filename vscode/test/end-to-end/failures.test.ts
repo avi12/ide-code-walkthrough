@@ -1,36 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { lastState, startHost } from "@/vscode/test/end-to-end/harness.ts";
-import {
-  asExtensionContext,
-  attachChat,
-  fakeBackend,
-  fakeNarration,
-  holdingBackend,
-  registryFor
-} from "@/vscode/test/support.ts";
-import { fake, FakeContext } from "@/vscode/test/vscode-mock.ts";
-import { createWalkthroughHost } from "@/vscode/utils/host/walkthrough-host.ts";
+import { lastState, startHost, startHostWith } from "@/vscode/test/end-to-end/harness.ts";
+import { fakeBackend, holdingBackend } from "@/vscode/test/support.ts";
+import { fake } from "@/vscode/test/vscode-mock.ts";
 
 describe("failures and edge cases", () => {
   it("says so in the chat when the agent fails", async () => {
-    fake.reset();
-    fake.setConfig({
-      key: "agent",
-      value: "ollama"
-    });
-    const failing = fakeBackend({
-      answer: "",
-      failure: "boom"
-    });
-    const host = createWalkthroughHost({
-      context: asExtensionContext(new FakeContext()),
-      options: {
-        registry: registryFor(failing),
-        narration: fakeNarration()
-      }
-    });
-    const chat = attachChat();
+    const { host, chat } = startHostWith(
+      fakeBackend({
+        answer: "",
+        failure: "boom"
+      })
+    );
     chat.receive({
       type: "ask",
       text: "q"
@@ -52,20 +33,7 @@ describe("failures and edge cases", () => {
   });
 
   it("cancels the running agent and stops showing it as busy", async () => {
-    fake.reset();
-    fake.setConfig({
-      key: "agent",
-      value: "ollama"
-    });
-    const backend = holdingBackend();
-    const host = createWalkthroughHost({
-      context: asExtensionContext(new FakeContext()),
-      options: {
-        registry: registryFor(backend),
-        narration: fakeNarration()
-      }
-    });
-    const chat = attachChat();
+    const { host, chat, backend } = startHostWith(holdingBackend());
     chat.receive({
       type: "ask",
       text: "q"

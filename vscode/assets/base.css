@@ -6,26 +6,18 @@
   --bg: var(--surface, var(--vscode-editor-background));
   --fg: var(--vscode-foreground);
   --muted: var(--vscode-descriptionForeground);
-  --border: var(--vscode-contrastBorder, var(--vscode-widget-border, var(--vscode-panel-border, transparent)));
   --divider: var(--vscode-panel-border, var(--vscode-widget-border, var(--vscode-contrastBorder, transparent)));
   --accent: var(--vscode-button-background);
   --accent-fg: var(--vscode-button-foreground);
   --accent-hover: var(--vscode-button-hoverBackground);
   --focus: var(--vscode-focusBorder);
   --link: var(--vscode-textLink-foreground);
-  --input-bg: var(--vscode-input-background);
-  --input-fg: var(--vscode-input-foreground);
   --input-border: var(--vscode-input-border, var(--vscode-contrastBorder, var(--divider)));
   --hover-bg: var(--vscode-list-hoverBackground);
   --selected-bg: var(--vscode-list-activeSelectionBackground);
   --selected-fg: var(--vscode-list-activeSelectionForeground);
   --selected-outline: var(--vscode-contrastActiveBorder, transparent);
   --code-bg: var(--vscode-textCodeBlock-background);
-  --error: var(--vscode-errorForeground);
-  --menu-bg: var(--vscode-menu-background, var(--vscode-editorWidget-background));
-  --menu-fg: var(--vscode-menu-foreground, var(--vscode-foreground));
-  --menu-border: var(--vscode-menu-border, var(--vscode-widget-border, var(--vscode-contrastBorder, var(--divider))));
-  --menu-shadow: var(--vscode-widget-shadow, transparent);
   --font-ui: var(--vscode-font-family, system-ui, sans-serif);
   --font-size-ui: var(--vscode-font-size, 13px);
   --font-code: var(--vscode-editor-font-family, monospace);
@@ -33,7 +25,6 @@
   --radius: 4px;
   --gap: 8px;
   --motion: 120ms ease-out;
-  --ease-pop: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: light dark;
 }
 

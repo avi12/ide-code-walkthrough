@@ -1,23 +1,27 @@
-import type { ProjectPath } from "@ide-code-walkthrough/shared";
 import type { DirectoryEntry, ProjectFiles } from "@ide-code-walkthrough/shared/host/tools";
 import { CONFIG_SECTION } from "@ide-code-walkthrough/shared/settings";
 import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
 import * as vscode from "vscode";
 
-/** Reads this extension's settings from VS Code. */
-export function workspaceConfigReader() {
-  return {
-    get: (key: ConfigKey) => vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(key)
-  } satisfies ConfigReader;
-}
+import { type ContextKey, VsCodeCommand } from "@/vscode/utils/ids.ts";
 
-/** Writes this extension's settings to the user's global settings. */
-export function workspaceConfigWriter() {
-  return {
+/** This extension's settings, read from VS Code and written to the user's global settings. */
+export const workspaceConfig = {
+  reader: {
+    get: (key: ConfigKey) => vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(key)
+  } satisfies ConfigReader,
+  writer: {
     async update(key, value) {
       await vscode.workspace.getConfiguration(CONFIG_SECTION).update(key, value, vscode.ConfigurationTarget.Global);
     }
-  } satisfies ConfigWriter;
+  } satisfies ConfigWriter
+};
+
+/** Sets the context keys that the manifest's `when` clauses read. */
+export function setContext(values: Partial<Record<ContextKey, boolean>>) {
+  for (const [key, isOn] of Object.entries(values)) {
+    void vscode.commands.executeCommand(VsCodeCommand.SET_CONTEXT, key, isOn);
+  }
 }
 
 function isSymbolicLink(type: vscode.FileType) {
@@ -54,20 +58,4 @@ export function workspaceProjectFiles(root: vscode.Uri) {
       }
     }
   } satisfies ProjectFiles;
-}
-
-/** A project file's lines through the editor's own document (so unsaved edits count); undefined when it cannot be opened. */
-export function workspaceLineReader(root: vscode.Uri | undefined) {
-  return async (file: ProjectPath) => {
-    if (root === undefined) {
-      return undefined;
-    }
-
-    try {
-      const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, file));
-      return Array.from({ length: document.lineCount }, (_, line) => document.lineAt(line).text);
-    } catch {
-      return undefined;
-    }
-  };
 }
