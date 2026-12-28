@@ -221,19 +221,27 @@ export async function voiceFor({
   });
 }
 
+/** As Google puts its own descriptions together: "Positive · Confident". */
+const DESCRIPTION_SEPARATOR = " · ";
+
 /** One entry of Microsoft's voice list, under the field names it documents. */
 const listedVoiceSchema = z
   .object({
     ShortName: voiceNameSchema,
     Locale: z.string(),
-    Gender: voiceGenderSchema.optional().catch(undefined)
+    Gender: voiceGenderSchema.optional().catch(undefined),
+    VoiceTag: z
+      .object({ VoicePersonalities: z.array(z.string().trim().min(1)).min(1) })
+      .optional()
+      .catch(undefined)
   })
   .transform(
     listed =>
       ({
         shortName: listed.ShortName,
         locale: listed.Locale,
-        gender: listed.Gender
+        gender: listed.Gender,
+        description: listed.VoiceTag?.VoicePersonalities.join(DESCRIPTION_SEPARATOR)
       }) satisfies Voice
   );
 

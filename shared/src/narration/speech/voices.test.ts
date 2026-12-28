@@ -192,6 +192,32 @@ describe("voice language", () => {
     expect(parseVoiceList("<html>").ok).toBe(false);
   });
 
+  it("describes a voice by the personalities Microsoft gives it", () => {
+    const listed = {
+      ShortName: "en-US-AriaNeural",
+      Locale: "en-US",
+      Gender: "Female"
+    };
+    const list = parseVoiceList(
+      JSON.stringify([
+        {
+          ...listed,
+          VoiceTag: {
+            ContentCategories: ["News"],
+            VoicePersonalities: ["Positive", "Confident"]
+          }
+        },
+        {
+          ...listed,
+          VoiceTag: {
+            VoicePersonalities: "Positive"
+          }
+        }
+      ])
+    );
+    expect(list.ok && list.value.map(({ description }) => description)).toEqual(["Positive · Confident", undefined]);
+  });
+
   it("keeps a listed voice whose gender it does not know", () => {
     expect(parseVoiceList('[{"ShortName":"en-US-AvaNeural","Locale":"en-US","Gender":"Neutral"}]')).toEqual({
       ok: true,
