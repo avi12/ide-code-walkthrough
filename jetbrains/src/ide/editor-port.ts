@@ -2,12 +2,14 @@ import type { ProjectPath } from "@ide-code-walkthrough/shared";
 import { LineMark } from "@ide-code-walkthrough/shared/editor";
 import type { CardPlace, EditorCard, EditorFile, EditorPort, LineSpan } from "@ide-code-walkthrough/shared/editor";
 
+import { splitLines } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
+
 // Resolved by the host at every paint, so the highlights follow the IDE theme live
-const STEP_BACKGROUND: string = "color-mix(in srgb, accent 14%, background)";
-const FOCUS_BACKGROUND: string = "color-mix(in srgb, accent 34%, background)";
+const STEP_BACKGROUND = "color-mix(in srgb, accent 14%, background)";
+const FOCUS_BACKGROUND = "color-mix(in srgb, accent 34%, background)";
 
 /** The IDE theme's accent, which marks the step in the gutter and on the scrollbar. */
-const ACCENT_COLOR: string = "accent";
+const ACCENT_COLOR = "accent";
 
 const LAYER = {
   STEP: "additionalSyntax",
@@ -68,8 +70,8 @@ interface IdeFile extends EditorFile {
 
 /** The lines with text: the empty line after a final line break is no line a step can light or hang a card under. */
 export function lineCountOf(text: string) {
-  const lines: string[] = text.split(/\r\n|\r|\n/);
-  const hasFinalBreak: boolean = lines.length > 1 && lines.at(-1) === "";
+  const lines = splitLines(text);
+  const hasFinalBreak = lines.length > 1 && lines.at(-1) === "";
   return hasFinalBreak ? lines.length - 1 : lines.length;
 }
 
@@ -92,8 +94,8 @@ export function ideEditorPort({
   return {
     isShowingStepsWhileOff: false,
     async openFile(file) {
-      const path: string = absolutePath(file);
-      const document: { readonly text: string } | null = await calls.readDocument(path);
+      const path = absolutePath(file);
+      const document = await calls.readDocument(path);
       return document === null
         ? null
         : {
@@ -115,7 +117,7 @@ export function ideEditorPort({
         style: STYLE[mark]
       }),
     async mountCard(place) {
-      const embed: Embed = await calls.mountCard(embedTarget(place));
+      const embed = await calls.mountCard(embedTarget(place));
       return {
         moveTo: next => embed.moveTo(embedTarget(next)),
         dispose: () => embed.dispose()

@@ -1,12 +1,12 @@
 <script lang="ts">
   import { Role } from "@ide-code-walkthrough/shared";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
-  import { Button, Label, Panel } from "intellij-svelte/components";
+  import { translate } from "@ide-code-walkthrough/shared/i18n";
+  import { Button, HtmlPane, Label, Panel } from "intellij-svelte/components";
   import type { ChatView, TurnView, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
   import type { AnswerState } from "@/jetbrains/src/audio/answer-playback.svelte.ts";
   import { textHtml } from "@/jetbrains/src/view/html.ts";
-  import { LISTEN_LABELS } from "@ide-code-walkthrough/shared/page/answer-audio.svelte.ts";
-  import { HtmlPane } from "intellij-svelte/components";
+  import { LISTEN_LABELS } from "@ide-code-walkthrough/shared/chat";
 
   import Markdown from "@/jetbrains/entrypoints/shared/common/Markdown.svelte";
   import Walkthrough from "@/jetbrains/entrypoints/shared/chat/Walkthrough.svelte";
@@ -35,11 +35,7 @@
             isEnabled={!answer?.isPreparing}
             onclick={() => listen(turn.id)}
           >
-            {#if answer?.isPlaying}
-              {LISTEN_LABELS.PAUSE}
-            {:else}
-              {LISTEN_LABELS.PLAY}
-            {/if}
+            {translate(answer?.isPlaying ? LISTEN_LABELS.PAUSE : LISTEN_LABELS.PLAY)}
           </Button>
           <Label class="status" live="polite">{answer?.status ?? ""}</Label>
         </Panel>

@@ -1,17 +1,13 @@
-import type { ProjectPath } from "@ide-code-walkthrough/shared";
 import { absolutePath } from "@ide-code-walkthrough/shared/reliance";
 import { describe, expect, it, vi } from "vitest";
 
 import { configPorts } from "@/jetbrains/src/config/config-ports.ts";
-import { linesOf, projectLineReader } from "@/jetbrains/src/files/line-reader.ts";
 import { createChatPort, createStepPort } from "@/jetbrains/src/host/surface-ports.ts";
 import { lineCountOf } from "@/jetbrains/src/ide/editor-port.ts";
 import { memento } from "@/jetbrains/src/ide/memento.ts";
 import { secretVault } from "@/jetbrains/src/ide/secret-vault.ts";
 import { relativeTo, selectionPrefill } from "@/jetbrains/src/ide/selection-lines.ts";
 import { ideFileChanges, ideReferences } from "@/jetbrains/src/reliance/ide-reliance.ts";
-import { APP_TEXT } from "@/jetbrains/test/fakes.ts";
-import { brand } from "@/shared/src/brand.ts";
 
 describe("config ports", () => {
   it("read a key from the one document and write by merging into it", async () => {
@@ -160,32 +156,6 @@ describe("reliance over the IDE's workspace calls", () => {
     expect(heard).toEqual(["C:/w/a.ts"]);
     watch.dispose();
     expect(listeners.size).toBe(0);
-  });
-});
-
-describe("projectLineReader", () => {
-  const file = brand<ProjectPath>("src/app.ts");
-
-  it("reads the lines the IDE holds, unsaved edits included", async () => {
-    const read = projectLineReader({
-      root: "/work",
-      readDocument: () => Promise.resolve({ text: APP_TEXT })
-    });
-    expect((await read(file))?.length).toBe(20);
-    expect(linesOf("a\r\nb\rc\nd")).toEqual(["a", "b", "c", "d"]);
-  });
-
-  it("is undefined without a project or a readable file", async () => {
-    const none = projectLineReader({
-      root: undefined,
-      readDocument: () => Promise.resolve(null)
-    });
-    expect(await none(file)).toBeUndefined();
-    const missing = projectLineReader({
-      root: "/definitely/not/here",
-      readDocument: () => Promise.resolve(null)
-    });
-    expect(await missing(file)).toBeUndefined();
   });
 });
 

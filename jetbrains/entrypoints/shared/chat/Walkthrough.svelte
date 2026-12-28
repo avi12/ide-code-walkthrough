@@ -124,13 +124,6 @@
     background-color: var(--row-current);
   }
 
-  /* For rows drawn before the title button went, until the dev server redraws them; remove once it does */
-  :global(.link .title) {
-    padding: 2px 4px;
-    border: none;
-    background-color: transparent;
-  }
-
   .location {
     color: var(--muted);
     font-size: 11px;

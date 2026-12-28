@@ -1,7 +1,9 @@
+import { KEY_PROVIDERS } from "@ide-code-walkthrough/shared";
 import { createApiKeys } from "@ide-code-walkthrough/shared/host/secrets";
 import { describe, expect, it } from "vitest";
 
-import { createSettingsForm, KEY_PROVIDERS } from "@/jetbrains/src/settings/settings-form.ts";
+import { createSettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
+import { IDLE_FORM_PORTS, valuesConfig } from "@/jetbrains/test/fakes.ts";
 
 function newForm(values: Record<string, unknown> = {}) {
   const stored = new Map<string, string>();
@@ -27,33 +29,13 @@ function newForm(values: Record<string, unknown> = {}) {
         voices: [],
         unavailable: []
       }),
-    signInToVoices: () => Promise.resolve({ kind: "signedIn" }),
-    offeredAgents: () => Promise.resolve([]),
-    agentIcon: () => undefined,
-    logosLoaded: () => Promise.resolve(),
-    onLogosChange: () => () => {},
-    registryAgents: () => Promise.resolve([]),
-    installAgent: () => Promise.resolve(),
-    addedAgents: {
-      names: () => [],
-      remove: () => Promise.resolve()
-    },
+    ...IDLE_FORM_PORTS,
     preview: () =>
       Promise.resolve({
         kind: "failed" as const,
-        message: "offline"
+        reason: "offline"
       }),
-    config: {
-      reader: {
-        get: key => values[key]
-      },
-      writer: {
-        update(key, value) {
-          values[key] = value;
-          return Promise.resolve();
-        }
-      }
-    },
+    config: valuesConfig(values),
     apiKeys: () => apiKeys,
     onKeysChanged() {
       changes.push("keys");

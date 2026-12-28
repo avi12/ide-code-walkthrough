@@ -53,14 +53,12 @@
     <IconButton
       icon={IdeIcon.PREVIOUS}
       isEnabled={step.index > 0}
-      label={translate(TOOLTIPS.PREVIOUS_STEP)}
       onclick={() => send({ type: WalkthroughMessage.PREVIOUS })}
       tooltip={translate(TOOLTIPS.PREVIOUS_STEP)}
     />
     <IconButton
       icon={IdeIcon.NEXT}
       isEnabled={step.index < step.count - 1}
-      label={translate(TOOLTIPS.NEXT_STEP)}
       onclick={() => send({ type: WalkthroughMessage.NEXT })}
       tooltip={translate(TOOLTIPS.NEXT_STEP)}
     />

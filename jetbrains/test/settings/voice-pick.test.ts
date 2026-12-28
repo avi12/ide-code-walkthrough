@@ -1,5 +1,5 @@
 import { createCoreHost } from "@ide-code-walkthrough/shared/host";
-import { createEdgeEngine, createNarrationEngines, createNarrationService } from "@ide-code-walkthrough/shared/node";
+import { createNarrationEngines, createNarrationService, createSpeechEngine } from "@ide-code-walkthrough/shared/node";
 import type { OpenSocket } from "@ide-code-walkthrough/shared/node";
 import { CONFIG_KEYS } from "@ide-code-walkthrough/shared/settings";
 import { describe, expect, it, vi } from "vitest";
@@ -7,7 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 import { configPorts } from "@/jetbrains/src/config/config-ports.ts";
 import type { ConfigValues } from "@/jetbrains/src/config/config-ports.ts";
 import { createSettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
-import { fakeBackend, fakePorts, WALKTHROUGH_ANSWER } from "@/jetbrains/test/fakes.ts";
+import { fakeBackend, fakePorts, IDLE_FORM_PORTS, WALKTHROUGH_ANSWER } from "@/jetbrains/test/fakes.ts";
+import { createEdgeClient } from "@/shared/src/node/narration/edge/client.ts";
 
 /** A gateway that answers each request with one audio frame and records the voice its SSML names. */
 function recordingGateway() {
@@ -71,14 +72,16 @@ function wiredPlugin() {
         ...fake.ports.options,
         narration: createNarrationService({
           ...createNarrationEngines(),
-          microsoft: createEdgeEngine({
-            openSocket: gateway.open,
-            fetchVoiceText: () =>
-              Promise.resolve({
-                status: 200,
-                body: LISTED_VOICES
-              })
-          })
+          microsoft: createSpeechEngine(
+            createEdgeClient({
+              openSocket: gateway.open,
+              fetchVoiceText: () =>
+                Promise.resolve({
+                  status: 200,
+                  body: LISTED_VOICES
+                })
+            })
+          )
         })
       }
     }
@@ -86,20 +89,10 @@ function wiredPlugin() {
   const form = createSettingsForm({
     config,
     voices: () => host.narrationVoices(),
-    signInToVoices: () => Promise.resolve({ kind: "signedIn" }),
+    ...IDLE_FORM_PORTS,
     preview: text => host.previewVoice(text),
     apiKeys: () => host.apiKeys,
-    onKeysChanged: () => Promise.resolve(),
-    offeredAgents: () => Promise.resolve([]),
-    agentIcon: () => undefined,
-    logosLoaded: () => Promise.resolve(),
-    onLogosChange: () => () => {},
-    registryAgents: () => Promise.resolve([]),
-    installAgent: () => Promise.resolve(),
-    addedAgents: {
-      names: () => [],
-      remove: () => Promise.resolve()
-    }
+    onKeysChanged: () => Promise.resolve()
   });
   return {
     gateway,
@@ -111,35 +104,14 @@ function wiredPlugin() {
 
 describe("picking a narration voice", () => {
   it("previews in each voice picked", async () => {
-    const gateway = recordingGateway();
-    const values: Record<string, unknown> = { agent: "ollama" };
-    const fake = fakePorts({
-      backend: fakeBackend({ answer: WALKTHROUGH_ANSWER }),
-      values
-    });
-    const host = createCoreHost({
-      ports: {
-        ...fake.ports,
-        options: {
-          ...fake.ports.options,
-          narration: createNarrationService({
-            ...createNarrationEngines(),
-            microsoft: createEdgeEngine({
-              openSocket: gateway.open,
-              fetchVoiceText: () =>
-                Promise.resolve({
-                  status: 200,
-                  body: '[{"ShortName":"en-GB-OliverNeural","Locale":"en-GB","Gender":"Male"}]'
-                })
-            })
-          })
-        }
-      }
-    });
+    const { gateway, host, form } = wiredPlugin();
     for (const voice of ["en-GB-SoniaNeural", "en-GB-RyanNeural", "en-GB-OliverNeural"]) {
-      await fake.ports.config.writer.update(CONFIG_KEYS.NARRATION_VOICE, voice);
+      await form.change({
+        key: CONFIG_KEYS.NARRATION_VOICE,
+        value: voice
+      });
       const outcome = await host.previewVoice("Hello! This is how I read your code walkthrough.");
-      expect(outcome.kind).toBe("ready");
+      expect(outcome.kind).toBe("spoken");
     }
     expect(gateway.voices).toEqual(["en-GB-SoniaNeural", "en-GB-RyanNeural", "en-GB-OliverNeural"]);
   });

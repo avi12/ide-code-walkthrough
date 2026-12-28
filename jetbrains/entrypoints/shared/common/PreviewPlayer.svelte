@@ -8,7 +8,6 @@
   import { ACCESSIBLE_NAMES, TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
   import type { ClipAudio } from "@ide-code-walkthrough/shared/page/clip-audio.ts";
 
-
   const PROGRESS_MS = 100;
 
   // The voice preview: plays the sample on the IDE's speakers, and tells how far it has got
@@ -85,7 +84,7 @@
   }
 </script>
 
-<IconButton icon={IdeIcon.RESTART} label={translate(TOOLTIPS.FROM_START)} onclick={rewind} tooltip={translate(TOOLTIPS.FROM_START)} />
+<IconButton icon={IdeIcon.RESTART} onclick={rewind} tooltip={translate(TOOLTIPS.FROM_START)} />
 <IconButton
   icon={isPlaying ? IdeIcon.PAUSE : IdeIcon.PLAY}
   label={translate(ACCESSIBLE_NAMES.PREVIEW)}

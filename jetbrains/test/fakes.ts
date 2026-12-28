@@ -9,6 +9,7 @@ import { ideEditorPort } from "@/jetbrains/src/ide/editor-port.ts";
 import type { EditorCalls } from "@/jetbrains/src/ide/editor-port.ts";
 import { HINTS } from "@/jetbrains/src/ide/hints.ts";
 import { memento } from "@/jetbrains/src/ide/memento.ts";
+import type { createSettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 
 export { fakeBackend, stepAt, WALKTHROUGH_ANSWER } from "@ide-code-walkthrough/shared/testing";
 
@@ -71,6 +72,36 @@ export function recordingEditor() {
   };
 }
 
+/** The settings ports over plain values, by key. */
+export function valuesConfig(values: Record<string, unknown>) {
+  return {
+    reader: {
+      get: key => values[key]
+    },
+    writer: {
+      update(key, value) {
+        values[key] = value;
+        return Promise.resolve();
+      }
+    }
+  } satisfies HostPorts["config"];
+}
+
+/** What a Settings page asks of the world outside it, when the test is about none of it. */
+export const IDLE_FORM_PORTS = {
+  signInToVoices: () => Promise.resolve({ kind: "signedIn" }),
+  offeredAgents: () => Promise.resolve([]),
+  agentIcon: () => undefined,
+  logosLoaded: () => Promise.resolve(),
+  onLogosChange: () => () => {},
+  registryAgents: () => Promise.resolve([]),
+  installAgent: () => Promise.resolve(),
+  addedAgents: {
+    names: () => [],
+    remove: () => Promise.resolve()
+  }
+} satisfies Partial<Parameters<typeof createSettingsForm>[0]>;
+
 /** The ports of a host whose IDE is a set of recordings. */
 export function fakePorts({ backend, values }: { backend: AgentBackend; values: Record<string, unknown> }) {
   const chatMessages: ChatHostMessage[] = [];
@@ -85,17 +116,7 @@ export function fakePorts({ backend, values }: { backend: AgentBackend; values: 
   const narration = fakeNarration();
   const ports = {
     root: PROJECT_ROOT,
-    config: {
-      reader: {
-        get: key => values[key]
-      },
-      writer: {
-        update(key, value) {
-          values[key] = value;
-          return Promise.resolve();
-        }
-      }
-    },
+    config: valuesConfig(values),
     memento: memento({
       getItem: key => stored.get(key) ?? null,
       setItem: (key, value) => stored.set(key, value)
@@ -123,7 +144,6 @@ export function fakePorts({ backend, values }: { backend: AgentBackend; values: 
       }
     },
     files: undefined,
-    readLines: () => Promise.resolve(undefined),
     notifier: {
       info: message => informed.push(message),
       warn: message => informed.push(message)

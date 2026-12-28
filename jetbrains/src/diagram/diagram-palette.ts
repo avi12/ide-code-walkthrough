@@ -1,18 +1,16 @@
+import type { ThemeColors } from "intellij-svelte/ide";
+
 import { DiagramLook, FIXED_PALETTES, opaqueColor } from "@/shared/src/node/diagram/palette.ts";
 import type { DiagramPalette } from "@/shared/src/node/diagram/palette.ts";
 
-/** The colours of the IDE under the keys `readThemeColors` answers with; the ones a diagram is drawn from. */
-export interface ThemeColors {
-  readonly background: string;
-  readonly foreground: string;
-  readonly selection: string;
-  readonly accent: string;
-  readonly lineNumber: string;
-  readonly gutterBackground: string;
-}
+/** The colours of the IDE that a diagram is drawn from. */
+type DiagramColors = Pick<
+  ThemeColors,
+  "background" | "foreground" | "selection" | "accent" | "lineNumber" | "gutterBackground"
+>;
 
 /** The IDE's colours as the diagram's: the editor's ground and text, the selection for nodes, the accent for outlines. */
-export function paletteFromTheme(colors: ThemeColors) {
+export function paletteFromTheme(colors: DiagramColors) {
   const fallback = FIXED_PALETTES[DiagramLook.DARK];
   return {
     background: opaqueColor({

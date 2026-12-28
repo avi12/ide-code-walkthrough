@@ -27,14 +27,12 @@ export function createChatPort() {
   return {
     /** Starts delivering to `view`; the returned function stops it, unless another view attached since. */
     attach: line.attach,
-    showState: (...args: Parameters<ChatSurface["showState"]>) => line.view?.showState(...args),
-    showAnswerNarration: (...args: Parameters<ChatSurface["showAnswerNarration"]>) =>
-      line.view?.showAnswerNarration(...args),
-    showAnswerNarrationFailed: (...args: Parameters<ChatSurface["showAnswerNarrationFailed"]>) =>
-      line.view?.showAnswerNarrationFailed(...args),
-    focusPrompt: (...args: Parameters<ChatSurface["focusPrompt"]>) => line.view?.focusPrompt(...args),
-    insertPrompt: (...args: Parameters<ChatSurface["insertPrompt"]>) => line.view?.insertPrompt(...args),
-    showVoiceTyping: (...args: Parameters<ChatSurface["showVoiceTyping"]>) => line.view?.showVoiceTyping(...args),
+    showState: view => line.view?.showState(view),
+    showAnswerNarration: view => line.view?.showAnswerNarration(view),
+    showAnswerNarrationFailed: view => line.view?.showAnswerNarrationFailed(view),
+    focusPrompt: view => line.view?.focusPrompt(view),
+    insertPrompt: view => line.view?.insertPrompt(view),
+    showVoiceTyping: view => line.view?.showVoiceTyping(view),
     showClip() {
       // The IDE's speakers play the clips in the views themselves, so no host reports where one is
     }
@@ -50,10 +48,9 @@ export function createStepPort() {
   return {
     /** Starts delivering to `view`; the returned function stops it, unless another view attached since. */
     attach: line.attach,
-    showStep: (...args: Parameters<StepSurface["showStep"]>) => line.view?.showStep(...args),
-    showNarration: (...args: Parameters<StepSurface["showNarration"]>) => line.view?.showNarration(...args),
-    showNarrationFailed: (...args: Parameters<StepSurface["showNarrationFailed"]>) =>
-      line.view?.showNarrationFailed(...args),
+    showStep: view => line.view?.showStep(view),
+    showNarration: view => line.view?.showNarration(view),
+    showNarrationFailed: view => line.view?.showNarrationFailed(view),
     showClip() {
       // The IDE's speakers play the clips in the views themselves, so no host reports where one is
     },

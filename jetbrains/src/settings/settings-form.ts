@@ -1,39 +1,28 @@
 import {
   acpNameOf,
-  API_PROVIDERS,
-  ApiAccess,
   apiProviderById,
   buildSubtitleSpans,
   BUILT_IN_AGENT_IDS,
-  BuiltInAgentId,
   createVoiceCatalog,
-  isAcpAgentId
+  isAcpAgentId,
+  KEY_PROVIDERS,
+  SynthesisKind
 } from "@ide-code-walkthrough/shared";
-import type {
-  AcpAgentName,
-  AgentId,
-  ApiProvider,
-  VoiceListing,
-  VoiceName,
-  VoiceProvider
-} from "@ide-code-walkthrough/shared";
+import type { AcpAgentName, AgentId, VoiceListing, VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
 import { agentCatalog, installableAgents, landingPageOf, verifyProvider } from "@ide-code-walkthrough/shared/host";
 import type { InstallableAgent } from "@ide-code-walkthrough/shared/host";
 import type { ApiKeys } from "@ide-code-walkthrough/shared/host/secrets";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import {
   CLI_REGISTRY_NAMES,
-  executableName,
   isAcpCliTool,
   isCliTool,
-  NarrationOutcomeKind,
   stringRecordSchema,
   watchInstalls
 } from "@ide-code-walkthrough/shared/node";
-import type { RegistryAgent } from "@ide-code-walkthrough/shared/node";
-import type { NarrationService, SignInResult } from "@ide-code-walkthrough/shared/node";
-import { CONFIG_KEYS, MicMode, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
-import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
+import type { NarrationService, RegistryAgent, SignInResult } from "@ide-code-walkthrough/shared/node";
+import { CONFIG_KEYS, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
+import type { ConfigKey, ConfigReader, ConfigWriter, MicMode } from "@ide-code-walkthrough/shared/settings";
 
 const MILLISECONDS = 1000;
 
@@ -73,13 +62,6 @@ function agentStatus({ isOffered, isAcp, isApi }: { isOffered: boolean; isAcp: b
         note: translate("jb_status_not_found_note")
       };
 }
-
-export { MicMode };
-
-/** The providers whose API key the user sets (the local servers need none, except the generic OpenAI-compatible one). */
-export const KEY_PROVIDERS = API_PROVIDERS.filter(
-  provider => provider.access === ApiAccess.KEY_REQUIRED || provider.id === BuiltInAgentId.OPENAI_COMPATIBLE
-);
 
 /** Where an agent of the Settings page is listed: run on this machine, or reached over a provider's API. */
 export const AgentKind = {
@@ -265,8 +247,6 @@ export function createSettingsForm({
   const form = {
     values,
     change,
-    /** Every built-in agent, then the ACP agents found here. */
-    /** Installs the registry agent of a row `agents` offered, and reads the agents again. */
     /** Checks a provider with the key typed for it (else the saved one) and the address typed for it. */
     async verify({ agent, typedKey }: { agent: AgentId; typedKey: string }) {
       const provider = apiProviderById(agent);
@@ -303,6 +283,7 @@ export function createSettingsForm({
       });
       await onKeysChanged();
     },
+    /** Every built-in agent, then the ACP agents found here, then what the registry offers to install. */
     async agents() {
       const [offered, registry] = await Promise.all([offeredAgents(), registryAgents().catch(() => []), logosLoaded()]);
       // The IDE answers for ACP agents: those it has are offered, and the ACP tools this extension knows are not listed
@@ -363,7 +344,7 @@ export function createSettingsForm({
         }
 
         stopInstalls = watchInstalls({
-          commands: missing.flatMap(entry => (isCliTool(entry.agent) ? [executableName(entry.agent)] : [])),
+          commands: missing.flatMap(entry => (isCliTool(entry.agent) ? [entry.agent] : [])),
           environment: process.env,
           async onInstalled() {
             await onKeysChanged();
@@ -396,20 +377,18 @@ export function createSettingsForm({
       return createVoiceCatalog(await voices());
     },
     /** Signs in to a company whose voices speak only for a signed-in listener. */
-    signIn(provider: VoiceProvider) {
-      return signInToVoices(provider);
-    },
+    signIn: signInToVoices,
     /** `text` said aloud in the chosen voice at the chosen speed. */
     async preview(text: string) {
       const result = await synthesize(text);
-      if (result.kind !== NarrationOutcomeKind.READY) {
+      if (result.kind !== SynthesisKind.SPOKEN) {
         return {
           kind: PreviewKind.FAILED,
-          message: result.message
+          message: result.reason
         } satisfies Preview;
       }
 
-      const { clip } = result.outcome;
+      const { clip } = result;
       return {
         kind: PreviewKind.READY,
         audio: Buffer.from(clip.audio).toString("base64"),
@@ -420,7 +399,7 @@ export function createSettingsForm({
       } satisfies Preview;
     },
     async saveApiKey({ providerId, key }: { providerId: string; key: string }) {
-      const provider: ApiProvider | undefined = apiProviderById(providerId);
+      const provider = apiProviderById(providerId);
       if (provider === undefined || key.trim() === "") {
         return;
       }
@@ -445,5 +424,3 @@ export function createSettingsForm({
 }
 
 export type SettingsForm = ReturnType<typeof createSettingsForm>;
-
-export { CONFIG_KEYS };

@@ -18,7 +18,7 @@ import {
 import type { SendToHost } from "@ide-code-walkthrough/shared/page/step-session.svelte.ts";
 import type { WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
 import { decodeSwapState, isKeptRun } from "@ide-code-walkthrough/shared/session";
-import { readDocument, readEditor, readProjectInfo, resolveReferences } from "intellij-svelte/ide";
+import { readEditor, readProjectInfo, resolveReferences } from "intellij-svelte/ide";
 import {
   addEventListener,
   credentials,
@@ -34,8 +34,6 @@ import { z } from "zod";
 import { pluginConfig, pluginSettings } from "@/jetbrains/src/config/plugin-settings.ts";
 import { createDiagramDrawer } from "@/jetbrains/src/diagram/diagram-drawer.ts";
 import { RENDERER_FOLDER, rendererPublicPath } from "@/jetbrains/src/diagram/renderer-location.ts";
-import { projectLineReader } from "@/jetbrains/src/files/line-reader.ts";
-import { diskProjectFiles } from "@/jetbrains/src/files/project-files.ts";
 import { createLifetime } from "@/jetbrains/src/host/lifetime.ts";
 import { type ChatPort, createChatPort, createStepPort } from "@/jetbrains/src/host/surface-ports.ts";
 import { applyContext } from "@/jetbrains/src/ide/action-state.ts";
@@ -59,12 +57,13 @@ import { leftRuns } from "@/jetbrains/src/view/memory/swap-memory.ts";
 import { createUiMemory, type UiMemory } from "@/jetbrains/src/view/memory/ui-memory.ts";
 import { createGuard } from "@/shared/src/guard.ts";
 import { diskFileHasher } from "@/shared/src/node/files/disk-file-hasher.ts";
+import { diskProjectFiles } from "@/shared/src/node/files/disk-project-files.ts";
 
 /** The chat tool window's title, which is its id. */
 const CHAT_TOOL_WINDOW = "Code Walkthrough";
 
 /** What the chat component takes: the line the host updates it by, and what it asks of the host. */
-export interface ChatBinding {
+interface ChatBinding {
   readonly port: ChatPort;
   readonly icons: Icons;
   readonly memory: UiMemory;
@@ -143,9 +142,7 @@ async function start({ stepEmbed, signal }: WalkthroughSetup & { signal: AbortSi
       calls: ideEditorCalls({
         stepEmbed,
         card,
-        warn(message) {
-          balloonNotifier.warn(message);
-        }
+        warn: balloonNotifier.warn
       }),
       absolutePath: file => (root === undefined ? file : `${root}/${file}`)
     })
@@ -175,10 +172,6 @@ async function start({ stepEmbed, signal }: WalkthroughSetup & { signal: AbortSi
     addAgent() {
       void runtime.openOptionsPage();
     },
-    readLines: projectLineReader({
-      root,
-      readDocument
-    }),
     notifier: balloonNotifier,
     hints: HINTS,
     openExternal: open,
@@ -209,11 +202,7 @@ async function start({ stepEmbed, signal }: WalkthroughSetup & { signal: AbortSi
       offeredAgents: () => bindings.host.offeredAgents(),
       logosLoaded: () => bindings.host.loadLogos(),
       registryAgents: () => readPublicRegistry({ cacheFile: registryCacheFile(logoFolder) }),
-      installAgent: ({ agent, signal }) =>
-        addRegistryAgent({
-          agent,
-          signal
-        }),
+      installAgent: addRegistryAgent,
       addedAgents: {
         names: () => readAcpConfig(acpConfigPath(homedir())).servers.map(server => server.name),
         remove: name =>
@@ -343,7 +332,7 @@ export function createWalkthrough(setup: WalkthroughSetup) {
       const { basePath } = await readProjectInfo();
       host.focusPrompt(
         selectionPrefill({
-          root: basePath?.replaceAll("\\", "/"),
+          root: basePath ?? undefined,
           editor
         })
       );
@@ -360,5 +349,3 @@ export function createWalkthrough(setup: WalkthroughSetup) {
     }
   };
 }
-
-export type Walkthrough = ReturnType<typeof createWalkthrough>;

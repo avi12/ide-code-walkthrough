@@ -10,34 +10,39 @@ const ACTION_NAME = {
 
 let last: ContextState | undefined;
 
+function send(change: Promise<unknown>) {
+  void change.catch(() => undefined);
+}
+
 function setEnabled({ name, isEnabled }: { name: string; isEnabled: boolean }) {
-  return isEnabled ? action.enable(name) : action.disable(name);
+  send(isEnabled ? action.enable(name) : action.disable(name));
 }
 
 /** Greys Next and Previous at the ends of the walkthrough and checks Show in the Editor; only what changed is sent. */
 export function applyContext(state: ContextState) {
-  const changes = [
-    state.canNext !== last?.canNext &&
-      (() =>
-        setEnabled({
-          name: ACTION_NAME.NEXT,
-          isEnabled: state.canNext
-        })),
-    state.canPrevious !== last?.canPrevious &&
-      (() =>
-        setEnabled({
-          name: ACTION_NAME.PREVIOUS,
-          isEnabled: state.canPrevious
-        })),
-    state.isEditorShown !== last?.isEditorShown &&
-      (() =>
-        action.setSelected({
-          name: ACTION_NAME.TOGGLE_IN_EDITOR,
-          isSelected: state.isEditorShown
-        }))
-  ].filter(change => change !== false);
+  const before = last;
   last = state;
-  for (const change of changes) {
-    void change().catch(() => undefined);
+
+  if (state.canNext !== before?.canNext) {
+    setEnabled({
+      name: ACTION_NAME.NEXT,
+      isEnabled: state.canNext
+    });
+  }
+
+  if (state.canPrevious !== before?.canPrevious) {
+    setEnabled({
+      name: ACTION_NAME.PREVIOUS,
+      isEnabled: state.canPrevious
+    });
+  }
+
+  if (state.isEditorShown !== before?.isEditorShown) {
+    send(
+      action.setSelected({
+        name: ACTION_NAME.TOGGLE_IN_EDITOR,
+        isSelected: state.isEditorShown
+      })
+    );
   }
 }
