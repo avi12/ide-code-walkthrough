@@ -77,7 +77,7 @@ export async function answerRequest({
       return null;
     }
     case INCOMING_REQUESTS.VOICES: {
-      const voices = await host.narrationVoices();
+      const { voices } = await host.narrationVoices();
       return {
         current: host.settings().narration.voice,
         voices: voices.map(voice => ({

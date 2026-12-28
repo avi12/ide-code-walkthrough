@@ -136,7 +136,12 @@ describe("frames", () => {
 
 describe("chunks", () => {
   it("keeps short text whole", () => {
-    expect(splitIntoChunks({ text: "Hello there." })).toEqual([
+    expect(
+      splitIntoChunks({
+        text: "Hello there.",
+        maxLength: 20
+      })
+    ).toEqual([
       {
         text: "Hello there.",
         start: 0
@@ -155,6 +160,15 @@ describe("chunks", () => {
       expect(chunk.text.length).toBeLessThanOrEqual(20);
       expect(text.slice(chunk.start, chunk.start + chunk.text.length)).toBe(chunk.text);
     }
+  });
+
+  it("splits after a Chinese sentence, which no space follows", () => {
+    expect(
+      splitIntoChunks({
+        text: "这是第一句话。这是第二句话。",
+        maxLength: 10
+      }).map(chunk => chunk.text)
+    ).toEqual(["这是第一句话。", "这是第二句话。"]);
   });
 
   it("hard-cuts text without spaces", () => {
@@ -222,8 +236,17 @@ describe("assembleClip", () => {
     };
     const clip = assembleClip({
       text,
-      chunks: [first, second]
+      chunks: [first, second],
+      bitsPerSecond: 48_000
     });
+    // The same bytes at 64 kbit/s last three quarters of a second
+    expect(
+      assembleClip({
+        text,
+        chunks: [first, second],
+        bitsPerSecond: 64_000
+      }).words[2]?.offsetMilliseconds
+    ).toBe(800);
     expect(clip.audio).toHaveLength(6010);
     expect(clip.mimeType).toBe("audio/mpeg");
     expect(clip.words).toEqual([

@@ -1,7 +1,7 @@
 import type { TextChunk } from "@/shared/src/narration/speech/types.ts";
 
-export const MAX_CHUNK_LENGTH = 3000;
-const SENTENCE_ENDS = [". ", "! ", "? ", "\n"];
+// Chinese and Japanese put no space after a sentence
+const SENTENCE_ENDS = [". ", "! ", "? ", "\n", "。", "！", "？"];
 const MIN_SENTENCE_CUT_RATIO = 0.5;
 
 function chunkEnd({ text, start, maxLength }: { text: string; start: number; maxLength: number }) {
@@ -22,8 +22,8 @@ function chunkEnd({ text, start, maxLength }: { text: string; start: number; max
   return space > 0 ? start + space : limit;
 }
 
-/** Our chunk size and cut points, not the service's: a sentence end past half the chunk beats the last space. */
-export function splitIntoChunks({ text, maxLength = MAX_CHUNK_LENGTH }: { text: string; maxLength?: number }) {
+/** The cut points are ours, not a service's: a sentence end past half the chunk beats the last space. */
+export function splitIntoChunks({ text, maxLength }: { text: string; maxLength: number }) {
   const chunks: TextChunk[] = [];
   let start = 0;
   while (start < text.length) {

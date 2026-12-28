@@ -39,6 +39,8 @@ export interface Devtools {
 export interface BrowserLaunch {
   readonly browser: string;
   readonly args: readonly string[];
+  /** Whether a person is to see the window (to sign in); otherwise it stays hidden. */
+  readonly isWindowShown?: boolean;
 }
 
 interface Waiting {
@@ -54,10 +56,10 @@ function parseMessage(text: string) {
   }
 }
 
-export function launchDevtools({ browser, args }: BrowserLaunch) {
+export function launchDevtools({ browser, args, isWindowShown = false }: BrowserLaunch) {
   const child = spawn(browser, ["--remote-debugging-pipe", ...args], {
     stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"],
-    windowsHide: true
+    windowsHide: !isWindowShown
   });
   const [, , , input, output] = child.stdio;
   const hasPipe = input instanceof Writable && output instanceof Readable;

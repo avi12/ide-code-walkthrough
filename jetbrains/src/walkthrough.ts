@@ -12,7 +12,8 @@ import {
   readAcpConfig,
   readPublicRegistry,
   registryCacheFile,
-  removeAcpServer
+  removeAcpServer,
+  signInToProvider
 } from "@ide-code-walkthrough/shared/node";
 import type { SendToHost } from "@ide-code-walkthrough/shared/page/step-session.svelte.ts";
 import type { WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
@@ -33,9 +34,9 @@ import { z } from "zod";
 import { pluginConfig, pluginSettings } from "@/jetbrains/src/config/plugin-settings.ts";
 import { createDiagramDrawer } from "@/jetbrains/src/diagram/diagram-drawer.ts";
 import { RENDERER_FOLDER, rendererPublicPath } from "@/jetbrains/src/diagram/renderer-location.ts";
-import { diskFileHasher } from "@/jetbrains/src/files/file-hasher.ts";
 import { projectLineReader } from "@/jetbrains/src/files/line-reader.ts";
 import { diskProjectFiles } from "@/jetbrains/src/files/project-files.ts";
+import { createLifetime } from "@/jetbrains/src/host/lifetime.ts";
 import { type ChatPort, createChatPort, createStepPort } from "@/jetbrains/src/host/surface-ports.ts";
 import { applyContext } from "@/jetbrains/src/ide/action-state.ts";
 import { ideEditorCalls } from "@/jetbrains/src/ide/editor-calls.ts";
@@ -57,6 +58,7 @@ import { createModelFiles } from "@/jetbrains/src/view/art/model-art.ts";
 import { leftRuns } from "@/jetbrains/src/view/memory/swap-memory.ts";
 import { createUiMemory, type UiMemory } from "@/jetbrains/src/view/memory/ui-memory.ts";
 import { createGuard } from "@/shared/src/guard.ts";
+import { diskFileHasher } from "@/shared/src/node/files/disk-file-hasher.ts";
 
 /** The chat tool window's title, which is its id. */
 const CHAT_TOOL_WINDOW = "Code Walkthrough";
@@ -108,7 +110,8 @@ import.meta.hot?.accept(["@ide-code-walkthrough/shared/host"], ([next]) => {
 const hostModuleShape = z.looseObject({ createCoreHost: z.custom(value => typeof value === "function") });
 const isHostModule = createGuard(z.custom<typeof HostModule>(createGuard(hostModuleShape)));
 
-async function start({ stepEmbed }: WalkthroughSetup) {
+/** Starts a host; answers undefined, leaving nothing behind, when `signal` says the plugin stopped meanwhile. */
+async function start({ stepEmbed, signal }: WalkthroughSetup & { signal: AbortSignal }) {
   const { basePath } = await readProjectInfo();
   const root = basePath?.replaceAll("\\", "/");
   const chat = createChatPort();
@@ -186,6 +189,11 @@ async function start({ stepEmbed }: WalkthroughSetup) {
       applyContext(context);
     }
   };
+  // From here to the end nothing waits, so a stop comes either before the host is there or after it listens for one
+  if (signal.aborted) {
+    return undefined;
+  }
+
   const bindings = { host: createCoreHost({ ports }) };
   const swapListeners = new Set<() => void>();
   const agentIcons = createModelFiles(`${logoFolder}/icons`);
@@ -196,6 +204,7 @@ async function start({ stepEmbed }: WalkthroughSetup) {
       apiKeys: () => bindings.host.apiKeys,
       onKeysChanged: () => bindings.host.refreshAgents(),
       voices: () => bindings.host.narrationVoices(),
+      signInToVoices: provider => signInToProvider({ provider }),
       preview: text => bindings.host.previewVoice(text),
       offeredAgents: () => bindings.host.offeredAgents(),
       logosLoaded: () => bindings.host.loadLogos(),
@@ -311,24 +320,21 @@ async function start({ stepEmbed }: WalkthroughSetup) {
 /** The plugin, started on first use: by the project opening, a tool window or an action, whichever comes first. */
 export function createWalkthrough(setup: WalkthroughSetup) {
   followIdeLanguage();
-  let running: Promise<Running> | undefined;
-
-  function ready() {
-    running ??= outsideEntrypoints(() => start(setup));
-    return running;
-  }
-
-  // A host disposed with its page is spent: whatever asks next starts a new one
-  addEventListener("pagehide", () => {
-    running = undefined;
-  });
+  const { ready, abandon, take } = createLifetime<Running>(signal =>
+    outsideEntrypoints(() =>
+      start({
+        ...setup,
+        signal
+      })
+    )
+  );
+  addEventListener("pagehide", abandon);
 
   return {
     ready,
     async dispose(options?: { isSwapped: boolean }) {
-      const spent = running;
-      running = undefined;
-      (await spent)?.dispose(options);
+      const spent = await take();
+      spent?.dispose(options);
     },
     /** Brings the chat forward with its prompt focused, starting with a question about the selection when there is one. */
     async ask() {

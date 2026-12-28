@@ -13,7 +13,8 @@ import {
 } from "@/shared/src/narration/index.ts";
 import type { SpokenWord } from "@/shared/src/narration/index.ts";
 import type { RatePercent } from "@/shared/src/narration/index.ts";
-import { RETRY_POLICIES, withRetry } from "@/shared/src/net/retry.ts";
+import { ChunkOutcomeKind, speakWithRetry } from "@/shared/src/node/narration/voice-client.ts";
+import type { ChunkAttempt, ChunkOutcome } from "@/shared/src/node/narration/voice-client.ts";
 import { openNodeWebSocket } from "@/shared/src/node/web-socket.ts";
 
 import { EDGE_USER_AGENT, SEC_MS_GEC_VERSION, secMsGec, SYNTHESIZE_URL, TRUSTED_CLIENT_TOKEN } from "./constants.ts";
@@ -33,25 +34,6 @@ export interface SpeechSocket {
 
 /** The seam tests fake: opens a socket to `url` and reports into `handlers`. */
 export type OpenSocket = (connection: { url: string; handlers: SocketHandlers }) => SpeechSocket;
-
-export const ChunkOutcomeKind = {
-  SPOKEN: "spoken",
-  FAILED: "failed",
-  /** The service closed with 1007: it will not speak in this voice, and asking again changes nothing. */
-  REFUSED: "refused"
-} as const;
-
-/** What one synthesis request came back with. */
-export type ChunkOutcome =
-  | {
-      readonly kind: typeof ChunkOutcomeKind.SPOKEN;
-      readonly audio: Uint8Array;
-      readonly words: readonly SpokenWord[];
-    }
-  | {
-      readonly kind: typeof ChunkOutcomeKind.FAILED | typeof ChunkOutcomeKind.REFUSED;
-      readonly reason: string;
-    };
 
 const NORMAL_CLOSURE_CODE = 1000;
 /** The close code the service answers a voice it does not offer with. */
@@ -100,12 +82,6 @@ export function openEdgeSocket({ url, handlers }: Parameters<OpenSocket>[0]) {
   } satisfies SpeechSocket;
 }
 
-interface Attempt {
-  readonly outcome: ChunkOutcome;
-  /** The connection was refused, dropped or went quiet, so asking again can succeed. Speech costs nothing. */
-  readonly isDropped: boolean;
-}
-
 /** One socket per request, as Edge opens it: speech.config, then the SSML, then frames until turn.end. */
 function attemptChunk({
   text,
@@ -122,7 +98,7 @@ function attemptChunk({
   now?: () => Date;
   signal?: AbortSignal;
 }) {
-  return new Promise<Attempt>(resolve => {
+  return new Promise<ChunkAttempt>(resolve => {
     const audioParts: Uint8Array[] = [];
     const words: SpokenWord[] = [];
     const link: { socket: SpeechSocket | undefined } = { socket: undefined };
@@ -268,14 +244,11 @@ function attemptChunk({
   });
 }
 
-/** Synthesizes one chunk, asking again while the gateway turns the connection down or it drops. */
+/** Synthesizes one chunk; the gateway answers a share of handshakes with 429, and takes the same request a moment later. */
 export async function synthesizeChunk(request: Parameters<typeof attemptChunk>[0]) {
-  const attempt = await withRetry({
+  const { outcome } = await speakWithRetry({
     attempt: () => attemptChunk(request),
-    // The gateway answers a share of handshakes with 429, and takes the same request a moment later
-    judge: result => (result.isDropped ? {} : undefined),
-    policy: RETRY_POLICIES.speech,
     signal: request.signal
   });
-  return attempt.outcome;
+  return outcome;
 }

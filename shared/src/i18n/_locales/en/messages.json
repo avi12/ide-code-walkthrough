@@ -339,7 +339,36 @@
     }
   },
   "voices_unavailable": {
-    "message": "Couldn't get the Read Aloud voice list. Check the connection and try again."
+    "message": "Couldn't get $COMPANY$'s voices. Check the connection and try again.",
+    "description": "Warning when a company's list of narration voices cannot be fetched",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Microsoft"
+      }
+    }
+  },
+  "voice_any_language": {
+    "message": "Any language",
+    "description": "In a list of languages: the voices that read whichever language the text is in"
+  },
+  "voice_accent": {
+    "message": "$REGION$ accent",
+    "description": "Behind a voice's name: the accent it reads English in, by region",
+    "placeholders": {
+      "region": {
+        "content": "$1",
+        "example": "UK"
+      }
+    }
+  },
+  "voice_gender_female": {
+    "message": "Female",
+    "description": "Behind a voice's name: how it sounds"
+  },
+  "voice_gender_male": {
+    "message": "Male",
+    "description": "Behind a voice's name: how it sounds"
   },
   "voice_language_title": {
     "message": "Narration voice (1 of 2): language"
@@ -373,6 +402,57 @@
   },
   "narration_off": {
     "message": "Narration is turned off in Settings"
+  },
+  "narration_no_text": {
+    "message": "There is no text to read aloud"
+  },
+  "narration_no_audio": {
+    "message": "The voice service sent no audio for $VOICE$",
+    "placeholders": {
+      "voice": {
+        "content": "$1",
+        "example": "en-US-AriaNeural"
+      }
+    }
+  },
+  "narration_google_silent": {
+    "message": "Google's speech service didn't answer"
+  },
+  "narration_google_refused": {
+    "message": "Google's speech service refused the request ($STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "narration_google_unreadable": {
+    "message": "Google's speech service couldn't read this text"
+  },
+  "narration_google_dropped": {
+    "message": "The connection to Google's speech service dropped before the audio finished"
+  },
+  "narration_google_failed": {
+    "message": "Google's speech service failed: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "fetch failed"
+      }
+    }
+  },
+  "narration_google_no_key": {
+    "message": "Google's speech service can't be reached: Gemini's page doesn't give what it takes"
+  },
+  "narration_google_unknown_voice": {
+    "message": "Google has no voice named $VOICE$. Pick another in the settings.",
+    "placeholders": {
+      "voice": {
+        "content": "$1",
+        "example": "google-Orbit"
+      }
+    }
   },
   "narration_failed": {
     "message": "Could not read this aloud: $REASON$",
@@ -453,7 +533,7 @@
     "message": "Diagram"
   },
   "voice_preview_sample": {
-    "message": "Hello! This is how I read your code walkthrough.",
+    "message": "Hi! This is how I read your code.",
     "description": "The sentence a voice reads right after it is picked"
   },
   "voice_preview_play": {
@@ -722,13 +802,13 @@
     "message": "The address of each API agent's server, by agent id, for example `{ \"ollama\": \"http://localhost:11434\" }`. An agent with no entry uses its default address."
   },
   "manifest_setting_narration_enabled_description": {
-    "message": "Offer to read each step's narration aloud with an Edge Read Aloud voice."
+    "message": "Offer to read each step's narration aloud. The text is sent to the company of the voice you pick, Microsoft or Google."
   },
   "manifest_setting_narration_autoplay_description": {
     "message": "Start reading a step aloud as soon as it opens."
   },
   "manifest_setting_narration_voice_description": {
-    "message": "The Edge Read Aloud voice, by short name, for example en-US-AriaNeural."
+    "message": "The voice, by short name: one of Microsoft Edge's, for example en-US-AriaNeural, or one of Google Gemini's, for example google-Orbit."
   },
   "manifest_setting_narration_rate_description": {
     "message": "How much faster (positive) or slower (negative) than the voice's normal speed to speak, in percent."
@@ -892,25 +972,63 @@
     "message": "Base URL",
     "description": "Field name"
   },
+  "jb_voices_from": {
+    "message": "Voices from",
+    "description": "Field name: the company whose voices are offered"
+  },
   "jb_language": {
     "message": "Language",
     "description": "Field name"
-  },
-  "jb_language_placeholder": {
-    "message": "Type to find a language",
-    "description": "Placeholder of the language field"
   },
   "jb_voice": {
     "message": "Voice",
     "description": "Field name"
   },
+  "jb_voice_company_note": {
+    "message": "The text read aloud is sent to $COMPANY$",
+    "description": "Under the voice: where the text goes",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Microsoft"
+      }
+    }
+  },
   "jb_speed": {
     "message": "Speed",
     "description": "Field name"
   },
+  "jb_speed_normal": {
+    "message": "Normal",
+    "description": "Beside the speed slider"
+  },
+  "jb_speed_faster": {
+    "message": "$PERCENT$% faster",
+    "description": "Beside the speed slider",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "jb_speed_slower": {
+    "message": "$PERCENT$% slower",
+    "description": "Beside the speed slider",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
   "jb_preview_text": {
     "message": "Preview text",
     "description": "Field name"
+  },
+  "jb_voice_typing": {
+    "message": "Voice typing",
+    "description": "Section title: the microphone button"
   },
   "jb_mic_button": {
     "message": "Show a mic button for voice typing",
@@ -1236,6 +1354,78 @@
       "reason": {
         "content": "$1",
         "example": "reason"
+      }
+    }
+  },
+  "narration_claude_silent": {
+    "message": "Claude's speech service didn't answer"
+  },
+  "narration_claude_said": {
+    "message": "Claude's speech service said: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "narration_claude_unreachable": {
+    "message": "Claude's speech service can't be reached"
+  },
+  "narration_claude_closed": {
+    "message": "Claude's speech service closed the connection ($CODE$)",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "narration_claude_failed": {
+    "message": "Claude's voice failed: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "narration_claude_unknown_voice": {
+    "message": "Claude has no voice named $VOICE$. Pick another in the settings.",
+    "placeholders": {
+      "voice": {
+        "content": "$1"
+      }
+    }
+  },
+  "narration_claude_signed_out": {
+    "message": "Sign in to Claude to use its voices"
+  },
+  "voices_sign_in": {
+    "message": "Sign in to $COMPANY$",
+    "placeholders": {
+      "company": {
+        "content": "$1"
+      }
+    }
+  },
+  "voices_sign_in_waiting": {
+    "message": "Waiting for you to sign in, in the window that opened…"
+  },
+  "voices_sign_in_failed": {
+    "message": "Signing in to $COMPANY$ didn't finish: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      },
+      "company": {
+        "content": "$2"
+      }
+    }
+  },
+  "voices_sign_in_note": {
+    "message": "Opens $COMPANY$'s own sign-in in your browser. A sign-in with Google is kept for the other services that offer it. This is unofficial: $COMPANY$'s terms don't allow automated access, so use it at your own risk.",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Claude"
       }
     }
   }

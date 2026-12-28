@@ -13,7 +13,7 @@
   } = $props();
 </script>
 
-<SectionHeader>{translate("jb_voice")}</SectionHeader>
+<SectionHeader>{translate("jb_voice_typing")}</SectionHeader>
 <Panel class="indented">
   <CheckBox
     isSelected={values.micMode === MicMode.VOICE_TYPING}

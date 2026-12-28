@@ -3,13 +3,14 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import type { NarrationRequest, SpokenWord } from "@/shared/src/narration/index.ts";
-import { DEFAULT_VOICE, RATE_NORMAL } from "@/shared/src/narration/index.ts";
+import { DEFAULT_VOICE, GOOGLE_VOICES, RATE_NORMAL } from "@/shared/src/narration/index.ts";
 
-import { secMsGec, TRUSTED_CLIENT_TOKEN } from "./constants.ts";
-import { createEdgeEngine, createNarrationService } from "./service.ts";
-import type { NarrationEngine } from "./service.ts";
-import { synthesizeChunk } from "./socket.ts";
-import type { OpenSocket, SocketHandlers, SpeechSocket } from "./socket.ts";
+import { secMsGec, TRUSTED_CLIENT_TOKEN } from "./edge/constants.ts";
+import { synthesizeChunk } from "./edge/socket.ts";
+import type { OpenSocket, SocketHandlers, SpeechSocket } from "./edge/socket.ts";
+import { createEdgeEngine } from "./engine.ts";
+import type { NarrationEngine } from "./engine.ts";
+import { createNarrationService } from "./service.ts";
 
 const NOW = new Date("2026-10-04T12:03:59Z");
 
@@ -287,6 +288,90 @@ describe("createNarrationService", () => {
     words: []
   } as const;
 
+  /** An engine nobody may ask: a text must never reach the company whose voice was not picked. */
+  const untouched: NarrationEngine = {
+    speak: () => Promise.reject(new Error("the other company was asked to speak")),
+    voiceList: () => Promise.reject(new Error("offline"))
+  };
+
+  it("sends a text to the company of its voice and to no other", async () => {
+    const asked: string[] = [];
+    const speaking: NarrationEngine = {
+      speak({ request: { voice } }) {
+        asked.push(voice);
+        return Promise.resolve({
+          kind: "spoken",
+          clip,
+          voice
+        });
+      },
+      voiceList: untouched.voiceList
+    };
+    const google = createNarrationService({
+      microsoft: untouched,
+      google: speaking,
+      claude: untouched
+    });
+    const microsoft = createNarrationService({
+      microsoft: speaking,
+      google: untouched,
+      claude: untouched
+    });
+    const [orbit] = GOOGLE_VOICES.filter(voice => voice.shortName === "google-Orbit");
+    expect(
+      await google.narrate({
+        ...request,
+        voice: orbit?.shortName ?? DEFAULT_VOICE
+      })
+    ).toMatchObject({ kind: "ready" });
+    expect(await microsoft.narrate(request)).toMatchObject({ kind: "ready" });
+    expect(asked).toEqual(["google-Orbit", DEFAULT_VOICE]);
+  });
+
+  it("does not try the other company after a failure", async () => {
+    const service = createNarrationService({
+      microsoft: untouched,
+      claude: untouched,
+      google: {
+        speak: () =>
+          Promise.resolve({
+            kind: "failed",
+            reason: "silent"
+          }),
+        voiceList: untouched.voiceList
+      }
+    });
+    const [voice] = GOOGLE_VOICES;
+    expect(
+      await service.narrate({
+        ...request,
+        voice: voice?.shortName ?? DEFAULT_VOICE
+      })
+    ).toEqual({
+      kind: "failed",
+      message: "silent"
+    });
+  });
+
+  it("lists one company's voices when the other's cannot be had", async () => {
+    const service = createNarrationService({
+      microsoft: untouched,
+      claude: untouched,
+      google: {
+        ...untouched,
+        voiceList: () =>
+          Promise.resolve({
+            kind: "voices",
+            voices: GOOGLE_VOICES
+          })
+      }
+    });
+    expect(await service.voices()).toEqual({
+      voices: GOOGLE_VOICES,
+      unavailable: ["microsoft", "claude"]
+    });
+  });
+
   it("shares one synthesis between identical requests and retries after a failure", async () => {
     let calls = 0;
     const engine: NarrationEngine = {
@@ -311,7 +396,11 @@ describe("createNarrationService", () => {
           reason: "none"
         })
     };
-    const service = createNarrationService(engine);
+    const service = createNarrationService({
+      microsoft: engine,
+      google: untouched,
+      claude: untouched
+    });
     expect(await service.narrate(request)).toEqual({
       kind: "failed",
       message: "boom"
@@ -321,15 +410,23 @@ describe("createNarrationService", () => {
     expect(first.kind).toBe("ready");
     expect(second).toBe(first);
     expect(calls).toBe(2);
-    expect(await service.voices()).toEqual([]);
+    expect(await service.voices()).toEqual({
+      voices: [],
+      unavailable: ["microsoft", "google", "claude"]
+    });
   });
 
   it("turns a thrown error into a failure value", async () => {
     const engine: NarrationEngine = {
-      speak: () => Promise.reject(new Error("offline")),
-      voiceList: () => Promise.reject(new Error("offline"))
+      ...untouched,
+      speak: () => Promise.reject(new Error("offline"))
     };
-    expect(await createNarrationService(engine).narrate(request)).toEqual({
+    const service = createNarrationService({
+      microsoft: engine,
+      google: untouched,
+      claude: untouched
+    });
+    expect(await service.narrate(request)).toEqual({
       kind: "failed",
       message: "offline"
     });

@@ -1,4 +1,4 @@
-import { decodeMp3 } from "@/shared/src/audio/index.ts";
+import { decodeAudio } from "@/shared/src/audio/index.ts";
 import { createHostClipPlayback } from "@/shared/src/host/audio/index.ts";
 import type { ClipStateView } from "@/shared/src/protocol/index.ts";
 
@@ -30,7 +30,7 @@ export function createOsAudio({
         files,
         now: readNow
       }),
-      decode: decodeMp3,
+      decode: decodeAudio,
       post,
       warn,
       every({ milliseconds, tick }) {

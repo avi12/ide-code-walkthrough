@@ -1,0 +1,203 @@
+import { brand } from "@/shared/src/brand.ts";
+import type { Brand } from "@/shared/src/brand.ts";
+import { translate } from "@/shared/src/i18n/index.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
+
+import { ANY_LANGUAGE, DEFAULT_VOICE, VoiceGender } from "./types.ts";
+import type { Voice, VoiceListing } from "./types.ts";
+import { PROVIDER_NAMES, voiceProvider, voiceProviderSchema } from "./voice-provider.ts";
+import type { VoiceProvider } from "./voice-provider.ts";
+
+const LOCALE_SEPARATOR = "-";
+const LABEL_SEPARATOR = " · ";
+
+/** One company's voices of one language: what is picked first, so that picking it can never change the company. */
+export type VoiceGroupId = Brand<string, "VoiceGroupId">;
+
+export interface LanguageItem {
+  readonly id: VoiceGroupId;
+  readonly provider: VoiceProvider;
+  readonly locale: string;
+  /** The language alone: "English (United States)". */
+  readonly label: string;
+}
+
+/** A company, and how its voices are picked. */
+export interface CompanyItem {
+  readonly provider: VoiceProvider;
+  /** The company's own name: "Microsoft". */
+  readonly label: string;
+  readonly languages: readonly LanguageItem[];
+  /** Its voices find the language out from the text, so they are one short list and no language is picked first. */
+  readonly isAnyLanguage: boolean;
+}
+
+export interface VoiceItem {
+  readonly name: VoiceName;
+  /** Who speaks and how it sounds; the company is said by what the voice is listed under. */
+  readonly label: string;
+}
+
+const englishLanguageNames = new Intl.DisplayNames("en", {
+  type: "language",
+  languageDisplay: "standard"
+});
+const englishRegionNames = new Intl.DisplayNames("en", {
+  type: "region",
+  style: "short"
+});
+
+function byLabel({ first, second }: { first: { label: string }; second: { label: string } }) {
+  if (first.label === second.label) {
+    return 0;
+  }
+
+  return first.label < second.label ? -1 : 1;
+}
+
+/** "English (United States)" for `en-US`. */
+export function languageLabel(locale: string) {
+  if (locale === ANY_LANGUAGE) {
+    return translate("voice_any_language");
+  }
+
+  try {
+    const name = englishLanguageNames.of(locale);
+    return name === undefined || name.trim() === "" ? locale : name;
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return locale;
+    }
+
+    throw error;
+  }
+}
+
+/** The name part of a short name, without what stands in front of it and `Neural` behind, words split. */
+export function personName(name: VoiceName) {
+  const afterLastDash = name.slice(name.lastIndexOf(LOCALE_SEPARATOR) + 1);
+  const withoutSuffix = afterLastDash.endsWith("Neural") ? afterLastDash.slice(0, -"Neural".length) : afterLastDash;
+  return withoutSuffix.replace(/(?<=[a-z])(?=[A-Z])/g, " ");
+}
+
+/** "UK accent"; undefined for a voice whose locale says it. */
+function accentLabel({ accent, locale }: Voice) {
+  if (accent === undefined || accent === locale) {
+    return undefined;
+  }
+
+  const region = accent.slice(accent.indexOf(LOCALE_SEPARATOR) + 1);
+  return translate("voice_accent", englishRegionNames.of(region) ?? region);
+}
+
+function genderLabel({ gender }: Voice) {
+  switch (gender) {
+    case VoiceGender.FEMALE:
+      return translate("voice_gender_female");
+    case VoiceGender.MALE:
+      return translate("voice_gender_male");
+    default:
+      return undefined;
+  }
+}
+
+function joinParts(parts: readonly (string | undefined)[]) {
+  return parts.filter(part => part !== undefined).join(LABEL_SEPARATOR);
+}
+
+/** Who speaks and how it sounds: "Aria · Female", "Capella · Female · UK accent". */
+function voiceItemLabel(voice: Voice) {
+  return joinParts([personName(voice.shortName), genderLabel(voice), accentLabel(voice)]);
+}
+
+/** For a list that mixes the companies, whose voice it is too: "Aria · Microsoft · Female". */
+export function voiceLabel(voice: Voice) {
+  const company = PROVIDER_NAMES[voiceProvider(voice.shortName)];
+  return joinParts([personName(voice.shortName), company, genderLabel(voice), accentLabel(voice)]);
+}
+
+/** The voices, arranged to be picked by company, then by language, and then by name. */
+export interface VoiceCatalog {
+  /** Every company, also one whose voices could not be listed: it then has no languages. */
+  readonly companies: readonly CompanyItem[];
+  /** The languages of all the companies, in one list. */
+  readonly languages: readonly LanguageItem[];
+  /** The companies whose voices could not be listed. */
+  readonly unavailable: readonly VoiceProvider[];
+  voicesIn(group: VoiceGroupId): readonly VoiceItem[];
+  /** The group `name` belongs to; undefined for a voice that is not listed. */
+  groupOf(name: VoiceName): VoiceGroupId | undefined;
+  /** The voice a company starts with when it is picked: the default one if it is its own, otherwise its first. */
+  firstVoiceOf(provider: VoiceProvider): VoiceName | undefined;
+}
+
+function languageItem({ shortName, locale }: Voice) {
+  const provider = voiceProvider(shortName);
+  return {
+    id: brand<VoiceGroupId>(`${provider}/${locale}`),
+    provider,
+    locale,
+    label: languageLabel(locale)
+  } satisfies LanguageItem;
+}
+
+export function createVoiceCatalog({ voices, unavailable }: VoiceListing) {
+  const listed = voices.map(voice => ({
+    voice,
+    language: languageItem(voice)
+  }));
+  const languages = [...new Map(listed.map(({ language }) => [language.id, language])).values()].sort((first, second) =>
+    byLabel({
+      first,
+      second
+    })
+  );
+  const companies = voiceProviderSchema.options.map(provider => {
+    const own = languages.filter(language => language.provider === provider);
+    return {
+      provider,
+      label: PROVIDER_NAMES[provider],
+      languages: own,
+      isAnyLanguage: own.some(language => language.locale === ANY_LANGUAGE)
+    } satisfies CompanyItem;
+  });
+
+  function voicesIn(group: VoiceGroupId) {
+    return listed
+      .filter(({ language }) => language.id === group)
+      .map(
+        ({ voice }) =>
+          ({
+            name: voice.shortName,
+            label: voiceItemLabel(voice)
+          }) satisfies VoiceItem
+      )
+      .sort((first, second) =>
+        byLabel({
+          first,
+          second
+        })
+      );
+  }
+
+  function groupOf(name: VoiceName) {
+    return listed.find(({ voice }) => voice.shortName === name)?.language.id;
+  }
+
+  return {
+    companies,
+    languages,
+    unavailable,
+    voicesIn,
+    groupOf,
+    firstVoiceOf(provider) {
+      const isDefaultListed = voiceProvider(DEFAULT_VOICE) === provider && groupOf(DEFAULT_VOICE) !== undefined;
+      if (isDefaultListed) {
+        return DEFAULT_VOICE;
+      }
+
+      const [language] = languages.filter(item => item.provider === provider);
+      return language === undefined ? undefined : voicesIn(language.id)[0]?.name;
+    }
+  } satisfies VoiceCatalog;
+}

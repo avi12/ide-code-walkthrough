@@ -12,9 +12,7 @@ const ANSWER_CLIP_PATTERN = /^answer-\d+$/u;
 /** The narration of the step card, the voice preview, or the reading aloud of one answer. */
 export const clipIdSchema = z.custom<typeof STEP_CLIP | typeof PREVIEW_CLIP | `answer-${number}`>(
   value =>
-    value === STEP_CLIP ||
-    value === PREVIEW_CLIP ||
-    (typeof value === "string" && ANSWER_CLIP_PATTERN.test(value))
+    value === STEP_CLIP || value === PREVIEW_CLIP || (typeof value === "string" && ANSWER_CLIP_PATTERN.test(value))
 );
 export type ClipId = z.infer<typeof clipIdSchema>;
 

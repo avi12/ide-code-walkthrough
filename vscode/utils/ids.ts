@@ -35,7 +35,7 @@ export const ThreadCommand = {
   PLAY: `${THREAD_NAMESPACE}.play`,
   PAUSE: `${THREAD_NAMESPACE}.pause`,
   FROM_START: `${THREAD_NAMESPACE}.fromStart`,
-  BACK_SENTENCE:`${THREAD_NAMESPACE}.backSentence`,
+  BACK_SENTENCE: `${THREAD_NAMESPACE}.backSentence`,
   FORWARD_SENTENCE: `${THREAD_NAMESPACE}.forwardSentence`,
   MODEL: `${THREAD_NAMESPACE}.model`,
   EFFORT: `${THREAD_NAMESPACE}.effort`,

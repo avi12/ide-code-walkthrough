@@ -1,101 +1,14 @@
 import { z } from "zod";
 
-import { brand, fail, ok } from "@/shared/src/brand.ts";
+import { fail, ok } from "@/shared/src/brand.ts";
+import { voiceNameSchema } from "@/shared/src/model.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
+import { ANY_LANGUAGE, voiceGenderSchema } from "./types.ts";
 import type { Voice } from "./types.ts";
+import { voiceProvider } from "./voice-provider.ts";
 
 const LOCALE_SEPARATOR = "-";
-const GENDER_SEPARATOR = " · ";
-
-export interface LanguageItem {
-  readonly locale: string;
-  readonly label: string;
-}
-
-export interface VoiceItem {
-  readonly name: VoiceName;
-  readonly label: string;
-}
-
-const englishLanguageNames = new Intl.DisplayNames("en", {
-  type: "language",
-  languageDisplay: "standard"
-});
-
-function byLabel({ first, second }: { first: { label: string }; second: { label: string } }) {
-  if (first.label === second.label) {
-    return 0;
-  }
-
-  return first.label < second.label ? -1 : 1;
-}
-
-/** "English (United States)" for `en-US`. */
-export function languageLabel(locale: string) {
-  try {
-    const name = englishLanguageNames.of(locale);
-    return name === undefined || name.trim() === "" ? locale : name;
-  } catch (error) {
-    if (error instanceof RangeError) {
-      return locale;
-    }
-
-    throw error;
-  }
-}
-
-/** The name part of a short name, without the locale in front and `Neural` behind, words split. */
-export function personName(name: VoiceName) {
-  const afterLastDash = name.slice(name.lastIndexOf(LOCALE_SEPARATOR) + 1);
-  const withoutSuffix = afterLastDash.endsWith("Neural") ? afterLastDash.slice(0, -"Neural".length) : afterLastDash;
-  return withoutSuffix.replace(/(?<=[a-z])(?=[A-Z])/g, " ");
-}
-
-/** The voice's own name and its gender: "Andrew Multilingual · Male" for `en-US-AndrewMultilingualNeural`. */
-export function voiceLabel(voice: Voice) {
-  return `${personName(voice.shortName)}${GENDER_SEPARATOR}${voice.gender}`;
-}
-
-/** The service's voices, arranged to be picked by language and then by name. */
-export interface VoiceCatalog {
-  readonly languages: readonly LanguageItem[];
-  voicesIn(locale: string): readonly VoiceItem[];
-  /** The language `name` belongs to; undefined for a voice the service did not list. */
-  localeOf(name: VoiceName): string | undefined;
-}
-
-export function createVoiceCatalog(voices: readonly Voice[]) {
-  const locales = [...new Set(voices.map(voice => voice.locale))];
-  const languages = locales
-    .map(locale => ({
-      locale,
-      label: languageLabel(locale)
-    }))
-    .sort((first, second) =>
-      byLabel({
-        first,
-        second
-      })
-    );
-  return {
-    languages,
-    voicesIn: locale =>
-      voices
-        .filter(voice => voice.locale === locale)
-        .map(voice => ({
-          name: voice.shortName,
-          label: voiceLabel(voice)
-        }))
-        .sort((first, second) =>
-          byLabel({
-            first,
-            second
-          })
-        ),
-    localeOf: name => voices.find(voice => voice.shortName === name)?.locale
-  } satisfies VoiceCatalog;
-}
 
 interface ScriptLanguage {
   readonly code: string;
@@ -220,6 +133,11 @@ function languageOf(locale: string) {
   return (locale.split(LOCALE_SEPARATOR)[0] ?? locale).toLowerCase();
 }
 
+function isFluent({ voice, language }: { voice: Voice; language: string }) {
+  const spoken = languageOf(voice.locale);
+  return spoken === ANY_LANGUAGE || spoken === language;
+}
+
 /** A bare language means its main region, e.g. `fr` is `fr-FR` and `he` is `he-IL`. */
 function likelyLocale(locale: string) {
   const isBareLanguage = LANGUAGE_TAG.test(locale) && !locale.includes(LOCALE_SEPARATOR);
@@ -235,7 +153,8 @@ function likelyLocale(locale: string) {
 
 /**
  * Keeps the preferred voice when it already speaks the language, otherwise the closest voice that does: the exact
- * locale first, then the preferred voice's gender.
+ * locale first, then the preferred voice's gender. Always one of the same company's, so a text never goes to a company
+ * the listener did not pick.
  */
 export function pickVoice({
   voices,
@@ -249,12 +168,25 @@ export function pickVoice({
   const language = languageOf(locale);
   const exactLocale = likelyLocale(locale).toLowerCase();
   const preferred = voices.find(voice => voice.shortName === preferredVoice);
-  const isPreferredFluent = preferred !== undefined && languageOf(preferred.locale) === language;
+  const isPreferredFluent =
+    preferred !== undefined &&
+    isFluent({
+      voice: preferred,
+      language
+    });
   if (isPreferredFluent) {
     return preferredVoice;
   }
 
-  const fluentVoices = voices.filter(voice => languageOf(voice.locale) === language);
+  const provider = voiceProvider(preferredVoice);
+  const fluentVoices = voices.filter(
+    voice =>
+      voiceProvider(voice.shortName) === provider &&
+      isFluent({
+        voice,
+        language
+      })
+  );
   function isExactLocale(voice: Voice) {
     return voice.locale.toLowerCase() === exactLocale;
   }
@@ -299,30 +231,26 @@ export async function voiceFor({
   });
 }
 
-/** One entry of the service's voice list; an entry without a name or a locale is skipped. */
-const listedVoiceSchema = z.object({
-  ShortName: z.string(),
-  Locale: z.string(),
-  Gender: z.string().catch("")
-});
+/** One entry of Microsoft's voice list, under the field names it documents. */
+const listedVoiceSchema = z
+  .object({
+    ShortName: voiceNameSchema,
+    Locale: z.string(),
+    Gender: voiceGenderSchema.optional().catch(undefined)
+  })
+  .transform(
+    listed =>
+      ({
+        shortName: listed.ShortName,
+        locale: listed.Locale,
+        gender: listed.Gender
+      }) satisfies Voice
+  );
 
-const voiceListSchema = z.array(z.unknown());
-
-function toVoices(entry: unknown) {
-  const listed = listedVoiceSchema.safeParse(entry);
-  if (!listed.success) {
-    return [];
-  }
-
-  const { ShortName: shortName, Locale: locale, Gender: gender } = listed.data;
-  return [
-    {
-      shortName: brand<VoiceName>(shortName),
-      locale,
-      gender
-    } satisfies Voice
-  ];
-}
+/** An entry without a name or a locale is skipped. */
+const voiceListSchema = z
+  .array(listedVoiceSchema.nullable().catch(null))
+  .transform(entries => entries.filter(entry => entry !== null));
 
 export function parseVoiceList(body: string) {
   let parsed: unknown;
@@ -333,9 +261,5 @@ export function parseVoiceList(body: string) {
   }
 
   const list = voiceListSchema.safeParse(parsed);
-  if (!list.success) {
-    return fail("The voice list is not an array");
-  }
-
-  return ok(list.data.flatMap(toVoices));
+  return list.success ? ok(list.data) : fail("The voice list is not an array");
 }

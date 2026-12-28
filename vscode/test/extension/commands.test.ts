@@ -132,8 +132,8 @@ describe("commands", () => {
           item =>
             fieldOf({
               item,
-              key: "locale"
-            }) === "fr-FR"
+              key: "group"
+            }) === "microsoft/fr-FR"
         ),
       items => items[0]
     );

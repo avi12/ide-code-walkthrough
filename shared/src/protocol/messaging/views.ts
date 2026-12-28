@@ -11,6 +11,7 @@ import {
   stepMessageSchema,
   turnIdSchema
 } from "@/shared/src/model.ts";
+import { audioFormatSchema } from "@/shared/src/narration/speech/types.ts";
 import type { SubtitleSpan } from "@/shared/src/narration/text/sentences.ts";
 import { draftKeySchema } from "@/shared/src/protocol/schema/draft-key.ts";
 import {
@@ -181,7 +182,7 @@ const subtitleSpanViewSchema: z.ZodType<SubtitleSpan> = z.object({
 
 export const narrationViewSchema = z.object({
   key: stepKeySchema,
-  mimeType: z.string(),
+  mimeType: audioFormatSchema,
   /** Base64 of the audio. */
   audio: z.string(),
   spans: z.array(subtitleSpanViewSchema).readonly(),
@@ -199,7 +200,7 @@ export type NarrationFailedView = Readonly<z.infer<typeof narrationFailedViewSch
 /** The audio of an answer's text, for the chat page to play under that answer. */
 export const answerNarrationViewSchema = z.object({
   turn: turnIdSchema,
-  mimeType: z.string(),
+  mimeType: audioFormatSchema,
   /** Base64 of the audio. */
   audio: z.string()
 });

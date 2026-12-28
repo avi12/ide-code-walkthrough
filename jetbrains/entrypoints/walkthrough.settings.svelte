@@ -83,7 +83,7 @@
 <Panel class="form">
   {#if form && values}
     <AgentsSection {agents} baseUrls={values.baseUrls} {form} onbaseurl={chooseBaseUrl} onkeyschange={reloadAgents} />
-    <NarrationSection {catalog} {form} {save} {values} />
+    <NarrationSection {catalog} {form} reloadCatalog={async () => { catalog = await form?.voiceCatalog(); }} {save} {values} />
     <VoiceSection {save} {values} />
 
     <Panel class="apart">
@@ -236,9 +236,34 @@
     width: 110px;
   }
 
-  /* One width for every input, so their right edges line up */
+  /* One width for every input, so their right edges line up, whatever stands behind it */
   .form :global(.row .field) {
+    flex-shrink: 0;
     width: 260px;
+  }
+
+  .form :global(.row .choices) {
+    display: flex;
+    gap: 20px;
+  }
+
+  /* A line about a field starts where its outline does: the name's width, the row's gap and the room for a focus ring */
+  .form :global(.beside-name) {
+    margin-left: 121px;
+  }
+
+  /* The language folds away with the space under it, so the rows around it keep one distance */
+  .form :global(.voice-fields) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .form :global(.voice-fields .language) {
+    padding-bottom: 6px;
+  }
+
+  .form :global(.voice-fields .help) {
+    margin-top: 4px;
   }
 
   @media (prefers-reduced-motion: reduce) {

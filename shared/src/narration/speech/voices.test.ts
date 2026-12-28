@@ -3,18 +3,11 @@ import { describe, expect, it } from "vitest";
 import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
-import type { Voice } from "./types.ts";
-import {
-  createVoiceCatalog,
-  detectScriptLanguage,
-  parseVoiceList,
-  personName,
-  pickVoice,
-  voiceFor,
-  voiceLabel
-} from "./voices.ts";
+import { GOOGLE_VOICES } from "./google-voices.ts";
+import type { Voice, VoiceGender } from "./types.ts";
+import { detectScriptLanguage, parseVoiceList, pickVoice, voiceFor } from "./voices.ts";
 
-function voice({ shortName, locale, gender = "Female" }: { shortName: string; locale: string; gender?: string }) {
+function voice({ shortName, locale, gender = "Female" }: { shortName: string; locale: string; gender?: VoiceGender }) {
   return {
     shortName: brand<VoiceName>(shortName),
     locale,
@@ -24,52 +17,6 @@ function voice({ shortName, locale, gender = "Female" }: { shortName: string; lo
 function name(value: string) {
   return brand<VoiceName>(value);
 }
-
-describe("VoiceCatalog", () => {
-  const catalog = createVoiceCatalog([
-    voice({
-      shortName: "en-US-AriaNeural",
-      locale: "en-US"
-    }),
-    voice({
-      shortName: "en-US-AndrewMultilingualNeural",
-      locale: "en-US",
-      gender: "Male"
-    }),
-    voice({
-      shortName: "en-GB-SoniaNeural",
-      locale: "en-GB"
-    }),
-    voice({
-      shortName: "he-IL-HilaNeural",
-      locale: "he-IL"
-    })
-  ]);
-
-  it("reads voices as a name and a gender", () => {
-    expect(
-      voiceLabel(
-        voice({
-          shortName: "en-US-AriaNeural",
-          locale: "en-US"
-        })
-      )
-    ).toBe("Aria · Female");
-    expect(personName(name("en-US-AndrewMultilingualNeural"))).toBe("Andrew Multilingual");
-    expect(personName(name("zh-CN-liaoning-XiaobeiNeural"))).toBe("Xiaobei");
-  });
-
-  it("names and sorts languages, each listing only its own voices", () => {
-    expect(catalog.languages.map(language => language.label)).toEqual([
-      "English (United Kingdom)",
-      "English (United States)",
-      "Hebrew (Israel)"
-    ]);
-    expect(catalog.voicesIn("en-US").map(item => item.label)).toEqual(["Andrew Multilingual · Male", "Aria · Female"]);
-    expect(catalog.localeOf(name("en-GB-SoniaNeural"))).toBe("en-GB");
-    expect(catalog.localeOf(name("xx-XX-NobodyNeural"))).toBeUndefined();
-  });
-});
 
 describe("voice language", () => {
   const voices = [
@@ -165,6 +112,43 @@ describe("voice language", () => {
     expect(pick({ locale: "fi" })).toBe("en-US-AriaNeural");
   });
 
+  it("stays with the company of the voice picked", () => {
+    const everyone = [...GOOGLE_VOICES, ...voices];
+    function pickFromAll({ locale, preferredVoice }: { locale: string; preferredVoice: VoiceName }) {
+      return pickVoice({
+        voices: everyone,
+        locale,
+        preferredVoice
+      });
+    }
+    expect(
+      pickFromAll({
+        locale: "he",
+        preferredVoice: aria
+      })
+    ).toBe("he-IL-HilaNeural");
+    // No voice of Microsoft's speaks Finnish here, and Google's that would is not asked
+    expect(
+      pickFromAll({
+        locale: "fi",
+        preferredVoice: aria
+      })
+    ).toBe("en-US-AriaNeural");
+    // Glow reads English only, Orbit whatever the text is in
+    expect(
+      pickFromAll({
+        locale: "he",
+        preferredVoice: name("google-Glow")
+      })
+    ).toBe("google-Dipper");
+    expect(
+      pickFromAll({
+        locale: "he",
+        preferredVoice: name("google-Orbit")
+      })
+    ).toBe("google-Orbit");
+  });
+
   it("picks a voice for text in another script", async () => {
     const hebrew = "שלום עולם";
     expect(
@@ -205,5 +189,19 @@ describe("voice language", () => {
       ]
     });
     expect(parseVoiceList("{}").ok).toBe(false);
+    expect(parseVoiceList("<html>").ok).toBe(false);
+  });
+
+  it("keeps a listed voice whose gender it does not know", () => {
+    expect(parseVoiceList('[{"ShortName":"en-US-AvaNeural","Locale":"en-US","Gender":"Neutral"}]')).toEqual({
+      ok: true,
+      value: [
+        {
+          shortName: "en-US-AvaNeural",
+          locale: "en-US",
+          gender: undefined
+        }
+      ]
+    });
   });
 });

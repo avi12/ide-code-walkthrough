@@ -1,5 +1,5 @@
 import { createCoreHost } from "@ide-code-walkthrough/shared/host";
-import { createEdgeEngine, createNarrationService } from "@ide-code-walkthrough/shared/node";
+import { createEdgeEngine, createNarrationEngines, createNarrationService } from "@ide-code-walkthrough/shared/node";
 import type { OpenSocket } from "@ide-code-walkthrough/shared/node";
 import { CONFIG_KEYS } from "@ide-code-walkthrough/shared/settings";
 import { describe, expect, it, vi } from "vitest";
@@ -69,8 +69,9 @@ function wiredPlugin() {
       config,
       options: {
         ...fake.ports.options,
-        narration: createNarrationService(
-          createEdgeEngine({
+        narration: createNarrationService({
+          ...createNarrationEngines(),
+          microsoft: createEdgeEngine({
             openSocket: gateway.open,
             fetchVoiceText: () =>
               Promise.resolve({
@@ -78,13 +79,14 @@ function wiredPlugin() {
                 body: LISTED_VOICES
               })
           })
-        )
+        })
       }
     }
   });
   const form = createSettingsForm({
     config,
     voices: () => host.narrationVoices(),
+    signInToVoices: () => Promise.resolve({ kind: "signedIn" }),
     preview: text => host.previewVoice(text),
     apiKeys: () => host.apiKeys,
     onKeysChanged: () => Promise.resolve(),
@@ -120,8 +122,9 @@ describe("picking a narration voice", () => {
         ...fake.ports,
         options: {
           ...fake.ports.options,
-          narration: createNarrationService(
-            createEdgeEngine({
+          narration: createNarrationService({
+            ...createNarrationEngines(),
+            microsoft: createEdgeEngine({
               openSocket: gateway.open,
               fetchVoiceText: () =>
                 Promise.resolve({
@@ -129,7 +132,7 @@ describe("picking a narration voice", () => {
                   body: '[{"ShortName":"en-GB-OliverNeural","Locale":"en-GB","Gender":"Male"}]'
                 })
             })
-          )
+          })
         }
       }
     });

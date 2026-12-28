@@ -1,9 +1,10 @@
 <script lang="ts">
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
-  import { MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE } from "@ide-code-walkthrough/shared";
+  import { MAX_RATE_PERCENT, MIN_RATE_PERCENT, needsSignIn, NORMAL_RATE, personName, PROVIDER_NAMES, voiceProvider } from "@ide-code-walkthrough/shared";
+  import type { VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
-  import { CheckBox, ComboBox, Label, Panel, Reveal, Slider, TextField } from "intellij-svelte/components";
+  import { Button, CheckBox, ComboBox, Label, Panel, Radio, Reveal, Slider, TextField } from "intellij-svelte/components";
   import { CONFIG_KEYS, PreviewKind } from "#core";
   import type { FormValues, Preview, SaveSetting, SettingsForm, VoiceCatalog } from "#core";
 
@@ -12,16 +13,18 @@
   import SectionHeader from "@/jetbrains/entrypoints/shared/settings/SectionHeader.svelte";
 
   // Reading the steps aloud: whether, in which voice, how fast, and a sample to hear it by
-  const { form, values, catalog, save }: {
+  const { form, values, catalog, save, reloadCatalog }: {
     form: SettingsForm;
     values: FormValues;
     catalog: VoiceCatalog | undefined;
     save: SaveSetting;
+    /** Lists the voices again, for a company that has just been signed in to. */
+    reloadCatalog: () => Promise<void>;
   } = $props();
 
   const RATE_STEP_PERCENT = 10;
 
-  let sample = $state("Hello! This is how I read your code walkthrough.");
+  let sample = $state(translate("voice_preview_sample"));
   let preview = $state.raw<Preview>();
   // The text the clip was made from: once the field differs, its one button makes a new clip
   let previewed = $state("");
@@ -31,12 +34,69 @@
   let isEnded = false;
   let request = 0;
 
-  /** The language picked here, until a voice in it is chosen; before that, the saved voice's own. */
-  let pickedLocale = $state<string>();
+  // The saved voice alone says which company and language are shown, so the page can never show one and use another
+  const provider = $derived(voiceProvider(values.narrationVoice));
+  const company = $derived(catalog?.companies.find(candidate => candidate.provider === provider));
+  const languages = $derived(company?.languages ?? []);
+  const group = $derived(catalog?.groupOf(values.narrationVoice));
+  const hasLanguageField = $derived(company !== undefined && !company.isAnyLanguage && languages.length > 0);
 
-  const languages = $derived(catalog?.languages ?? []);
-  const locale = $derived(pickedLocale ?? catalog?.localeOf(values.narrationVoice));
-  const voices = $derived(locale ? (catalog?.voicesIn(locale) ?? []) : []);
+  /** One language's voices, or every voice of a company that needs no language, each language a heading in the list. */
+  const listedVoices = $derived(
+    languages
+      .filter(language => company?.isAnyLanguage === true || language.id === group)
+      .flatMap(language =>
+        (catalog?.voicesIn(language.id) ?? []).map((voice, i) => ({
+          name: voice.name,
+          item: {
+            text: voice.label,
+            ...(company?.isAnyLanguage === true && i === 0 ? { heading: language.label } : {})
+          }
+        }))
+      )
+  );
+
+  /** The saved voice is shown by its name also when its company's list could not be had: it is still the one used. */
+  const voices = $derived(
+    group === undefined
+      ? [
+        {
+          name: values.narrationVoice,
+          item: {
+            text: personName(values.narrationVoice)
+          }
+        },
+        ...listedVoices
+      ]
+      : listedVoices
+  );
+
+  /** The company whose sign-in window is open, and why the last one ended without a sign-in. */
+  let signingIn = $state.raw<VoiceProvider>();
+  let signInFailure = $state.raw<string>();
+
+  async function signIn(company: VoiceProvider) {
+    signingIn = company;
+    signInFailure = undefined;
+    try {
+      const result = await form.signIn(company);
+      if (result.kind === "signedIn") {
+        await reloadCatalog();
+      } else {
+        signInFailure = result.message;
+      }
+    } finally {
+      signingIn = undefined;
+    }
+  }
+
+  /** The voice each company was last left on, so going to the other and back loses nothing. */
+  let lastVoices = $state.raw<Partial<Record<VoiceProvider, VoiceName>>>({});
+
+  /** A company can be picked when it has a voice to start with: a listed one, or the one it was left on. */
+  function canPick(choice: VoiceCatalog["companies"][number]) {
+    return choice.provider === provider || choice.languages.length > 0 || lastVoices[choice.provider] !== undefined;
+  }
 
   async function playFrom(character: number) {
     const current = ++request;
@@ -83,24 +143,34 @@
 
   function speedLabel(rate: number) {
     if (rate === NORMAL_RATE) {
-      return "Normal";
+      return translate("jb_speed_normal");
     }
 
-    return rate > 0 ? `${rate}% faster` : `${-rate}% slower`;
+    return rate > 0 ? translate("jb_speed_faster", rate) : translate("jb_speed_slower", -rate);
+  }
+
+  function pickVoice(voice: VoiceName | undefined) {
+    if (voice !== undefined && voice !== values.narrationVoice) {
+      void saveAndReplay({
+        key: CONFIG_KEYS.NARRATION_VOICE,
+        value: voice
+      });
+    }
+  }
+
+  function pickCompany(picked: VoiceProvider) {
+    if (picked !== provider) {
+      lastVoices = {
+        ...lastVoices,
+        [provider]: values.narrationVoice
+      };
+      pickVoice(lastVoices[picked] ?? catalog?.firstVoiceOf(picked));
+    }
   }
 
   function pickLanguage(language: VoiceCatalog["languages"][number] | undefined) {
-    if (!language) {
-      return;
-    }
-
-    pickedLocale = language.locale;
-    const [first] = catalog?.voicesIn(language.locale) ?? [];
-    if (first) {
-      void saveAndReplay({
-        key: CONFIG_KEYS.NARRATION_VOICE,
-        value: first.name
-      });
+    if (language !== undefined && language.id !== group) {
+      pickVoice(catalog?.voicesIn(language.id)[0]?.name);
     }
   }
 </script>
@@ -122,32 +192,70 @@
       {translate("jb_auto_play")}
     </CheckBox>
   </Panel>
-  {#if languages.length > 0}
+  {#if catalog}
     <Panel class="row">
-      <Label class="name">{translate("jb_language")}:</Label>
-      <TextField
-        class="field"
-        label={translate("jb_language")}
-        onsubmit={({ value }) => pickLanguage(languages.find(language => language.label === value))}
-        placeholder={translate("jb_language_placeholder")}
-        suggestions={languages.map(language => language.label)}
-        value={languages.find(language => language.locale === locale)?.label ?? ""}
-      />
+      <Label class="name">{translate("jb_voices_from")}:</Label>
+      <Panel class="choices">
+        {#each catalog.companies as choice (choice.provider)}
+          <Radio
+            group={provider}
+            isEnabled={canPick(choice)}
+            onchange={({ value }) => pickCompany(value)}
+            value={choice.provider}
+          >
+            {choice.label}
+          </Radio>
+        {/each}
+      </Panel>
     </Panel>
-    <Panel class="row">
-      <Label class="name">{translate("jb_voice")}:</Label>
-      <ComboBox
-        class="field"
-        isCutOffValueInTooltip
-        items={voices.map(voice => voice.label)}
-        label={translate("jb_voice")}
-        onchange={({ selectedIndex }) =>
-          saveAndReplay({ key: CONFIG_KEYS.NARRATION_VOICE, value: voices[selectedIndex]?.name })}
-        selectedIndex={voices.findIndex(voice => voice.name === values.narrationVoice)}
-      />
+    {#each catalog.unavailable as missing (missing)}
+      {#if needsSignIn(missing)}
+        <Panel class="row">
+          <Label class="name" />
+          <Button isEnabled={signingIn === undefined} onclick={() => signIn(missing)}>
+            {translate("voices_sign_in", PROVIDER_NAMES[missing])}
+          </Button>
+        </Panel>
+        {#if signingIn === missing}
+          <Label class="help beside-name">{translate("voices_sign_in_waiting")}</Label>
+        {:else}
+          <Label class="help beside-name">
+            {signInFailure ?? translate("voices_sign_in_note", PROVIDER_NAMES[missing])}
+          </Label>
+        {/if}
+      {:else}
+        <Label class="help beside-name">{translate("voices_unavailable", PROVIDER_NAMES[missing])}</Label>
+      {/if}
+    {/each}
+    <Panel class="voice-fields">
+      <Reveal isOpen={hasLanguageField}>
+        <Panel class="row language">
+          <Label class="name">{translate("jb_language")}:</Label>
+          <ComboBox
+            class="field"
+            isSearchable
+            items={languages.map(language => language.label)}
+            label={translate("jb_language")}
+            onchange={({ selectedIndex }) => pickLanguage(languages[selectedIndex])}
+            selectedIndex={languages.findIndex(language => language.id === group)}
+          />
+        </Panel>
+      </Reveal>
+      <Panel class="row">
+        <Label class="name">{translate("jb_voice")}:</Label>
+        <ComboBox
+          class="field"
+          isCutOffValueInTooltip
+          items={voices.map(voice => voice.item)}
+          label={translate("jb_voice")}
+          onchange={({ selectedIndex }) => pickVoice(voices[selectedIndex]?.name)}
+          selectedIndex={voices.findIndex(voice => voice.name === values.narrationVoice)}
+        />
+      </Panel>
+      <Label class="help beside-name">{translate("jb_voice_company_note", PROVIDER_NAMES[provider])}</Label>
     </Panel>
   {:else}
-    <Label>{translate("jb_voices_loading")}</Label>
+    <Label class="help">{translate("jb_voices_loading")}</Label>
   {/if}
   <Panel class="row">
     <Label class="name">{translate("jb_speed")}:</Label>

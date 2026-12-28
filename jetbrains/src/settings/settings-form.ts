@@ -9,7 +9,14 @@ import {
   createVoiceCatalog,
   isAcpAgentId
 } from "@ide-code-walkthrough/shared";
-import type { AcpAgentName, AgentId, ApiProvider, Voice, VoiceName } from "@ide-code-walkthrough/shared";
+import type {
+  AcpAgentName,
+  AgentId,
+  ApiProvider,
+  VoiceListing,
+  VoiceName,
+  VoiceProvider
+} from "@ide-code-walkthrough/shared";
 import { agentCatalog, installableAgents, landingPageOf, verifyProvider } from "@ide-code-walkthrough/shared/host";
 import type { InstallableAgent } from "@ide-code-walkthrough/shared/host";
 import type { ApiKeys } from "@ide-code-walkthrough/shared/host/secrets";
@@ -24,7 +31,7 @@ import {
   watchInstalls
 } from "@ide-code-walkthrough/shared/node";
 import type { RegistryAgent } from "@ide-code-walkthrough/shared/node";
-import type { NarrationService } from "@ide-code-walkthrough/shared/node";
+import type { NarrationService, SignInResult } from "@ide-code-walkthrough/shared/node";
 import { CONFIG_KEYS, MicMode, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
 import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
 
@@ -169,6 +176,7 @@ export function createSettingsForm({
   apiKeys,
   onKeysChanged,
   voices,
+  signInToVoices,
   preview: synthesize,
   offeredAgents,
   agentIcon,
@@ -184,7 +192,9 @@ export function createSettingsForm({
   };
   apiKeys: () => ApiKeys;
   onKeysChanged: () => Promise<void>;
-  voices: () => Promise<readonly Voice[] | undefined>;
+  voices: () => Promise<VoiceListing>;
+  /** Opens a company's own sign-in in a browser window; resolves when it ended. */
+  signInToVoices: (provider: VoiceProvider) => Promise<SignInResult>;
   preview: (text: string) => ReturnType<NarrationService["narrate"]>;
   offeredAgents: () => Promise<readonly AgentId[]>;
   agentIcon: (agent: AgentId) => string | undefined;
@@ -381,9 +391,13 @@ export function createSettingsForm({
         })
       });
     },
-    /** The narration voices by language and by name; empty while the service cannot be reached. */
+    /** The narration voices by language and company, and by name. */
     async voiceCatalog() {
-      return createVoiceCatalog((await voices()) ?? []);
+      return createVoiceCatalog(await voices());
+    },
+    /** Signs in to a company whose voices speak only for a signed-in listener. */
+    signIn(provider: VoiceProvider) {
+      return signInToVoices(provider);
     },
     /** `text` said aloud in the chosen voice at the chosen speed. */
     async preview(text: string) {

@@ -22,7 +22,12 @@ function newForm(values: Record<string, unknown> = {}) {
     environment: {}
   });
   const form = createSettingsForm({
-    voices: () => Promise.resolve([]),
+    voices: () =>
+      Promise.resolve({
+        voices: [],
+        unavailable: []
+      }),
+    signInToVoices: () => Promise.resolve({ kind: "signedIn" }),
     offeredAgents: () => Promise.resolve([]),
     agentIcon: () => undefined,
     logosLoaded: () => Promise.resolve(),

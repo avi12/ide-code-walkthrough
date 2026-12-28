@@ -146,18 +146,21 @@ export function fakeNarration() {
       });
     },
     voices: () =>
-      Promise.resolve([
-        {
-          shortName: brand<VoiceName>("en-US-AriaNeural"),
-          locale: "en-US",
-          gender: "Female"
-        },
-        {
-          shortName: brand<VoiceName>("fr-FR-DeniseNeural"),
-          locale: "fr-FR",
-          gender: "Female"
-        }
-      ])
+      Promise.resolve({
+        voices: [
+          {
+            shortName: brand<VoiceName>("en-US-AriaNeural"),
+            locale: "en-US",
+            gender: "Female"
+          },
+          {
+            shortName: brand<VoiceName>("fr-FR-DeniseNeural"),
+            locale: "fr-FR",
+            gender: "Female"
+          }
+        ],
+        unavailable: []
+      })
   } satisfies NarrationService & { readonly texts: string[] };
 }
 

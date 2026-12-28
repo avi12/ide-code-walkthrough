@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import type { Result } from "@/shared/src/brand.ts";
 import { brand, fail, ok } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
@@ -9,6 +11,8 @@ import {
   ratePercent
 } from "@/shared/src/walkthrough/model/brands.ts";
 import type { RatePercent } from "@/shared/src/walkthrough/model/brands.ts";
+
+import type { VoiceProvider } from "./voice-provider.ts";
 
 export { DEFAULT_VOICE };
 export type { RatePercent };
@@ -38,8 +42,16 @@ export interface WordBoundary {
   readonly textOffset: number;
 }
 
+/** What a clip's audio is: the services' own mp3, or wav for one whose speed is changed after it was spoken. */
+export const AudioFormat = {
+  MP3: "audio/mpeg",
+  WAV: "audio/wav"
+} as const;
+export const audioFormatSchema = z.enum(AudioFormat);
+export type AudioFormat = z.infer<typeof audioFormatSchema>;
+
 export interface NarrationClip {
-  readonly mimeType: "audio/mpeg";
+  readonly mimeType: AudioFormat;
   readonly audio: Uint8Array;
   readonly words: readonly WordBoundary[];
 }
@@ -50,11 +62,13 @@ export interface NarrationRequest {
   readonly rate: RatePercent;
 }
 
-/** A word as the service reports it: offsets in 100 ns ticks from the start of its own request's audio. */
+/** A word as a service reports it: offsets in 100 ns ticks from the start of its own request's audio. */
 export interface SpokenWord {
   readonly offsetTicks: number;
   readonly durationTicks: number;
   readonly text: string;
+  /** Where it sits in its chunk's text, from a service that says so; otherwise it is looked up. */
+  readonly chunkOffset?: number;
 }
 
 /** A piece of the narrated text sent in one request, and where it starts in the whole text. */
@@ -70,11 +84,38 @@ export interface SpokenChunk {
   readonly words: readonly SpokenWord[];
 }
 
-/** One entry of the service's voice list, under the field names it documents. */
+export const VoiceGender = {
+  FEMALE: "Female",
+  MALE: "Male"
+} as const;
+export const voiceGenderSchema = z.enum(VoiceGender);
+export type VoiceGender = z.infer<typeof voiceGenderSchema>;
+
+/** The accent a voice reads English in, as the locale it belongs to. */
+export const VoiceAccent = {
+  AMERICAN: "en-US",
+  BRITISH: "en-GB"
+} as const;
+export const voiceAccentSchema = z.enum(VoiceAccent);
+export type VoiceAccent = z.infer<typeof voiceAccentSchema>;
+
+/** What ISO 639-2 calls "multiple languages": the locale of a voice that reads whichever the text is in. */
+export const ANY_LANGUAGE = "mul";
+
+/** A voice that can be picked; its name says whose it is (`voiceProvider`). */
 export interface Voice {
   readonly shortName: VoiceName;
   readonly locale: string;
-  readonly gender: string;
+  /** Undefined when the service names none. */
+  readonly gender: VoiceGender | undefined;
+  /** Undefined for a voice whose locale says it already. */
+  readonly accent?: VoiceAccent | undefined;
+}
+
+/** Every voice there is to pick, and the companies whose own list could not be had. */
+export interface VoiceListing {
+  readonly voices: readonly Voice[];
+  readonly unavailable: readonly VoiceProvider[];
 }
 
 export const SynthesisKind = {

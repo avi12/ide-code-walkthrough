@@ -1,183 +1,17 @@
-import { HttpMethod, HttpOutcomeKind, send } from "@/shared/src/agent/api/transports/http.ts";
-import { translate } from "@/shared/src/i18n/index.ts";
-import { assembleClip, parseVoiceList, splitIntoChunks, voiceFor } from "@/shared/src/narration/index.ts";
 import type {
   NarrationRequest,
-  SpokenChunk,
   SynthesisOutcome,
-  Voice,
-  VoiceListResult
+  VoiceListing,
+  VoiceListResult,
+  VoiceProvider
 } from "@/shared/src/narration/index.ts";
 import { SynthesisKind, VoiceListKind } from "@/shared/src/narration/speech/types.ts";
-import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
+import { voiceProvider, voiceProviderSchema } from "@/shared/src/narration/speech/voice-provider.ts";
 
-import { EDGE_USER_AGENT, TRUSTED_CLIENT_TOKEN, VOICES_URL } from "./constants.ts";
-import { openEdgeSocket, synthesizeChunk } from "./socket.ts";
-import type { OpenSocket } from "./socket.ts";
-import { ChunkOutcomeKind } from "./socket.ts";
+import { createNarrationEngines } from "./engine.ts";
+import type { NarrationEngine, NarrationEngines } from "./engine.ts";
 
 const MAX_CACHED_CLIPS = 64;
-const HTTP_OK = 200;
-const VOICE_LIST_TIMEOUT_MS = 10_000;
-
-export type FetchText = (request: { url: string; userAgent: string }) => Promise<{
-  status: number;
-  body: string;
-}>;
-
-async function fetchText({ url, userAgent }: Parameters<FetchText>[0]) {
-  const outcome = await send({
-    url,
-    method: HttpMethod.GET,
-    headers: {
-      "User-Agent": userAgent
-    },
-    timeoutMs: VOICE_LIST_TIMEOUT_MS,
-    retry: RETRY_POLICIES.request
-  });
-  if (outcome.kind !== HttpOutcomeKind.RESPONSE) {
-    throw new Error(translate("error_unreachable", new URL(url).host));
-  }
-
-  return outcome;
-}
-
-export interface NarrationEngine {
-  speak({ request, signal }: { request: NarrationRequest; signal?: AbortSignal }): Promise<SynthesisOutcome>;
-  voiceList(): Promise<VoiceListResult>;
-}
-
-/**
- * The Microsoft Edge Read Aloud client, anonymous (Edge's trusted client key and Sec-MS-GEC). The Kotlin plugin's
- * MSAL sign-in fallback is not ported: it needs Windows, a PowerShell helper and `msalruntime.dll`, and no Read
- * Aloud scope is known to accept an account token.
- */
-export function createEdgeEngine({
-  openSocket = openEdgeSocket,
-  fetchVoiceText = fetchText,
-  now = () => new Date()
-}: {
-  openSocket?: OpenSocket;
-  fetchVoiceText?: FetchText;
-  now?: () => Date;
-} = {}) {
-  let cachedVoices: VoiceListResult | undefined;
-
-  async function fetchVoiceList() {
-    const query = new URLSearchParams({ trustedclienttoken: TRUSTED_CLIENT_TOKEN });
-    let response: {
-      status: number;
-      body: string;
-    };
-    try {
-      response = await fetchVoiceText({
-        url: `${VOICES_URL}?${query}`,
-        userAgent: EDGE_USER_AGENT
-      });
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      return {
-        kind: VoiceListKind.FAILED,
-        reason: `Couldn't get the voice list: ${reason}`
-      } satisfies VoiceListResult;
-    }
-
-    if (response.status !== HTTP_OK) {
-      return {
-        kind: VoiceListKind.FAILED,
-        reason: `Couldn't get the voice list (${response.status})`
-      } satisfies VoiceListResult;
-    }
-
-    const parsed = parseVoiceList(response.body);
-    return (
-      parsed.ok
-        ? {
-            kind: VoiceListKind.VOICES,
-            voices: parsed.value
-          }
-        : {
-            kind: VoiceListKind.FAILED,
-            reason: parsed.error
-          }
-    ) satisfies VoiceListResult;
-  }
-
-  /** Kept once fetched, fetched again after a failure. */
-  async function voiceList() {
-    if (cachedVoices?.kind === VoiceListKind.VOICES) {
-      return cachedVoices;
-    }
-
-    cachedVoices = await fetchVoiceList();
-    return cachedVoices;
-  }
-
-  async function voicesOrUndefined() {
-    const result = await voiceList();
-    return (result.kind === VoiceListKind.VOICES ? result.voices : undefined) satisfies readonly Voice[] | undefined;
-  }
-
-  async function speak({ request, signal }: { request: NarrationRequest; signal?: AbortSignal }) {
-    const chunks = splitIntoChunks({ text: request.text });
-    if (chunks.length === 0) {
-      return {
-        kind: SynthesisKind.FAILED,
-        reason: "There is no text to read aloud"
-      } satisfies SynthesisOutcome;
-    }
-
-    const voice = await voiceFor({
-      text: request.text,
-      requested: request.voice,
-      voices: voicesOrUndefined
-    });
-    const spoken: SpokenChunk[] = [];
-    for (const chunk of chunks) {
-      const outcome = await synthesizeChunk({
-        text: chunk.text,
-        voice,
-        rate: request.rate,
-        openSocket,
-        now,
-        ...(signal === undefined ? {} : { signal })
-      });
-      if (outcome.kind !== ChunkOutcomeKind.SPOKEN) {
-        return {
-          kind: SynthesisKind.FAILED,
-          reason: outcome.reason
-        } satisfies SynthesisOutcome;
-      }
-
-      spoken.push({
-        chunk,
-        audio: outcome.audio,
-        words: outcome.words
-      });
-    }
-    const clip = assembleClip({
-      text: request.text,
-      chunks: spoken
-    });
-    if (clip.audio.byteLength === 0) {
-      return {
-        kind: SynthesisKind.FAILED,
-        reason: `The Read Aloud service sent no audio for voice ${voice}`
-      } satisfies SynthesisOutcome;
-    }
-
-    return {
-      kind: SynthesisKind.SPOKEN,
-      clip,
-      voice
-    } satisfies SynthesisOutcome;
-  }
-
-  return {
-    speak,
-    voiceList
-  } satisfies NarrationEngine;
-}
 
 export const NarrationOutcomeKind = {
   READY: "ready",
@@ -198,20 +32,42 @@ export type NarrationOutcome =
 export interface NarrationService {
   /** Failures are values, never exceptions; identical requests (text, voice, rate) share one synthesis. */
   narrate(request: NarrationRequest): Promise<NarrationOutcome>;
-  voices(): Promise<readonly Voice[]>;
+  voices(): Promise<VoiceListing>;
 }
 
 function cacheKey(request: NarrationRequest) {
   return JSON.stringify([request.text, request.voice, request.rate]);
 }
 
-/** Narrates text through `engine`, remembering the most recent successful clips. */
-export function createNarrationService(engine: NarrationEngine = createEdgeEngine()) {
+/** A company whose list cannot be had takes nothing away from the others. */
+async function listVoices({ provider, engine }: { provider: VoiceProvider; engine: NarrationEngine }) {
+  const result = await engine.voiceList().catch(
+    (error: unknown) =>
+      ({
+        kind: VoiceListKind.FAILED,
+        reason: error instanceof Error ? error.message : String(error)
+      }) satisfies VoiceListResult
+  );
+  return (
+    result.kind === VoiceListKind.VOICES
+      ? {
+          voices: result.voices,
+          unavailable: []
+        }
+      : {
+          voices: [],
+          unavailable: [provider]
+        }
+  ) satisfies VoiceListing;
+}
+
+/** Narrates text through the engine of the voice's company, remembering the most recent successful clips. */
+export function createNarrationService(engines: NarrationEngines = createNarrationEngines()) {
   const clips = new Map<string, Promise<NarrationOutcome>>();
 
   async function synthesize(request: NarrationRequest) {
     try {
-      const outcome = await engine.speak({ request });
+      const outcome = await engines[voiceProvider(request.voice)].speak({ request });
       return (
         outcome.kind === SynthesisKind.SPOKEN
           ? {
@@ -255,8 +111,18 @@ export function createNarrationService(engine: NarrationEngine = createEdgeEngin
   }
 
   async function voices() {
-    const result = await engine.voiceList();
-    return (result.kind === VoiceListKind.VOICES ? result.voices : []) satisfies readonly Voice[];
+    const listings = await Promise.all(
+      voiceProviderSchema.options.map(provider =>
+        listVoices({
+          provider,
+          engine: engines[provider]
+        })
+      )
+    );
+    return {
+      voices: listings.flatMap(listing => listing.voices),
+      unavailable: listings.flatMap(listing => listing.unavailable)
+    } satisfies VoiceListing;
   }
 
   return {

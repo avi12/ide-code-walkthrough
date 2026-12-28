@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { decodeAudio } from "./decode-audio.ts";
 import { decodeMp3 } from "./decode-mp3.ts";
 import { durationMs, frameCount, sliceFrom } from "./pcm-clip.ts";
+import type { PcmClip } from "./pcm-clip.ts";
+import { stretchTime } from "./time-stretch.ts";
 import { TONE_MP3_BASE64 } from "./tone-fixture.ts";
 import { encodeWav } from "./wav.ts";
 
@@ -58,5 +61,69 @@ describe("encodeWav", () => {
     expect(view.getUint16(22, true)).toBe(1);
     expect(view.getUint32(40, true)).toBe(clip.pcm.length);
     expect(wav.length).toBe(44 + clip.pcm.length);
+  });
+});
+
+describe("decodeAudio", () => {
+  it("reads both formats a narration comes in", async () => {
+    const clip = await decodeMp3(TONE);
+    expect(await decodeAudio(TONE)).toEqual(clip);
+    expect(await decodeAudio(encodeWav(clip))).toEqual(clip);
+  });
+
+  it("refuses a WAV file cut short", async () => {
+    const wav = encodeWav(await decodeMp3(TONE));
+    await expect(decodeAudio(wav.slice(0, 20))).rejects.toThrow("WAV");
+  });
+});
+
+const SAMPLE_RATE = 24_000;
+const PITCH = 200;
+const LOUDNESS = 10_000;
+
+describe("stretchTime", () => {
+  /** One second of a steady 200 Hz tone. */
+  function tone() {
+    const samples = Int16Array.from({ length: SAMPLE_RATE }, (_, i) =>
+      Math.round(LOUDNESS * Math.sin((2 * Math.PI * PITCH * i) / SAMPLE_RATE))
+    );
+    return {
+      pcm: new Uint8Array(samples.buffer),
+      sampleRate: SAMPLE_RATE,
+      channels: 1
+    } satisfies PcmClip;
+  }
+
+  function samplesOf(clip: PcmClip) {
+    return new Int16Array(clip.pcm.slice().buffer);
+  }
+
+  /** How often a second the sound starts a new wave. */
+  function pitchOf(clip: PcmClip) {
+    const samples = samplesOf(clip);
+    const waves = samples.filter((sample, i) => sample >= 0 && (samples[i - 1] ?? 0) < 0).length;
+    return waves / (samples.length / clip.sampleRate);
+  }
+
+  it.each([0.5, 0.9, 1.5, 2])("plays %s times as fast at the same pitch and loudness", speed => {
+    const stretched = stretchTime({
+      clip: tone(),
+      speed
+    });
+    expect(durationMs(stretched)).toBeCloseTo(1000 / speed, 0);
+    expect(Math.abs(pitchOf(stretched) - PITCH)).toBeLessThan(5);
+    expect(Math.abs(Math.max(...samplesOf(stretched)) - LOUDNESS)).toBeLessThan(LOUDNESS / 20);
+  });
+
+  it("keeps an empty clip empty", () => {
+    expect(
+      stretchTime({
+        clip: {
+          ...tone(),
+          pcm: new Uint8Array()
+        },
+        speed: 2
+      }).pcm
+    ).toHaveLength(0);
   });
 });

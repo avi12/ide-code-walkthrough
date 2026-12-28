@@ -1,12 +1,16 @@
-import { createVoiceCatalog } from "@/shared/src/index.ts";
-import type { Voice, VoiceName } from "@/shared/src/index.ts";
+import { createVoiceCatalog, PROVIDER_NAMES } from "@/shared/src/index.ts";
+import type { VoiceGroupId, VoiceListing, VoiceName } from "@/shared/src/index.ts";
 
 const CURRENT_MARK = "current";
+const DESCRIPTION_SEPARATOR = " · ";
 
 export interface LanguageChoice {
   readonly label: string;
-  readonly locale: string;
-  readonly description?: string;
+  readonly group: VoiceGroupId;
+  /** Whose voices they are, dimmed behind the language: "Google", "current · Microsoft". */
+  readonly description: string;
+  /** What the list of its voices is titled by: "English (United States) · Microsoft". */
+  readonly heading: string;
 }
 
 export interface VoiceChoice {
@@ -18,39 +22,34 @@ export interface VoiceChoice {
 /** The two lists the voice picker shows: languages first (the current voice's on top), then that language's voices. */
 export interface VoiceChoices {
   languages(current: VoiceName): readonly LanguageChoice[];
-  voicesIn(locale: string, current: VoiceName): readonly VoiceChoice[];
-  localeOf(voice: VoiceName): string | undefined;
+  voicesIn(group: VoiceGroupId, current: VoiceName): readonly VoiceChoice[];
+  groupOf(voice: VoiceName): VoiceGroupId | undefined;
 }
 
-export function voiceChoices(voices: readonly Voice[]) {
-  const catalog = createVoiceCatalog(voices);
-  function localeOf(voice: VoiceName) {
-    return catalog.localeOf(voice);
-  }
+export function voiceChoices(listing: VoiceListing) {
+  const catalog = createVoiceCatalog(listing);
   return {
-    localeOf,
+    groupOf: voice => catalog.groupOf(voice),
     languages(current) {
-      const currentLocale = localeOf(current);
+      const currentGroup = catalog.groupOf(current);
       const items = catalog.languages.map(
-        language =>
-          (language.locale === currentLocale
-            ? {
-                label: language.label,
-                locale: language.locale,
-                description: CURRENT_MARK
-              }
-            : {
-                label: language.label,
-                locale: language.locale
-              }) satisfies LanguageChoice
+        ({ id, label, provider }) =>
+          ({
+            label,
+            group: id,
+            description: [...(id === currentGroup ? [CURRENT_MARK] : []), PROVIDER_NAMES[provider]].join(
+              DESCRIPTION_SEPARATOR
+            ),
+            heading: [label, PROVIDER_NAMES[provider]].join(DESCRIPTION_SEPARATOR)
+          }) satisfies LanguageChoice
       );
       return [
-        ...items.filter(item => item.locale === currentLocale),
-        ...items.filter(item => item.locale !== currentLocale)
+        ...items.filter(item => item.group === currentGroup),
+        ...items.filter(item => item.group !== currentGroup)
       ];
     },
-    voicesIn: (locale, current) =>
-      catalog.voicesIn(locale).map(
+    voicesIn: (group, current) =>
+      catalog.voicesIn(group).map(
         item =>
           (item.name === current
             ? {

@@ -10,7 +10,8 @@ const BYTES_PER_SAMPLE = 2;
 // bundler (the Visual Studio host is compiled with it) drops that class and breaks at start: reading both keeps it
 const DECODERS = [MPEGDecoder, MPEGDecoderWebWorker] as const;
 
-function toPcm16(sample: number) {
+/** A float sample in -1..1 as a 16-bit one. */
+export function toPcm16(sample: number) {
   const clamped = Math.min(1, Math.max(-1, sample));
   return Math.round(clamped < 0 ? clamped * -PCM16_MIN : clamped * PCM16_MAX);
 }

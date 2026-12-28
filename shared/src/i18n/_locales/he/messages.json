@@ -333,7 +333,33 @@
     }
   },
   "voices_unavailable": {
-    "message": "לא ניתן לקבל את רשימת הקולות של Read Aloud. בדקו את החיבור ונסו שוב."
+    "message": "לא ניתן לקבל את הקולות של $COMPANY$. בדקו את החיבור ונסו שוב.",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Microsoft"
+      }
+    }
+  },
+  "voice_any_language": {
+    "message": "כל שפה"
+  },
+  "voice_accent": {
+    "message": "מבטא $REGION$",
+    "placeholders": {
+      "region": {
+        "content": "$1",
+        "example": "UK"
+      }
+    }
+  },
+  "voice_gender_female": {
+    "message": "נקבה",
+    "description": "Behind a voice's name: how it sounds"
+  },
+  "voice_gender_male": {
+    "message": "זכר",
+    "description": "Behind a voice's name: how it sounds"
   },
   "voice_language_title": {
     "message": "קול קריינות (1 מתוך 2): שפה"
@@ -367,6 +393,57 @@
   },
   "narration_off": {
     "message": "הקריינות כבויה בהגדרות"
+  },
+  "narration_no_text": {
+    "message": "אין טקסט להקראה"
+  },
+  "narration_no_audio": {
+    "message": "שירות הקולות לא שלח שמע עבור $VOICE$",
+    "placeholders": {
+      "voice": {
+        "content": "$1",
+        "example": "en-US-AriaNeural"
+      }
+    }
+  },
+  "narration_google_silent": {
+    "message": "שירות הדיבור של Google לא ענה"
+  },
+  "narration_google_refused": {
+    "message": "שירות הדיבור של Google דחה את הבקשה ($STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "narration_google_unreadable": {
+    "message": "שירות הדיבור של Google לא הצליח להקריא את הטקסט הזה"
+  },
+  "narration_google_dropped": {
+    "message": "החיבור לשירות הדיבור של Google נותק לפני סוף השמע"
+  },
+  "narration_google_failed": {
+    "message": "שירות הדיבור של Google נכשל: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "fetch failed"
+      }
+    }
+  },
+  "narration_google_no_key": {
+    "message": "לא ניתן להגיע לשירות הדיבור של Google: העמוד של Gemini לא נותן את מה שנדרש"
+  },
+  "narration_google_unknown_voice": {
+    "message": "ל-Google אין קול בשם $VOICE$. בחרו אחר בהגדרות.",
+    "placeholders": {
+      "voice": {
+        "content": "$1",
+        "example": "google-Orbit"
+      }
+    }
   },
   "narration_failed": {
     "message": "לא ניתן להקריא זאת: $REASON$",
@@ -447,7 +524,7 @@
     "message": "תרשים"
   },
   "voice_preview_sample": {
-    "message": "שלום! כך אני מקריא את סיור הקוד שלך.",
+    "message": "שלום! כך אני מקריא את הקוד שלך.",
     "description": "The sentence a voice reads right after it is picked"
   },
   "voice_preview_play": {
@@ -716,13 +793,13 @@
     "message": "כתובת השרת של כל סוכן API, לפי מזהה סוכן, למשל `{ \"ollama\": \"http://localhost:11434\" }`. סוכן ללא ערך משתמש בכתובת ברירת המחדל שלו."
   },
   "manifest_setting_narration_enabled_description": {
-    "message": "להציע הקראה בקול של קריינות כל שלב בקול של Edge Read Aloud."
+    "message": "להציע הקראה בקול של קריינות כל שלב. הטקסט נשלח לחברה של הקול שבחרתם, Microsoft או Google."
   },
   "manifest_setting_narration_autoplay_description": {
     "message": "להתחיל להקריא שלב ברגע שהוא נפתח."
   },
   "manifest_setting_narration_voice_description": {
-    "message": "קול Edge Read Aloud, לפי שם קצר, למשל en-US-AriaNeural."
+    "message": "הקול, לפי שם קצר: אחד של Microsoft Edge, למשל en-US-AriaNeural, או אחד של Google Gemini, למשל google-Orbit."
   },
   "manifest_setting_narration_rate_description": {
     "message": "כמה מהר יותר (חיובי) או לאט יותר (שלילי) ממהירות הקול הרגילה לדבר, באחוזים."
@@ -886,25 +963,63 @@
     "message": "כתובת בסיס",
     "description": "Field name"
   },
+  "jb_voices_from": {
+    "message": "קולות של",
+    "description": "Field name: the company whose voices are offered"
+  },
   "jb_language": {
     "message": "שפה",
     "description": "Field name"
-  },
-  "jb_language_placeholder": {
-    "message": "הקלד כדי למצוא שפה",
-    "description": "Placeholder of the language field"
   },
   "jb_voice": {
     "message": "קול",
     "description": "Field name"
   },
+  "jb_voice_company_note": {
+    "message": "הטקסט המוקרא נשלח אל $COMPANY$",
+    "description": "Under the voice: where the text goes",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Microsoft"
+      }
+    }
+  },
   "jb_speed": {
     "message": "מהירות",
     "description": "Field name"
   },
+  "jb_speed_normal": {
+    "message": "רגילה",
+    "description": "Beside the speed slider"
+  },
+  "jb_speed_faster": {
+    "message": "מהיר ב-$PERCENT$%",
+    "description": "Beside the speed slider",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "jb_speed_slower": {
+    "message": "איטי ב-$PERCENT$%",
+    "description": "Beside the speed slider",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
   "jb_preview_text": {
     "message": "טקסט לדוגמה",
     "description": "Field name"
+  },
+  "jb_voice_typing": {
+    "message": "הקלדה קולית",
+    "description": "Section title: the microphone button"
   },
   "jb_mic_button": {
     "message": "הצגת כפתור מיקרופון להקלדה קולית",
@@ -1225,6 +1340,78 @@
       "reason": {
         "content": "$1",
         "example": "reason"
+      }
+    }
+  },
+  "narration_claude_silent": {
+    "message": "שירות הדיבור של Claude לא ענה"
+  },
+  "narration_claude_said": {
+    "message": "שירות הדיבור של Claude אמר: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "narration_claude_unreachable": {
+    "message": "אי אפשר להגיע לשירות הדיבור של Claude"
+  },
+  "narration_claude_closed": {
+    "message": "שירות הדיבור של Claude סגר את החיבור ($CODE$)",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "narration_claude_failed": {
+    "message": "הקול של Claude נכשל: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "narration_claude_unknown_voice": {
+    "message": "ל-Claude אין קול בשם $VOICE$. בחרו קול אחר בהגדרות.",
+    "placeholders": {
+      "voice": {
+        "content": "$1"
+      }
+    }
+  },
+  "narration_claude_signed_out": {
+    "message": "התחברו ל-Claude כדי להשתמש בקולות שלו"
+  },
+  "voices_sign_in": {
+    "message": "התחברות ל-$COMPANY$",
+    "placeholders": {
+      "company": {
+        "content": "$1"
+      }
+    }
+  },
+  "voices_sign_in_waiting": {
+    "message": "ממתין להתחברות שלכם, בחלון שנפתח…"
+  },
+  "voices_sign_in_failed": {
+    "message": "ההתחברות ל-$COMPANY$ לא הסתיימה: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      },
+      "company": {
+        "content": "$2"
+      }
+    }
+  },
+  "voices_sign_in_note": {
+    "message": "פותח את ההתחברות של $COMPANY$ בדפדפן שלכם. התחברות עם Google נשמרת לשירותים האחרים שמציעים אותה. זה לא רשמי: התנאים של $COMPANY$ לא מתירים גישה אוטומטית, והשימוש באחריותכם.",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Claude"
       }
     }
   }
