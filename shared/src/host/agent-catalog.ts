@@ -127,18 +127,6 @@ export function createAgentCatalog(localModels: Pick<LocalModels, "listed"> & Pa
       }
 
       const told = localModels.defaultOf?.(agent);
-      const listedDefault =
-        told === undefined
-          ? undefined
-          : findListed({
-              model: told.id,
-              listed: localModels.listed(agent)
-            });
-      const toldName = listedDefault?.name ?? told?.name;
-      if (toldName !== undefined) {
-        return toldName;
-      }
-
       const provider = apiProviderById(agent);
       const address = baseUrlOrUndefined(baseUrl) ?? provider?.defaultBaseUrl;
       // A provider with no model of its own is sent the first one its server lists
@@ -155,7 +143,17 @@ export function createAgentCatalog(localModels: Pick<LocalModels, "listed"> & Pa
         ? undefined
         : modelName({
             model,
-            listed: localModels.listed(agent)
+            listed: [
+              ...localModels.listed(agent),
+              ...(told === undefined
+                ? []
+                : [
+                    {
+                      ...told,
+                      isListed: false
+                    }
+                  ])
+            ]
           });
     },
     supportedEfforts(agent, model) {

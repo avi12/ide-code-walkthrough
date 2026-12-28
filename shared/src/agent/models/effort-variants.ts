@@ -15,7 +15,7 @@ const PREFERRED_LEVELS: readonly Effort[] = [Effort.HIGH, Effort.MEDIUM];
 
 function variantOf(model: ListedModel) {
   const [, base, level] = ID_LEVEL.exec(model.id) ?? [];
-  const name = NAME_LEVEL.exec(model.name)?.[1];
+  const name = NAME_LEVEL.exec(model.name ?? "")?.[1];
   const effort = EFFORTS.find(candidate => candidate === level);
   const id = modelId(base);
   const isVariant = id !== undefined && name !== undefined && effort !== undefined;

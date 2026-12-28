@@ -107,7 +107,7 @@ function listedIn(entries: readonly Entry[]) {
     return [
       {
         id,
-        name: entry.name ?? id,
+        name: entry.name,
         isListed: true
       } satisfies ListedModel
     ];

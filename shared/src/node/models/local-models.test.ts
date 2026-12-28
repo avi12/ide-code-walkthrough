@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import operatingSystem from "node:os";
 import path from "node:path";
 
@@ -87,7 +87,47 @@ describe("LocalModels", () => {
           listed
         })
       )
-    ).toEqual(["Claude Opus 9", "Claude Opus 8", "unknown"]);
+    ).toEqual(["Claude Opus 9", "Claude Opus 8", "Unknown"]);
+  });
+
+  it("keeps Claude's names when a file with only the ids was written beside the catalog", async () => {
+    const folder = path.join(home, ".claude", "cache", "model-catalog");
+    const named = claudeModel({
+      id: "new-id",
+      name: "Opus 9",
+      section: "main"
+    });
+    const { id, section } = named;
+    const files = {
+      "a-cc.badges.json": {
+        id,
+        section
+      },
+      "a-cc.json": named
+    };
+    const writtenAt = new Date();
+    for (const [name, model] of Object.entries(files)) {
+      const file = path.join(folder, name);
+      await put({
+        file,
+        content: JSON.stringify({
+          catalog: {
+            config: {
+              models: [model]
+            }
+          }
+        })
+      });
+      await utimes(file, writtenAt, writtenAt);
+    }
+
+    const local = localModels();
+    await local.refresh("claude");
+    expect(local.listed("claude").map(model => model.name)).toEqual(["Claude Opus 9"]);
+
+    await rm(path.join(folder, "a-cc.json"));
+    await local.refresh("claude");
+    expect(local.listed("claude").map(model => model.id)).toEqual(["new-id"]);
   });
 
   it("reads Codex's cache, and tells of the change", async () => {

@@ -6,11 +6,13 @@ import type { ModelId } from "@/shared/src/model.ts";
 import { modelId } from "@/shared/src/walkthrough/index.ts";
 
 import { findListed } from "./effort-variants.ts";
+import { readableModelName } from "./readable-name.ts";
 
 /** A model as a tool's own local data lists it. */
 export interface ListedModel {
   readonly id: ModelId;
-  readonly name: string;
+  /** The tool's own name for it, where it gives one. Shown through `modelName`, which knows what to do without. */
+  readonly name?: string | undefined;
   /** The alias the tool also takes for the newest model of this kind, such as Claude's `opus`. */
   readonly family?: string;
   /** The id the tool takes for each effort level, where it lists the model once per level. */
@@ -67,12 +69,16 @@ export function modelSuggestions({
   return (discovered(provider) ?? fixed) satisfies readonly ModelId[];
 }
 
-/** The model's name in the tool's own words, an alias meaning the newest of its family; else the id as it is. */
+/**
+ * The model's name to show: in the tool's own words, an alias meaning the newest of its family; else read out of its id.
+ * An id is never shown as it is.
+ */
 export function modelName({ model, listed }: { model: ModelId; listed: readonly ListedModel[] }) {
-  return (
-    findListed({
-      model,
-      listed
-    })?.name ?? model
-  );
+  const entry = findListed({
+    model,
+    listed
+  });
+  // Some tools repeat the id where the name should be
+  const hasOwnName = entry?.name !== undefined && entry.name !== entry.id;
+  return hasOwnName ? entry.name : readableModelName(entry?.id ?? model);
 }

@@ -53,7 +53,7 @@ function listedModel({
   return [
     {
       id: parsedId,
-      name: nonBlank(name) ?? parsedId,
+      name: nonBlank(name),
       ...(family === undefined ? {} : { family }),
       isListed
     }

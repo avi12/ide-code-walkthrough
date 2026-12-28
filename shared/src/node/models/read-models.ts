@@ -78,7 +78,8 @@ export const MACHINE_SOURCES: ModelSources = {
   sessionModel: readSessionModel
 };
 
-async function newestJson(folder: string) {
+/** The JSON files of a folder, newest first. */
+async function newestJsonFiles(folder: string) {
   const names = (await readdir(folder)).filter(name => name.endsWith(".json"));
   const files = await Promise.all(
     names.map(async name => {
@@ -89,8 +90,26 @@ async function newestJson(folder: string) {
       };
     })
   );
-  const [newest] = files.toSorted((first, second) => second.modifiedAt - first.modifiedAt);
-  return newest === undefined ? "" : readFile(newest.file, "utf8");
+  return files.toSorted((first, second) => second.modifiedAt - first.modifiedAt).map(({ file }) => file);
+}
+
+/**
+ * Claude Code's newest catalog that names its models. Beside each catalog it writes, at the same moment, a file of the
+ * same shape that has only their ids; that one serves only when no other is there.
+ */
+async function readClaudeModels(folder: string) {
+  let unnamed: readonly ListedModel[] = [];
+  for (const file of await newestJsonFiles(folder)) {
+    const models = parseClaudeCatalog(await readFile(file, "utf8"));
+    const isNamed = models.some(({ name }) => name !== undefined);
+    if (isNamed) {
+      return models;
+    }
+
+    unnamed = unnamed.length > 0 ? unnamed : models;
+  }
+
+  return unnamed;
 }
 
 async function readListed({ agent, sources }: { agent: AgentId; sources: ModelSources }) {
@@ -101,7 +120,7 @@ async function readListed({ agent, sources }: { agent: AgentId; sources: ModelSo
   });
   switch (agent) {
     case BuiltInAgentId.CLAUDE:
-      return parseClaudeCatalog(await newestJson(path.join(homes.claude, "cache", "model-catalog")));
+      return readClaudeModels(path.join(homes.claude, "cache", "model-catalog"));
 
     case BuiltInAgentId.CODEX:
       return parseCodexCache(await readFile(path.join(homes.codex, "models_cache.json"), "utf8"));
