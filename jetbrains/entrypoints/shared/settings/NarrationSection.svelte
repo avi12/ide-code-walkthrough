@@ -71,9 +71,14 @@
       : listedVoices
   );
 
+  interface SignInFailure {
+    readonly company: VoiceProvider;
+    readonly message: string;
+  }
+
   /** The company whose sign-in window is open, and why the last one ended without a sign-in. */
   let signingIn = $state.raw<VoiceProvider>();
-  let signInFailure = $state.raw<string>();
+  let signInFailure = $state.raw<SignInFailure>();
 
   async function signIn(company: VoiceProvider) {
     signingIn = company;
@@ -83,7 +88,10 @@
       if (result.kind === "signedIn") {
         await reloadCatalog();
       } else {
-        signInFailure = result.message;
+        signInFailure = {
+          company,
+          message: result.message
+        };
       }
     } finally {
       signingIn = undefined;
@@ -218,10 +226,10 @@
         </Panel>
         {#if signingIn === missing}
           <Label class="help beside-name">{translate("voices_sign_in_waiting")}</Label>
+        {:else if signInFailure?.company === missing}
+          <Label class="help beside-name">{signInFailure.message}</Label>
         {:else}
-          <Label class="help beside-name">
-            {signInFailure ?? translate("voices_sign_in_note", PROVIDER_NAMES[missing])}
-          </Label>
+          <Label class="help beside-name">{translate("voices_sign_in_note", PROVIDER_NAMES[missing])}</Label>
         {/if}
       {:else}
         <Label class="help beside-name">{translate("voices_unavailable", PROVIDER_NAMES[missing])}</Label>

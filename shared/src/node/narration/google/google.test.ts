@@ -6,9 +6,10 @@ import type { VoiceName } from "@/shared/src/model.ts";
 import { NORMAL_RATE } from "@/shared/src/narration/index.ts";
 import type { RatePercent } from "@/shared/src/narration/index.ts";
 import { createSpeechEngine } from "@/shared/src/node/narration/engine.ts";
+import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 
 import type { OpenChannel } from "./channel.ts";
-import { createGoogleClient, SILENCE_TIMEOUT_MILLISECONDS } from "./client.ts";
+import { createGoogleClient as createClient, SILENCE_TIMEOUT_MILLISECONDS } from "./client.ts";
 import { decodeMessage, encodeMessage } from "./protobuf.ts";
 import type { Bytes, EncodedField } from "./protobuf.ts";
 
@@ -123,6 +124,16 @@ function speak({ text, openChannel, voice = orbit }: { text: string; openChannel
   }).synthesize({
     text,
     voice
+  });
+}
+
+/** The client of a listener who has Google's list. */
+function createGoogleClient(options: Parameters<typeof createClient>[0]) {
+  return createClient({
+    voices: {
+      load: () => Promise.resolve(GOOGLE_VOICES)
+    },
+    ...options
   });
 }
 
@@ -307,6 +318,25 @@ describe("Google's client", () => {
     expect(outcome).toMatchObject({
       kind: "refused",
       reason: expect.stringContaining("google-Nobody")
+    });
+  });
+
+  it("has no voices and asks nothing until the listener has signed in", async () => {
+    const client = createClient({
+      voices: {
+        load: () => Promise.resolve(undefined)
+      },
+      openChannel: () => Promise.reject(new Error("asked"))
+    });
+    expect((await client.voiceList()).kind).toBe("failed");
+    expect(
+      await client.synthesize({
+        text: "Hello",
+        voice: orbit
+      })
+    ).toEqual({
+      kind: "failed",
+      reason: "Sign in to Google to use its voices"
     });
   });
 

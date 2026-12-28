@@ -42,11 +42,12 @@ Ctrl+Alt+Shift+W asks from the editor, about the selected code when there is a s
 Steps are read aloud by the voice you pick in the settings:
 
 - **Microsoft**: Edge's Read Aloud voices, over 300 in many languages, which Code Walkthrough reaches the way Edge does. One of these is the default
-- **Google**: the 13 voices of Gemini's Listen button. Ten read any language, finding it out from the text; Polaris, Flare and Glow read English
+- **Google**: Gemini's voices, once you sign in to Google from the settings (WebStorm) or the voice picker (VS Code). The list is Google's own, kept on your computer and fetched again once a month. Most of them read any language, finding it out from the text
+- **Claude**: the five voices of Claude's read aloud, once you sign in to Claude the same way (Windows only for now)
 
-The text of each step is sent to the company whose voice you picked, and to no other: Code Walkthrough never moves you from one company to the other, not even when a voice fails or a text is in another language. Google is asked for nothing until you pick one of its voices.
+The text of each step is sent to the company whose voice you picked, and to no other: Code Walkthrough never moves you from one company to the other, not even when a voice fails or a text is in another language. Google and Claude are asked for nothing until you sign in to them. The sign-ins are kept in a browser profile of their own, in `.ide-code-walkthrough` in your home folder.
 
-Both are unofficial uses of online services: Code Walkthrough is not affiliated with or endorsed by Microsoft or Google, each service's own terms apply, and either may change or stop working at any time. Narration can be turned off in the settings.
+All three are unofficial uses of online services, which their terms may not allow: Code Walkthrough is not affiliated with or endorsed by Microsoft, Google or Anthropic, each service's own terms apply, and any of them may change or stop working at any time. Narration can be turned off in the settings.
 
 <!-- store:end -->
 

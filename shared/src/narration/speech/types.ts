@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { voiceNameSchema } from "@/shared/src/model.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 import type { RatePercent } from "@/shared/src/walkthrough/model/brands.ts";
 
@@ -65,25 +66,19 @@ export const VoiceGender = {
 export const voiceGenderSchema = z.enum(VoiceGender);
 export type VoiceGender = z.infer<typeof voiceGenderSchema>;
 
-/** The accent a voice reads English in, as the locale it belongs to. */
-export const VoiceAccent = {
-  AMERICAN: "en-US",
-  BRITISH: "en-GB"
-} as const;
-export type VoiceAccent = (typeof VoiceAccent)[keyof typeof VoiceAccent];
-
 /** What ISO 639-2 calls "multiple languages": the locale of a voice that reads whichever the text is in. */
 export const ANY_LANGUAGE = "mul";
 
 /** A voice that can be picked; its name says whose it is (`voiceProvider`). */
-export interface Voice {
-  readonly shortName: VoiceName;
-  readonly locale: string;
+export const voiceSchema = z.object({
+  shortName: voiceNameSchema,
+  locale: z.string(),
   /** Undefined when the service names none. */
-  readonly gender: VoiceGender | undefined;
-  /** Undefined for a voice whose locale says it already. */
-  readonly accent?: VoiceAccent | undefined;
-}
+  gender: voiceGenderSchema.optional(),
+  /** How it sounds, in the company's own words: "Energetic · Deeper voice". */
+  description: z.string().optional()
+});
+export type Voice = z.infer<typeof voiceSchema>;
 
 /** Every voice there is to pick, and the companies whose own list could not be had. */
 export interface VoiceListing {

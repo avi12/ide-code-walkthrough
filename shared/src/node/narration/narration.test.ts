@@ -3,8 +3,9 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 import type { NarrationRequest, SpokenWord } from "@/shared/src/narration/index.ts";
-import { DEFAULT_VOICE, GOOGLE_VOICES, NORMAL_RATE } from "@/shared/src/narration/index.ts";
+import { DEFAULT_VOICE, NORMAL_RATE } from "@/shared/src/narration/index.ts";
 import { createEdgeClient } from "@/shared/src/node/narration/edge/client.ts";
+import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 
 import { secMsGec, TRUSTED_CLIENT_TOKEN } from "./edge/constants.ts";
 import { synthesizeChunk } from "./edge/socket.ts";

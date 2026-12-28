@@ -34,8 +34,8 @@ export function voiceProvider(name: VoiceName) {
   ) satisfies VoiceProvider;
 }
 
-/** The companies whose voices speak only for a signed-in listener, so their settings offer a way to sign in. */
-const PROVIDERS_NEEDING_SIGN_IN: readonly VoiceProvider[] = [VoiceProvider.CLAUDE];
+/** The companies whose voices are had only by a signed-in listener, so their settings offer a way to sign in. */
+const PROVIDERS_NEEDING_SIGN_IN: readonly VoiceProvider[] = [VoiceProvider.GOOGLE, VoiceProvider.CLAUDE];
 
 export function needsSignIn(provider: VoiceProvider) {
   return PROVIDERS_NEEDING_SIGN_IN.includes(provider);

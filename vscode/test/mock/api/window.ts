@@ -127,6 +127,7 @@ export const window = {
     fake.recorded.warnings.push(message);
     return Promise.resolve(undefined);
   },
+  withProgress: (_options: unknown, task: () => Promise<unknown>) => task(),
   showQuickPick(items: readonly unknown[], options: unknown) {
     return Promise.resolve(
       takeQuickPick({

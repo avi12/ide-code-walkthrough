@@ -2,8 +2,8 @@ import { translate } from "@/shared/src/i18n/index.ts";
 import { PROVIDER_NAMES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { errorText } from "@/shared/src/text.ts";
 
-import { claudeSessionStore } from "./claude/session-store.ts";
 import { signInToClaude } from "./claude/sign-in.ts";
+import { googleVoiceStore } from "./google/voice-store.ts";
 
 export const SignInResultKind = {
   SIGNED_IN: "signedIn",
@@ -17,21 +17,20 @@ export type SignInResult =
       readonly message: string;
     };
 
+/** How each company that needs it is signed in to; the others speak for anybody. */
+const SIGN_INS: Partial<Record<VoiceProvider, (signal?: AbortSignal) => Promise<void>>> = {
+  [VoiceProvider.CLAUDE]: signInToClaude,
+  [VoiceProvider.GOOGLE]: signal => googleVoiceStore.signIn(signal)
+};
+
 /**
- * Opens the company's own sign-in in a browser window and keeps what comes of it sealed to this account. Every company
- * signs in through the same browser profile, so Google's sign-in made for one is already there for the next.
+ * Opens the company's own sign-in in a browser window and keeps what its voices need. Every company signs in through the
+ * same browser profile, so Google's sign-in made for one is already there for the next.
  */
 export async function signInToProvider({ provider, signal }: { provider: VoiceProvider; signal?: AbortSignal }) {
   try {
-    if (provider === VoiceProvider.CLAUDE) {
-      await claudeSessionStore.save(await signInToClaude(signal === undefined ? {} : { signal }));
-      return { kind: SignInResultKind.SIGNED_IN } satisfies SignInResult;
-    }
-
-    return {
-      kind: SignInResultKind.FAILED,
-      message: translate("voices_sign_in_failed", ["no sign-in", PROVIDER_NAMES[provider]])
-    } satisfies SignInResult;
+    await SIGN_INS[provider]?.(signal);
+    return { kind: SignInResultKind.SIGNED_IN } satisfies SignInResult;
   } catch (error) {
     return {
       kind: SignInResultKind.FAILED,

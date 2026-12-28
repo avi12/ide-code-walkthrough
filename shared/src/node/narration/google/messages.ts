@@ -2,11 +2,9 @@
 // research/gemini.md in avi/reverse-engineer-edge-tts
 import { z } from "zod";
 
-import { googleServerId } from "@/shared/src/narration/speech/google-voices.ts";
-import type { GoogleVoice } from "@/shared/src/narration/speech/google-voices.ts";
-
 import { decodeMessage, encodeMessage } from "./protobuf.ts";
 import type { Bytes } from "./protobuf.ts";
+import type { GoogleServerId } from "./voice-list.ts";
 
 /** The one that times its words; Gemini's page asks for "beyond-a2a-narrator", which does not. */
 const SERVICE = "synthesizer";
@@ -46,7 +44,7 @@ const TimingField = {
 const POSITION_CHARACTER_FIELD = 3;
 
 /** One request: who speaks what, then that there is no more to come. */
-export function speechRequest({ text, voice }: { text: string; voice: GoogleVoice }) {
+export function speechRequest({ text, voice }: { text: string; voice: GoogleServerId }) {
   const ttsRequest = encodeMessage([
     {
       id: TtsRequestField.TEXT,
@@ -54,7 +52,7 @@ export function speechRequest({ text, voice }: { text: string; voice: GoogleVoic
     },
     {
       id: TtsRequestField.VOICE,
-      value: googleServerId(voice)
+      value: voice
     },
     {
       id: TtsRequestField.AUDIO_ENCODING,

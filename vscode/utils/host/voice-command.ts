@@ -20,15 +20,22 @@ export function voicesUnavailable(provider: VoiceProvider) {
   return translate("voices_unavailable", PROVIDER_NAMES[provider]);
 }
 
-/** Tells the listener a company's voices need a sign-in, and signs in when they agree; the voices are there to pick next time. */
-async function offerSignIn({ provider, ports }: { provider: VoiceProvider; ports: VoicePickerPorts }) {
-  const company = PROVIDER_NAMES[provider];
-  const action = translate("voices_sign_in", company);
-  const answer = await vscode.window.showInformationMessage(translate("voices_sign_in_note", company), action);
-  if (answer !== action) {
-    return;
-  }
+/** The row that signs in to a company, under the languages. */
+interface SignInChoice extends vscode.QuickPickItem {
+  readonly signIn: VoiceProvider;
+}
 
+function signInChoice(provider: VoiceProvider) {
+  const company = PROVIDER_NAMES[provider];
+  return {
+    label: translate("voices_sign_in", company),
+    detail: translate("voices_sign_in_note", company),
+    signIn: provider
+  } satisfies SignInChoice;
+}
+
+/** Whether the listener is signed in now; a failure is said. */
+async function signIn({ provider, ports }: { provider: VoiceProvider; ports: VoicePickerPorts }) {
   const result = await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
@@ -36,41 +43,59 @@ async function offerSignIn({ provider, ports }: { provider: VoiceProvider; ports
     },
     () => ports.signIn(provider)
   );
-  if (result.kind !== "signedIn") {
-    void vscode.window.showWarningMessage(result.message);
+  if (result.kind === "signedIn") {
+    return true;
   }
+
+  void vscode.window.showWarningMessage(result.message);
+  return false;
+}
+
+/** Picks the language and company, signing in to one first when its row is picked; undefined when dismissed. */
+async function chooseLanguage(ports: VoicePickerPorts) {
+  let picked: LanguageChoice | SignInChoice | undefined;
+  do {
+    const listing = await ports.voices();
+    for (const provider of listing.unavailable.filter(company => !needsSignIn(company))) {
+      void vscode.window.showWarningMessage(voicesUnavailable(provider));
+    }
+
+    const choices = voiceChoices(listing);
+    const rows = [...choices.languages(ports.current()), ...listing.unavailable.filter(needsSignIn).map(signInChoice)];
+    picked =
+      rows.length === 0
+        ? undefined
+        : await vscode.window.showQuickPick<LanguageChoice | SignInChoice>(rows, {
+            title: translate("voice_language_title"),
+            placeHolder: translate("voice_language_placeholder"),
+            matchOnDescription: true
+          });
+
+    if (picked !== undefined && !("signIn" in picked)) {
+      return {
+        language: picked,
+        choices
+      };
+    }
+  } while (
+    picked !== undefined &&
+    (await signIn({
+      provider: picked.signIn,
+      ports
+    }))
+  );
+  return undefined;
 }
 
 /** Picks the narration voice by language and company, then by name; both lists filter as you type. */
 export async function chooseNarrationVoice(ports: VoicePickerPorts) {
-  const listing = await ports.voices();
-  for (const provider of listing.unavailable) {
-    if (needsSignIn(provider)) {
-      void offerSignIn({
-        provider,
-        ports
-      });
-    } else {
-      void vscode.window.showWarningMessage(voicesUnavailable(provider));
-    }
-  }
-
-  if (listing.voices.length === 0) {
+  const chosen = await chooseLanguage(ports);
+  if (chosen === undefined) {
     return undefined;
   }
 
-  const choices = voiceChoices(listing);
-  const current = ports.current();
-  const language = await vscode.window.showQuickPick<LanguageChoice>(choices.languages(current), {
-    title: translate("voice_language_title"),
-    placeHolder: translate("voice_language_placeholder"),
-    matchOnDescription: true
-  });
-  if (language === undefined) {
-    return undefined;
-  }
-
-  const voice = await vscode.window.showQuickPick<VoiceChoice>(choices.voicesIn(language.group, current), {
+  const { language, choices } = chosen;
+  const voice = await vscode.window.showQuickPick<VoiceChoice>(choices.voicesIn(language.group, ports.current()), {
     title: translate("voice_voice_title", language.heading),
     placeHolder: translate("voice_voice_placeholder"),
     matchOnDescription: true

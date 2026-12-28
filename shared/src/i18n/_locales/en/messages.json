@@ -352,16 +352,6 @@
     "message": "Any language",
     "description": "In a list of languages: the voices that read whichever language the text is in"
   },
-  "voice_accent": {
-    "message": "$REGION$ accent",
-    "description": "Behind a voice's name: the accent it reads English in, by region",
-    "placeholders": {
-      "region": {
-        "content": "$1",
-        "example": "UK"
-      }
-    }
-  },
   "voice_gender_female": {
     "message": "Female",
     "description": "Behind a voice's name: how it sounds"
@@ -1389,8 +1379,22 @@
       }
     }
   },
-  "narration_claude_signed_out": {
-    "message": "Sign in to Claude to use its voices"
+  "voices_signed_out": {
+    "message": "Sign in to $COMPANY$ to use its voices",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
+  },
+  "voices_sign_in_no_browser": {
+    "message": "it needs Microsoft Edge, Google Chrome, Chromium or Brave",
+    "description": "The reason at the end of voices_sign_in_failed"
+  },
+  "voices_sign_in_nobody": {
+    "message": "nobody was signed in when the window closed",
+    "description": "The reason at the end of voices_sign_in_failed"
   },
   "voices_sign_in": {
     "message": "Sign in to $COMPANY$",
@@ -1401,7 +1405,7 @@
     }
   },
   "voices_sign_in_waiting": {
-    "message": "Waiting for you to sign in, in the window that opened…"
+    "message": "Sign in in the window that opened (it may be behind this one), then close it…"
   },
   "voices_sign_in_failed": {
     "message": "Signing in to $COMPANY$ didn't finish: $REASON$",
@@ -1415,7 +1419,7 @@
     }
   },
   "voices_sign_in_note": {
-    "message": "Opens $COMPANY$'s own sign-in in your browser. A sign-in with Google is kept for the other services that offer it. This is unofficial: $COMPANY$'s terms don't allow automated access, so use it at your own risk.",
+    "message": "Opens $COMPANY$'s own sign-in in your browser. A sign-in with Google is kept for the other services that offer it. This is unofficial, and $COMPANY$'s terms may not allow it: use it at your own risk.",
     "placeholders": {
       "company": {
         "content": "$1",

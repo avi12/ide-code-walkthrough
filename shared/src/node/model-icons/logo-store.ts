@@ -1,14 +1,11 @@
 // The logos kept on disk: served as they are, fetched again after a day, and kept when that fails.
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
-
 import { z } from "zod";
 
 import { createGuard } from "@/shared/src/guard.ts";
+import { DAY_MS, readJson, writeJson } from "@/shared/src/node/files/json-file.ts";
 
 import { fetchText, GENERIC_LOGO_URL, NotFoundError, SIZE_LIMITS, svgDataUrl } from "./sources.ts";
 
-export const DAY_MS = 86_400_000;
 /** How long a download that failed is left alone. */
 export const RETRY_MS = 600_000;
 
@@ -18,25 +15,6 @@ const keptLogo = z.object({
   dataUrl: z.string().startsWith("data:image/svg+xml;base64,").nullable()
 });
 const isKeptLogos = createGuard(z.record(z.string(), keptLogo));
-
-export async function readJson(file: string) {
-  try {
-    const value: unknown = JSON.parse(await readFile(file, "utf8"));
-    return value;
-  } catch {
-    // Not written yet, or cut short: it is downloaded again
-    return undefined;
-  }
-}
-
-export async function writeJson({ file, value }: { file: string; value: unknown }) {
-  try {
-    await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, JSON.stringify(value));
-  } catch (error) {
-    console.warn(`${file} was not written`, error);
-  }
-}
 
 /** The logos downloaded so far, kept in `file` between sessions; `onArrival` hears each one that changed. */
 export function createLogoStore({ file, onArrival }: { file: string; onArrival: () => void }) {

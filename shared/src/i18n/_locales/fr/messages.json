@@ -350,15 +350,6 @@
   "voice_any_language": {
     "message": "Toutes les langues"
   },
-  "voice_accent": {
-    "message": "accent $REGION$",
-    "placeholders": {
-      "region": {
-        "content": "$1",
-        "example": "UK"
-      }
-    }
-  },
   "voice_gender_female": {
     "message": "Femme",
     "description": "Behind a voice's name: how it sounds"
@@ -1381,8 +1372,20 @@
       }
     }
   },
-  "narration_claude_signed_out": {
-    "message": "Connectez-vous à Claude pour utiliser ses voix"
+  "voices_signed_out": {
+    "message": "Connectez-vous à $COMPANY$ pour utiliser ses voix",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
+  },
+  "voices_sign_in_no_browser": {
+    "message": "il faut Microsoft Edge, Google Chrome, Chromium ou Brave"
+  },
+  "voices_sign_in_nobody": {
+    "message": "personne n'était connecté à la fermeture de la fenêtre"
   },
   "voices_sign_in": {
     "message": "Se connecter à $COMPANY$",
@@ -1393,7 +1396,7 @@
     }
   },
   "voices_sign_in_waiting": {
-    "message": "En attente de votre connexion, dans la fenêtre ouverte…"
+    "message": "Connectez-vous dans la fenêtre ouverte (elle peut être derrière celle-ci), puis fermez-la…"
   },
   "voices_sign_in_failed": {
     "message": "La connexion à $COMPANY$ n'a pas abouti : $REASON$",
@@ -1407,7 +1410,7 @@
     }
   },
   "voices_sign_in_note": {
-    "message": "Ouvre la connexion de $COMPANY$ dans votre navigateur. Une connexion avec Google est conservée pour les autres services qui la proposent. Ceci n'est pas officiel : les conditions de $COMPANY$ n'autorisent pas l'accès automatisé, à utiliser à vos risques.",
+    "message": "Ouvre la connexion de $COMPANY$ dans votre navigateur. Une connexion avec Google est conservée pour les autres services qui la proposent. Ceci n'est pas officiel, et les conditions de $COMPANY$ peuvent l'interdire : à utiliser à vos risques.",
     "placeholders": {
       "company": {
         "content": "$1",

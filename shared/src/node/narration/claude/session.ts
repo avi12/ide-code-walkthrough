@@ -3,11 +3,17 @@ import { z } from "zod";
 import { HttpMethod, HttpOutcomeKind, HttpStatus, send } from "@/shared/src/agent/api/transports/http.ts";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
-import type { BrowserSession } from "@/shared/src/node/narration/browser-sign-in.ts";
 
 import { CHAT_CAPABILITY, LAST_ORGANIZATION_COOKIE, ORGANIZATIONS_URL } from "./constants.ts";
 
 const LOOKUP_TIMEOUT_MS = 10_000;
+
+/** The cookies of a signed-in claude.ai and the User-Agent of the browser that signed in, which Cloudflare ties its clearance to. */
+export const browserSessionSchema = z.object({
+  cookie: z.string().min(1),
+  userAgent: z.string().min(1)
+});
+export type BrowserSession = z.infer<typeof browserSessionSchema>;
 
 export function sessionHeaders({ cookie, userAgent }: BrowserSession) {
   return {

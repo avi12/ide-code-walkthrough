@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { Readable, Writable } from "node:stream";
 
 import { z } from "zod";
@@ -41,8 +42,6 @@ export interface Devtools {
 export interface BrowserLaunch {
   readonly browser: string;
   readonly args: readonly string[];
-  /** Whether a person is to see the window (to sign in); otherwise it stays hidden. */
-  readonly isWindowShown?: boolean;
 }
 
 interface Waiting {
@@ -54,10 +53,10 @@ function parseMessage(text: string) {
   return messageSchema.safeParse(parseJson(text)).data;
 }
 
-export function launchDevtools({ browser, args, isWindowShown = false }: BrowserLaunch) {
+export function launchDevtools({ browser, args }: BrowserLaunch) {
   const child = spawn(browser, ["--remote-debugging-pipe", ...args], {
     stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"],
-    windowsHide: !isWindowShown
+    windowsHide: true
   });
   const [, , , input, output] = child.stdio;
   const hasPipe = input instanceof Writable && output instanceof Readable;
@@ -173,4 +172,15 @@ export function openBrowserWindow({ browser, args }: BrowserLaunch) {
   });
   child.on("error", () => {});
   child.unref();
+}
+
+/** Such a window, waited for: resolves once the user has closed it, and closes it itself when `signal` aborts. */
+export async function browserWindowClosed({ browser, args, signal }: BrowserLaunch & { signal: AbortSignal }) {
+  await once(
+    spawn(browser, [...args], {
+      stdio: "ignore",
+      signal
+    }),
+    "exit"
+  );
 }

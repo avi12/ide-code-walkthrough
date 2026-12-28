@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
+import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 
-import { GOOGLE_VOICES } from "./google-voices.ts";
 import { DEFAULT_VOICE } from "./types.ts";
 import type { Voice, VoiceGender } from "./types.ts";
 import { createVoiceCatalog, personName, voiceLabel } from "./voice-catalog.ts";
@@ -77,9 +77,8 @@ describe("VoiceCatalog", () => {
   it("names and sorts languages, one row for each company", () => {
     expect(catalog.languages.map(language => language.label)).toEqual([
       "Any language",
+      "English",
       "English (United Kingdom)",
-      "English (United Kingdom)",
-      "English (United States)",
       "English (United States)",
       "Hebrew (Israel)"
     ]);
@@ -101,7 +100,7 @@ describe("VoiceCatalog", () => {
       {
         label: "Google",
         isAnyLanguage: true,
-        groups: ["google/mul", "google/en-GB", "google/en-US"]
+        groups: ["google/mul", "google/en"]
       },
       {
         label: "Claude",
@@ -113,7 +112,7 @@ describe("VoiceCatalog", () => {
 
   it("starts a company with the default voice when it is its own, otherwise with its first", () => {
     expect(catalog.firstVoiceOf("microsoft")).toBe(DEFAULT_VOICE);
-    expect(catalog.firstVoiceOf("google")).toBe("google-Capella");
+    expect(catalog.firstVoiceOf("google")).toBe("google-Dipper");
   });
 
   it("keeps a company whose voices could not be listed, with nothing to pick", () => {
@@ -123,7 +122,7 @@ describe("VoiceCatalog", () => {
     });
     expect(offline.companies.map(({ provider, languages }) => [provider, languages.length])).toEqual([
       ["microsoft", 0],
-      ["google", 3],
+      ["google", 2],
       ["claude", 0]
     ]);
     expect(offline.firstVoiceOf("microsoft")).toBeUndefined();
@@ -131,7 +130,7 @@ describe("VoiceCatalog", () => {
 
   it("lists only one company's voices under a row, so picking a language never changes the company", () => {
     expect(labelsIn("microsoft/en-US")).toEqual(["Andrew Multilingual · Male", "Aria · Female"]);
-    expect(labelsIn("google/en-US")).toEqual(["Flare · Female", "Glow · Male"]);
+    expect(labelsIn("google/en")).toEqual(["Glow · Male"]);
     for (const { id, provider } of catalog.languages) {
       expect(catalog.voicesIn(id).map(item => voiceProvider(item.name))).toEqual(
         catalog.voicesIn(id).map(() => provider)
@@ -139,11 +138,12 @@ describe("VoiceCatalog", () => {
     }
   });
 
-  it("names the accent of a voice that reads any language", () => {
-    expect(labelsIn("google/mul")).toHaveLength(10);
-    expect(labelsIn("google/mul")).toContain("Capella · Female · UK accent");
-    expect(labelsIn("google/mul")).toContain("Orbit · Male · US accent");
-    expect(labelsIn("google/en-GB")).toEqual(["Polaris · Female"]);
+  it("describes a voice in the words of its company", () => {
+    expect(labelsIn("google/mul")).toEqual([
+      "Dipper · Male · Engaged · Deeper voice",
+      "Orbit · Male · Energetic · Deeper voice",
+      "Polaris · Female"
+    ]);
   });
 
   it("knows the row of a listed voice", () => {

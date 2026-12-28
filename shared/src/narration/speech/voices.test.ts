@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
+import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 
-import { GOOGLE_VOICES } from "./google-voices.ts";
 import type { Voice, VoiceGender } from "./types.ts";
 import { detectScriptLanguage, parseVoiceList, pickVoice, voiceFor } from "./voices.ts";
 

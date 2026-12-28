@@ -13,13 +13,14 @@ import {
 } from "@/shared/src/narration/index.ts";
 import type { SpokenWord, VoiceListResult } from "@/shared/src/narration/index.ts";
 import { VoiceListKind } from "@/shared/src/narration/speech/types.ts";
-import type { BrowserSession } from "@/shared/src/node/narration/browser-sign-in.ts";
+import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { converse, NORMAL_CLOSE_CODE } from "@/shared/src/node/narration/speech-socket.ts";
 import type { OpenSocket } from "@/shared/src/node/narration/speech-socket.ts";
 import {
   ChunkOutcomeKind,
   failedAttempt,
   refusedOutcome,
+  signedOutReason,
   speakWithRetry
 } from "@/shared/src/node/narration/voice-client.ts";
 import type { ChunkAttempt, ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
@@ -39,6 +40,7 @@ import {
 import { claudeSessionStore } from "./session-store.ts";
 import type { SessionStore } from "./session-store.ts";
 import { findChatOrganization, sessionHeaders } from "./session.ts";
+import type { BrowserSession } from "./session.ts";
 
 const MAX_SERVER_MESSAGE_LENGTH = 200;
 /** The close code with no frame before it that answers a request the service will not take. */
@@ -186,7 +188,7 @@ export function createClaudeClient({
     const session = await store.load();
     const organization = session === undefined ? undefined : await findOrganization(session);
     if (session === undefined || organization === undefined) {
-      return failedAttempt({ reason: translate("narration_claude_signed_out") }).outcome;
+      return failedAttempt({ reason: signedOutReason(VoiceProvider.CLAUDE) }).outcome;
     }
 
     const { outcome } = await speakWithRetry({
@@ -216,7 +218,7 @@ export function createClaudeClient({
         (await store.load()) === undefined
           ? {
               kind: VoiceListKind.FAILED,
-              reason: translate("narration_claude_signed_out")
+              reason: signedOutReason(VoiceProvider.CLAUDE)
             }
           : {
               kind: VoiceListKind.VOICES,

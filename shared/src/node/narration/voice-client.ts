@@ -1,5 +1,8 @@
+import { translate } from "@/shared/src/i18n/index.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 import type { RatePercent, SpokenWord, VoiceListResult } from "@/shared/src/narration/index.ts";
+import { PROVIDER_NAMES } from "@/shared/src/narration/speech/voice-provider.ts";
+import type { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { RETRY_POLICIES, withRetry } from "@/shared/src/net/retry.ts";
 
 export const ChunkOutcomeKind = {
@@ -36,6 +39,11 @@ export function failedAttempt({ reason, isDropped = false }: { reason: string; i
     },
     isDropped
   } satisfies ChunkAttempt;
+}
+
+/** Why a company whose voices need a sign-in has none to speak with. */
+export function signedOutReason(provider: VoiceProvider) {
+  return translate("voices_signed_out", PROVIDER_NAMES[provider]);
 }
 
 export function refusedOutcome(reason: string) {

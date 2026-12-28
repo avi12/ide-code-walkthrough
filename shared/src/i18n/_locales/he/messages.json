@@ -344,15 +344,6 @@
   "voice_any_language": {
     "message": "כל שפה"
   },
-  "voice_accent": {
-    "message": "מבטא $REGION$",
-    "placeholders": {
-      "region": {
-        "content": "$1",
-        "example": "UK"
-      }
-    }
-  },
   "voice_gender_female": {
     "message": "נקבה",
     "description": "Behind a voice's name: how it sounds"
@@ -1375,8 +1366,20 @@
       }
     }
   },
-  "narration_claude_signed_out": {
-    "message": "התחברו ל-Claude כדי להשתמש בקולות שלו"
+  "voices_signed_out": {
+    "message": "התחברו ל-$COMPANY$ כדי להשתמש בקולות שלו",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
+  },
+  "voices_sign_in_no_browser": {
+    "message": "נדרש Microsoft Edge, Google Chrome, Chromium או Brave"
+  },
+  "voices_sign_in_nobody": {
+    "message": "אף אחד לא היה מחובר כשהחלון נסגר"
   },
   "voices_sign_in": {
     "message": "התחברות ל-$COMPANY$",
@@ -1387,7 +1390,7 @@
     }
   },
   "voices_sign_in_waiting": {
-    "message": "ממתין להתחברות שלכם, בחלון שנפתח…"
+    "message": "התחברו בחלון שנפתח (ייתכן שהוא מאחורי החלון הזה), ואז סגרו אותו…"
   },
   "voices_sign_in_failed": {
     "message": "ההתחברות ל-$COMPANY$ לא הסתיימה: $REASON$",
@@ -1401,7 +1404,7 @@
     }
   },
   "voices_sign_in_note": {
-    "message": "פותח את ההתחברות של $COMPANY$ בדפדפן שלכם. התחברות עם Google נשמרת לשירותים האחרים שמציעים אותה. זה לא רשמי: התנאים של $COMPANY$ לא מתירים גישה אוטומטית, והשימוש באחריותכם.",
+    "message": "פותח את ההתחברות של $COMPANY$ בדפדפן שלכם. התחברות עם Google נשמרת לשירותים האחרים שמציעים אותה. זה לא רשמי, וייתכן שהתנאים של $COMPANY$ לא מתירים זאת: השימוש באחריותכם.",
     "placeholders": {
       "company": {
         "content": "$1",

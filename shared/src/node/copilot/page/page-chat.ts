@@ -9,11 +9,13 @@ import { z } from "zod";
 import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
 import type { HubOutcome } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
 import { hubFailure, HubFrameKind, hubFrames, HubOutcomeKind } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
+import { createTurns } from "@/shared/src/node/turns.ts";
 
 import { findCopilotBrowser } from "./browser.ts";
 import { launchDevtools, openBrowserWindow } from "./devtools.ts";
-import type { BrowserLaunch, Devtools, DevtoolsCommand, DevtoolsEvent } from "./devtools.ts";
+import type { BrowserLaunch, Devtools, DevtoolsEvent } from "./devtools.ts";
 import { PageState, PRESS_SEND, READ_PAGE_STATE } from "./page-script.ts";
+import { HEADLESS_ARGS, openTab, PROFILE_ARGS } from "./tab.ts";
 
 const CHAT_PAGE = "https://copilot.com/chat";
 const CHAT_HUB_PATH = "/m365Copilot/Chathub/";
@@ -22,8 +24,6 @@ const CHAT_TIMEOUT_MS = 60_000;
 const STEP_MS = 500;
 /** A signed-in page passes through the sign-in host on its way, so only a page that stays signed out counts. */
 const SIGNED_OUT_STEPS = 20;
-const HEADLESS_ARGS = ["--headless=new", "--window-size=1000,800"] as const;
-const PROFILE_ARGS = ["--no-first-run", "--no-default-browser-check"] as const;
 /** Lets Edge sign the page in with the account Windows uses. */
 const WINDOWS_SIGN_IN_ARG = "--enable-features=msSingleSignOnOSForPrimaryAccountIsShared";
 
@@ -34,10 +34,6 @@ const NO_REPLY = "Microsoft Copilot's page gave no reply";
 const NOT_READY =
   "Microsoft Copilot's page did not get ready. If its sign-in window is still open, close it, then ask again";
 
-const versionSchema = z.object({ userAgent: z.string() });
-const targetSchema = z.object({ targetId: z.string() });
-const sessionSchema = z.object({ sessionId: z.string() });
-const evaluationSchema = z.object({ result: z.object({ value: z.unknown() }) });
 const socketSchema = z.object({
   requestId: z.string(),
   url: z.string()
@@ -103,62 +99,6 @@ function hubListener(onOutcome: (outcome: HubOutcome) => void) {
         onOutcome(hubFailure(item.reason));
       }
     }
-  };
-}
-
-/** A new page in the browser, listening to its network: how to run a command or a script on it. */
-async function openTab({ devtools, url }: { devtools: Devtools; url: string }) {
-  const { userAgent } = versionSchema.parse(await devtools.send({ method: "Browser.getVersion" }));
-  const { targetId } = targetSchema.parse(
-    await devtools.send({
-      method: "Target.createTarget",
-      params: {
-        url: "about:blank"
-      }
-    })
-  );
-  const { sessionId } = sessionSchema.parse(
-    await devtools.send({
-      method: "Target.attachToTarget",
-      params: {
-        targetId,
-        flatten: true
-      }
-    })
-  );
-  function send(command: Omit<DevtoolsCommand, "sessionId">) {
-    return devtools.send({
-      ...command,
-      sessionId
-    });
-  }
-  async function evaluate(expression: string) {
-    const reply = await send({
-      method: "Runtime.evaluate",
-      params: {
-        expression,
-        returnByValue: true
-      }
-    });
-    return evaluationSchema.safeParse(reply).data?.result.value;
-  }
-
-  await send({ method: "Network.enable" });
-  await send({
-    method: "Network.setUserAgentOverride",
-    params: {
-      userAgent: userAgent.replace("HeadlessChrome", "Chrome")
-    }
-  });
-  await send({
-    method: "Page.navigate",
-    params: {
-      url
-    }
-  });
-  return {
-    send,
-    evaluate
   };
 }
 
@@ -236,7 +176,7 @@ export function createPageChat({
   timeoutMs = CHAT_TIMEOUT_MS,
   stepMs = STEP_MS
 }: PageChatOptions = {}) {
-  let queue: Promise<unknown> = Promise.resolve();
+  const inTurn = createTurns();
 
   async function ask({ prompt, signal }: Parameters<PageChat>[0]) {
     if (signal.aborted) {
@@ -293,10 +233,5 @@ export function createPageChat({
     return hubFailure(NEEDS_SIGN_IN);
   }
 
-  function askInTurn(request: Parameters<PageChat>[0]) {
-    const next = queue.then(() => ask(request));
-    queue = next.catch(() => {});
-    return next;
-  }
-  return askInTurn satisfies PageChat;
+  return (request => inTurn(() => ask(request))) satisfies PageChat;
 }

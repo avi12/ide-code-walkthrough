@@ -3,8 +3,9 @@
 import path from "node:path";
 
 import { readPublicRegistry } from "@/shared/src/node/acp/registry/public-registry.ts";
+import { DAY_MS, readJson, writeJson } from "@/shared/src/node/files/json-file.ts";
 
-import { createLogoStore, DAY_MS, readJson, RETRY_MS, writeJson } from "./logo-store.ts";
+import { createLogoStore, RETRY_MS } from "./logo-store.ts";
 import { createLogoMatcher } from "./matching.ts";
 import type { LogoMatcher } from "./matching.ts";
 import { brandLogoUrls, CATALOG_URLS, fetchText, isLogoCatalog, parseCatalogs, SIZE_LIMITS } from "./sources.ts";

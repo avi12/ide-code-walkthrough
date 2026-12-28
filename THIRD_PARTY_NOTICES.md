@@ -38,7 +38,7 @@ BSD-2-Clause, BSD-3-Clause, ISC, Zlib, Unicode-3.0, CC0-1.0, MPL-2.0, BSL-1.0 an
   use, on Linux only, at pinned revisions checked by SHA-256
 - **msalruntime.dll** (Microsoft): Microsoft's sign-in library, loaded from the copy Git for Windows installs; Code
   Walkthrough does not ship it
-- **Microsoft Edge's Read Aloud voices** and **Google Gemini's voices**: synthesized by the online service of the voice's
+- **Microsoft Edge's Read Aloud voices**, **Google Gemini's voices** and **Claude's voices**: synthesized by the online service of the voice's
   company while you listen; no voice data and no key is shipped. See [Narration](README.md#narration)
 - **Coding agents** (Claude Code, Codex, GitHub Copilot, OpenCode and other ACP agents): run from your own install,
   under their own terms

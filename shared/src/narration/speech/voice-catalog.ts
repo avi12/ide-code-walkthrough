@@ -42,11 +42,6 @@ const englishLanguageNames = new Intl.DisplayNames("en", {
   type: "language",
   languageDisplay: "standard"
 });
-const englishRegionNames = new Intl.DisplayNames("en", {
-  type: "region",
-  style: "short"
-});
-
 function byLabel({ first, second }: { first: { label: string }; second: { label: string } }) {
   if (first.label === second.label) {
     return 0;
@@ -80,16 +75,6 @@ export function personName(name: VoiceName) {
   return withoutSuffix.replace(/(?<=[a-z])(?=[A-Z])/g, " ");
 }
 
-/** "UK accent"; undefined for a voice whose locale says it. */
-function accentLabel({ accent, locale }: Voice) {
-  if (accent === undefined || accent === locale) {
-    return undefined;
-  }
-
-  const region = accent.slice(accent.indexOf(LOCALE_SEPARATOR) + 1);
-  return translate("voice_accent", englishRegionNames.of(region) ?? region);
-}
-
 function genderLabel({ gender }: Voice) {
   switch (gender) {
     case VoiceGender.FEMALE:
@@ -105,15 +90,15 @@ function joinParts(parts: readonly (string | undefined)[]) {
   return parts.filter(part => part !== undefined).join(LABEL_SEPARATOR);
 }
 
-/** Who speaks and how it sounds: "Aria · Female", "Capella · Female · UK accent". */
+/** Who speaks and how it sounds: "Aria · Female", "Orbit · Male · Energetic · Deeper voice". */
 function voiceItemLabel(voice: Voice) {
-  return joinParts([personName(voice.shortName), genderLabel(voice), accentLabel(voice)]);
+  return joinParts([personName(voice.shortName), genderLabel(voice), voice.description]);
 }
 
 /** For a list that mixes the companies, whose voice it is too: "Aria · Microsoft · Female". */
 export function voiceLabel(voice: Voice) {
   const company = PROVIDER_NAMES[voiceProvider(voice.shortName)];
-  return joinParts([personName(voice.shortName), company, genderLabel(voice), accentLabel(voice)]);
+  return joinParts([personName(voice.shortName), company, genderLabel(voice), voice.description]);
 }
 
 /** The voices, arranged to be picked by company, then by language, and then by name. */

@@ -3,10 +3,9 @@ import { rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 
-import { browserSessionSchema } from "@/shared/src/node/narration/browser-sign-in.ts";
-import type { BrowserSession } from "@/shared/src/node/narration/browser-sign-in.ts";
-
 import { readProtectedFile, writeProtectedFile } from "./protected-file.ts";
+import { browserSessionSchema } from "./session.ts";
+import type { BrowserSession } from "./session.ts";
 
 const SESSION_FILE = path.join(homedir(), ".ide-code-walkthrough", "claude-session.dpapi");
 
