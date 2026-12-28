@@ -42,13 +42,6 @@ const sessionModelsSchema = z.object({
   })
 });
 
-type SessionModels = NonNullable<z.infer<typeof sessionModelsSchema>["models"]>;
-
-interface Entry {
-  readonly id: string | undefined;
-  readonly name: string | undefined;
-}
-
 /** The options of a config setting, with the grouped ones taken out of their groups. */
 function optionsOf(setting: ModelSetting) {
   return setting.options.flatMap(option =>
@@ -59,46 +52,35 @@ function optionsOf(setting: ModelSetting) {
   );
 }
 
-function availableOf(models: SessionModels) {
-  return models.availableModels.map(({ modelId: id, name }) => ({
-    id,
-    name
-  }));
-}
-
-function namedIn({ entries, id }: { entries: readonly Entry[]; id: string }) {
-  return entries.find(candidate => candidate.id === id)?.name;
-}
-
-/** The model a new ACP session is on: from its `model` config setting, else from its list of models. */
-export function parseSessionModel(session: JsonObject) {
+/** What a session says of its models: in its `model` config setting, else in its list of models. */
+function sessionModelsOf(session: JsonObject) {
   const setting = modelSettingOf(session);
-  const configured = setting?.currentValue;
-  if (setting !== undefined && configured !== undefined) {
-    return defaultModelOf({
-      id: configured,
-      name: namedIn({
-        entries: optionsOf(setting),
-        id: configured
-      })
-    });
-  }
-
   const { models } = sessionModelsSchema.parse(session);
-  const current = models?.currentModelId;
-  return models === undefined || current === undefined
-    ? undefined
-    : defaultModelOf({
-        id: current,
-        name: namedIn({
-          entries: availableOf(models),
-          id: current
-        })
-      });
+  const available = models?.availableModels ?? [];
+  return {
+    current: setting?.currentValue ?? models?.currentModelId,
+    entries:
+      setting === undefined
+        ? available.map(({ modelId: id, name }) => ({
+            id,
+            name
+          }))
+        : optionsOf(setting)
+  };
 }
 
-function listedIn(entries: readonly Entry[]) {
-  return entries.flatMap(entry => {
+/** The model a new ACP session is on. */
+export function parseSessionModel(session: JsonObject) {
+  const { current, entries } = sessionModelsOf(session);
+  return defaultModelOf({
+    id: current,
+    name: entries.find(({ id }) => id === current)?.name
+  });
+}
+
+/** The models a new ACP session can be switched to. */
+export function parseSessionModels(session: JsonObject) {
+  return sessionModelsOf(session).entries.flatMap(entry => {
     const id = modelId(entry.id ?? "");
     if (id === undefined) {
       return [];
@@ -112,15 +94,4 @@ function listedIn(entries: readonly Entry[]) {
       } satisfies ListedModel
     ];
   });
-}
-
-/** The models a new ACP session can be switched to. */
-export function parseSessionModels(session: JsonObject) {
-  const setting = modelSettingOf(session);
-  if (setting !== undefined) {
-    return listedIn(optionsOf(setting));
-  }
-
-  const { models } = sessionModelsSchema.parse(session);
-  return models === undefined ? [] : listedIn(availableOf(models));
 }

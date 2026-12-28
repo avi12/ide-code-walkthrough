@@ -1,7 +1,6 @@
 // Newline-delimited JSON-RPC over an agent's stdin and stdout.
 import { createInterface } from "node:readline";
 
-import type { AcpReply } from "@/shared/src/node/acp/client/acp-incoming.ts";
 import type { JsonObject } from "@/shared/src/node/stream-parsers/json-lines.ts";
 
 import { AcpMessageKind, parseAcpMessage } from "./acp-message.ts";
@@ -10,7 +9,8 @@ import type { AcpMessage, RpcId, RpcOutcome } from "./acp-message.ts";
 /** The `ok` of a wait that ended because the agent's process did. */
 export const EXITED = "exited";
 
-type Waited = RpcOutcome | { readonly ok: typeof EXITED };
+/** How a wait for the agent's answer ended. */
+export type Waited = RpcOutcome | { readonly ok: typeof EXITED };
 
 type Notification = Extract<AcpMessage, { kind: typeof AcpMessageKind.NOTIFICATION }>;
 type Request = Extract<AcpMessage, { kind: typeof AcpMessageKind.REQUEST }>;
@@ -27,7 +27,7 @@ export function openAcpChannel({
   input: NodeJS.ReadableStream;
   output: NodeJS.WritableStream;
   onNotification: (notification: Notification) => void;
-  onRequest: (request: Request) => AcpReply;
+  onRequest: (request: Request) => RpcOutcome;
 }) {
   let nextId = 1;
   let isClosed = false;

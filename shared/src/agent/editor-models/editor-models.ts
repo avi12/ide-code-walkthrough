@@ -24,9 +24,6 @@ export interface EditorModelSource {
   onChange(listener: () => void): { dispose(): void };
 }
 
-/** Does nothing, until there is a source to read again. */
-function noop() {}
-
 /** Whether `model` is the one the Chat panel picks by itself. */
 function isAutoModel(model: EditorModel) {
   return model.id === AUTO_MODEL_ID;
@@ -37,7 +34,7 @@ export function createEditorModels() {
   let current: EditorModelSource | undefined;
   let models: readonly EditorModel[] = [];
   let reading: Promise<void> = Promise.resolve();
-  let readAgain: () => void = noop;
+  let readAgain: (() => void) | undefined;
 
   function modelsOf(agent: AgentId) {
     const vendor = editorVendorOf(agent);
@@ -77,15 +74,14 @@ export function createEditorModels() {
           if (current === source) {
             current = undefined;
             models = [];
+            readAgain = undefined;
           }
         }
       };
     },
     /** Lists the models anew, for what the editor does not announce, such as a model the user hid. */
     refresh() {
-      if (current !== undefined) {
-        readAgain();
-      }
+      readAgain?.();
     },
     agents: () => [...new Set(models.map(model => editorAgentId(model.vendor)))] satisfies readonly EditorAgentId[],
     vendorName: (agent: AgentId) => modelsOf(agent)[0]?.vendorName ?? editorVendorOf(agent),

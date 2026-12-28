@@ -256,6 +256,11 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
   }
 ];
 
+/** The providers whose API key the user sets (the local servers need none, except the generic OpenAI-compatible one). */
+export const KEY_PROVIDERS = API_PROVIDERS.filter(
+  provider => provider.access === ApiAccess.KEY_REQUIRED || provider.id === BuiltInAgentId.OPENAI_COMPATIBLE
+);
+
 const BY_ID: ReadonlyMap<string, ApiProvider> = new Map(API_PROVIDERS.map(provider => [provider.id, provider]));
 
 export function apiProviderById(id: string) {

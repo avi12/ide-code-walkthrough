@@ -1,9 +1,10 @@
 // What the agent sends on its own: requests the client answers (read-only), and updates on a running prompt.
-import type { StreamSignal } from "@/shared/src/agent/run/run-transcript.ts";
 import { StreamSignalKind } from "@/shared/src/agent/run/run-transcript.ts";
 import { AcpMethod } from "@/shared/src/node/acp/wire/acp-message.ts";
+import type { RpcOutcome } from "@/shared/src/node/acp/wire/acp-message.ts";
 import { REQUEST_REJECTED } from "@/shared/src/node/acp/wire/acp-outcome.ts";
 import type { JsonObject } from "@/shared/src/node/stream-parsers/json-lines.ts";
+import { textSignal } from "@/shared/src/node/stream-parsers/signals.ts";
 
 import { permissionParamsSchema, readFileParamsSchema } from "./acp-client-schemas.ts";
 import type { SessionUpdate } from "./acp-client-schemas.ts";
@@ -16,23 +17,11 @@ const RESOURCE_NOT_FOUND = -32_002;
 const MAX_PROGRESS_LENGTH = 120;
 const READ_ONLY_TOOL_KINDS: ReadonlySet<string> = new Set(["read", "search"]);
 
-/** The client's answer to a request from the agent. */
-export type AcpReply =
-  | {
-      readonly ok: true;
-      readonly result: JsonObject;
-    }
-  | {
-      readonly ok: false;
-      readonly code: number;
-      readonly message: string;
-    };
-
 function granted(result: JsonObject) {
   return {
     ok: true,
     result
-  } satisfies AcpReply;
+  } satisfies RpcOutcome;
 }
 
 function denied({ code, message }: { code: number; message: string }) {
@@ -40,7 +29,7 @@ function denied({ code, message }: { code: number; message: string }) {
     ok: false,
     code,
     message
-  } satisfies AcpReply;
+  } satisfies RpcOutcome;
 }
 
 /** Allows only a read or a search when the agent offers an allow-once; otherwise rejects, or cancels. */
@@ -134,27 +123,17 @@ function progressOf({ sessionUpdate, title }: SessionUpdate) {
   }
 }
 
-/** What a session update adds to the answer being streamed; undefined when it adds nothing. */
-export function signalOfUpdate(update: SessionUpdate) {
+/** What a session update adds to the answer being streamed. */
+export function signalsOfUpdate(update: SessionUpdate) {
   if (update.sessionUpdate === "agent_message_chunk") {
-    const text = update.content?.type === "text" ? update.content.text : undefined;
-    return (
-      text === undefined
-        ? undefined
-        : {
-            kind: StreamSignalKind.TEXT_DELTA,
-            text
-          }
-    ) satisfies StreamSignal | undefined;
+    return textSignal({
+      kind: StreamSignalKind.TEXT_DELTA,
+      text: update.content?.type === "text" ? update.content.text : undefined
+    });
   }
 
-  const progress = progressOf(update);
-  return (
-    progress === undefined
-      ? undefined
-      : {
-          kind: StreamSignalKind.PROGRESS,
-          text: progress
-        }
-  ) satisfies StreamSignal | undefined;
+  return textSignal({
+    kind: StreamSignalKind.PROGRESS,
+    text: progressOf(update)
+  });
 }

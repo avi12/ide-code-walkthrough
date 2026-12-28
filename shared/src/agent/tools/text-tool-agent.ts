@@ -93,7 +93,12 @@ async function handleReply({
   }
 }
 
-async function runAgent({
+/**
+ * Answers one request through a chat service that cannot read files, by running `ToolLoop` against it with `tools`.
+ * Model-agnostic: anything behind a `ChatTransport` works. Events go through `RunTranscript`, so a run ends with
+ * exactly one `finished` or `failed`.
+ */
+export async function runTextToolAgent({
   options,
   task,
   session,
@@ -182,19 +187,4 @@ async function runAgent({
       return;
     }
   }
-}
-
-/**
- * Answers one request through a chat service that cannot read files, by running `ToolLoop` against it with `tools`.
- * Model-agnostic: anything behind a `ChatTransport` works. Events go through `RunTranscript`, so a run ends with
- * exactly one `finished` or `failed`.
- */
-export function createTextToolAgent(options: TextToolAgentOptions) {
-  return {
-    run: (request: Omit<Parameters<typeof runAgent>[0], "options">) =>
-      runAgent({
-        options,
-        ...request
-      })
-  };
 }

@@ -45,6 +45,14 @@ export type HubOutcome =
     }
   | { readonly kind: typeof HubOutcomeKind.CANCELLED };
 
+/** A `chat` call that failed for a reason other than the connection. */
+export function hubFailure(reason: string) {
+  return {
+    kind: HubOutcomeKind.FAILED,
+    reason
+  } satisfies HubOutcome;
+}
+
 export const HubFrameKind = {
   HANDSHAKE_ACCEPTED: "handshake-accepted",
   RESULT: "result",
@@ -243,10 +251,7 @@ function epochMilliseconds(text: string) {
 export function outcomeOfResult(result: JsonObject) {
   const { item } = resultSchema.parse(result);
   if (item === undefined) {
-    return {
-      kind: HubOutcomeKind.FAILED,
-      reason: "The hub's result had no item"
-    } satisfies HubOutcome;
+    return hubFailure("The hub's result had no item");
   }
 
   const status = item.result;
@@ -264,10 +269,7 @@ export function outcomeOfResult(result: JsonObject) {
   if (value !== SUCCESS) {
     const detail = [value, status?.errorCode, status?.message].filter(part => part !== undefined).join(": ");
     const reason = detail === "" ? "no reason given" : detail;
-    return {
-      kind: HubOutcomeKind.FAILED,
-      reason: `Microsoft Copilot refused the message (${reason})`
-    } satisfies HubOutcome;
+    return hubFailure(`Microsoft Copilot refused the message (${reason})`);
   }
 
   const answer = item.messages
@@ -276,10 +278,7 @@ export function outcomeOfResult(result: JsonObject) {
     .filter(text => text !== "")
     .at(-1);
   if (answer === undefined) {
-    return {
-      kind: HubOutcomeKind.FAILED,
-      reason: "Microsoft Copilot answered with no text"
-    } satisfies HubOutcome;
+    return hubFailure("Microsoft Copilot answered with no text");
   }
 
   return {

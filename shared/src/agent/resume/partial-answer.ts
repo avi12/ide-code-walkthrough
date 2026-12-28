@@ -1,6 +1,7 @@
 // What of a cut-off walkthrough answer arrived whole, so only the rest has to be asked for.
 import { z } from "zod";
 
+import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { walkthroughBlockStepSchema } from "@/shared/src/walkthrough/contracts/agent-blocks.ts";
 import type { WalkthroughBlockStep } from "@/shared/src/walkthrough/contracts/agent-blocks.ts";
 
@@ -57,28 +58,11 @@ function closedObjects(array: string) {
   return objects;
 }
 
-function parsedStep(text: string) {
-  try {
-    const json: unknown = JSON.parse(text);
-    return walkthroughBlockStepSchema.safeParse(json).data;
-  } catch {
-    return undefined;
-  }
-}
-
 const textSchema = z.string();
 
 function headerText({ header, name }: { header: string; name: "title" | "summary" }) {
   const quoted = new RegExp(`"${name}"\\s*:\\s*("(?:\\\\.|[^"\\\\])*")`).exec(header)?.[1];
-  if (quoted === undefined) {
-    return undefined;
-  }
-
-  try {
-    return textSchema.safeParse(JSON.parse(quoted)).data;
-  } catch {
-    return undefined;
-  }
+  return textSchema.safeParse(parseJson(quoted ?? "")).data;
 }
 
 /** Reads an answer, whole or cut off anywhere; only steps whose JSON is complete count. */
@@ -101,7 +85,9 @@ export function readPartialAnswer(text: string) {
       header,
       name: "summary"
     }),
-    steps: closedObjects(block.slice(opening.index + opening[0].length)).flatMap(object => parsedStep(object) ?? [])
+    steps: closedObjects(block.slice(opening.index + opening[0].length)).flatMap(
+      object => walkthroughBlockStepSchema.safeParse(parseJson(object)).data ?? []
+    )
   } satisfies PartialAnswer;
 }
 

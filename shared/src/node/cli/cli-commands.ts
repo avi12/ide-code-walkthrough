@@ -4,12 +4,10 @@ import type { AgentId, Effort } from "@/shared/src/agent-contract.ts";
 import { BuiltInAgentId } from "@/shared/src/agent-contract.ts";
 import { createGuard } from "@/shared/src/guard.ts";
 import type { ModelId, SessionId } from "@/shared/src/model.ts";
-import {
-  createClaudeParser,
-  createCodexParser,
-  createCopilotParser,
-  createOpencodeParser
-} from "@/shared/src/node/stream-parsers/stream-parsers.ts";
+import { createClaudeParser } from "@/shared/src/node/stream-parsers/agents/claude.ts";
+import { createCodexParser } from "@/shared/src/node/stream-parsers/agents/codex.ts";
+import { createCopilotParser } from "@/shared/src/node/stream-parsers/agents/copilot.ts";
+import { createOpencodeParser } from "@/shared/src/node/stream-parsers/agents/opencode.ts";
 import { createToolActivity } from "@/shared/src/node/stream-parsers/tool-activity.ts";
 
 import { ACP_CLI_TOOLS, ACP_CLIS } from "./cli-acp-table.ts";
@@ -54,11 +52,6 @@ export const CLI_REGISTRY_NAMES: Readonly<Partial<Record<CliTool, string>>> = {
   copilot: "GitHub Copilot",
   agy: "Google Antigravity"
 };
-
-/** The executable name searched for; the same as the agent id for every CLI. */
-export function executableName(tool: CliTool) {
-  return tool;
-}
 
 /** The arguments and environment for one headless, read-only CLI run; the prompt always goes to stdin (`cliInput`). */
 export interface CliInvocation {
@@ -231,12 +224,4 @@ export function cliParser({ tool, projectRoot }: { tool: HeadlessCliTool; projec
     case BuiltInAgentId.AGY:
       return createAgyParser(activity);
   }
-}
-
-/** PATH without the WindowsApps folders that hold Store app aliases. */
-export function pathWithoutWindowsApps({ path, separator }: { path: string; separator: string }) {
-  return path
-    .split(separator)
-    .filter(entry => !entry.toLowerCase().includes("windowsapps"))
-    .join(separator);
 }

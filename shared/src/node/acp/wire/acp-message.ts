@@ -3,9 +3,7 @@ import { z } from "zod";
 import type { JsonObject } from "@/shared/src/node/stream-parsers/json-lines.ts";
 import { objectOrUndefined } from "@/shared/src/node/stream-parsers/json-lines.ts";
 import { optionalTextSchema } from "@/shared/src/text.ts";
-import { acpRequestSchema, acpResponseSchema } from "@/shared/src/walkthrough/contracts/acp.ts";
-import { validate } from "@/shared/src/walkthrough/model/schemas.ts";
-import { SchemaResultKind } from "@/shared/src/walkthrough/model/schemas.ts";
+import { acpMessageSchema, acpRequestSchema, acpResponseSchema } from "@/shared/src/walkthrough/contracts/acp.ts";
 import { jsonObjectSchema } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 
 /** The `id` of a JSON-RPC message: the agent may use either kind for its own requests. */
@@ -44,7 +42,7 @@ export const AcpMessageKind = {
   REQUEST: "request"
 } as const;
 
-/** One line an agent wrote to stdout, after it passed `acp-message.schema.json`. */
+/** One line an agent wrote to stdout, after it passed `acpMessageSchema`. */
 export type AcpMessage =
   | {
       readonly kind: typeof AcpMessageKind.RESPONSE;
@@ -75,13 +73,7 @@ const envelopeSchema = z.object({
 /** Never throws: a line that is not JSON, or not an ACP message, reads as undefined. */
 export function parseAcpMessage(line: string) {
   const json = objectOrUndefined(line);
-  if (
-    json === undefined ||
-    validate({
-      name: "acp-message",
-      value: json
-    }).kind !== SchemaResultKind.VALID
-  ) {
+  if (json === undefined || !acpMessageSchema.safeParse(json).success) {
     return undefined;
   }
 

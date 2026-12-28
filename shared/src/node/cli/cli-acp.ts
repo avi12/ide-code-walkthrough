@@ -36,11 +36,6 @@ export function createAcpCliAgents() {
 
   return {
     backend,
-    dispose() {
-      pool.dispose();
-    }
+    dispose: pool.dispose
   };
 }
-
-/** The ACP command line tools made by `createAcpCliAgents`. */
-export type AcpCliAgents = ReturnType<typeof createAcpCliAgents>;

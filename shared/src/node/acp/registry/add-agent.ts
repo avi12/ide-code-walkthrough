@@ -40,7 +40,7 @@ export interface AddAgentOptions {
   readonly home?: string;
   readonly locate?: (command: string) => string | undefined;
   /** Stops an add that is still downloading: nothing is written and it throws. */
-  readonly signal?: AbortSignal;
+  readonly signal?: AbortSignal | undefined;
 }
 
 /**
@@ -69,7 +69,7 @@ export async function addRegistryAgent({
         agent,
         target: binary,
         root: path.join(home, ".jetbrains", "acp-binaries"),
-        ...(signal === undefined ? {} : { signal })
+        signal
       }),
       args: binary.args ?? [],
       env: binary.env ?? {}

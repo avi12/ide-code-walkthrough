@@ -7,33 +7,33 @@ import {
   objectOrUndefined,
   optionalJsonObjectSchema
 } from "@/shared/src/node/stream-parsers/json-lines.ts";
-import { sessionSignal } from "@/shared/src/node/stream-parsers/signals.ts";
+import { sessionSignal, textSignal } from "@/shared/src/node/stream-parsers/signals.ts";
 import type { StreamParser } from "@/shared/src/node/stream-parsers/stream-parser.ts";
 import type { ToolActivity, ToolVocabulary } from "@/shared/src/node/stream-parsers/tool-activity.ts";
-import { ToolAction, toolUse } from "@/shared/src/node/stream-parsers/tool-activity.ts";
+import { ToolAction } from "@/shared/src/node/stream-parsers/tool-activity.ts";
 import { optionalTextSchema } from "@/shared/src/text.ts";
 
 const OPENCODE_TOOLS: ToolVocabulary = {
-  read: toolUse({
+  read: {
     action: ToolAction.READ,
     targetNames: ["filePath"]
-  }),
-  grep: toolUse({
+  },
+  grep: {
     action: ToolAction.SEARCH,
     targetNames: ["pattern"]
-  }),
-  glob: toolUse({
+  },
+  glob: {
     action: ToolAction.LIST,
     targetNames: ["pattern"]
-  }),
-  list: toolUse({
+  },
+  list: {
     action: ToolAction.LIST,
     targetNames: ["path"]
-  }),
-  bash: toolUse({
+  },
+  bash: {
     action: ToolAction.RUN,
     targetNames: ["command"]
-  })
+  }
 };
 
 const opencodeLineSchema = z.object({
@@ -68,19 +68,11 @@ export function createOpencodeParser(activity: ToolActivity) {
               input: part?.state?.input,
               vocabulary: OPENCODE_TOOLS
             });
-          case "text": {
-            const text = part?.text;
-            return (
-              text === undefined
-                ? []
-                : [
-                    {
-                      kind: StreamSignalKind.TEXT_BLOCK,
-                      text
-                    }
-                  ]
-            ) satisfies readonly StreamSignal[];
-          }
+          case "text":
+            return textSignal({
+              kind: StreamSignalKind.TEXT_BLOCK,
+              text: part?.text
+            });
           case "error":
             return [
               {

@@ -3,8 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { AgentEvent } from "@/shared/src/agent-contract.ts";
+import { childEnvironment, createStderrTail } from "@/shared/src/node/agents/agent-process.ts";
 
-import { childEnvironment, createCliBackend, createStderrTail } from "./cli-agent-backend.ts";
+import { createCliBackend } from "./cli-agent-backend.ts";
 
 describe("cli agent backend", () => {
   it("a missing executable is one launch failure, never a hang", async () => {
@@ -54,8 +55,7 @@ describe("cli agent backend", () => {
           NO_COLOR: "1"
         },
         isWindowsAppsHidden: true,
-        isWindows: true,
-        delimiter: ";"
+        isWindows: true
       })["Path"]
     ).toBe("C:\\a;C:\\b");
     expect(
@@ -63,8 +63,7 @@ describe("cli agent backend", () => {
         parent,
         extra: {},
         isWindowsAppsHidden: false,
-        isWindows: true,
-        delimiter: ";"
+        isWindows: true
       })["Path"]
     ).toBe(parent.Path);
     expect(
@@ -72,8 +71,7 @@ describe("cli agent backend", () => {
         parent,
         extra: {},
         isWindowsAppsHidden: true,
-        isWindows: false,
-        delimiter: ":"
+        isWindows: false
       })["Path"]
     ).toBe(parent.Path);
     expect(
@@ -83,8 +81,7 @@ describe("cli agent backend", () => {
           NO_COLOR: "1"
         },
         isWindowsAppsHidden: false,
-        isWindows: true,
-        delimiter: ";"
+        isWindows: true
       })["NO_COLOR"]
     ).toBe("1");
   });

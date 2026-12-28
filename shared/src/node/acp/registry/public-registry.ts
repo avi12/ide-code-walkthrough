@@ -3,6 +3,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { HttpMethod, HttpOutcomeKind, HttpStatus, send } from "@/shared/src/agent/api/transports/http.ts";
+import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
 
@@ -16,13 +17,7 @@ const FETCH_TIMEOUT_MS = 15_000;
 
 /** The agents of a registry file, by name; an entry that does not fit the format is left out. */
 export function parsePublicRegistry(text: string) {
-  let root: unknown;
-  try {
-    root = JSON.parse(text);
-  } catch {
-    return [] satisfies RegistryAgent[];
-  }
-
+  const root = parseJson(text);
   const agents: RegistryAgent[] = isRegistryFile(root) ? root.agents.filter(isRegistryAgent) : [];
   return agents.toSorted((first, second) => first.name.localeCompare(second.name));
 }

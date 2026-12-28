@@ -85,7 +85,7 @@ export async function downloadBytes({
   policy?: RetryPolicy;
   idleMs?: number;
   /** Stops the download; it then throws. */
-  signal?: AbortSignal;
+  signal?: AbortSignal | undefined;
 }) {
   const download = await withRetry<Download>({
     attempt: () =>

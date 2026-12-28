@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { CliTool } from "@/shared/src/node/cli/cli-commands.ts";
 import { CLI_TOOLS } from "@/shared/src/node/cli/cli-commands.ts";
 
-import { CACHE_LIFETIME_MS, chooseAgent, createAgentRegistry } from "./agent-registry.ts";
+import { chooseAgent, createAgentRegistry } from "./agent-registry.ts";
+import { CACHE_LIFETIME_MS } from "./cached-read.ts";
 
 describe("agent registry", () => {
   it("auto never picks an api agent", () => {

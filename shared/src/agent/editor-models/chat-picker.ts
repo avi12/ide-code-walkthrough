@@ -2,6 +2,8 @@
 // models it shows and in what order (read from VS Code 1.149's workbench).
 import { z } from "zod";
 
+import { parseJson } from "@/shared/src/agent/tools/json.ts";
+
 /** The keys of VS Code's own state storage that the picker is built from. */
 export const CHAT_PICKER_KEYS = {
   MODELS: "chat.cachedLanguageModels.v2",
@@ -33,15 +35,7 @@ const pinnedSchema = z.array(z.string());
 const capabilitiesSchema = z.object({ capabilities: z.object({ supportsToolCalling: z.boolean() }) });
 
 function parsed<T>({ text, schema, fallback }: { text: string | undefined; schema: z.ZodType<T>; fallback: T }) {
-  if (text === undefined) {
-    return fallback;
-  }
-
-  try {
-    return schema.safeParse(JSON.parse(text)).data ?? fallback;
-  } catch {
-    return fallback;
-  }
+  return schema.safeParse(parseJson(text ?? "")).data ?? fallback;
 }
 
 export interface PickerModel {

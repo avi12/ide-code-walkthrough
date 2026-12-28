@@ -1,6 +1,7 @@
 // Lenient reading of JSON other programs write: a member of the wrong type reads as absent, unknown ones are ignored.
 import { z } from "zod";
 
+import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { nonBlank, optionalTextSchema } from "@/shared/src/text.ts";
 import { jsonObjectSchema } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 import type { JsonObject } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
@@ -43,38 +44,9 @@ export const stringRecordSchema = jsonObjectSchema.catch({}).transform(record =>
 
 /** Never throws: a line that is not a JSON object reads as undefined. */
 export function objectOrUndefined(line: string) {
-  const trimmed = line.trim();
-  if (!trimmed.startsWith("{")) {
-    return undefined;
-  }
-
-  try {
-    return optionalJsonObjectSchema.parse(JSON.parse(trimmed));
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      return undefined;
-    }
-
-    throw error;
-  }
+  return optionalJsonObjectSchema.parse(parseJson(line.trim()));
 }
 
 export function stringOf({ json, name }: { json: JsonObject; name: string }) {
   return optionalTextSchema.parse(json[name]);
-}
-
-export function booleanOf({ json, name }: { json: JsonObject; name: string }) {
-  return optionalBooleanSchema.parse(json[name]);
-}
-
-export function numberOf({ json, name }: { json: JsonObject; name: string }) {
-  return optionalNumberSchema.parse(json[name]);
-}
-
-export function childOf({ json, name }: { json: JsonObject; name: string }) {
-  return optionalJsonObjectSchema.parse(json[name]);
-}
-
-export function listOf({ json, name }: { json: JsonObject; name: string }) {
-  return lenientList(jsonObjectSchema).parse(json[name]);
 }

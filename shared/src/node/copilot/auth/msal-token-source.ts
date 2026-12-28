@@ -4,8 +4,7 @@ import path from "node:path";
 import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
 
 import type { AccessTokenSource, TokenResult } from "./access.ts";
-import { accessToken } from "./access.ts";
-import { TokenResultKind } from "./access.ts";
+import { accessToken, TokenResultKind } from "./access.ts";
 import { loadTokenAddon } from "./msal-addon.ts";
 import type { TokenAddon } from "./msal-addon.ts";
 
@@ -64,7 +63,16 @@ export function createMsalRuntimeTokenSource(options: MsalTokenSourceOptions) {
   const platform = options.platform ?? process.platform;
   const environment = options.environment ?? process.env;
 
-  async function signIn({ runtimePath, signal }: { runtimePath: string; signal: AbortSignal }) {
+  async function acquire(signal: AbortSignal) {
+    if (platform !== NodePlatform.WINDOWS) {
+      return unavailable("Signing in with MSAL needs Windows");
+    }
+
+    const runtimePath = msalRuntimePath({ environment });
+    if (runtimePath === undefined) {
+      return unavailable("msalruntime.dll was not found (install Git for Windows)");
+    }
+
     const { addonFile, clientId, scope, load = loadTokenAddon } = options;
     if (addonFile === undefined) {
       return unavailable("This installation ships no sign-in addon");
@@ -111,21 +119,5 @@ export function createMsalRuntimeTokenSource(options: MsalTokenSourceOptions) {
     }
   }
 
-  return {
-    acquire(signal: AbortSignal) {
-      if (platform !== NodePlatform.WINDOWS) {
-        return Promise.resolve<TokenResult>(unavailable("Signing in with MSAL needs Windows"));
-      }
-
-      const runtimePath = msalRuntimePath({ environment });
-      if (runtimePath === undefined) {
-        return Promise.resolve<TokenResult>(unavailable("msalruntime.dll was not found (install Git for Windows)"));
-      }
-
-      return signIn({
-        runtimePath,
-        signal
-      });
-    }
-  } satisfies AccessTokenSource;
+  return { acquire } satisfies AccessTokenSource;
 }

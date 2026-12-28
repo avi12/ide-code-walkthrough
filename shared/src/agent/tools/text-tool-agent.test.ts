@@ -5,7 +5,8 @@ import { CANCELLED_MESSAGE } from "@/shared/src/agent/run/run-transcript.ts";
 import type { SessionId } from "@/shared/src/model.ts";
 import { sessionId } from "@/shared/src/walkthrough/index.ts";
 
-import { createTextToolAgent } from "./text-tool-agent.ts";
+import { runTextToolAgent } from "./text-tool-agent.ts";
+import type { TextToolAgentOptions } from "./text-tool-agent.ts";
 
 function session(text: string) {
   const id = sessionId(text);
@@ -29,7 +30,7 @@ interface RunOptions {
 async function run({ replies, options = {} }: { replies: readonly ChatReply[]; options?: RunOptions }) {
   const prompts: string[] = [];
   const remaining = [...replies];
-  const agent = createTextToolAgent({
+  const agentOptions: TextToolAgentOptions = {
     serviceName: "Chat",
     transport: {
       async ask({ prompt }) {
@@ -48,14 +49,15 @@ async function run({ replies, options = {} }: { replies: readonly ChatReply[]; o
       text: "1| fun main() {}"
     }),
     maxRounds: 3
-  });
+  };
   const events: AgentEvent[] = [];
   const controller = new AbortController();
   if (options.aborted === true) {
     controller.abort();
   }
 
-  await agent.run({
+  await runTextToolAgent({
+    options: agentOptions,
     task: "task",
     session: options.session,
     emit: batch => events.push(...batch),

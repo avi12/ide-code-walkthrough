@@ -2,7 +2,7 @@
 import type { ApiKey } from "@/shared/src/agent/api/api-types.ts";
 import { ApiProtocol } from "@/shared/src/agent/api/api-types.ts";
 
-import { ANTHROPIC_VERSION } from "./anthropic-wire.ts";
+const ANTHROPIC_VERSION = "2023-06-01";
 
 /**
  * The headers that carry `key` for a provider that speaks `protocol`; none without a key.

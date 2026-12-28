@@ -5,26 +5,18 @@ import type { RetryPolicy } from "@/shared/src/net/retry.ts";
 
 export const HttpStatus = {
   OK: 200,
-  NO_CONTENT: 204,
-  BAD_REQUEST: 400,
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
-  METHOD_NOT_ALLOWED: 405,
-  PAYLOAD_TOO_LARGE: 413,
   TOO_MANY_REQUESTS: 429,
-  UNAVAILABLE: 503,
   OVERLOADED: 529
 } as const;
-
-export const HTTP_STATUS = HttpStatus;
 
 export const HTTP_TIMEOUTS_MS = {
   chatReply: 5 * 60_000,
   discovery: 1_500,
   /** A model list over the internet, which a slow link takes longer over than a server on this machine. */
-  remoteDiscovery: 10_000,
-  portProbe: 300
+  remoteDiscovery: 10_000
 } as const;
 
 export const HttpOutcomeKind = {

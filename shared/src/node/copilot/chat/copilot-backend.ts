@@ -1,10 +1,7 @@
-import type { AgentBackend, AgentEvent, AgentRequest } from "@/shared/src/agent-contract.ts";
-import { startAgentRun } from "@/shared/src/agent/run/agent-run.ts";
-import type { RunControls } from "@/shared/src/agent/run/agent-run.ts";
+import { createTextToolBackend, runTextToolTurn } from "@/shared/src/agent/run/api-agent-backend.ts";
 import type { ProjectTools } from "@/shared/src/agent/run/api-agent-backend.ts";
 import { createConversationMemory } from "@/shared/src/agent/run/conversation-memory.ts";
 import type { ConversationMemory } from "@/shared/src/agent/run/conversation-memory.ts";
-import { createTextToolAgent } from "@/shared/src/agent/tools/text-tool-agent.ts";
 import { createAllowanceGate, createCachedTokenSource } from "@/shared/src/node/copilot/auth/access.ts";
 import type { AccessTokenSource, AllowanceGate, CachedTokenSource } from "@/shared/src/node/copilot/auth/access.ts";
 import { createMsalRuntimeTokenSource } from "@/shared/src/node/copilot/auth/msal-token-source.ts";
@@ -65,43 +62,22 @@ export interface MicrosoftCopilotDependencies {
 export function createMicrosoftCopilotBackend(dependencies: MicrosoftCopilotDependencies) {
   const state = dependencies.state ?? newMicrosoftCopilotState();
 
-  async function execute({ request, deliver, signal }: RunControls) {
-    const { tokens, allowance, memory, page } = state;
-    const tools = dependencies.projectTools(request.projectRoot);
-    const agent = createTextToolAgent({
-      serviceName: MICROSOFT_COPILOT_NAME,
-      transport: createCopilotTransport({
-        chat: dependencies.chat ?? chatOnHub,
-        page,
-        tokens,
-        allowance
-      }),
-      tools: call => tools.run(call)
-    });
-    const task = memory.withHistory({
-      id: request.resumeSessionId,
-      prompt: request.prompt
-    });
-    await agent.run({
-      task,
-      session: request.resumeSessionId,
-      emit(events) {
-        for (const item of events) {
-          deliver(item);
-        }
-      },
-      signal
-    });
-  }
-
-  return {
+  return createTextToolBackend({
     agent: "microsoft-copilot",
-    start: ({ request, onEvent }: { request: AgentRequest; onEvent: (event: AgentEvent) => void }) =>
-      startAgentRun({
-        request,
-        onEvent,
+    memory: state.memory,
+    execute: controls =>
+      runTextToolTurn({
+        controls,
+        serviceName: MICROSOFT_COPILOT_NAME,
+        transport: createCopilotTransport({
+          chat: dependencies.chat ?? chatOnHub,
+          page: state.page,
+          tokens: state.tokens,
+          allowance: state.allowance
+        }),
+        tools: dependencies.projectTools(controls.request.projectRoot),
         memory: state.memory,
-        execute
+        session: controls.request.resumeSessionId
       })
-  } satisfies AgentBackend;
+  });
 }

@@ -236,32 +236,6 @@ describe("the OpenAI-compatible transport", () => {
     });
   });
 
-  it("fails fast on a request body that breaks its schema and never sends it", async () => {
-    await withServer({
-      replies: {
-        [CHAT]: OK_RESPONSE
-      },
-      async body(server) {
-        const config: ApiConfig = {
-          provider: requireApiProvider("ollama"),
-          baseUrl: server.baseUrl,
-          key: undefined,
-          model: testModel("m"),
-          effort: undefined
-        };
-        const bad = createOpenAiTransport({
-          config,
-          buildBody: () => ({
-            model: "m",
-            extra: 1
-          })
-        });
-        expect(failureOf(await ask({ target: bad }))).toContain("bad request body");
-        expect(server.seen).toEqual([]);
-      }
-    });
-  });
-
   it("builds bodies that satisfy the request schema", () => {
     const body = openAiChatBody({
       model: testModel("m"),

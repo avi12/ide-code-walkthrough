@@ -9,12 +9,13 @@ import {
   HANDSHAKE,
   HUB_ORIGIN,
   HUB_USER_AGENT,
+  hubFailure,
+  HubFrameKind,
   hubFrames,
+  HubOutcomeKind,
   newCallIds,
   PING
 } from "./hub-protocol.ts";
-import { HubOutcomeKind } from "./hub-protocol.ts";
-import { HubFrameKind } from "./hub-protocol.ts";
 
 export interface HubSocketHandlers {
   onOpen(): void;
@@ -133,15 +134,25 @@ export function chatOnHub({
       });
     }
 
+    /** The socket failed or closed; one that never opened was most likely refused for its token. */
+    function socketEnded(reason: string) {
+      if (isOpen) {
+        lost(reason);
+      } else {
+        finish({ kind: HubOutcomeKind.TOKEN_REFUSED });
+      }
+    }
+
     /** Gives up on an answer after that long without a word of it, so a long answer survives. */
     function awaitAnswer() {
       clearTimeout(timers.answer);
       timers.answer = setTimeout(
         () =>
-          finish({
-            kind: HubOutcomeKind.FAILED,
-            reason: `Microsoft Copilot did not answer within ${Math.round(timings.answerTimeoutMs / MILLISECONDS_PER_MINUTE)} min`
-          }),
+          finish(
+            hubFailure(
+              `Microsoft Copilot did not answer within ${Math.round(timings.answerTimeoutMs / MILLISECONDS_PER_MINUTE)} min`
+            )
+          ),
         timings.answerTimeoutMs
       );
     }
@@ -197,29 +208,16 @@ export function chatOnHub({
                 finish(frame.outcome);
                 break;
               case HubFrameKind.ENDED:
-                finish({
-                  kind: HubOutcomeKind.FAILED,
-                  reason: frame.reason
-                });
+                finish(hubFailure(frame.reason));
                 break;
               case HubFrameKind.OTHER:
                 break;
             }
           }
         },
-        onError(reason) {
-          if (isOpen) {
-            lost(reason);
-          } else {
-            finish({ kind: HubOutcomeKind.TOKEN_REFUSED });
-          }
-        },
+        onError: socketEnded,
         onClose(code, reason) {
-          if (isOpen) {
-            lost(`The Copilot hub closed the connection (${code} ${reason})`.trim());
-          } else {
-            finish({ kind: HubOutcomeKind.TOKEN_REFUSED });
-          }
+          socketEnded(`The Copilot hub closed the connection (${code} ${reason})`.trim());
         }
       }
     });

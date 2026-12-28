@@ -4,7 +4,7 @@ import type { Effort } from "@/shared/src/agent-contract.ts";
 import { modelId, sessionId } from "@/shared/src/walkthrough/model/brands.ts";
 
 import type { HeadlessCliTool } from "./cli-commands.ts";
-import { cliInvocation, cliParser, HEADLESS_CLI_TOOLS, pathWithoutWindowsApps } from "./cli-commands.ts";
+import { cliInvocation, cliParser, HEADLESS_CLI_TOOLS } from "./cli-commands.ts";
 
 const id = sessionId("abc");
 const model = modelId("m1");
@@ -91,16 +91,6 @@ describe("cli commands", () => {
         }).parse("not json")
       ).toEqual([]);
     }
-  });
-
-  it("windows apps folders are dropped from path", () => {
-    const path = "C:\\a;C:\\Users\\x\\AppData\\Local\\Microsoft\\WindowsApps;C:\\b";
-    expect(
-      pathWithoutWindowsApps({
-        path,
-        separator: ";"
-      })
-    ).toBe("C:\\a;C:\\b");
   });
 
   it("a chosen model reaches every CLI as its own flag", () => {

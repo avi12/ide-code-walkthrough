@@ -1,5 +1,5 @@
 import { activeOf } from "@/shared/src/node/pade/records/records.ts";
-import type { BridgeCandidate, DetectionFacts, PadeLink } from "@/shared/src/node/pade/types.ts";
+import type { BridgeCandidate, DetectionFacts, PadeLink, PadeSessionRecord } from "@/shared/src/node/pade/types.ts";
 import { PadeLinkKind } from "@/shared/src/node/pade/types.ts";
 
 const HOUR_MS = 3_600_000;
@@ -46,9 +46,8 @@ function liveBridge(facts: DetectionFacts) {
   } satisfies PadeLink | undefined;
 }
 
-function environmentConversation(facts: DetectionFacts) {
-  const id = facts.conversationFromEnvironment;
-  const record = id === undefined ? undefined : facts.records.find(candidate => candidate.conversationId === id);
+/** The link that resumes the conversation of `record`, when there is one. */
+function resumeLink(record: Omit<PadeSessionRecord, "lastActive"> | undefined) {
   return (
     record === undefined
       ? undefined
@@ -59,6 +58,11 @@ function environmentConversation(facts: DetectionFacts) {
           ...activeOf(record)
         }
   ) satisfies PadeLink | undefined;
+}
+
+function environmentConversation(facts: DetectionFacts) {
+  const id = facts.conversationFromEnvironment;
+  return resumeLink(facts.records.find(candidate => candidate.conversationId === id));
 }
 
 function staleBridgeConversation(facts: DetectionFacts) {
@@ -72,34 +76,25 @@ function staleBridgeConversation(facts: DetectionFacts) {
   });
   const conversationId = stale?.file.conversationId;
   const agent = stale?.file.agent;
-  return (
-    conversationId === undefined || agent === undefined
-      ? undefined
-      : {
-          kind: PadeLinkKind.RESUME,
-          conversationId,
-          agent,
-          ...activeOf(facts.records.find(candidate => candidate.conversationId === conversationId))
-        }
-  ) satisfies PadeLink | undefined;
+  if (conversationId === undefined || agent === undefined) {
+    return undefined;
+  }
+
+  return resumeLink({
+    conversationId,
+    agent,
+    ...activeOf(facts.records.find(candidate => candidate.conversationId === conversationId))
+  });
 }
 
 function newestRecord(facts: DetectionFacts) {
   const oldest = facts.now - RECORD_RETENTION_MS;
-  const record = newestBy({
-    items: facts.records.filter(candidate => candidate.lastActive > oldest),
-    at: candidate => candidate.lastActive
-  });
-  return (
-    record === undefined
-      ? undefined
-      : {
-          kind: PadeLinkKind.RESUME,
-          conversationId: record.conversationId,
-          agent: record.agent,
-          ...activeOf(record)
-        }
-  ) satisfies PadeLink | undefined;
+  return resumeLink(
+    newestBy({
+      items: facts.records.filter(candidate => candidate.lastActive > oldest),
+      at: candidate => candidate.lastActive
+    })
+  );
 }
 
 /**

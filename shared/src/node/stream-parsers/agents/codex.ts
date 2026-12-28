@@ -1,9 +1,8 @@
 import { z } from "zod";
 
 import { StreamSignalKind } from "@/shared/src/agent/run/run-transcript.ts";
-import type { StreamSignal } from "@/shared/src/agent/run/run-transcript.ts";
 import { lenientObject, objectOrUndefined } from "@/shared/src/node/stream-parsers/json-lines.ts";
-import { sessionSignal, warningOf } from "@/shared/src/node/stream-parsers/signals.ts";
+import { sessionSignal, textSignal, warningOf } from "@/shared/src/node/stream-parsers/signals.ts";
 import type { StreamParser } from "@/shared/src/node/stream-parsers/stream-parser.ts";
 import type { ToolActivity } from "@/shared/src/node/stream-parsers/tool-activity.ts";
 import { optionalTextSchema } from "@/shared/src/text.ts";
@@ -42,42 +41,17 @@ type CodexItem = z.infer<typeof codexItemSchema>;
 
 /** `codex exec --json` (and `codex exec resume --json`). */
 export function createCodexParser(activity: ToolActivity) {
-  function started({ type, command, tool, query }: CodexItem) {
-    const progress = (() => {
-      switch (type) {
-        case "command_execution":
-          return command === undefined ? undefined : activity.running(innerCommand(command));
-        case "mcp_tool_call":
-          return tool === undefined ? undefined : activity.using(tool);
-        case "web_search":
-          return activity.searching(query);
-        default:
-          return undefined;
-      }
-    })();
-    return (
-      progress === undefined
-        ? []
-        : [
-            {
-              kind: StreamSignalKind.PROGRESS,
-              text: progress
-            }
-          ]
-    ) satisfies readonly StreamSignal[];
-  }
-
-  function completed({ type, text }: CodexItem) {
-    return (
-      type === "agent_message" && text !== undefined
-        ? [
-            {
-              kind: StreamSignalKind.TEXT_BLOCK,
-              text
-            }
-          ]
-        : []
-    ) satisfies readonly StreamSignal[];
+  function progressOf({ type, command, tool, query }: CodexItem) {
+    switch (type) {
+      case "command_execution":
+        return command === undefined ? undefined : activity.running(innerCommand(command));
+      case "mcp_tool_call":
+        return tool === undefined ? undefined : activity.using(tool);
+      case "web_search":
+        return activity.searching(query);
+      default:
+        return undefined;
+    }
   }
 
   return {
@@ -92,9 +66,15 @@ export function createCodexParser(activity: ToolActivity) {
         case "thread.started":
           return sessionSignal(json.thread_id);
         case "item.started":
-          return item === undefined ? [] : started(item);
+          return textSignal({
+            kind: StreamSignalKind.PROGRESS,
+            text: item && progressOf(item)
+          });
         case "item.completed":
-          return item === undefined ? [] : completed(item);
+          return textSignal({
+            kind: StreamSignalKind.TEXT_BLOCK,
+            text: item?.type === "agent_message" ? item.text : undefined
+          });
         case "turn.completed":
           return [
             {

@@ -8,9 +8,7 @@ import { z } from "zod";
 // hidden web view. The page passes the service's bot check; the reply is read off its chat hub socket.
 import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
 import type { HubOutcome } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
-import { hubFrames } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
-import { HubOutcomeKind } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
-import { HubFrameKind } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
+import { hubFailure, HubFrameKind, hubFrames, HubOutcomeKind } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
 
 import { findCopilotBrowser } from "./browser.ts";
 import { launchDevtools, openBrowserWindow } from "./devtools.ts";
@@ -76,13 +74,6 @@ interface SignedOut {
   readonly kind: typeof PageState.SIGNED_OUT;
 }
 
-function failed(reason: string) {
-  return {
-    kind: HubOutcomeKind.FAILED,
-    reason
-  } satisfies HubOutcome;
-}
-
 /** Keeps what the chat hub socket says: the call's result, or why it ended without one. */
 function hubListener(onOutcome: (outcome: HubOutcome) => void) {
   const hubSockets = new Set<string>();
@@ -109,7 +100,7 @@ function hubListener(onOutcome: (outcome: HubOutcome) => void) {
       if (item.kind === HubFrameKind.RESULT) {
         onOutcome(item.outcome);
       } else if (item.kind === HubFrameKind.ENDED) {
-        onOutcome(failed(item.reason));
+        onOutcome(hubFailure(item.reason));
       }
     }
   };
@@ -230,7 +221,7 @@ async function askOnTab({ devtools, prompt, signal, url, timeoutMs, stepMs }: Ta
     }
   }
 
-  return outcome ?? failed(isSent ? NO_REPLY : NOT_READY);
+  return outcome ?? hubFailure(isSent ? NO_REPLY : NOT_READY);
 }
 
 /** Asks on the page, one message at a time: a profile takes only one browser. */
@@ -261,7 +252,7 @@ export function createPageChat({
       })
     });
     if (browser === undefined) {
-      return failed(NEEDS_BROWSER);
+      return hubFailure(NEEDS_BROWSER);
     }
 
     const profileArgs = [
@@ -288,7 +279,7 @@ export function createPageChat({
         await devtools.close();
       }
     } catch (error) {
-      return failed(`${NOT_READY} (${error instanceof Error ? error.message : "the browser failed"})`);
+      return hubFailure(`${NOT_READY} (${error instanceof Error ? error.message : "the browser failed"})`);
     }
 
     if (outcome.kind !== PageState.SIGNED_OUT) {
@@ -299,7 +290,7 @@ export function createPageChat({
       browser,
       args: [...profileArgs, url]
     });
-    return failed(NEEDS_SIGN_IN);
+    return hubFailure(NEEDS_SIGN_IN);
   }
 
   function askInTurn(request: Parameters<PageChat>[0]) {

@@ -5,29 +5,22 @@ import type { AcpAgentId, AgentBackend } from "@/shared/src/agent-contract.ts";
 import { acpAgentId } from "@/shared/src/agent-contract.ts";
 import type { AcpConfigRead } from "@/shared/src/node/acp/wire/acp-config.ts";
 import { acpConfigPath, airAcpConfigPath, readAcpConfig } from "@/shared/src/node/acp/wire/acp-config.ts";
-import { CACHE_LIFETIME_MS, fileSystemProbe, searchEnvironment } from "@/shared/src/node/agents/agent-registry.ts";
-import { findExecutable } from "@/shared/src/node/agents/executable-locator.ts";
+import { createCachedRead } from "@/shared/src/node/agents/cached-read.ts";
+import { commandName } from "@/shared/src/node/agents/executable-locator.ts";
+import { createLocator, isProgram } from "@/shared/src/node/agents/program-search.ts";
 
 import { createAcpBackend, createAcpProcessPool } from "./acp-backend.ts";
 import { readRegistryAgents } from "./acp-registry.ts";
 
-const SHIM_EXTENSION = /\.(exe|cmd|bat|ps1)$/i;
-
 /** Where a config command is: a path as given, or a name looked up on PATH (and the usual install folders). */
 export function locateCommand(command: string) {
-  const environment = searchEnvironment({});
-  const probe = fileSystemProbe(environment.isWindows);
   const isPath = command.includes("/") || command.includes("\\");
   if (isPath) {
     const file = path.resolve(command);
-    return probe.isFile(file) ? file : undefined;
+    return isProgram(file) ? file : undefined;
   }
 
-  return findExecutable({
-    name: command.replace(SHIM_EXTENSION, ""),
-    environment,
-    probe
-  });
+  return createLocator()(commandName(command));
 }
 
 export interface AcpAgentsOptions {
@@ -55,35 +48,23 @@ export function createAcpAgents({
   now = Date.now
 }: AcpAgentsOptions = {}) {
   const pool = createAcpProcessPool();
-  let cached: AcpConfigRead = {
-    servers: [],
-    problem: undefined
-  };
-  let cachedAt: number | undefined;
-
-  function config() {
-    const nowMs = now();
-    const isFresh = cachedAt !== undefined && nowMs - cachedAt < CACHE_LIFETIME_MS;
-    if (isFresh) {
-      return cached;
-    }
-
-    cached = read();
-    cachedAt = nowMs;
-    return cached;
-  }
+  const config = createCachedRead({
+    read,
+    now
+  });
 
   return {
     /** The agents whose command resolves, in file order. */
     installed: () =>
-      config()
+      config
+        .get()
         .servers.filter(server => locate(server.command) !== undefined)
         .map(server => acpAgentId(server.name)) satisfies readonly AcpAgentId[],
     /** Why the config file could not be used, for a message; undefined when it is fine or absent. */
-    problem: () => config().problem,
+    problem: () => config.get().problem,
     backend(agent: AcpAgentId) {
       function find() {
-        return config().servers.find(server => acpAgentId(server.name) === agent);
+        return config.get().servers.find(server => acpAgentId(server.name) === agent);
       }
       return createAcpBackend({
         agent,
@@ -96,13 +77,9 @@ export function createAcpAgents({
       }) satisfies AgentBackend;
     },
     /** Forgets the cached file and lookups, for when the picker is refreshed. */
-    refresh() {
-      cachedAt = undefined;
-    },
+    refresh: config.forget,
     /** Ends every agent process: for when the window closes. */
-    dispose() {
-      pool.dispose();
-    }
+    dispose: pool.dispose
   };
 }
 

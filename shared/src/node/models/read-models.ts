@@ -8,8 +8,9 @@ import { promisify } from "node:util";
 import { BuiltInAgentId } from "@/shared/src/agent-contract.ts";
 import type { AgentId } from "@/shared/src/agent-contract.ts";
 import type { ListedModel } from "@/shared/src/agent/models/model-catalog.ts";
-import { fileSystemProbe, searchEnvironment } from "@/shared/src/node/agents/agent-registry.ts";
-import { findExecutable, spawnPlan } from "@/shared/src/node/agents/executable-locator.ts";
+import { IS_WINDOWS } from "@/shared/src/host/os-audio/system/platform.ts";
+import { spawnPlan } from "@/shared/src/node/agents/executable-locator.ts";
+import { createLocator } from "@/shared/src/node/agents/program-search.ts";
 import { agentHomes } from "@/shared/src/node/pade/detection/environment.ts";
 
 import { defaultModelOf } from "./default-model.ts";
@@ -33,12 +34,7 @@ export interface ModelSources {
 }
 
 async function runListing({ name, args }: { name: string; args: readonly string[] }) {
-  const environment = searchEnvironment({});
-  const executable = findExecutable({
-    name,
-    environment,
-    probe: fileSystemProbe(environment.isWindows)
-  });
+  const executable = createLocator()(name);
   if (executable === undefined) {
     return "";
   }
@@ -46,7 +42,7 @@ async function runListing({ name, args }: { name: string; args: readonly string[
   const plan = spawnPlan({
     executable,
     args,
-    isWindows: environment.isWindows
+    isWindows: IS_WINDOWS
   });
   if ("error" in plan) {
     return "";
@@ -112,12 +108,16 @@ async function readClaudeModels(folder: string) {
   return unnamed;
 }
 
-async function readListed({ agent, sources }: { agent: AgentId; sources: ModelSources }) {
-  const homes = agentHomes({
-    variables: sources.variables,
-    home: sources.home,
+function homesOf({ variables, home }: ModelSources) {
+  return agentHomes({
+    variables,
+    home,
     join: path.join
   });
+}
+
+async function readListed({ agent, sources }: { agent: AgentId; sources: ModelSources }) {
+  const homes = homesOf(sources);
   switch (agent) {
     case BuiltInAgentId.CLAUDE:
       return readClaudeModels(path.join(homes.claude, "cache", "model-catalog"));
@@ -149,11 +149,7 @@ export async function readLocalModels({ agent, sources }: { agent: AgentId; sour
 }
 
 async function readConfigured({ agent, sources }: { agent: AgentId; sources: ModelSources }) {
-  const homes = agentHomes({
-    variables: sources.variables,
-    home: sources.home,
-    join: path.join
-  });
+  const homes = homesOf(sources);
   switch (agent) {
     case BuiltInAgentId.CLAUDE:
       return (

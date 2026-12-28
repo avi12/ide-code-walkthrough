@@ -6,7 +6,6 @@ import { acpAgentId, acpAgentName, isAcpAgentId } from "@/shared/src/agent-contr
 import type { AgentId } from "@/shared/src/agent-contract.ts";
 import { locateCommand, readKnownAgents } from "@/shared/src/node/acp/agents/acp-agents.ts";
 import { createAcpProcessPool } from "@/shared/src/node/acp/agents/acp-backend.ts";
-import { LaunchKind } from "@/shared/src/node/acp/agents/acp-backend.ts";
 import type { AcpServer } from "@/shared/src/node/acp/wire/acp-config.ts";
 import { ACP_CLIS, isAcpCliTool } from "@/shared/src/node/cli/cli-acp-table.ts";
 
@@ -62,25 +61,26 @@ export async function readSessionModel(agent: AgentId) {
       effort: undefined
     }
   });
-  if (launched.kind !== LaunchKind.LAUNCHED) {
+  if (launched.error !== undefined) {
     return undefined;
   }
 
   const timeout = setTimeout(() => pool.dispose(), SESSION_TIMEOUT_MS);
   try {
-    const session = await launched.process.client.describeSession();
-    const current = session === undefined ? undefined : parseSessionModel(session);
-    // The others list their models in their own files or commands; Copilot's session says what the account may use
-    const isListedBySession = isAcpAgentId(agent) || isAcpCliTool(agent) || agent === BuiltInAgentId.COPILOT;
-    const isWithoutList = session === undefined || current === undefined || !isListedBySession;
-    if (isWithoutList) {
-      return current;
+    const session = await launched.client.describeSession();
+    if (session === undefined) {
+      return undefined;
     }
 
-    return {
-      ...current,
-      offered: parseSessionModels(session ?? {})
-    };
+    const current = parseSessionModel(session);
+    // The others list their models in their own files or commands; Copilot's session says what the account may use
+    const isListedBySession = isAcpAgentId(agent) || isAcpCliTool(agent) || agent === BuiltInAgentId.COPILOT;
+    return current === undefined || !isListedBySession
+      ? current
+      : {
+          ...current,
+          offered: parseSessionModels(session)
+        };
   } finally {
     clearTimeout(timeout);
     pool.dispose();

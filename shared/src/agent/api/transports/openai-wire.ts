@@ -6,34 +6,21 @@ import { BuiltInAgentId, Effort } from "@/shared/src/agent-contract.ts";
 import type { ApiKey, ApiProvider } from "@/shared/src/agent/api/api-types.ts";
 import { scrubKey } from "@/shared/src/agent/api/api-types.ts";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
+import { fail, ok } from "@/shared/src/brand.ts";
+import type { Result } from "@/shared/src/brand.ts";
 import type { ModelId } from "@/shared/src/model.ts";
 import {
   ollamaTagsResponseSchema,
+  openaiChatRequestSchema,
   openaiChatResponseSchema,
   openaiModelsResponseSchema
 } from "@/shared/src/walkthrough/contracts/agent-api.ts";
 import type { OpenaiChatRequest } from "@/shared/src/walkthrough/contracts/agent-api.ts";
-import { modelId, validate, violationSummary } from "@/shared/src/walkthrough/index.ts";
-import { SchemaResultKind } from "@/shared/src/walkthrough/model/schemas.ts";
+import { modelId } from "@/shared/src/walkthrough/index.ts";
+import { checkValue } from "@/shared/src/walkthrough/model/schemas.ts";
 import { jsonObjectSchema } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 
-import { HTTP_STATUS } from "./http.ts";
-
-export const WireResultKind = {
-  PARSED: "parsed",
-  MALFORMED: "malformed"
-} as const;
-
-/** What a parse of a server's reply came to. */
-export type WireResult<T> =
-  | {
-      readonly kind: typeof WireResultKind.PARSED;
-      readonly value: T;
-    }
-  | {
-      readonly kind: typeof WireResultKind.MALFORMED;
-      readonly reason: string;
-    };
+import { HttpStatus } from "./http.ts";
 
 export type OpenAiChatBody = Readonly<OpenaiChatRequest>;
 
@@ -70,11 +57,11 @@ export function openAiChatBody({
 
 /** Why a built request body breaks its schema, or undefined when it fits. A violation is a bug in the builder. */
 export function openAiChatBodyViolation(body: unknown) {
-  const result = validate({
-    name: "openai-chat-request",
+  const result = checkValue({
+    schema: openaiChatRequestSchema,
     value: body
   });
-  return result.kind === SchemaResultKind.VALID ? undefined : violationSummary({ errors: result.errors });
+  return result.ok ? undefined : result.error;
 }
 
 const errorBodySchema = z.object({
@@ -84,40 +71,26 @@ const errorBodySchema = z.object({
     .catch(undefined)
 });
 
+/** What `read` takes from a server's reply that fits `schema`, or why it does not. */
 function parseWith<Schema extends z.ZodType, T>({
   schema,
-  response,
   json,
   read
 }: {
-  schema: "openai-chat-response" | "openai-models-response" | "ollama-tags-response";
-  response: Schema;
+  schema: Schema;
   json: string;
   read: (reply: z.infer<Schema>) => T;
 }) {
   const root = jsonObjectSchema.safeParse(parseJson(json));
   if (!root.success) {
-    return {
-      kind: WireResultKind.MALFORMED,
-      reason: "not a JSON object"
-    } satisfies WireResult<T>;
+    return fail("not a JSON object");
   }
 
-  const result = validate({
-    name: schema,
+  const result = checkValue({
+    schema,
     value: root.data
   });
-  return (
-    result.kind === SchemaResultKind.VALID
-      ? {
-          kind: WireResultKind.PARSED,
-          value: read(response.parse(root.data))
-        }
-      : {
-          kind: WireResultKind.MALFORMED,
-          reason: violationSummary({ errors: result.errors })
-        }
-  ) satisfies WireResult<T>;
+  return (result.ok ? ok(read(result.value)) : result) satisfies Result<T>;
 }
 
 function ids(names: readonly string[]) {
@@ -127,8 +100,7 @@ function ids(names: readonly string[]) {
 
 export function parseOpenAiChat(json: string) {
   return parseWith({
-    schema: "openai-chat-response",
-    response: openaiChatResponseSchema,
+    schema: openaiChatResponseSchema,
     json,
     read: ({ choices }) => choices[0]?.message.content ?? ""
   });
@@ -136,8 +108,7 @@ export function parseOpenAiChat(json: string) {
 
 export function parseOpenAiModels(json: string) {
   return parseWith({
-    schema: "openai-models-response",
-    response: openaiModelsResponseSchema,
+    schema: openaiModelsResponseSchema,
     json,
     read: ({ data }) => ids(data.map(model => model.id))
   });
@@ -145,8 +116,7 @@ export function parseOpenAiModels(json: string) {
 
 export function parseOllamaTags(json: string) {
   return parseWith({
-    schema: "ollama-tags-response",
-    response: ollamaTagsResponseSchema,
+    schema: ollamaTagsResponseSchema,
     json,
     read: ({ models }) => ids(models.map(model => model.name))
   });
@@ -175,11 +145,11 @@ export function openAiFailure({
   const name = provider.displayName;
   const detail = openAiErrorMessage(body);
   switch (status) {
-    case HTTP_STATUS.UNAUTHORIZED:
+    case HttpStatus.UNAUTHORIZED:
       return `${name} rejected the API key (401). Check the key in Settings.`;
-    case HTTP_STATUS.NOT_FOUND:
+    case HttpStatus.NOT_FOUND:
       return `${name} has no model "${model}" (404). Pick another model in the model picker.`;
-    case HTTP_STATUS.TOO_MANY_REQUESTS:
+    case HttpStatus.TOO_MANY_REQUESTS:
       return `${name} is rate limiting or out of quota (429). Wait a moment and try again.`;
     default:
       return `${name} failed with HTTP ${status}${

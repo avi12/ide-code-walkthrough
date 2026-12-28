@@ -9,29 +9,29 @@ import {
   optionalBooleanSchema,
   optionalJsonObjectSchema
 } from "@/shared/src/node/stream-parsers/json-lines.ts";
-import { sessionSignal } from "@/shared/src/node/stream-parsers/signals.ts";
+import { sessionSignal, textSignal } from "@/shared/src/node/stream-parsers/signals.ts";
 import type { StreamParser } from "@/shared/src/node/stream-parsers/stream-parser.ts";
 import type { ToolActivity, ToolVocabulary } from "@/shared/src/node/stream-parsers/tool-activity.ts";
-import { ToolAction, toolUse } from "@/shared/src/node/stream-parsers/tool-activity.ts";
+import { ToolAction } from "@/shared/src/node/stream-parsers/tool-activity.ts";
 import { nonBlank, optionalTextSchema } from "@/shared/src/text.ts";
 
 const CLAUDE_TOOLS: ToolVocabulary = {
-  Read: toolUse({
+  Read: {
     action: ToolAction.READ,
     targetNames: ["file_path"]
-  }),
-  Grep: toolUse({
+  },
+  Grep: {
     action: ToolAction.SEARCH,
     targetNames: ["pattern"]
-  }),
-  Glob: toolUse({
+  },
+  Glob: {
     action: ToolAction.LIST,
     targetNames: ["pattern"]
-  }),
-  LS: toolUse({
+  },
+  LS: {
     action: ToolAction.LIST,
     targetNames: ["path"]
-  })
+  }
 };
 
 const claudeBlockSchema = z.object({
@@ -82,12 +82,10 @@ export function createClaudeParser(activity: ToolActivity) {
     }
 
     hasStreamedText = true;
-    return [
-      {
-        kind: StreamSignalKind.TEXT_DELTA,
-        text
-      }
-    ] satisfies readonly StreamSignal[];
+    return textSignal({
+      kind: StreamSignalKind.TEXT_DELTA,
+      text
+    });
   }
 
   function assistant({ message }: ClaudeLine) {

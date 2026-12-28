@@ -169,12 +169,7 @@ export function useAcpProject() {
           maxFileBytes: 100_000
         })
       ),
-      projectRoot: root,
-      clientInfo: {
-        name: "test",
-        title: "Test",
-        version: "0"
-      }
+      projectRoot: root
     });
     return {
       agent,

@@ -91,18 +91,15 @@ export function parseModelState(text: string) {
 }
 
 export function ownerOf({ transcript, stores }: { transcript: string; stores: AgentStores }) {
-  const path = comparablePath({
-    path: transcript,
-    isCaseInsensitive: stores.isCaseInsensitive
-  });
-  const claudeRoot = `${comparablePath({
-    path: stores.claudeProjects,
-    isCaseInsensitive: stores.isCaseInsensitive
-  })}/`;
-  const codexRoot = `${comparablePath({
-    path: stores.codexSessions,
-    isCaseInsensitive: stores.isCaseInsensitive
-  })}/`;
+  function comparable(path: string) {
+    return comparablePath({
+      path,
+      isCaseInsensitive: stores.isCaseInsensitive
+    });
+  }
+  const path = comparable(transcript);
+  const claudeRoot = `${comparable(stores.claudeProjects)}/`;
+  const codexRoot = `${comparable(stores.codexSessions)}/`;
   if (path.startsWith(codexRoot)) {
     return { kind: TranscriptOwnerKind.CODEX } satisfies TranscriptOwner;
   }

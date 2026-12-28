@@ -22,6 +22,13 @@ export interface FileProbe {
 
 export const WINDOWS_EXTENSIONS = [".exe", ".cmd", ".bat", ".ps1"] as const;
 
+const PROGRAM_EXTENSION = /\.(?:exe|cmd|bat|ps1)$/i;
+
+/** What a program is called without the extension its file has on Windows. */
+export function commandName(file: string) {
+  return file.replace(PROGRAM_EXTENSION, "");
+}
+
 function fileNames({ name, isWindows }: { name: string; isWindows: boolean }) {
   return (isWindows ? WINDOWS_EXTENSIONS.map(extension => name + extension) : [name]) satisfies readonly string[];
 }

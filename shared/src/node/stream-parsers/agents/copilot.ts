@@ -7,33 +7,33 @@ import {
   optionalJsonObjectSchema,
   optionalNumberSchema
 } from "@/shared/src/node/stream-parsers/json-lines.ts";
-import { sessionSignal, warningOf } from "@/shared/src/node/stream-parsers/signals.ts";
+import { sessionSignal, textSignal, warningOf } from "@/shared/src/node/stream-parsers/signals.ts";
 import type { StreamParser } from "@/shared/src/node/stream-parsers/stream-parser.ts";
 import type { ToolActivity, ToolVocabulary } from "@/shared/src/node/stream-parsers/tool-activity.ts";
-import { ToolAction, toolUse } from "@/shared/src/node/stream-parsers/tool-activity.ts";
-import { optionalTextSchema } from "@/shared/src/text.ts";
+import { ToolAction } from "@/shared/src/node/stream-parsers/tool-activity.ts";
+import { nonBlank, optionalTextSchema } from "@/shared/src/text.ts";
 
 const COPILOT_TOOLS: ToolVocabulary = {
-  view: toolUse({
+  view: {
     action: ToolAction.READ,
     targetNames: ["path"]
-  }),
-  grep: toolUse({
+  },
+  grep: {
     action: ToolAction.SEARCH,
     targetNames: ["pattern"]
-  }),
-  glob: toolUse({
+  },
+  glob: {
     action: ToolAction.LIST,
     targetNames: ["pattern"]
-  }),
-  powershell: toolUse({
+  },
+  powershell: {
     action: ToolAction.RUN,
     targetNames: ["command"]
-  }),
-  bash: toolUse({
+  },
+  bash: {
     action: ToolAction.RUN,
     targetNames: ["command"]
-  })
+  }
 };
 
 const copilotDataSchema = z.object({
@@ -61,38 +61,26 @@ export function createCopilotParser(activity: ToolActivity) {
   const streamedMessages = new Set<string>();
 
   function delta({ deltaContent: text, messageId }: CopilotData) {
-    if (text === undefined) {
-      return [] satisfies readonly StreamSignal[];
-    }
-
-    if (messageId !== undefined) {
+    if (text !== undefined && messageId !== undefined) {
       streamedMessages.add(messageId);
     }
 
-    return [
-      {
-        kind: StreamSignalKind.TEXT_DELTA,
-        text
-      }
-    ] satisfies readonly StreamSignal[];
+    return textSignal({
+      kind: StreamSignalKind.TEXT_DELTA,
+      text
+    });
   }
 
-  function message({ messageId, content = "" }: CopilotData) {
+  function message({ messageId, content }: CopilotData) {
     const isAlreadyStreamed = messageId !== undefined && streamedMessages.has(messageId);
     if (isAlreadyStreamed) {
       return [{ kind: StreamSignalKind.BLOCK_END }] satisfies readonly StreamSignal[];
     }
 
-    return (
-      content.trim().length === 0
-        ? []
-        : [
-            {
-              kind: StreamSignalKind.TEXT_BLOCK,
-              text: content
-            }
-          ]
-    ) satisfies readonly StreamSignal[];
+    return textSignal({
+      kind: StreamSignalKind.TEXT_BLOCK,
+      text: nonBlank(content)
+    });
   }
 
   function result({ exitCode, sessionId: session }: CopilotLine) {

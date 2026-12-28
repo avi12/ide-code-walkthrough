@@ -35,10 +35,17 @@ export interface CopilotTransportOptions {
   readonly formatTime?: (epochMilliseconds: number) => string;
 }
 
-function spentMessage({ options, resetAt }: { options: CopilotTransportOptions; resetAt: number | undefined }) {
+function failedReply(message: string) {
+  return {
+    type: ChatReplyType.FAILED,
+    message
+  } satisfies ChatReply;
+}
+
+function spentReply({ options, resetAt }: { options: CopilotTransportOptions; resetAt: number | undefined }) {
   const format = options.formatTime ?? shortLocalTime;
   const until = resetAt === undefined ? " for now" : ` until ${format(resetAt)}`;
-  return `${MICROSOFT_COPILOT_NAME}'s free daily allowance is used up${until}`;
+  return failedReply(`${MICROSOFT_COPILOT_NAME}'s free daily allowance is used up${until}`);
 }
 
 /** Retries once with a fresh token; undefined when this route cannot reach Copilot. */
@@ -87,33 +94,21 @@ function hubReply({ options, outcome }: { options: CopilotTransportOptions; outc
       } satisfies ChatReply;
     case HubOutcomeKind.ALLOWANCE_SPENT:
       allowance.spend(outcome.resetAt);
-      return {
-        type: ChatReplyType.FAILED,
-        message: spentMessage({
-          options,
-          resetAt: outcome.resetAt
-        })
-      } satisfies ChatReply;
+      return spentReply({
+        options,
+        resetAt: outcome.resetAt
+      });
     case HubOutcomeKind.TOKEN_REFUSED:
-      return {
-        type: ChatReplyType.FAILED,
-        message: TOKEN_REFUSED
-      } satisfies ChatReply;
+      return failedReply(TOKEN_REFUSED);
     case HubOutcomeKind.FAILED:
-      return {
-        type: ChatReplyType.FAILED,
-        ...(outcome.network === undefined
-          ? { message: outcome.reason }
-          : {
-              message: translate("error_connection_lost", MICROSOFT_COPILOT_NAME),
-              network: outcome.network
-            })
-      } satisfies ChatReply;
+      return outcome.network === undefined
+        ? failedReply(outcome.reason)
+        : ({
+            ...failedReply(translate("error_connection_lost", MICROSOFT_COPILOT_NAME)),
+            network: outcome.network
+          } satisfies ChatReply);
     case HubOutcomeKind.CANCELLED:
-      return {
-        type: ChatReplyType.FAILED,
-        message: CANCELLED_MESSAGE
-      } satisfies ChatReply;
+      return failedReply(CANCELLED_MESSAGE);
   }
 }
 
@@ -129,13 +124,10 @@ async function askCopilot({
   const { page, allowance } = options;
   const spentUntil = allowance.spentUntil();
   if (spentUntil !== undefined) {
-    return {
-      type: ChatReplyType.FAILED,
-      message: spentMessage({
-        options,
-        resetAt: spentUntil
-      })
-    } satisfies ChatReply;
+    return spentReply({
+      options,
+      resetAt: spentUntil
+    });
   }
 
   const request = {
@@ -157,12 +149,7 @@ async function askCopilot({
     signal
   });
   if (signal.aborted) {
-    return hubReply({
-      options,
-      outcome: {
-        kind: HubOutcomeKind.CANCELLED
-      }
-    });
+    return failedReply(CANCELLED_MESSAGE);
   }
 
   return hubReply({

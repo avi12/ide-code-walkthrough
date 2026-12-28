@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { requireApiProvider } from "@/shared/src/agent/api/api-types.ts";
 import { closedBaseUrl, testKey, testModel, withServer } from "@/shared/src/agent/api/fake-server.ts";
@@ -135,12 +135,6 @@ describe("model discovery", () => {
       },
       async body(server) {
         const discovery = createModelDiscovery(() => clock);
-        expect(
-          discovery.cached({
-            provider: OLLAMA,
-            baseUrl: server.baseUrl
-          })
-        ).toBeUndefined();
         await discovery.models({
           provider: OLLAMA,
           baseUrl: server.baseUrl,
@@ -152,29 +146,7 @@ describe("model discovery", () => {
           key: undefined
         });
         expect(server.seen).toHaveLength(1);
-        expect(
-          discovery.beginRefreshIfStale({
-            provider: OLLAMA,
-            baseUrl: server.baseUrl
-          })
-        ).toBe(false);
         clock += 31_000;
-        expect(
-          discovery.beginRefreshIfStale({
-            provider: OLLAMA,
-            baseUrl: server.baseUrl
-          })
-        ).toBe(true);
-        expect(
-          discovery.beginRefreshIfStale({
-            provider: OLLAMA,
-            baseUrl: server.baseUrl
-          })
-        ).toBe(false);
-        discovery.finishRefresh({
-          provider: OLLAMA,
-          baseUrl: server.baseUrl
-        });
         await discovery.models({
           provider: OLLAMA,
           baseUrl: server.baseUrl,
@@ -211,6 +183,25 @@ describe("model discovery", () => {
             key: undefined
           })
         ).toEqual([testModel("a"), testModel("b")]);
+      }
+    });
+  });
+
+  it("asks once in the background however often cachedModels is called meanwhile", async () => {
+    await withServer({
+      replies: {
+        "/v1/models": OPENAI_LIST
+      },
+      async body(server) {
+        const discovery = createModelDiscovery();
+        const lookup = {
+          provider: OLLAMA,
+          baseUrl: server.baseUrl,
+          key: undefined
+        };
+        discovery.cachedModels(lookup);
+        await vi.waitFor(() => expect(discovery.cachedModels(lookup)).toBeDefined());
+        expect(server.seen).toHaveLength(1);
       }
     });
   });

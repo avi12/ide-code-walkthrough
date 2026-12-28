@@ -7,14 +7,16 @@ import type { ApiKey } from "@/shared/src/agent/api/api-types.ts";
 import { requireApiProvider, scrubKey } from "@/shared/src/agent/api/api-types.ts";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import type { ModelId } from "@/shared/src/model.ts";
-import { anthropicMessageResponseSchema } from "@/shared/src/walkthrough/contracts/agent-api.ts";
+import {
+  anthropicMessageRequestSchema,
+  anthropicMessageResponseSchema
+} from "@/shared/src/walkthrough/contracts/agent-api.ts";
 import type { AnthropicMessageRequest } from "@/shared/src/walkthrough/contracts/agent-api.ts";
-import { validate, violationSummary } from "@/shared/src/walkthrough/index.ts";
-import { SchemaResultKind } from "@/shared/src/walkthrough/model/schemas.ts";
+import { checkValue } from "@/shared/src/walkthrough/model/schemas.ts";
 
-import { HTTP_STATUS } from "./http.ts";
+import { failedReply } from "./chat-request.ts";
+import { HttpStatus } from "./http.ts";
 
-export const ANTHROPIC_VERSION = "2023-06-01";
 export const ANTHROPIC_MESSAGES_PATH = "v1/messages";
 
 const ANSWER_TOKENS = 8192;
@@ -80,12 +82,12 @@ export function anthropicRequestBody({
 
 /** Undefined when `body` is a valid request; otherwise why not. Covers the budget-below-max_tokens rule too. */
 export function anthropicRequestProblem(body: AnthropicBody) {
-  const result = validate({
-    name: "anthropic-message-request",
+  const result = checkValue({
+    schema: anthropicMessageRequestSchema,
     value: body
   });
-  if (result.kind === SchemaResultKind.INVALID) {
-    return violationSummary({ errors: result.errors });
+  if (!result.ok) {
+    return result.error;
   }
 
   const budget = body.thinking?.budget_tokens;
@@ -103,12 +105,12 @@ function failureMessage({ status, body }: { status: number; body: string }) {
   const detail = errorMessage(body);
   const suffix = detail === undefined ? "" : `: ${detail}`;
   switch (status) {
-    case HTTP_STATUS.UNAUTHORIZED:
-    case HTTP_STATUS.FORBIDDEN:
+    case HttpStatus.UNAUTHORIZED:
+    case HttpStatus.FORBIDDEN:
       return `The Anthropic API rejected the API key (HTTP ${status})`;
-    case HTTP_STATUS.TOO_MANY_REQUESTS:
+    case HttpStatus.TOO_MANY_REQUESTS:
       return `The Anthropic API rate limit was reached, try again shortly${suffix}`;
-    case HTTP_STATUS.OVERLOADED:
+    case HttpStatus.OVERLOADED:
       return `The Anthropic API is overloaded, try again shortly${suffix}`;
     default:
       return `The Anthropic API failed (HTTP ${status})${suffix}`;
@@ -116,27 +118,19 @@ function failureMessage({ status, body }: { status: number; body: string }) {
 }
 
 function success(body: string) {
-  const root = parseJson(body);
-  const result = validate({
-    name: "anthropic-message-response",
-    value: root
+  const result = checkValue({
+    schema: anthropicMessageResponseSchema,
+    value: parseJson(body)
   });
-  if (result.kind === SchemaResultKind.INVALID) {
-    return {
-      type: ChatReplyType.FAILED,
-      message: `The Anthropic API sent an unexpected reply: ${violationSummary({ errors: result.errors })}`
-    } satisfies ChatReply;
+  if (!result.ok) {
+    return failedReply(`The Anthropic API sent an unexpected reply: ${result.error}`);
   }
 
   // Only the text blocks of a reply are its answer
-  const { content } = anthropicMessageResponseSchema.parse(root);
-  const text = content.map(block => (block.type === "text" ? (block.text ?? "") : "")).join("");
+  const text = result.value.content.map(block => (block.type === "text" ? (block.text ?? "") : "")).join("");
   return (
     text.trim() === ""
-      ? {
-          type: ChatReplyType.FAILED,
-          message: "The Anthropic API replied with no text"
-        }
+      ? failedReply("The Anthropic API replied with no text")
       : {
           type: ChatReplyType.ANSWERED,
           text,
@@ -147,18 +141,17 @@ function success(body: string) {
 
 /** Turns a finished HTTP exchange into a reply; `key` is scrubbed from any message that quotes the server. */
 export function anthropicReply({ status, body, key }: { status: number; body: string; key: ApiKey | undefined }) {
-  if (status === HTTP_STATUS.OK) {
+  if (status === HttpStatus.OK) {
     return success(body);
   }
 
-  return {
-    type: ChatReplyType.FAILED,
-    message: scrubKey({
+  return failedReply(
+    scrubKey({
       text: failureMessage({
         status,
         body
       }),
       key
     })
-  } satisfies ChatReply;
+  );
 }

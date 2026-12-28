@@ -4,12 +4,11 @@ import { z } from "zod";
 import type { StreamSignal } from "@/shared/src/agent/run/run-transcript.ts";
 import { StreamSignalKind } from "@/shared/src/agent/run/run-transcript.ts";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
+import { sessionSignal, textSignal } from "@/shared/src/node/stream-parsers/signals.ts";
 import type { StreamParser } from "@/shared/src/node/stream-parsers/stream-parser.ts";
 import type { ToolActivity, ToolVocabulary } from "@/shared/src/node/stream-parsers/tool-activity.ts";
-import { toolUse } from "@/shared/src/node/stream-parsers/tool-activity.ts";
 import { ToolAction } from "@/shared/src/node/stream-parsers/tool-activity.ts";
 import { nonBlank } from "@/shared/src/text.ts";
-import { sessionId } from "@/shared/src/walkthrough/model/brands.ts";
 
 /** Session-only settings, never saved: reading is allowed, and a deny rule wins over anything the user allows. */
 const READ_ONLY_SETTINGS = JSON.stringify({
@@ -42,22 +41,22 @@ export function agyInput(prompt: string) {
 }
 
 const AGY_TOOLS: ToolVocabulary = {
-  read_file: toolUse({
+  read_file: {
     action: ToolAction.READ,
     targetNames: ["Path"]
-  }),
-  grep_search: toolUse({
+  },
+  grep_search: {
     action: ToolAction.SEARCH,
     targetNames: ["Query", "Pattern"]
-  }),
-  find_by_name: toolUse({
+  },
+  find_by_name: {
     action: ToolAction.LIST,
     targetNames: ["Pattern", "SearchDirectory"]
-  }),
-  list_dir: toolUse({
+  },
+  list_dir: {
     action: ToolAction.LIST,
     targetNames: ["DirectoryPath", "Path"]
-  })
+  }
 };
 
 const EVENT = z.discriminatedUnion("event", [
@@ -121,15 +120,10 @@ export function createAgyParser(activity: ToolActivity) {
         : ([] satisfies readonly StreamSignal[]);
     }
 
-    const delta: readonly StreamSignal[] =
-      text === undefined
-        ? []
-        : [
-            {
-              kind: StreamSignalKind.TEXT_DELTA,
-              text
-            }
-          ];
+    const delta: readonly StreamSignal[] = textSignal({
+      kind: StreamSignalKind.TEXT_DELTA,
+      text
+    });
     const isReplyDone = type === "agent_response" && state === "DONE";
     return isReplyDone ? [...delta, { kind: StreamSignalKind.BLOCK_END } satisfies StreamSignal] : delta;
   }
@@ -143,17 +137,8 @@ export function createAgyParser(activity: ToolActivity) {
 
       const { data } = parsed;
       switch (data.event) {
-        case "init": {
-          const id = sessionId(data.conversation_id);
-          return id === undefined
-            ? []
-            : [
-                {
-                  kind: StreamSignalKind.SESSION,
-                  id
-                }
-              ];
-        }
+        case "init":
+          return sessionSignal(data.conversation_id);
         case "step_update":
           return stepSignals(data.step_update);
         case "result":

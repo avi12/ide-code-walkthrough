@@ -3,14 +3,16 @@ import path from "node:path";
 
 import type { AcpAgentName } from "@/shared/src/agent-contract.ts";
 import { acpAgentName } from "@/shared/src/agent-contract.ts";
+import { errorText } from "@/shared/src/text.ts";
 import { acpConfigSchema } from "@/shared/src/walkthrough/contracts/acp.ts";
-import { validateJson, violationSummary } from "@/shared/src/walkthrough/model/schemas.ts";
-import { SchemaResultKind } from "@/shared/src/walkthrough/model/schemas.ts";
+import { checkJson } from "@/shared/src/walkthrough/model/schemas.ts";
+
+/** Whether reading failed because there is no such file. */
+export function isMissingFile(error: unknown) {
+  return error instanceof Error && "code" in error && error.code === "ENOENT";
+}
 
 /** One agent of `~/.jetbrains/acp.json`: how to start it. */
-/** Node's error code for a path that does not exist. */
-export const MISSING_FILE_CODE = "ENOENT";
-
 export interface AcpServer {
   readonly name: AcpAgentName;
   readonly command: string;
@@ -33,20 +35,20 @@ export function acpConfigPath(home: string) {
   return path.join(home, ".jetbrains", "acp.json");
 }
 
-/** Validates the file against `acp-config.schema.json`; a file that fails reads as no agents plus the reason. */
+/** Validates the file against its schema; a file that fails reads as no agents plus the reason. */
 export function parseAcpConfig(text: string) {
-  const checked = validateJson({
-    name: "acp-config",
+  const checked = checkJson({
+    schema: acpConfigSchema,
     json: text
   });
-  if (checked.kind === SchemaResultKind.INVALID) {
+  if (!checked.ok) {
     return {
       servers: [],
-      problem: `acp.json is not valid: ${violationSummary({ errors: checked.errors })}`
+      problem: `acp.json is not valid: ${checked.error}`
     } satisfies AcpConfigRead;
   }
 
-  const { agent_servers: entries } = acpConfigSchema.parse(JSON.parse(text));
+  const { agent_servers: entries } = checked.value;
   const servers = Object.entries(entries).flatMap(([name, { command, args = [], env = {} }]) => {
     const agentName = acpAgentName(name);
     return agentName === undefined
@@ -77,14 +79,13 @@ export function readAcpConfig(file: string) {
   try {
     text = readFileSync(file, "utf8");
   } catch (error) {
-    const isMissing = error instanceof Error && "code" in error && error.code === MISSING_FILE_CODE;
-    if (isMissing) {
+    if (isMissingFile(error)) {
       return NO_SERVERS;
     }
 
     return {
       servers: [],
-      problem: `acp.json could not be read: ${error instanceof Error ? error.message : String(error)}`
+      problem: `acp.json could not be read: ${errorText(error)}`
     } satisfies AcpConfigRead;
   }
 

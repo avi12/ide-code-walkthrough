@@ -20,13 +20,6 @@ export interface ToolUse {
   readonly targetNames: readonly string[];
 }
 
-export function toolUse({ action, targetNames }: { action: ToolAction; targetNames: readonly string[] }) {
-  return {
-    action,
-    targetNames
-  } satisfies ToolUse;
-}
-
 export type ToolVocabulary = Readonly<Record<string, ToolUse>>;
 
 const MAX_LENGTH = 80;
@@ -149,7 +142,6 @@ export function createToolActivity(projectRoot: string) {
           })
         }
       ] satisfies readonly StreamSignal[],
-    describe,
     reading,
     searching,
     listing,

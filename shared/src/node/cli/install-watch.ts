@@ -4,10 +4,10 @@ import { existsSync, watch } from "node:fs";
 import type { FSWatcher } from "node:fs";
 import path from "node:path";
 
+import { commandName } from "@/shared/src/node/agents/executable-locator.ts";
+
 /** How long a burst of writes (an installer writes several files) is waited out before the agents are read again. */
 const SETTLE_MS = 500;
-/** What a program's file name ends in on Windows, which its command leaves out. */
-const PROGRAM_EXTENSION = /\.(?:exe|cmd|bat|ps1)$/iu;
 
 /** The folders of PATH that exist, each once. */
 function pathFolders(environment: NodeJS.ProcessEnv) {
@@ -48,8 +48,7 @@ export function watchInstalls({
       try {
         watchers.push(
           watch(folder, (_, file) => {
-            const command = file?.replace(PROGRAM_EXTENSION, "").toLowerCase();
-            if (command !== undefined && wanted.has(command)) {
+            if (file !== null && wanted.has(commandName(file).toLowerCase())) {
               settle();
             }
           })

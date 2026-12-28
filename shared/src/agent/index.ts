@@ -4,7 +4,6 @@ export * from "./api/transports/anthropic-wire.ts";
 export * from "./api/transports/api-transports.ts";
 export * from "./api/api-types.ts";
 export * from "./api/transports/http.ts";
-export * from "./api/discovery/local-servers.ts";
 export * from "./api/discovery/model-discovery.ts";
 export * from "./api/transports/openai-compatible-transport.ts";
 export * from "./api/transports/openai-wire.ts";

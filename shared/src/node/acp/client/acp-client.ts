@@ -10,46 +10,23 @@ import {
   exitedOutcome,
   failureOutcome
 } from "@/shared/src/node/acp/wire/acp-outcome.ts";
-import type { AcpFailure, AcpOutcome } from "@/shared/src/node/acp/wire/acp-outcome.ts";
+import type { AcpOutcome } from "@/shared/src/node/acp/wire/acp-outcome.ts";
 import { EXITED, openAcpChannel } from "@/shared/src/node/acp/wire/acp-rpc.ts";
-import type { AcpChannel } from "@/shared/src/node/acp/wire/acp-rpc.ts";
+import type { AcpChannel, Waited } from "@/shared/src/node/acp/wire/acp-rpc.ts";
 import { modelRequest } from "@/shared/src/node/acp/wire/session-model-choice.ts";
 import type { JsonObject } from "@/shared/src/node/stream-parsers/json-lines.ts";
 import { acpResultSchema } from "@/shared/src/walkthrough/contracts/acp.ts";
 
 import { sessionUpdateParamsSchema } from "./acp-client-schemas.ts";
 import type { AcpFileReader } from "./acp-files.ts";
-import { replyTo, signalOfUpdate } from "./acp-incoming.ts";
+import { replyTo, signalsOfUpdate } from "./acp-incoming.ts";
 
 export { AcpFailureReason, AcpOutcomeKind, AcpStopReason } from "@/shared/src/node/acp/wire/acp-outcome.ts";
 export type { AcpOutcome } from "@/shared/src/node/acp/wire/acp-outcome.ts";
 
 const PROTOCOL_VERSION = 1;
 
-export interface AcpClientInfo {
-  readonly name: string;
-  readonly title: string;
-  readonly version: string;
-}
-
-const AcpStartKind = {
-  STARTED: "started",
-  FAILED: "failed"
-} as const;
-
-type Started =
-  | {
-      readonly kind: typeof AcpStartKind.STARTED;
-      readonly sessionId: SessionId;
-    }
-  | AcpFailure;
-
-function started(sessionId: SessionId) {
-  return {
-    kind: AcpStartKind.STARTED,
-    sessionId
-  } satisfies Started;
-}
+type Failed = Exclude<Waited, { readonly ok: true }>;
 
 /**
  * The client half of the Agent Client Protocol over one agent's stdin and stdout (newline-delimited JSON-RPC).
@@ -75,7 +52,6 @@ export class AcpClient {
       readonly output: NodeJS.WritableStream;
       readonly files: AcpFileReader;
       readonly projectRoot: string;
-      readonly clientInfo: AcpClientInfo;
     }
   ) {
     this.channel = openAcpChannel({
@@ -109,13 +85,13 @@ export class AcpClient {
     model?: ModelId | undefined;
     onSignal: (signal: StreamSignal) => void;
   }) {
-    const started = await this.start(resumeSessionId);
-    if (started.kind === AcpOutcomeKind.FAILED) {
-      return started;
+    const session = await this.start(resumeSessionId);
+    if (typeof session !== "string") {
+      return session;
     }
 
     const refused = await this.useModel({
-      sessionId: started.sessionId,
+      sessionId: session,
       model
     });
     if (refused !== undefined) {
@@ -125,13 +101,13 @@ export class AcpClient {
     this.onSignal = onSignal;
     onSignal({
       kind: StreamSignalKind.SESSION,
-      id: started.sessionId
+      id: session
     });
     this.isPrompting = true;
     const waited = await this.channel.request({
       method: AcpMethod.SESSION_PROMPT,
       params: {
-        sessionId: started.sessionId,
+        sessionId: session,
         prompt: [
           {
             type: "text",
@@ -143,11 +119,7 @@ export class AcpClient {
     this.isPrompting = false;
     this.onSignal = () => undefined;
 
-    if (waited.ok === EXITED) {
-      return exitedOutcome();
-    }
-
-    if (!waited.ok) {
+    if (waited.ok !== true) {
       return this.failure(waited);
     }
 
@@ -169,11 +141,7 @@ export class AcpClient {
         model
       })
     );
-    if (waited.ok === EXITED) {
-      return exitedOutcome();
-    }
-
-    if (!waited.ok) {
+    if (waited.ok !== true) {
       return this.failure(waited);
     }
 
@@ -202,68 +170,63 @@ export class AcpClient {
       return undefined;
     }
 
-    const created = await this.channel.request({
-      method: AcpMethod.SESSION_NEW,
-      params: {
-        cwd: this.connection.projectRoot,
-        mcpServers: []
-      }
-    });
+    const created = await this.openSession();
     return created.ok === true ? created.result : undefined;
   }
 
+  private openSession() {
+    return this.channel.request({
+      method: AcpMethod.SESSION_NEW,
+      params: this.sessionParams()
+    });
+  }
+
+  private sessionParams() {
+    return {
+      cwd: this.connection.projectRoot,
+      mcpServers: []
+    };
+  }
+
+  /** The session to prompt in, opened unless there is one, or why there is none. */
   private async start(resumeSessionId: SessionId | undefined) {
     const initialized = await this.initialize();
-    if (initialized.ok === EXITED) {
-      return exitedOutcome();
-    }
-
-    if (!initialized.ok) {
+    if (initialized.ok !== true) {
       return this.failure(initialized);
     }
 
     if (this.sessionId !== undefined) {
-      return started(this.sessionId);
+      return this.sessionId;
     }
 
-    const params = {
-      cwd: this.connection.projectRoot,
-      mcpServers: []
-    };
     if (resumeSessionId !== undefined && this.isLoadSupported) {
       const loaded = await this.channel.request({
         method: AcpMethod.SESSION_LOAD,
         params: {
           sessionId: resumeSessionId,
-          ...params
+          ...this.sessionParams()
         }
       });
       if (loaded.ok === EXITED) {
-        return exitedOutcome();
+        return this.failure(loaded);
       }
 
       if (loaded.ok) {
         this.sessionId = resumeSessionId;
         this.description = loaded.result;
-        return started(resumeSessionId);
+        return resumeSessionId;
       }
     }
 
-    const created = await this.channel.request({
-      method: AcpMethod.SESSION_NEW,
-      params
-    });
-    if (created.ok === EXITED) {
-      return exitedOutcome();
-    }
-
-    if (!created.ok) {
+    const created = await this.openSession();
+    if (created.ok !== true) {
       return this.failure(created);
     }
 
     const id = acpResultSchema.parse(created.result).sessionId;
     if (id === undefined) {
       return this.failure({
+        ok: false,
         code: 0,
         message: "The agent started no session"
       });
@@ -271,7 +234,7 @@ export class AcpClient {
 
     this.sessionId = brand<SessionId>(id);
     this.description = created.result;
-    return started(this.sessionId);
+    return this.sessionId;
   }
 
   private initialize() {
@@ -288,7 +251,9 @@ export class AcpClient {
             terminal: false
           },
           clientInfo: {
-            ...this.connection.clientInfo
+            name: "ide-code-walkthrough",
+            title: "Code Walkthrough",
+            version: "0.1.0"
           }
         }
       })
@@ -316,17 +281,18 @@ export class AcpClient {
       return;
     }
 
-    const signal = signalOfUpdate(update);
-    if (signal !== undefined) {
+    for (const signal of signalsOfUpdate(update)) {
       this.onSignal(signal);
     }
   }
 
-  private failure({ code, message }: { code: number; message: string }) {
-    return failureOutcome({
-      code,
-      message,
-      authMethods: this.authMethods
-    });
+  private failure(failed: Failed) {
+    return failed.ok === EXITED
+      ? exitedOutcome()
+      : failureOutcome({
+          code: failed.code,
+          message: failed.message,
+          authMethods: this.authMethods
+        });
   }
 }

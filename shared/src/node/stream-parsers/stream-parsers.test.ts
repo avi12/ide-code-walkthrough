@@ -3,13 +3,10 @@ import { describe, expect, it } from "vitest";
 import { fixtureLines, replay, SMOKE_ROOT, smokeActivity } from "@/shared/src/node/test-support.ts";
 import { sessionId as brandSessionId } from "@/shared/src/walkthrough/model/brands.ts";
 
-import {
-  createClaudeParser,
-  createCodexParser,
-  createCopilotParser,
-  createOpencodeParser,
-  innerCommand
-} from "./stream-parsers.ts";
+import { createClaudeParser } from "./agents/claude.ts";
+import { createCodexParser, innerCommand } from "./agents/codex.ts";
+import { createCopilotParser } from "./agents/copilot.ts";
+import { createOpencodeParser } from "./agents/opencode.ts";
 
 function sessionId(text: string) {
   const id = brandSessionId(text);

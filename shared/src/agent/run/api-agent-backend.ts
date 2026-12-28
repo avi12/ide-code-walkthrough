@@ -6,21 +6,12 @@ import { ApiAccess } from "@/shared/src/agent/api/api-types.ts";
 import { createApiTransport } from "@/shared/src/agent/api/transports/api-transports.ts";
 import { startAgentRun } from "@/shared/src/agent/run/agent-run.ts";
 import type { RunControls } from "@/shared/src/agent/run/agent-run.ts";
-import { createTextToolAgent } from "@/shared/src/agent/tools/text-tool-agent.ts";
+import { runTextToolAgent } from "@/shared/src/agent/tools/text-tool-agent.ts";
 import type { ToolCall, ToolResult } from "@/shared/src/agent/tools/tool-protocol.ts";
 import type { ModelId, SessionId } from "@/shared/src/model.ts";
 import { sessionId } from "@/shared/src/walkthrough/index.ts";
 
 import { type ConversationMemory, createConversationMemory } from "./conversation-memory.ts";
-
-function freshSessionId() {
-  const id = sessionId(crypto.randomUUID());
-  if (id === undefined) {
-    throw new Error("Could not create a session id");
-  }
-
-  return id;
-}
 
 /** The read-only project access the host gives the model; the host enforces its own limits and scope. */
 export interface ProjectTools {
@@ -40,7 +31,6 @@ export interface ApiAgentDependencies {
   readonly projectTools: (projectRoot: string) => ProjectTools;
   /** What outlives a run: the earlier turns of each conversation, replayed by follow-ups. */
   readonly memory?: ConversationMemory;
-  readonly newSessionId?: () => SessionId;
 }
 
 /** One turn of a model that only gets text, run by the text tool agent over the project's read-only tools. */
@@ -59,12 +49,12 @@ export async function runTextToolTurn({
   memory: ConversationMemory;
   session: SessionId | undefined;
 }) {
-  const agent = createTextToolAgent({
-    serviceName,
-    transport,
-    tools: call => tools.run(call)
-  });
-  await agent.run({
+  await runTextToolAgent({
+    options: {
+      serviceName,
+      transport,
+      tools: call => tools.run(call)
+    },
     task: memory.withHistory({
       id: request.resumeSessionId,
       prompt: request.prompt
@@ -132,8 +122,7 @@ export function createApiAgentBackend({
   agent,
   config,
   projectTools,
-  memory = createConversationMemory(),
-  newSessionId = freshSessionId
+  memory = createConversationMemory()
 }: ApiAgentDependencies & { readonly agent: ApiProviderId }) {
   const provider = requireApiProvider(agent);
   return createTextToolBackend({
@@ -169,7 +158,7 @@ export function createApiAgentBackend({
         }),
         tools: projectTools(request.projectRoot),
         memory,
-        session: request.resumeSessionId ?? newSessionId()
+        session: request.resumeSessionId ?? sessionId(crypto.randomUUID())
       });
     }
   });

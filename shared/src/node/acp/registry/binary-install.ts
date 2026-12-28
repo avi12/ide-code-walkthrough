@@ -6,7 +6,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 // Fetches and unpacks an agent the registry ships as a program of its own.
-import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
+import { IS_WINDOWS, NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
 
 import { downloadBytes } from "./download.ts";
 import type { BinaryTarget, RegistryAgent } from "./registry-schema.ts";
@@ -31,9 +31,8 @@ export function commandPath({ folder, cmd }: { folder: string; cmd: string }) {
 }
 
 async function unpack({ archive, folder }: { archive: string; folder: string }) {
-  const isWindows = process.platform === NodePlatform.WINDOWS;
   const run = promisify(execFile);
-  if (isWindows) {
+  if (IS_WINDOWS) {
     // Windows' own tar reads zip too; the one Git puts on PATH does not
     const tar = path.join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "tar.exe");
     await run(tar, ["-xf", archive, "-C", folder], { windowsHide: true });
@@ -54,7 +53,7 @@ async function downloaded({
 }) {
   const bytes = await downloadBytes({
     url: archive,
-    ...(signal === undefined ? {} : { signal })
+    signal
   });
   const digest = createHash("sha256").update(bytes).digest("hex");
   if (sha256 !== undefined && sha256.toLowerCase() !== digest) {
@@ -75,7 +74,7 @@ export async function installBinary({
   target: BinaryTarget;
   root: string;
   /** Stops the download; nothing is kept and it throws. */
-  signal?: AbortSignal;
+  signal: AbortSignal | undefined;
 }) {
   const folder = path.join(root, agent.id, agent.version);
   const command = commandPath({

@@ -1,8 +1,10 @@
-// A browser this process starts and drives over the DevTools protocol's pipe, so no port is opened.
 import { spawn } from "node:child_process";
 import { Readable, Writable } from "node:stream";
 
 import { z } from "zod";
+
+// A browser this process starts and drives over the DevTools protocol's pipe, so no port is opened.
+import { parseJson } from "@/shared/src/agent/tools/json.ts";
 
 /** Ends each message on the pipe. */
 const MESSAGE_END = "\0";
@@ -49,11 +51,7 @@ interface Waiting {
 }
 
 function parseMessage(text: string) {
-  try {
-    return messageSchema.safeParse(JSON.parse(text)).data;
-  } catch {
-    return undefined;
-  }
+  return messageSchema.safeParse(parseJson(text)).data;
 }
 
 export function launchDevtools({ browser, args, isWindowShown = false }: BrowserLaunch) {
