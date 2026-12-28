@@ -9,8 +9,6 @@ export const MicMode = {
 
 export type MicMode = (typeof MicMode)[keyof typeof MicMode];
 
-export const MIC_MODES = [MicMode.VOICE_TYPING, MicMode.OFF] as const;
-
 export const CONFIG_SECTION = "codeWalkthrough";
 
 /** Every key under the `codeWalkthrough` section; the manifest's `contributes.configuration` lists the same set. */

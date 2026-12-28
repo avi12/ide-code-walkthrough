@@ -20,17 +20,11 @@ export interface VoiceChoice {
 }
 
 /** The two lists the voice picker shows: languages first (the current voice's on top), then that language's voices. */
-export interface VoiceChoices {
-  languages(current: VoiceName): readonly LanguageChoice[];
-  voicesIn(group: VoiceGroupId, current: VoiceName): readonly VoiceChoice[];
-  groupOf(voice: VoiceName): VoiceGroupId | undefined;
-}
-
 export function voiceChoices(listing: VoiceListing) {
   const catalog = createVoiceCatalog(listing);
   return {
-    groupOf: voice => catalog.groupOf(voice),
-    languages(current) {
+    groupOf: (voice: VoiceName) => catalog.groupOf(voice),
+    languages(current: VoiceName) {
       const currentGroup = catalog.groupOf(current);
       const items = catalog.languages.map(
         ({ id, label, provider }) =>
@@ -48,20 +42,14 @@ export function voiceChoices(listing: VoiceListing) {
         ...items.filter(item => item.group !== currentGroup)
       ];
     },
-    voicesIn: (group, current) =>
+    voicesIn: (group: VoiceGroupId, current: VoiceName) =>
       catalog.voicesIn(group).map(
-        item =>
-          (item.name === current
-            ? {
-                label: item.label,
-                voice: item.name,
-                description: `${CURRENT_MARK} · ${item.name}`
-              }
-            : {
-                label: item.label,
-                voice: item.name,
-                description: item.name
-              }) satisfies VoiceChoice
+        ({ label, name }) =>
+          ({
+            label,
+            voice: name,
+            description: [...(name === current ? [CURRENT_MARK] : []), name].join(DESCRIPTION_SEPARATOR)
+          }) satisfies VoiceChoice
       )
-  } satisfies VoiceChoices;
+  };
 }

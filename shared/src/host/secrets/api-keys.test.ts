@@ -28,7 +28,6 @@ describe("ApiKeys", () => {
       }
     });
     expect(await keys.keyFor(provider)).toBe("fromenv");
-    expect(await keys.sourceOf(provider)).toBe("environment");
   });
 
   it("falls back to the vault, and reports none when empty", async () => {
@@ -36,13 +35,12 @@ describe("ApiKeys", () => {
       vault: vaultOf({}),
       environment: {}
     });
-    expect(await keys.sourceOf(provider)).toBe("none");
+    expect(await keys.keyFor(provider)).toBeUndefined();
     await keys.set({
       provider,
       key: " secret "
     });
     expect(await keys.keyFor(provider)).toBe("secret");
-    expect(await keys.sourceOf(provider)).toBe("secret-storage");
     await keys.clear(provider);
     expect(await keys.keyFor(provider)).toBeUndefined();
   });

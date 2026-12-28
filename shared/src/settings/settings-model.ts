@@ -20,18 +20,7 @@ import type { InheritedChoice } from "@/shared/src/node/pade/types.ts";
 import { AUTO_AGENT_ID, CONFIG_KEYS, MicMode } from "./settings-vocab.ts";
 import type { ConfigReader, ConfigWriter, WalkthroughSettings } from "./settings-vocab.ts";
 
-export {
-  AUTO_AGENT_ID,
-  CONFIG_KEYS,
-  CONFIG_SECTION,
-  type ConfigKey,
-  type ConfigReader,
-  type ConfigWriter,
-  MIC_MODES,
-  MicMode,
-  type NarrationSettings,
-  type WalkthroughSettings
-} from "./settings-vocab.ts";
+export * from "./settings-vocab.ts";
 
 /** A stored map; anything else reads as an empty one. */
 const storedMapSchema = z.looseObject({}).catch({});
@@ -49,12 +38,8 @@ function entryOf({ value, key }: { value: unknown; key: string }) {
   return textOf(storedMapSchema.parse(value)[key]);
 }
 
-export function agentById(id: string | undefined) {
-  return parseAgentId(id);
-}
-
 export function agentChoiceById(id: string | undefined) {
-  const agent = agentById(id);
+  const agent = parseAgentId(id);
   return (
     agent === undefined
       ? { kind: AgentChoiceKind.AUTO }
@@ -79,12 +64,20 @@ export function clampRate(value: unknown) {
   return (ratePercent(clamped) ?? NORMAL_RATE) satisfies RatePercent;
 }
 
-function baseUrlOf(value: unknown) {
-  const text = textOf(value)?.trim();
-  if (text === undefined || text === "") {
-    return undefined;
-  }
+/** The stored effort, when the agent takes it. */
+function supportedEffort({ agent, text }: { agent: AgentId; text: string | undefined }) {
+  const effort = effortById(text);
+  const isSupported =
+    effort !== undefined &&
+    acceptsEffort({
+      agent,
+      effort
+    });
+  return isSupported ? effort : undefined;
+}
 
+function baseUrlOf(value: unknown) {
+  const text = textOf(value)?.trim() ?? "";
   return URL.canParse(text) ? text : undefined;
 }
 
@@ -116,27 +109,21 @@ export function readSettings(reader: ConfigReader) {
       isFallback: false
     }),
     model(agent) {
-      const text = entryOf({
-        value: models,
-        key: agent
-      })?.trim();
-      return text === undefined || text === "" ? undefined : modelId(text);
-    },
-    effort(agent) {
-      const effort = effortById(
+      return modelId(
         entryOf({
-          value: efforts,
+          value: models,
           key: agent
         })
       );
-      const isSupportedEffort =
-        effort !== undefined &&
-        acceptsEffort({
-          agent,
-          effort
-        });
-      return isSupportedEffort ? effort : undefined;
     },
+    effort: agent =>
+      supportedEffort({
+        agent,
+        text: entryOf({
+          value: efforts,
+          key: agent
+        })
+      }),
     baseUrl: agent =>
       baseUrlOf(
         entryOf({
@@ -253,29 +240,19 @@ export function stepSettingsOf({ settings, reader }: { settings: WalkthroughSett
         value: models,
         key: asked
       });
-      if (text === undefined) {
-        return settings.model(asked);
-      }
-
-      return text === "" ? undefined : modelId(text);
+      return text === undefined ? settings.model(asked) : modelId(text);
     },
     effort(asked) {
       const text = entryOf({
         value: efforts,
         key: asked
       });
-      if (text === undefined) {
-        return settings.effort(asked);
-      }
-
-      const effort = effortById(text);
-      const isSupportedEffort =
-        effort !== undefined &&
-        acceptsEffort({
-          agent: asked,
-          effort
-        });
-      return isSupportedEffort ? effort : undefined;
+      return text === undefined
+        ? settings.effort(asked)
+        : supportedEffort({
+            agent: asked,
+            text
+          });
     }
   } satisfies WalkthroughSettings;
 }

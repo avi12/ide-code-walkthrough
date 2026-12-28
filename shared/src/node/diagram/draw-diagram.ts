@@ -1,3 +1,5 @@
+import { errorText } from "@/shared/src/text.ts";
+
 import type { DiagramPalette } from "./palette.ts";
 import { runRendererProcess } from "./renderer-process.ts";
 import type { RunRenderer } from "./renderer-process.ts";
@@ -31,25 +33,18 @@ export interface DrawDiagramRequest {
   readonly run?: RunRenderer;
 }
 
-function reasonOf(error: unknown) {
-  return (error instanceof Error ? error.message : String(error)) satisfies string;
-}
-
-function sourceDrawing({ source, reason }: { source: string; reason: string }) {
-  return {
-    kind: DiagramDrawingKind.SOURCE,
-    source,
-    reason
-  } satisfies DiagramDrawing;
-}
-
 /** Draws Mermaid source as SVG in a child process, so the host's own thread is never blocked; never rejects. */
 export async function drawDiagram({ source, palette, binary, run = runRendererProcess }: DrawDiagramRequest) {
-  if (source.trim() === "") {
-    return sourceDrawing({
+  function asSource(reason: string) {
+    return {
+      kind: DiagramDrawingKind.SOURCE,
       source,
-      reason: "the diagram is empty"
-    });
+      reason
+    } satisfies DiagramDrawing;
+  }
+
+  if (source.trim() === "") {
+    return asSource("the diagram is empty");
   }
 
   try {
@@ -61,10 +56,7 @@ export async function drawDiagram({ source, palette, binary, run = runRendererPr
       })
     });
     if (!svg.trimStart().startsWith("<svg")) {
-      return sourceDrawing({
-        source,
-        reason: "the renderer wrote no picture"
-      });
+      return asSource("the renderer wrote no picture");
     }
 
     return {
@@ -72,9 +64,6 @@ export async function drawDiagram({ source, palette, binary, run = runRendererPr
       svg
     } satisfies DiagramDrawing;
   } catch (error) {
-    return sourceDrawing({
-      source,
-      reason: reasonOf(error)
-    });
+    return asSource(errorText(error));
   }
 }

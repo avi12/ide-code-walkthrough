@@ -4,7 +4,7 @@ import type { KeyValueStore } from "@/shared/src/host/recents/recents-store.ts";
 import type { EnvironmentVariables, SecretVault } from "@/shared/src/host/secrets/api-keys.ts";
 import type { ProjectFiles } from "@/shared/src/host/tools/project-tools.ts";
 import type { ChatSurface, StepSurface } from "@/shared/src/host/webview/surfaces.ts";
-import type { ProjectPath, WalkthroughStep } from "@/shared/src/index.ts";
+import type { WalkthroughStep } from "@/shared/src/index.ts";
 import type { AgentRegistry, NarrationService } from "@/shared/src/node/index.ts";
 import type { ReliancePorts } from "@/shared/src/reliance/index.ts";
 import type { ConfigReader, ConfigWriter } from "@/shared/src/settings/index.ts";
@@ -20,14 +20,11 @@ export interface ContextState {
 export interface HostPresenter {
   readonly isEnabled: boolean;
   show(step: WalkthroughStep): void | Promise<unknown>;
+  /** Shows a step that was already on screen, without taking the keyboard. */
+  restore?(step: WalkthroughStep): void | Promise<unknown>;
   clear(): void | Promise<unknown>;
   setEnabled(isEnabled: boolean): void | Promise<unknown>;
   focusSentence(sentence: number): void | Promise<unknown>;
-}
-
-/** What plays the walkthrough's audio, wherever it runs. */
-export interface HostAudio {
-  readonly clips: ClipPlayback;
 }
 
 /** Everything the host needs from the IDE, so the same logic runs under a test with fakes. */
@@ -45,7 +42,7 @@ export interface HostPorts {
   readonly chat: ChatSurface;
   readonly step: StepSurface;
   /** The host's own narration playback. Absent where a page still plays it (the pages are given the narration's audio). */
-  readonly audio?: HostAudio;
+  readonly audio?: ClipPlayback;
   /** Absent when there is no project whose code could be lit. */
   readonly presenter: HostPresenter | undefined;
   readonly reliance: ReliancePorts;
@@ -61,7 +58,6 @@ export interface HostPorts {
    * update. Absent where the host ships no speech engine.
    */
   readonly speechFolder?: string;
-  readonly readLines: (file: ProjectPath) => Promise<readonly string[] | undefined>;
   readonly notifier: {
     info(message: string): void;
     warn(message: string): void;
@@ -75,8 +71,10 @@ export interface HostPorts {
   addAgent?(): void;
   /** Opens the IDE's own editor of language models; absent where it has none. */
   manageModels?(): void;
-  /** Draws a step's diagram and shows it in the IDE's own editor, or its source as text when it cannot be drawn. */
-  /** Where a host draws a diagram outside the step card; one that draws it in the card has none. */
+  /**
+   * Draws a step's diagram and shows it in the IDE's own editor, or its source as text when it cannot be drawn; absent
+   * where the host draws it in the step card.
+   */
   openDiagram?(source: string): PromiseLike<unknown>;
   /** The state the Next, Previous and Show-in-editor actions are drawn from. */
   onContext(state: ContextState): void;

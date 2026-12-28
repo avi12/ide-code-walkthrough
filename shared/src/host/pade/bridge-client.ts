@@ -1,4 +1,5 @@
 import net from "node:net";
+import { setTimeout as pause } from "node:timers/promises";
 
 import { createLineSplitter, failed, prepareReply, runExchange } from "@/shared/src/node/index.ts";
 import type { BridgeConnection, BridgeLink, PadeEndpoint, PadeReplyOutcome } from "@/shared/src/node/index.ts";
@@ -10,12 +11,6 @@ const BUSY_RETRY_WINDOW_MS = 2_000;
 const BUSY_RETRY_INTERVAL_MS = 50;
 /** PADE pastes the reply, lets the composer settle, then re-sends Enter until the agent works: several seconds. */
 const EXCHANGE_TIMEOUT_MS = 40_000;
-
-function pause(milliseconds: number) {
-  return new Promise<void>(resolve => {
-    setTimeout(resolve, milliseconds);
-  });
-}
 
 function connectOnce(endpoint: PadeEndpoint) {
   return new Promise<net.Socket | undefined>(resolve => {
@@ -84,14 +79,12 @@ function connectionOf(socket: net.Socket) {
     }
     settle();
   });
-  socket.on("end", () => {
+  function onEnd() {
     isEnded = true;
     settle();
-  });
-  socket.on("close", () => {
-    isEnded = true;
-    settle();
-  });
+  }
+  socket.on("end", onEnd);
+  socket.on("close", onEnd);
   socket.on("error", error => {
     failure = error;
     settle();

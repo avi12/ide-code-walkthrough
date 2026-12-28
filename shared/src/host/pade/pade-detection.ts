@@ -1,12 +1,10 @@
 import operatingSystem from "node:os";
 
-import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
+import { IS_WINDOWS } from "@/shared/src/host/os-audio/system/platform.ts";
 import { bridgeDirectory, detectPadeSession, epochMillis } from "@/shared/src/node/index.ts";
 
 import { nodePadeFiles } from "./node-pade-files.ts";
 import { processViewOf, readProcessTable } from "./process-view.ts";
-
-export const IS_WINDOWS = process.platform === NodePlatform.WINDOWS;
 
 function nodeEnvironment() {
   return {

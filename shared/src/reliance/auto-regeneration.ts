@@ -54,6 +54,3 @@ export function createAutoRegeneration(ports: AutoRegenerationPorts) {
     dispose
   };
 }
-
-/** One auto regeneration. */
-export type AutoRegeneration = ReturnType<typeof createAutoRegeneration>;

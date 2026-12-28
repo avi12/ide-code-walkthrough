@@ -3,12 +3,9 @@ import { translate } from "@/shared/src/i18n/index.ts";
 import { VoiceTypingState } from "@/shared/src/protocol/index.ts";
 import type { VoiceTypingView } from "@/shared/src/protocol/index.ts";
 
-/** The microphone button's label and tooltip at rest: it starts voice typing into the chat box. */
-export const DICTATION_TITLE = "chat_mic_dictate" satisfies MessageKey;
-
 /** What the mic button says in each state, for every host that draws it. */
 const VOICE_TYPING_TITLES = {
-  [VoiceTypingState.IDLE]: DICTATION_TITLE,
+  [VoiceTypingState.IDLE]: "chat_mic_dictate",
   [VoiceTypingState.STARTING]: "voice_typing_listening",
   [VoiceTypingState.LISTENING]: "voice_typing_stop",
   [VoiceTypingState.TRANSCRIBING]: "voice_typing_transcribing"

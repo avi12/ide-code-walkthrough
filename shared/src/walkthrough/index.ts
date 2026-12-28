@@ -1,7 +1,6 @@
 export * from "./tracking/area.ts";
 export * from "./model/brands.ts";
 export * from "./parsing/fenced-blocks.ts";
-export * from "./model/guards.ts";
 export * from "./tracking/recents.ts";
 export * from "./tracking/reliance.ts";
 export * from "./model/schemas.ts";

@@ -22,16 +22,14 @@ export const walkthroughBlockStepSchema = focusRangeSchema.extend({
 });
 export type WalkthroughBlockStep = z.infer<typeof walkthroughBlockStepSchema>;
 
-/** The block without what its steps hold: a violation here makes the whole block prose. */
+/**
+ * The `walkthrough` block without what its steps hold: a violation here makes the whole block prose, while a step that
+ * does not match is dropped.
+ */
 export const walkthroughEnvelopeSchema = z.looseObject({
   title: z.string().optional(),
   summary: z.string().optional(),
   steps: z.array(z.unknown()).min(1)
-});
-
-/** The `walkthrough` block. A step that does not match is dropped. */
-export const walkthroughBlockSchema = walkthroughEnvelopeSchema.extend({
-  steps: z.array(walkthroughBlockStepSchema).min(1)
 });
 
 const anyToolSchema = z.looseObject({
@@ -42,6 +40,7 @@ const anyToolSchema = z.looseObject({
   glob: z.string().optional()
 });
 
+/** One call of the `tools` block; one that does not match is rejected alone. */
 export const toolCallSchema = z.discriminatedUnion("tool", [
   anyToolSchema.extend({
     tool: z.literal("list")
@@ -55,6 +54,3 @@ export const toolCallSchema = z.discriminatedUnion("tool", [
     pattern: nonEmptyStringSchema
   })
 ]);
-
-/** The `tools` block (a lone object is read as a one-element array). A call that does not match is rejected alone. */
-export const toolCallsSchema = z.array(toolCallSchema);

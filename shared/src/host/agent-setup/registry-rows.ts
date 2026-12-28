@@ -10,7 +10,7 @@ import { CLI_REGISTRY_NAMES } from "@/shared/src/node/cli/cli-commands.ts";
 const IDE_SUFFIX = " (jetbrains)";
 
 /** A name as rows are matched by: lower case, without the IDE's suffix. */
-function nameKey(name: string) {
+export function agentNameKey(name: string) {
   return name.trim().toLowerCase().replace(IDE_SUFFIX, "");
 }
 
@@ -30,9 +30,9 @@ export function installableAgents({
   registry: readonly RegistryAgent[];
   listedNames: readonly string[];
 }) {
-  const taken = new Set([...listedNames, ...Object.values(CLI_REGISTRY_NAMES)].map(nameKey));
+  const taken = new Set([...listedNames, ...Object.values(CLI_REGISTRY_NAMES)].map(agentNameKey));
   return registry.flatMap(agent => {
-    if (taken.has(nameKey(agent.name))) {
+    if (taken.has(agentNameKey(agent.name))) {
       return [];
     }
 
@@ -61,8 +61,8 @@ export function installableAgents({
  *   url;
  */
 export function landingPageOf({ registry, names }: { registry: readonly RegistryAgent[]; names: readonly string[] }) {
-  const keys = new Set(names.map(nameKey));
-  const found = registry.find(agent => keys.has(nameKey(agent.name)));
+  const keys = new Set(names.map(agentNameKey));
+  const found = registry.find(agent => keys.has(agentNameKey(agent.name)));
   return found?.website ?? found?.repository ?? undefined;
 }
 

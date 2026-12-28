@@ -5,27 +5,18 @@ import { agentIdSchema } from "@/shared/src/agent-contract.ts";
 import { fail, ok } from "@/shared/src/brand.ts";
 import type { Result } from "@/shared/src/brand.ts";
 import { undefinable } from "@/shared/src/guard.ts";
-import type {
-  ChatId,
-  ChatTurn,
-  LineRange,
-  Reliance,
-  StepMessage,
-  Walkthrough,
-  WalkthroughStep
-} from "@/shared/src/model.ts";
+import type { ChatId, ChatTurn, Reliance, StepMessage, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 import { chatIdSchema, chatTurnSchema, Role, sessionIdSchema } from "@/shared/src/model.ts";
 import { savedChatSchema } from "@/shared/src/walkthrough/contracts/saved-chat.ts";
 import type {
   SavedMessage,
-  SavedRange,
   SavedReliance,
   SavedStep,
   SavedTurn,
   SavedWalkthrough
 } from "@/shared/src/walkthrough/contracts/saved-chat.ts";
 import { lineRange, projectPath, reliedPath, turnId } from "@/shared/src/walkthrough/model/brands.ts";
-import { SchemaResultKind, validateJson, violationSummary } from "@/shared/src/walkthrough/model/schemas.ts";
+import { checkJson } from "@/shared/src/walkthrough/model/schemas.ts";
 
 import { areaName, inferredAreaName } from "./area.ts";
 
@@ -68,62 +59,20 @@ export function titleOf(turns: readonly ChatTurn[]) {
   return line === "" ? DEFAULT_TITLE : line;
 }
 
-function rangeJson(range: LineRange) {
-  return {
-    start: range.start,
-    end: range.end
-  };
-}
-
-function relianceJson(reliance: Reliance) {
-  return {
-    path: reliance.path,
-    hash: reliance.hash
-  };
-}
-
-function stepJson(step: WalkthroughStep) {
-  return {
-    file: step.file,
-    start: step.lines.start,
-    end: step.lines.end,
-    title: step.title,
-    explanation: step.explanation,
-    ...(step.mermaid === undefined ? {} : { mermaid: step.mermaid }),
-    narration: step.narration,
-    focus: step.focus.map(rangeJson),
-    ...(step.area === undefined ? {} : { area: step.area }),
-    ...(step.reliesOn === undefined ? {} : { reliesOn: step.reliesOn.map(relianceJson) }),
-    ...(step.thread === undefined ? {} : { thread: step.thread })
-  };
-}
-
-function walkthroughJson(walkthrough: Walkthrough) {
-  return {
-    title: walkthrough.title,
-    summary: walkthrough.summary,
-    steps: walkthrough.steps.map(stepJson)
-  };
-}
-
-function turnJson(turn: ChatTurn) {
-  return {
-    id: turn.id,
-    role: turn.role,
-    text: turn.text,
-    ...(turn.walkthrough === undefined ? {} : { walkthrough: walkthroughJson(turn.walkthrough) })
-  };
-}
-
+/** The turns as `savedChatSchema` reads them back: a step's lines are its own `start` and `end`. */
 export function encodeChat(turns: readonly ChatTurn[]) {
-  return JSON.stringify(turns.map(turnJson));
-}
-
-function rangeOf({ start, end }: SavedRange) {
-  return lineRange({
-    start,
-    end
-  });
+  return JSON.stringify(
+    turns.map(({ walkthrough, ...turn }) => ({
+      ...turn,
+      walkthrough: walkthrough && {
+        ...walkthrough,
+        steps: walkthrough.steps.map(({ lines, ...step }) => ({
+          ...step,
+          ...lines
+        }))
+      }
+    }))
+  );
 }
 
 function relianceOf({ path, hash }: SavedReliance) {
@@ -153,13 +102,14 @@ function messageOf({ role, text }: SavedMessage) {
 function decodeStep(saved: SavedStep) {
   const thread = saved.thread?.map(messageOf).filter(message => message !== undefined);
   const file = projectPath(saved.file);
-  const lines = rangeOf(saved);
-  const focus = (saved.focus ?? []).map(rangeOf);
+  const lines = lineRange(saved);
+  const focus = (saved.focus ?? []).map(range => lineRange(range));
   const reliesOn = saved.reliesOn?.map(relianceOf);
-  const isReliesOnReadable = reliesOn?.every(item => item !== undefined) !== false;
-  const definedRelies = (reliesOn ?? []).filter((item): item is Reliance => item !== undefined);
   const isReadable =
-    isReliesOnReadable && file !== undefined && lines !== undefined && focus.every(range => range !== undefined);
+    file !== undefined &&
+    lines !== undefined &&
+    focus.every(range => range !== undefined) &&
+    (reliesOn === undefined || reliesOn.every(item => item !== undefined));
   if (!isReadable) {
     return undefined;
   }
@@ -173,8 +123,8 @@ function decodeStep(saved: SavedStep) {
     mermaid,
     narration,
     area: areaName(area) ?? inferredAreaName(file),
-    focus: focus.filter((range): range is LineRange => range !== undefined),
-    ...(reliesOn === undefined ? {} : { reliesOn: definedRelies }),
+    focus,
+    ...(reliesOn === undefined ? {} : { reliesOn }),
     ...(thread === undefined ? {} : { thread })
   } satisfies WalkthroughStep | undefined;
 }
@@ -186,7 +136,7 @@ function decodeWalkthrough({ title, summary, steps }: SavedWalkthrough) {
       ? {
           title,
           summary,
-          steps: decoded.filter(step => step !== undefined)
+          steps: decoded
         }
       : undefined
   ) satisfies Walkthrough | undefined;
@@ -218,17 +168,15 @@ function decodeTurn(saved: SavedTurn) {
 
 /** An error naming why the text is not a saved chat: it is not JSON, breaks the saved-chat schema, or holds a value the model refuses. */
 export function decodeChat(json: string) {
-  const result = validateJson({
-    name: "recent-chat",
+  const result = checkJson({
+    schema: savedChatSchema,
     json
   });
-  if (result.kind === SchemaResultKind.INVALID) {
-    return fail(violationSummary({ errors: result.errors }));
+  if (!result.ok) {
+    return result;
   }
 
-  const turns = savedChatSchema.parse(JSON.parse(json)).map(decodeTurn);
+  const turns = result.value.map(decodeTurn);
   const isReadable = turns.every(turn => turn !== undefined);
-  return (
-    isReadable ? ok(turns.filter(turn => turn !== undefined)) : fail("unreadable value in a saved turn")
-  ) satisfies Result<readonly ChatTurn[]>;
+  return (isReadable ? ok(turns) : fail("unreadable value in a saved turn")) satisfies Result<readonly ChatTurn[]>;
 }

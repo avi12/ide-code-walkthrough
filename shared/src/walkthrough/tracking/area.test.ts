@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { AREA_NAME_LIMIT } from "@/shared/src/model.ts";
 import {
   chatId,
   lineNumber,
@@ -12,7 +13,7 @@ import {
   voiceName
 } from "@/shared/src/walkthrough/model/brands.ts";
 
-import { areaById, areaName, inferArea, inferredAreaName, knownArea, MAX_AREA_NAME_LENGTH } from "./area.ts";
+import { areaName, inferArea, inferredAreaName, knownArea } from "./area.ts";
 
 function path(raw: string) {
   const value = projectPath(raw);
@@ -34,10 +35,8 @@ describe("area", () => {
     expect(inferArea(path("README.md"))).toBeUndefined();
   });
 
-  it("a markup file with no telling folder is frontend, and the agent's own area wins when it names one", () => {
+  it("a markup file with no telling folder is frontend", () => {
     expect(inferArea(path("src/Button.tsx"))).toBe("frontend");
-    expect(areaById(" Backend ")).toBe("backend");
-    expect(areaById("middle")).toBeUndefined();
   });
 
   it("a step with no telling area is filed under the folder it lives in", () => {
@@ -49,7 +48,7 @@ describe("area", () => {
 
   it("an area name is trimmed, cut to its limit and never blank", () => {
     expect(areaName("  Content script ")).toBe("Content script");
-    expect(areaName("x".repeat(MAX_AREA_NAME_LENGTH + 1))).toBe("x".repeat(MAX_AREA_NAME_LENGTH));
+    expect(areaName("x".repeat(AREA_NAME_LIMIT + 1))).toBe("x".repeat(AREA_NAME_LIMIT));
     expect(areaName("   ")).toBeUndefined();
     expect(areaName(undefined)).toBeUndefined();
     const name = areaName("backend");

@@ -148,21 +148,13 @@ describe("StepMemory", () => {
     };
   }
 
-  it("passes every update on, and sends the step again to a card that has just loaded", () => {
+  it("passes the step on, and sends it again to a card that has just loaded", () => {
     const { memory, posted } = remembered();
     memory.showStep(STEP_VIEW);
-    memory.showNarration(NARRATION);
-    memory.showNarrationFailed(NARRATION_FAILED);
-    memory.showClip(CLIP_STATE);
-    memory.focusReply();
-    expect(posted.map(message => message.type)).toEqual([
-      "step",
-      "narration",
-      "narrationFailed",
-      "clipState",
-      "focusReply"
-    ]);
+    expect(posted).toHaveLength(1);
+
     memory.resend();
+    expect(posted).toHaveLength(2);
     expect(posted.at(-1)).toEqual({
       type: "step",
       data: STEP_VIEW

@@ -7,8 +7,6 @@ export type WebviewMessage = {
   [Name in keyof WalkthroughProtocolMap]: PageWire<Name>;
 }[keyof WalkthroughProtocolMap];
 
-export type WebviewMessageType = WebviewMessage["type"];
-
 /** Host to the chat webview. */
 export type ChatHostMessage = HostWireOf<ChatHostMap>;
 

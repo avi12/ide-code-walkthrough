@@ -514,12 +514,6 @@
   "a11y_current_step": {
     "message": "השלב הנוכחי"
   },
-  "a11y_selected": {
-    "message": "נבחר"
-  },
-  "a11y_audio": {
-    "message": "אודיו הקריינות"
-  },
   "a11y_diagram": {
     "message": "תרשים"
   },

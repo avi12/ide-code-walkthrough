@@ -9,53 +9,41 @@ import { list, read } from "./project-reading.ts";
 import { search } from "./project-search.ts";
 import { cap } from "./tool-output.ts";
 
-export { InsideKind } from "./project-files.ts";
 export type { DirectoryEntry, ProjectFiles } from "./project-files.ts";
 export { globMatcher } from "./project-search.ts";
 
-async function runTool({ files, limits, call }: ToolContext & { call: ToolCall }) {
+/** What the user is told while `call` runs, and what the model is answered. */
+async function answer({ files, limits, call }: ToolContext & { call: ToolCall }) {
   switch (call.kind) {
     case ToolCallKind.LIST:
       return {
-        call,
         progress: `Listing ${call.directory ?? "the project"}`,
-        text: cap({
-          text: await list({
-            files,
-            limits,
-            directory: call.directory
-          }),
-          limits
+        text: await list({
+          files,
+          limits,
+          directory: call.directory
         })
-      } satisfies ToolResult;
+      };
     case ToolCallKind.READ:
       return {
-        call,
         progress: `Reading ${call.path}`,
-        text: cap({
-          text: await read({
-            files,
-            limits,
-            file: call.path,
-            requested: call.lines
-          }),
-          limits
+        text: await read({
+          files,
+          limits,
+          file: call.path,
+          requested: call.lines
         })
-      } satisfies ToolResult;
+      };
     case ToolCallKind.SEARCH:
       return {
-        call,
         progress: searchProgress(call.pattern),
-        text: cap({
-          text: await search({
-            files,
-            limits,
-            patternText: call.pattern,
-            glob: call.glob
-          }),
-          limits
+        text: await search({
+          files,
+          limits,
+          patternText: call.pattern,
+          glob: call.glob
         })
-      } satisfies ToolResult;
+      };
   }
 }
 
@@ -68,11 +56,20 @@ export function createProjectTools({
   limits?: ToolLimits;
 }) {
   return {
-    run: (call: ToolCall) =>
-      runTool({
+    async run(call: ToolCall) {
+      const { progress, text } = await answer({
         files,
         limits,
         call
-      })
+      });
+      return {
+        call,
+        progress,
+        text: cap({
+          text,
+          limits
+        })
+      } satisfies ToolResult;
+    }
   };
 }

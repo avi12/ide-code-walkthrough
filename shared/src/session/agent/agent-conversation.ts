@@ -1,7 +1,7 @@
 import { AgentEventType } from "@/shared/src/agent-contract.ts";
 import { startResumableRun } from "@/shared/src/agent/resume/resumable-run.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
-import { spliceSteps } from "@/shared/src/index.ts";
+import { parseAnswer, spliceSteps } from "@/shared/src/index.ts";
 import type {
   AgentChoice,
   AgentEvent,
@@ -14,20 +14,13 @@ import type {
 } from "@/shared/src/index.ts";
 import { Role } from "@/shared/src/model.ts";
 import type { SessionStore } from "@/shared/src/session/state/session-store.ts";
-import { walkthroughOf } from "@/shared/src/session/state/snapshot.ts";
+import { IDLE, walkthroughOf } from "@/shared/src/session/state/snapshot.ts";
 import type { SessionSnapshot } from "@/shared/src/session/state/snapshot.ts";
 import type { WalkthroughSettings } from "@/shared/src/settings/index.ts";
 
-import type { AgentDirectory, AnswerParser } from "./agent-ports.ts";
+import type { AgentDirectory } from "./agent-ports.ts";
 import { createRunRelay, isOwnRelay, isRunHandover, type RunRelay } from "./run-relay.ts";
 import type { RunHandover } from "./run-relay.ts";
-
-export function noAgentMessage() {
-  return translate("no_agent");
-}
-export function noFolderMessage() {
-  return translate("no_folder");
-}
 
 export const AnswerTargetKind = {
   RELOAD: "reload",
@@ -69,7 +62,6 @@ export interface ConversationDeps {
   readonly store: SessionStore;
   readonly projectRoot: string | undefined;
   readonly directory: AgentDirectory;
-  readonly parser: AnswerParser;
   readonly settings: () => WalkthroughSettings;
   /** What questions about a step are asked with; absent means the same as the chat's. */
   readonly stepSettings?: () => WalkthroughSettings;
@@ -93,7 +85,7 @@ export function createAgentConversation(deps: ConversationDeps) {
     if (projectRoot === undefined) {
       store.addTurn({
         role: Role.AGENT,
-        text: noFolderMessage()
+        text: translate("no_folder")
       });
       return;
     }
@@ -105,7 +97,7 @@ export function createAgentConversation(deps: ConversationDeps) {
     if (backend === undefined) {
       store.addTurn({
         role: Role.AGENT,
-        text: noAgentMessage()
+        text: translate("no_agent")
       });
       return;
     }
@@ -120,7 +112,6 @@ export function createAgentConversation(deps: ConversationDeps) {
 
     sessionAgent = backend.agent;
     generation += 1;
-    const runGeneration = generation;
     store.update(snapshot => ({
       ...snapshot,
       isBusy: true,
@@ -129,12 +120,7 @@ export function createAgentConversation(deps: ConversationDeps) {
       answering: into?.kind === AnswerTargetKind.THREAD ? into.step : undefined
     }));
     const relay = createRunRelay();
-    relay.attach(event => {
-      onEvent({
-        event,
-        runGeneration
-      });
-    });
+    listenTo(relay);
     activeRelay = relay;
     askedAt = Date.now();
     activeRun = startResumableRun({
@@ -186,13 +172,7 @@ export function createAgentConversation(deps: ConversationDeps) {
     activeRelay = isOwnRelay(value.relay) ? value.relay : adoptedRelay(value.relay);
     target = value.into;
     askedAt = value.askedAt ?? Date.now();
-    const runGeneration = generation;
-    activeRelay.attach(event => {
-      onEvent({
-        event,
-        runGeneration
-      });
-    });
+    listenTo(activeRelay);
     return true;
   }
 
@@ -232,12 +212,17 @@ export function createAgentConversation(deps: ConversationDeps) {
     return backend;
   }
 
-  function onEvent({ event, runGeneration }: { event: AgentEvent; runGeneration: number }) {
-    const isStale = runGeneration !== generation;
-    if (isStale) {
-      return;
-    }
+  /** Takes the events of the run started last, until another one starts or it is cancelled. */
+  function listenTo(relay: RunRelay) {
+    const runGeneration = generation;
+    relay.attach(event => {
+      if (runGeneration === generation) {
+        onEvent(event);
+      }
+    });
+  }
 
+  function onEvent(event: AgentEvent) {
     const { store } = deps;
     switch (event.type) {
       case AgentEventType.SESSION:
@@ -270,16 +255,13 @@ export function createAgentConversation(deps: ConversationDeps) {
   }
 
   function finish(agentText: string) {
-    const { store, parser } = deps;
+    const { store } = deps;
     activeRun = undefined;
     store.update(snapshot => ({
       ...snapshot,
-      isBusy: false,
-      progress: undefined,
-      streamingText: "",
-      answering: undefined
+      ...IDLE
     }));
-    const answer = parser.parse(agentText);
+    const answer = parseAnswer(agentText);
     const into = target;
     target = undefined;
 

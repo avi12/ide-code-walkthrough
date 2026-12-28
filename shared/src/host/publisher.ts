@@ -1,11 +1,10 @@
 import { AgentChoiceKind } from "@/shared/src/agent-contract.ts";
+import type { HostPorts } from "@/shared/src/host/host-ports.ts";
 import type { PadeChanges } from "@/shared/src/host/pade/pade-changes.ts";
 import type { RecentChats } from "@/shared/src/host/recents/recents-store.ts";
 import { chatViewOf, stepKeyOf, stepViewOf } from "@/shared/src/host/views/view-builders.ts";
 import type { AgentCatalog, ChatChoices } from "@/shared/src/host/views/view-builders.ts";
 import type { StepMemory } from "@/shared/src/host/webview/step-memory.ts";
-import type { ChatSurface } from "@/shared/src/host/webview/surfaces.ts";
-import type { WalkthroughStep } from "@/shared/src/index.ts";
 import type { RemoteLogos } from "@/shared/src/node/model-icons/remote-logos.ts";
 import type { StaleFromView } from "@/shared/src/protocol/index.ts";
 import { currentStep, stepCount } from "@/shared/src/session/index.ts";
@@ -15,27 +14,10 @@ import { MicMode } from "@/shared/src/settings/settings-model.ts";
 
 import { agentCatalog, withLogos } from "./agent-catalog.ts";
 
-export interface PublisherPorts {
-  readonly chat: Pick<ChatSurface, "showState">;
-  /** Absent when there is no project whose code could be lit. */
-  readonly presenter:
-    | {
-        show(step: WalkthroughStep): void | Promise<unknown>;
-        /** Shows a step that was already on screen, without taking the keyboard. */
-        restore?(step: WalkthroughStep): void | Promise<unknown>;
-        clear(): void | Promise<unknown>;
-      }
-    | undefined;
-  onContext(context: { canNext: boolean; canPrevious: boolean }): void;
-  readonly canAddAgent: boolean;
-  readonly canManageModels: boolean;
-  /** Absent where the host has no folder to keep logos in. */
-  readonly logos: RemoteLogos | undefined;
-}
-
 /** Sends what the session holds to the chat page, to the step card and to the editor, and the actions' state. */
 export function createPublisher({
   ports,
+  logos,
   steps,
   recents,
   pade,
@@ -43,7 +25,9 @@ export function createPublisher({
   stepSettings,
   staleFrom
 }: {
-  ports: PublisherPorts;
+  ports: HostPorts;
+  /** Absent where the host has no folder to keep logos in. */
+  logos: RemoteLogos | undefined;
   steps: StepMemory;
   recents: RecentChats;
   pade: PadeChanges;
@@ -51,10 +35,10 @@ export function createPublisher({
   stepSettings: () => WalkthroughSettings;
   staleFrom: () => StaleFromView | undefined;
 }) {
-  const catalog: AgentCatalog = ports.logos
+  const catalog: AgentCatalog = logos
     ? withLogos({
         catalog: agentCatalog,
-        logos: ports.logos
+        logos
       })
     : agentCatalog;
   let shownKey: string | undefined;
@@ -65,8 +49,8 @@ export function createPublisher({
   function choicesOf(chosen: WalkthroughSettings) {
     return {
       choice: chosen.agent,
-      canAddAgent: ports.canAddAgent,
-      canManageModels: ports.canManageModels,
+      canAddAgent: ports.addAgent !== undefined,
+      canManageModels: ports.manageModels !== undefined,
       modelOf: agent => chosen.model(agent),
       effortOf: agent => chosen.effort(agent),
       baseUrlOf: agent => chosen.baseUrl(agent),
@@ -93,7 +77,8 @@ export function createPublisher({
     const { cursor } = snapshot;
     ports.onContext({
       canNext: cursor !== undefined && cursor.stepIndex < stepCount(snapshot) - 1,
-      canPrevious: cursor !== undefined && cursor.stepIndex > 0
+      canPrevious: cursor !== undefined && cursor.stepIndex > 0,
+      isEditorShown: ports.presenter?.isEnabled ?? true
     });
   }
 
@@ -163,6 +148,3 @@ export function createPublisher({
     publishContext
   };
 }
-
-/** The pages' publisher: what `createPublisher` returns. */
-export type Publisher = ReturnType<typeof createPublisher>;

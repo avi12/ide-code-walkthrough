@@ -21,8 +21,6 @@ export function resolveLocale(ideLocale: string | undefined) {
   return catalogLocaleSchema.parse(languageOf(ideLocale ?? ""));
 }
 
-export type TextDirection = ReturnType<typeof directionOf>;
-
 /** Whether the locale's text runs right to left, for the page's `dir` attribute. */
 export function directionOf(locale: string) {
   return RTL_LANGUAGES.has(languageOf(locale)) ? "rtl" : "ltr";

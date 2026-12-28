@@ -11,14 +11,3 @@ export function formatRelativeTime({ time, now, locale }: { time: number; now: n
   const [unit, size] = UNITS.find(([, length]) => elapsed >= length) ?? ["minute", MINUTE];
   return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-Math.floor(elapsed / size), unit);
 }
-
-export function formatNumber({ value, locale }: { value: number; locale: string }) {
-  return new Intl.NumberFormat(locale).format(value);
-}
-
-export function formatDate({ time, locale }: { time: number; locale: string }) {
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short"
-  }).format(time);
-}

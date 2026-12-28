@@ -1,21 +1,21 @@
 // The parts a host is made of, built and wired to each other; what the host does with them is in `core-host.ts`.
 import { sharedEditorModels } from "@/shared/src/agent/editor-models/editor-models.ts";
 import { createAgentSources } from "@/shared/src/host/agent-sources.ts";
-import { createHostPublisher } from "@/shared/src/host/core/host-publisher.ts";
 import { createHostSession } from "@/shared/src/host/core/host-session.ts";
 import { createPromptFocus } from "@/shared/src/host/core/prompt-focus.ts";
 import { createStaleSteps } from "@/shared/src/host/core/stale-steps.ts";
 import { createVoiceTyping } from "@/shared/src/host/core/voice-typing.ts";
 import type { HostPorts } from "@/shared/src/host/host-ports.ts";
-import { createStepNarrator } from "@/shared/src/host/narration/step-narrator.ts";
+import { narrateCurrentStep } from "@/shared/src/host/narration/step-narrator.ts";
 import type { PadeChanges } from "@/shared/src/host/pade/pade-changes.ts";
 import { createPadeChanges } from "@/shared/src/host/pade/pade-link.ts";
+import { createPublisher } from "@/shared/src/host/publisher.ts";
 import { createOpenChat } from "@/shared/src/host/recents/open-chat.ts";
 import { createRecentChats } from "@/shared/src/host/recents/recents-store.ts";
 import { createApiKeys } from "@/shared/src/host/secrets/api-keys.ts";
 import { createStepMemory } from "@/shared/src/host/webview/step-memory.ts";
 import { newChatId, turnId } from "@/shared/src/index.ts";
-import { createNarrationService, sharedLocalModels } from "@/shared/src/node/index.ts";
+import { createNarrationService, createRemoteLogos, sharedLocalModels } from "@/shared/src/node/index.ts";
 import { systemDictation } from "@/shared/src/node/speech/system-dictation.ts";
 import { createSessionStore } from "@/shared/src/session/index.ts";
 import type { Answered } from "@/shared/src/session/index.ts";
@@ -99,28 +99,24 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
       void afterAnswer(answered);
     }
   });
-  const clips = ports.audio?.clips;
-  const narrator = createStepNarrator({
-    ...(clips === undefined ? {} : { playback: clips }),
-    narration,
-    snapshot: () => session.current,
-    settings,
-    surface: steps,
-    offHint: ports.hints.narrationOff,
-    inform(message) {
-      ports.notifier.info(message);
-    }
-  });
+  const clips = ports.audio;
   // Who else draws the logos (the Settings page), told as one arrives
   const logoListeners = new Set<() => void>();
-  const { publisher, logos } = createHostPublisher({
+  const logos =
+    ports.logoFolder === undefined
+      ? undefined
+      : createRemoteLogos({
+          folder: ports.logoFolder,
+          onChange() {
+            publisher.publish(session.current);
+            for (const listener of logoListeners) {
+              listener();
+            }
+          }
+        });
+  const publisher = createPublisher({
     ports,
-    onLogosChange() {
-      publisher.publish(session.current);
-      for (const listener of logoListeners) {
-        listener();
-      }
-    },
+    logos,
     steps,
     recents,
     pade: padeChanges,
@@ -174,7 +170,18 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     pade: padeChanges,
     session,
     clips,
-    narrator,
+    narrateCurrentStep: () =>
+      narrateCurrentStep({
+        playback: clips,
+        narration,
+        snapshot: () => session.current,
+        settings,
+        surface: ports.step,
+        offHint: ports.hints.narrationOff,
+        inform(message) {
+          ports.notifier.info(message);
+        }
+      }),
     publisher,
     logos,
     logoListeners,

@@ -1,7 +1,6 @@
 // Which clip of audio a message is about: the host plays one at a time, the pages only ask and show.
 import { z } from "zod";
 
-import { createGuard } from "@/shared/src/guard.ts";
 import type { TurnId } from "@/shared/src/model.ts";
 
 export const STEP_CLIP = "step";
@@ -29,6 +28,3 @@ export type ClipStateView = Readonly<z.infer<typeof clipStateSchema>>;
 export function answerClip(turn: TurnId) {
   return `answer-${turn}` satisfies ClipId;
 }
-
-/** Whether a value that crossed the boundary names a clip. */
-export const isClipId = createGuard(clipIdSchema);

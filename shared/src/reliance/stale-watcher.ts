@@ -175,6 +175,3 @@ export function createStaleWatcher(deps: StaleWatcherDeps) {
     dispose: reset
   };
 }
-
-/** One stale watcher. */
-export type StaleWatcher = ReturnType<typeof createStaleWatcher>;

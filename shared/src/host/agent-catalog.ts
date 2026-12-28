@@ -2,7 +2,7 @@ import { BuiltInAgentId } from "@/shared/src/agent-contract.ts";
 import { sharedEditorModels } from "@/shared/src/agent/editor-models/editor-models.ts";
 import type { AgentCatalog } from "@/shared/src/host/views/view-builders.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
-import type { AgentId, WalkthroughStep } from "@/shared/src/index.ts";
+import type { AgentId, ApiProvider, WalkthroughStep } from "@/shared/src/index.ts";
 import {
   acpNameOf,
   apiProviderById,
@@ -93,6 +93,19 @@ function areaOf(step: WalkthroughStep) {
   } satisfies AreaView | null;
 }
 
+/** What the provider's server, at `baseUrl` or its own address, listed when it was last asked. */
+function listedByServer({ provider, baseUrl }: { provider: ApiProvider; baseUrl: string | undefined }) {
+  const address = baseUrlOrUndefined(baseUrl) ?? provider.defaultBaseUrl;
+  return (
+    address &&
+    sharedModelDiscovery.cachedModels({
+      provider,
+      baseUrl: address,
+      key: undefined
+    })
+  );
+}
+
 /** The catalog over the tools' own model lists, which a test swaps for its own. */
 export function createAgentCatalog(localModels: Pick<LocalModels, "listed"> & Partial<Pick<LocalModels, "defaultOf">>) {
   function listedOf(agent: AgentId) {
@@ -105,16 +118,11 @@ export function createAgentCatalog(localModels: Pick<LocalModels, "listed"> & Pa
       modelSuggestions({
         agent,
         local: listedOf,
-        discovered(provider) {
-          const address = baseUrlOrUndefined(baseUrl) ?? provider.defaultBaseUrl;
-          return address === undefined
-            ? undefined
-            : sharedModelDiscovery.cachedModels({
-                provider,
-                baseUrl: address,
-                key: undefined
-              });
-        }
+        discovered: provider =>
+          listedByServer({
+            provider,
+            baseUrl
+          })
       }),
     modelName: ({ agent, model }) =>
       modelName({
@@ -128,16 +136,13 @@ export function createAgentCatalog(localModels: Pick<LocalModels, "listed"> & Pa
 
       const told = localModels.defaultOf?.(agent);
       const provider = apiProviderById(agent);
-      const address = baseUrlOrUndefined(baseUrl) ?? provider?.defaultBaseUrl;
       // A provider with no model of its own is sent the first one its server lists
       const listedFirst =
-        provider === undefined || address === undefined
-          ? undefined
-          : sharedModelDiscovery.cachedModels({
-              provider,
-              baseUrl: address,
-              key: undefined
-            })?.[0];
+        provider &&
+        listedByServer({
+          provider,
+          baseUrl
+        })?.[0];
       const model = told?.id ?? provider?.defaultModel ?? listedFirst;
       return model === undefined
         ? undefined

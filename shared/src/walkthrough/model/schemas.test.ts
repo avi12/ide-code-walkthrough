@@ -1,97 +1,81 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
-import { SCHEMA_NAMES, validate, validateJson, violationIndexUnder, violationSummary } from "./schemas.ts";
+import { acpConfigSchema, acpMessageSchema } from "@/shared/src/walkthrough/contracts/acp.ts";
+import {
+  anthropicMessageRequestSchema,
+  openaiChatRequestSchema
+} from "@/shared/src/walkthrough/contracts/agent-api.ts";
+import { toolCallSchema } from "@/shared/src/walkthrough/contracts/agent-blocks.ts";
+import { savedChatSchema } from "@/shared/src/walkthrough/contracts/saved-chat.ts";
+
+import { checkJson, checkValue } from "./schemas.ts";
 
 describe("schemas", () => {
-  it("every schema and rejects a number at the root", () => {
-    expect(SCHEMA_NAMES.length).toBe(14);
-    for (const name of SCHEMA_NAMES) {
-      expect(
-        validateJson({
-          name,
-          json: "42"
-        }).kind,
-        `${name} accepted 42`
-      ).toBe("invalid");
-    }
-  });
-
   it("errors point at the offending value", () => {
-    const result = validateJson({
-      name: "walkthrough",
-      json: '{"steps": [{"file": "a.kt", "startLine": 1, "title": "t"}]}'
+    const result = checkJson({
+      schema: savedChatSchema,
+      json: '[{"id": "x", "role": "user", "text": "t"}]'
     });
-    if (result.kind !== "invalid") {
-      throw new Error("expected invalid");
-    }
-
-    expect(
-      result.errors.map(error =>
-        violationIndexUnder({
-          error,
-          prefix: "/steps"
-        })
-      )
-    ).toEqual([0]);
-    expect(violationSummary({ errors: result.errors }).startsWith("/steps/0")).toBe(true);
+    expect(result).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/^\/0\/id: /)
+    });
   });
 
   it("text that is not JSON is invalid", () => {
-    const result = validateJson({
-      name: "page-message",
+    const result = checkJson({
+      schema: acpConfigSchema,
       json: "{nope"
     });
-    expect(
-      result.kind === "invalid" &&
-        violationSummary({
-          errors: result.errors
-        }).includes("not JSON")
-    ).toBe(true);
+    expect(result).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("not JSON")
+    });
   });
 
   it("a tool call needs the fields its tool needs", () => {
-    function kind(value: unknown) {
-      return validate({
-        name: "tool-calls",
-        value
-      }).kind;
+    function isAccepted(value: unknown) {
+      return toolCallSchema.safeParse(value).success;
     }
+    expect(isAccepted({ tool: "list" })).toBe(true);
     expect(
-      kind([
-        { tool: "list" },
-        {
-          tool: "read",
-          path: "a"
-        },
-        {
-          tool: "grep",
-          pattern: "x"
-        }
-      ])
-    ).toBe("valid");
-    expect(kind([{ tool: "read" }])).toBe("invalid");
+      isAccepted({
+        tool: "read",
+        path: "a"
+      })
+    ).toBe(true);
     expect(
-      kind([
-        {
-          tool: "grep",
-          pattern: ""
-        }
-      ])
-    ).toBe("invalid");
-    expect(kind([{ tool: "delete" }])).toBe("invalid");
+      isAccepted({
+        tool: "grep",
+        pattern: "x"
+      })
+    ).toBe(true);
+    expect(isAccepted({ tool: "read" })).toBe(false);
+    expect(
+      isAccepted({
+        tool: "grep",
+        pattern: ""
+      })
+    ).toBe(false);
+    expect(isAccepted({ tool: "delete" })).toBe(false);
   });
 
   it("long violation lists are summarized", () => {
-    const errors = Array.from({ length: 7 }, (_, index) => ({
-      pointer: `/${index}`,
-      message: "bad"
-    }));
-    expect(violationSummary({ errors })).toContain("and 2 more");
+    const result = checkValue({
+      schema: z.array(z.number()),
+      value: Array.from({ length: 7 }, () => "bad")
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("and 2 more")
+    });
   });
 
   it.each([
     [
       "acp-message",
+      acpMessageSchema,
       {
         jsonrpc: "2.0",
         id: 1,
@@ -101,6 +85,7 @@ describe("schemas", () => {
     ],
     [
       "acp-message",
+      acpMessageSchema,
       {
         jsonrpc: "2.0",
         id: 1,
@@ -114,6 +99,7 @@ describe("schemas", () => {
     ],
     [
       "acp-message",
+      acpMessageSchema,
       {
         jsonrpc: "2.0",
         id: 1,
@@ -124,6 +110,7 @@ describe("schemas", () => {
     ],
     [
       "acp-message",
+      acpMessageSchema,
       {
         jsonrpc: "2.0",
         method: "session/update"
@@ -132,6 +119,7 @@ describe("schemas", () => {
     ],
     [
       "openai-chat-request",
+      openaiChatRequestSchema,
       {
         model: "m",
         messages: [
@@ -146,6 +134,7 @@ describe("schemas", () => {
     ],
     [
       "anthropic-message-request",
+      anthropicMessageRequestSchema,
       {
         model: "m",
         max_tokens: 1e20,
@@ -157,22 +146,13 @@ describe("schemas", () => {
         ]
       },
       true
-    ],
-    [
-      "page-message",
-      {
-        type: "goTo",
-        turn: 1,
-        stepIndex: -1
-      },
-      false
     ]
-  ] as const)("%s reads %j as %s", (name, value, isValid) => {
+  ] as const)("%s reads case %# as expected", (_name, schema, value, isValid) => {
     expect(
-      validate({
-        name,
+      checkValue({
+        schema,
         value
-      }).kind === "valid"
+      }).ok
     ).toBe(isValid);
   });
 });

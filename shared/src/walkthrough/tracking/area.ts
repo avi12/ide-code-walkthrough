@@ -26,8 +26,6 @@ export const AREA_LABEL_KEYS = {
   tooling: "area_tooling"
 } as const satisfies Record<Area, MessageKey>;
 
-export const MAX_AREA_NAME_LENGTH = AREA_NAME_LIMIT;
-
 const FOLDER_SEGMENTS: Readonly<Record<Area, ReadonlySet<string>>> = {
   frontend: new Set(["frontend", "front", "client", "web", "ui", "views", "components", "pages"]),
   backend: new Set(["backend", "back", "server", "api", "services", "controllers", "routes"]),
@@ -49,11 +47,6 @@ const FRONTEND_EXTENSIONS: ReadonlySet<string> = new Set([
 const FOLDER_PRIORITY: readonly Area[] = ["infra", "data", "frontend", "backend", "tooling", "shared"];
 const ROOT_FOLDERS: ReadonlySet<string> = new Set(["src", "source", "main", "kotlin", "java", "app", "lib", "libs"]);
 
-export function areaById(id: string | undefined) {
-  const wanted = id?.trim().toLowerCase();
-  return AREAS.find(area => area === wanted);
-}
-
 function extensionOf(fileName: string) {
   return fileName.slice(fileName.lastIndexOf(".") + 1 || fileName.length);
 }
@@ -67,9 +60,9 @@ export function inferArea(file: ProjectPath) {
   return (byFolder ?? (isMarkup ? "frontend" : undefined)) satisfies Area | undefined;
 }
 
-/** The text trimmed and cut to {@link MAX_AREA_NAME_LENGTH}; blank is never an area name. */
+/** The text trimmed and cut to {@link AREA_NAME_LIMIT}; blank is never an area name. */
 export function areaName(text: string | undefined) {
-  const cut = text?.trim().slice(0, MAX_AREA_NAME_LENGTH);
+  const cut = text?.trim().slice(0, AREA_NAME_LIMIT);
   return (cut === undefined || cut === "" ? undefined : brand<AreaName>(cut)) satisfies AreaName | undefined;
 }
 

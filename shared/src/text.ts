@@ -19,6 +19,11 @@ export function escapeRegex(text: string) {
   return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
+/** What went wrong, in the error's own words. */
+export function errorText(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
 /** A string, or undefined for anything else. */
 export const optionalTextSchema = z.string().optional().catch(undefined);
 

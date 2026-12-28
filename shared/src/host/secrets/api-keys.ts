@@ -15,13 +15,6 @@ export function secretNameOf(agent: ApiProvider["id"]) {
   return `${SECRET_PREFIX}${agent}`;
 }
 
-export const KeySource = {
-  ENVIRONMENT: "environment",
-  SECRET_STORAGE: "secret-storage",
-  NONE: "none"
-} as const;
-export type KeySource = (typeof KeySource)[keyof typeof KeySource];
-
 function presentOrUndefined(text: string | undefined) {
   const trimmed = text?.trim();
   return trimmed === undefined || trimmed === "" ? undefined : trimmed;
@@ -37,13 +30,6 @@ export function createApiKeys({ vault, environment }: { vault: SecretVault; envi
 
   return {
     keyFor: async (provider: ApiProvider) => fromEnvironment(provider) ?? (await fromVault(provider)),
-    async sourceOf(provider: ApiProvider) {
-      if (fromEnvironment(provider) !== undefined) {
-        return KeySource.ENVIRONMENT;
-      }
-
-      return (await fromVault(provider)) === undefined ? KeySource.NONE : KeySource.SECRET_STORAGE;
-    },
     async set({ provider, key }: { provider: ApiProvider; key: string }) {
       await vault.store(secretNameOf(provider.id), key.trim());
     },

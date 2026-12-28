@@ -94,13 +94,6 @@ describe("getMessage", () => {
     expect(createI18n({ locale: "fr" }).getMessage("busy_cancel")).toBe("Annuler");
   });
 
-  it("answers the predefined messages", () => {
-    const i18n = createI18n({ locale: "he" });
-    expect(i18n.getMessage("@@bidi_dir")).toBe("rtl");
-    expect(i18n.getMessage("@@bidi_start_edge")).toBe("right");
-    expect(i18n.getMessage("@@ui_locale")).toBe("he");
-  });
-
   it("picks plural forms by the locale's rules", () => {
     expect(
       createI18n({ locale: "en" }).getPluralMessage({

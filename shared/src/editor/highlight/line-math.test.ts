@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { brand } from "@/shared/src/brand.ts";
-import type { LineNumber, LineRange, ProjectPath, WalkthroughStep } from "@/shared/src/index.ts";
+import type { LineNumber, LineRange } from "@/shared/src/index.ts";
 
-import { focusLines, NO_SENTENCE, spanOf } from "./line-math.ts";
+import { spanOf } from "./line-math.ts";
 
 function range({ start, end }: { start: number; end: number }) {
   return {
@@ -11,29 +11,6 @@ function range({ start, end }: { start: number; end: number }) {
     end: brand<LineNumber>(end)
   } satisfies LineRange;
 }
-
-const step: WalkthroughStep = {
-  file: brand<ProjectPath>("a.ts"),
-  lines: range({
-    start: 10,
-    end: 20
-  }),
-  title: "t",
-  explanation: "e",
-  mermaid: undefined,
-  narration: "n",
-  area: undefined,
-  focus: [
-    range({
-      start: 10,
-      end: 12
-    }),
-    range({
-      start: 15,
-      end: 15
-    })
-  ]
-};
 
 describe("spanOf", () => {
   it("turns 1-based inclusive lines into 0-based ones", () => {
@@ -88,33 +65,5 @@ describe("spanOf", () => {
         lineCount: 0
       })
     ).toBeUndefined();
-  });
-});
-
-describe("focusLines", () => {
-  it("picks the sentence lines, else the whole step", () => {
-    expect(
-      focusLines({
-        step,
-        sentence: 1
-      })
-    ).toEqual(
-      range({
-        start: 15,
-        end: 15
-      })
-    );
-    expect(
-      focusLines({
-        step,
-        sentence: 7
-      })
-    ).toEqual(step.lines);
-    expect(
-      focusLines({
-        step,
-        sentence: NO_SENTENCE
-      })
-    ).toEqual(step.lines);
   });
 });

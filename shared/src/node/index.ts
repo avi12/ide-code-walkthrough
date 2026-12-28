@@ -11,7 +11,6 @@ export * from "./models/index.ts";
 export * from "./files/disk-file-hasher.ts";
 export * from "./project-scope.ts";
 export * from "./stream-parsers/stream-parser.ts";
-export * from "./stream-parsers/stream-parsers.ts";
 export * from "./stream-parsers/tool-activity.ts";
 export * from "./narration/index.ts";
 export * from "./copilot/index.ts";

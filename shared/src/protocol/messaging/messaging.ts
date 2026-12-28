@@ -10,9 +10,6 @@ import { isRecord } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 
 import type { WebviewMessage } from "./messages.ts";
 import type { GetDataType, HostProtocolMap, WalkthroughProtocolMap } from "./protocol-map.ts";
-import { FLAT_HOST_MESSAGES } from "./protocol-map.ts";
-
-const FLAT: ReadonlySet<string> = new Set(FLAT_HOST_MESSAGES);
 
 /** How a page reaches its host: `acquireVsCodeApi()` and window events in VS Code. */
 export interface Transport {
@@ -22,12 +19,12 @@ export interface Transport {
 }
 
 /** A message's name, then its data when it carries any. */
-export type SendArguments<Name extends keyof WalkthroughProtocolMap> =
+type SendArguments<Name extends keyof WalkthroughProtocolMap> =
   GetDataType<WalkthroughProtocolMap[Name]> extends undefined
     ? [name: Name]
     : [name: Name, data: GetDataType<WalkthroughProtocolMap[Name]>];
 
-export interface ReceivedMessage<Name extends keyof HostProtocolMap> {
+interface ReceivedMessage<Name extends keyof HostProtocolMap> {
   readonly type: Name;
   readonly data: GetDataType<HostProtocolMap[Name]>;
 }
@@ -53,7 +50,7 @@ export function definePageMessaging(transport: Transport) {
         }
 
         const schema: z.ZodType<GetDataType<HostProtocolMap[Name]>> = HOST_SCHEMAS[name];
-        const result = schema.safeParse(FLAT.has(name) ? message : message["data"]);
+        const result = schema.safeParse(message["data"]);
         if (result.success) {
           onReceived({
             type: name,

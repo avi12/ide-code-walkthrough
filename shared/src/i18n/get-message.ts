@@ -1,10 +1,6 @@
-import { z } from "zod";
-
-import { createGuard } from "@/shared/src/guard.ts";
-
 import { CATALOGS } from "./catalogs.ts";
 import type { CatalogEntry, MessageKey } from "./catalogs.ts";
-import { DEFAULT_LOCALE, directionOf, resolveLocale } from "./locale.ts";
+import { DEFAULT_LOCALE, resolveLocale } from "./locale.ts";
 
 const MAX_POSITIONAL = 9;
 const ESCAPED_DOLLAR = "\u0000";
@@ -13,22 +9,8 @@ const POSITIONAL = /\$([1-9])/gu;
 
 export type Substitutions = string | number | readonly (string | number)[];
 
-const PREDEFINED_NAMES = [
-  "@@ui_locale",
-  "@@bidi_dir",
-  "@@bidi_reversed_dir",
-  "@@bidi_start_edge",
-  "@@bidi_end_edge",
-  "@@extension_id"
-] as const;
-
-const predefinedMessageSchema = z.enum(PREDEFINED_NAMES);
-export type PredefinedMessage = z.infer<typeof predefinedMessageSchema>;
-
 /** The base name of a message that comes in plural forms: a `name_other` key exists for it. */
 export type PluralBase = MessageKey extends infer Key ? (Key extends `${infer Base}_other` ? Base : never) : never;
-
-const isPredefined = createGuard(predefinedMessageSchema);
 
 function toList(substitutions: Substitutions | undefined) {
   if (substitutions === undefined) {
@@ -61,30 +43,14 @@ function lookup({ locale, name }: { locale: string; name: string }) {
 
 export interface I18n {
   /** The text of a message with its substitutions in; "" for a key no catalog has. */
-  getMessage(name: MessageKey | PredefinedMessage, substitutions?: Substitutions): string;
+  getMessage(name: MessageKey, substitutions?: Substitutions): string;
   /** The plural form of `name` for `count`: `name_one`, `name_few`... falling back to `name_other`. */
   getPluralMessage(options: { name: PluralBase; count: number }): string;
-  getUILanguage(): string;
 }
 
 /** The `chrome.i18n`-shaped reader of the catalog for one UI locale. */
-export function createI18n({ locale, extensionId = "" }: { locale: string; extensionId?: string }) {
-  const direction = directionOf(locale);
-  const isRtl = direction === "rtl";
-  const predefined: Readonly<Record<PredefinedMessage, string>> = {
-    "@@ui_locale": locale,
-    "@@bidi_dir": direction,
-    "@@bidi_reversed_dir": isRtl ? "ltr" : "rtl",
-    "@@bidi_start_edge": isRtl ? "right" : "left",
-    "@@bidi_end_edge": isRtl ? "left" : "right",
-    "@@extension_id": extensionId
-  };
-
+export function createI18n({ locale }: { locale: string }) {
   function read({ name, substitutions }: { name: string; substitutions?: Substitutions | undefined }) {
-    if (isPredefined(name)) {
-      return predefined[name];
-    }
-
     const entry = lookup({
       locale,
       name
@@ -114,7 +80,6 @@ export function createI18n({ locale, extensionId = "" }: { locale: string; exten
         name: `${name}_${hasForm ? category : "other"}`,
         substitutions: count
       });
-    },
-    getUILanguage: () => locale
+    }
   } satisfies I18n;
 }

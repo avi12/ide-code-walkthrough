@@ -1,6 +1,5 @@
 import { agentCatalog, withLogos } from "@/shared/src/host/agent-catalog.ts";
 import { isClipCommand } from "@/shared/src/host/audio/host-clip-playback.ts";
-import { forwardedActions } from "@/shared/src/host/core/forwarded-actions.ts";
 import { saveEffortChoice, saveModelChoice } from "@/shared/src/host/core/model-choice.ts";
 import { readAnswerAloud } from "@/shared/src/host/core/read-aloud.ts";
 import { pressMic } from "@/shared/src/host/core/voice-input.ts";
@@ -8,7 +7,7 @@ import { createHostParts } from "@/shared/src/host/host-parts.ts";
 import type { HostPorts } from "@/shared/src/host/host-ports.ts";
 import { routeMessage } from "@/shared/src/host/webview/message-router.ts";
 import type { HostActions } from "@/shared/src/host/webview/message-router.ts";
-import type { AgentId, ChatId, TurnId, VoiceName } from "@/shared/src/index.ts";
+import type { AgentId, VoiceName } from "@/shared/src/index.ts";
 import { parseWebviewMessage } from "@/shared/src/protocol/index.ts";
 import type { WebviewMessage } from "@/shared/src/protocol/index.ts";
 import { currentStep } from "@/shared/src/session/index.ts";
@@ -45,33 +44,60 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
     });
   }
 
-  function stepSettings() {
-    return parts.stepSettings();
-  }
-
-  function useOwnChoice() {
-    parts.pade.useOwnChoice();
-  }
-
   const actions: HostActions = {
-    ...forwardedActions({
-      ports,
-      session
-    }),
+    next() {
+      session.next();
+    },
+    previous() {
+      session.previous();
+    },
+    goTo(cursor) {
+      session.goTo(cursor);
+    },
+    cancel() {
+      session.cancel();
+    },
+    reset() {
+      session.reset();
+    },
+    ask(text) {
+      void session.ask(text);
+    },
+    stepReply(text) {
+      void session.reply(text);
+    },
+    openRecent(id) {
+      void session.openChat(id);
+    },
+    narrationFocus(sentence) {
+      void ports.presenter?.focusSentence(sentence);
+    },
+    openLink(url) {
+      void ports.openExternal(url.toString());
+    },
+    addAgent() {
+      ports.addAgent?.();
+    },
+    manageModels() {
+      ports.manageModels?.();
+    },
+    openDiagram(source) {
+      void ports.openDiagram?.(source);
+    },
     ready() {
       publish();
       parts.steps.resend();
       void parts.pade.refresh();
       parts.promptFocus.resend();
     },
-    reloadFrom({ turn, step }: { turn: TurnId; step: number }) {
+    reloadFrom({ turn, step }) {
       parts.stale.reload({
         turn,
         step,
         isInPlace: false
       });
     },
-    requestChange(text: string) {
+    requestChange(text) {
       const { cursor } = session.current;
       const step = currentStep(session.current);
       if (cursor === undefined || step === undefined) {
@@ -92,7 +118,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
     refreshPade() {
       void parts.pade.refresh();
     },
-    setAutoRegenerate(isOn: boolean) {
+    setAutoRegenerate(isOn) {
       void ports.config.writer.update(CONFIG_KEYS.AUTO_REGENERATE, isOn).then(() => {
         publish();
         parts.stale.followSwitch();
@@ -101,27 +127,27 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
     setModel(change) {
       saveModelChoice({
         config: ports.config,
-        useOwnChoice,
+        useOwnChoice: parts.pade.useOwnChoice,
         change
       });
     },
     setEffort(change) {
       saveEffortChoice({
         config: ports.config,
-        useOwnChoice,
-        stepSettings,
+        useOwnChoice: parts.pade.useOwnChoice,
+        stepSettings: parts.stepSettings,
         chatAgent: session.current.agent,
         change
       });
     },
-    async deleteRecent(id: ChatId) {
+    async deleteRecent(id) {
       await parts.recents.remove(id);
       publish();
     },
     clearRecents() {
       void parts.recents.clear().then(publish);
     },
-    narrateAnswer(turn: TurnId) {
+    narrateAnswer(turn) {
       void readAnswerAloud({
         turn,
         snapshot: session.current,
@@ -140,7 +166,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
       });
     },
     narrate() {
-      void parts.narrator.narrateCurrentStep();
+      void parts.narrateCurrentStep();
     },
     /** Switches the step's lit lines and card off or on; the walkthrough itself carries on. */
     async toggleEditor() {
@@ -171,9 +197,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
     ...actions,
     session,
     apiKeys,
-    settings: () => parts.settings(),
-    /** What questions about a step are asked with. */
-    stepSettings,
+    settings: parts.settings,
     /** A message from the chat page or the step card, validated and then routed to what it asks for. */
     handle(data: unknown) {
       const message = parseWebviewMessage(data);
@@ -182,7 +206,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
       }
     },
     receive,
-    narrateCurrentStep: () => parts.narrator.narrateCurrentStep(),
+    narrateCurrentStep: parts.narrateCurrentStep,
     /** `isHandedOver`: a hot swap's next host takes the chat over, so the step card stays where it is. */
     dispose({ isHandedOver = false }: { isHandedOver?: boolean } = {}) {
       parts.stopModelWatch();

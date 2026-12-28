@@ -130,12 +130,9 @@ function exists(target: string) {
   }
 }
 
-function isBinary(bytes: Uint8Array) {
-  return bytes.subarray(0, BINARY_SAMPLE_BYTES).includes(0);
-}
-
-function decode(bytes: Uint8Array) {
-  if (isBinary(bytes)) {
+/** A file's bytes as lines; `isMarkKept` leaves a byte order mark in the text. */
+export function decodeLines({ bytes, isMarkKept = false }: { bytes: Uint8Array; isMarkKept?: boolean }) {
+  if (bytes.subarray(0, BINARY_SAMPLE_BYTES).includes(0)) {
     return {
       kind: FileTextKind.UNREADABLE,
       reason: "a binary file"
@@ -145,7 +142,7 @@ function decode(bytes: Uint8Array) {
   try {
     const text = new TextDecoder("utf-8", {
       fatal: true,
-      ignoreBOM: true
+      ignoreBOM: isMarkKept
     }).decode(bytes);
     const lines = splitLines(text);
     const hasFinalNewline = lines.at(-1) === "";
@@ -250,7 +247,10 @@ export function createProjectScope({ root: given, maxFileBytes }: { root: string
         } satisfies FileText;
       }
 
-      return decode(readFileSync(file));
+      return decodeLines({
+        bytes: readFileSync(file),
+        isMarkKept: true
+      });
     } catch (error) {
       if (error instanceof Error && "code" in error) {
         return {

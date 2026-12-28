@@ -101,17 +101,16 @@ describe("PADE change requests", () => {
 
     expect(sent).toEqual([]);
     expect(recorded.at(-1)).toBe(`agent:${closedSessionNote()}`);
-    expect(changes.isAvailable()).toBe(false);
     expect(changes.status()).toBe("found");
   });
 
   it("is available only while a session is running", async () => {
     const running = setup({ link: bridge });
-    expect(running.changes.isAvailable()).toBe(false);
+    expect(running.changes.status()).toBeNull();
 
     await running.changes.refresh();
 
-    expect(running.changes.isAvailable()).toBe(true);
+    expect(running.changes.status()).toBe("connected");
   });
 
   it("follows PADE quitting and relaunching", async () => {
@@ -141,7 +140,7 @@ describe("PADE change requests", () => {
 
     expect(sent).toEqual([]);
     await changes.refresh();
-    expect(changes.isAvailable()).toBe(false);
+    expect(changes.status()).toBeNull();
   });
 
   it("a failure is worded for the user", async () => {

@@ -1,4 +1,4 @@
-import type { LineRange, WalkthroughStep } from "@/shared/src/index.ts";
+import type { LineRange } from "@/shared/src/index.ts";
 
 /** A 0-based, inclusive run of whole lines, as the editor counts them. */
 export interface LineSpan {
@@ -19,15 +19,4 @@ export function spanOf({ range, lineCount }: { range: LineRange; lineCount: numb
     startLine,
     endLine
   } satisfies LineSpan | undefined;
-}
-
-export const NO_SENTENCE = -1;
-
-/** The lines lit while sentence `sentence` is spoken: its `focus` entry, else the whole step. */
-export function focusLines({ step, sentence }: { step: WalkthroughStep; sentence: number }) {
-  if (sentence === NO_SENTENCE) {
-    return step.lines;
-  }
-
-  return (step.focus[sentence] ?? step.lines) satisfies LineRange;
 }

@@ -89,8 +89,12 @@ const STEP_QUESTION = joinLines(
   `Answer it directly in short markdown prose. Do not write a \`${BLOCK_TAG}\` block.`
 );
 
+function stepLabel({ title, file, lines }: WalkthroughStep) {
+  return `"${title}" (\`${file}\`, lines ${lines.start}-${lines.end})`;
+}
+
 function stepName(step: WalkthroughStep) {
-  return `the walkthrough step "${step.title}" (\`${step.file}\`, lines ${step.lines.start}-${step.lines.end})`;
+  return `the walkthrough step ${stepLabel(step)}`;
 }
 
 function threadText(step: WalkthroughStep) {
@@ -131,19 +135,8 @@ const RELOAD = joinLines(
   "the code is gone."
 );
 
-function stepLine({ step, number }: { step: WalkthroughStep; number: number }) {
-  return `${number}. "${step.title}" (\`${step.file}\`, lines ${step.lines.start}-${step.lines.end})`;
-}
-
 function stepLines({ steps, firstNumber }: { steps: readonly WalkthroughStep[]; firstNumber: number }) {
-  return steps
-    .map((step, index) =>
-      stepLine({
-        step,
-        number: firstNumber + index
-      })
-    )
-    .join("\n");
+  return steps.map((step, index) => `${firstNumber + index}. ${stepLabel(step)}`).join("\n");
 }
 
 /** Asks the agent to rewrite the steps from `fromIndex` on, because the `changed` files differ from what they were. */

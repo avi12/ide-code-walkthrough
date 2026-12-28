@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { brand } from "@/shared/src/brand.ts";
+import { translate } from "@/shared/src/i18n/index.ts";
 import type {
   AgentBackend,
   AgentEvent,
@@ -14,7 +15,7 @@ import type {
 } from "@/shared/src/index.ts";
 import { readSettings } from "@/shared/src/settings/index.ts";
 
-import { createAgentConversation, noAgentMessage } from "./agent/agent-conversation.ts";
+import { createAgentConversation } from "./agent/agent-conversation.ts";
 import { createSessionStore } from "./state/session-store.ts";
 import { currentStep, EMPTY_SNAPSHOT, moveBy, moveTo, stepCount } from "./state/snapshot.ts";
 import { createWalkthroughSession } from "./walkthrough-session.ts";
@@ -45,6 +46,20 @@ const walkthrough: Walkthrough = {
   summary: "s",
   steps: [step("one"), step("two"), step("three")]
 };
+
+/** An agent's answer that holds the walkthrough. */
+const WALK = `\`\`\`walkthrough\n${JSON.stringify({
+  title: "w",
+  summary: "s",
+  steps: ["one", "two", "three"].map(title => ({
+    file: "a.ts",
+    startLine: 1,
+    endLine: 2,
+    title,
+    explanation: "e",
+    narration: ""
+  }))
+})}\n\`\`\``;
 
 describe("snapshot reducer", () => {
   const store = createSessionStore(ids);
@@ -156,24 +171,12 @@ function sessionWith(backend: AgentBackend | undefined) {
       resolve: () => Promise.resolve(backend),
       offered: () => Promise.resolve(["claude"])
     },
-    parser: {
-      parse: text => ({
-        prose: text,
-        walkthrough: text === "walk" ? walkthrough : undefined
-      })
-    },
     settings: () => readSettings({ get: () => undefined }),
     onAnswered: ({ sessionId }) => answered.push(sessionId ?? "none")
   });
   const session = createWalkthroughSession({
     store,
     conversation,
-    prompts: {
-      question: text => `Q:${text}`,
-      followUp: text => `F:${text}`,
-      stepQuestion: ({ text }) => `S:${text}`,
-      reload: ({ fromIndex }) => `R:${fromIndex}`
-    },
     history: {
       find: () => undefined
     },
@@ -203,13 +206,14 @@ describe("AgentConversation", () => {
         expect(store.current.streamingText).toBe("wa");
         onEvent({
           type: "finished",
-          text: "walk",
+          text: WALK,
           sessionId: brand<SessionId>("s1")
         });
       })
     );
     await session.ask("  how?  ");
-    expect(prompts).toEqual(["Q:how?"]);
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).toContain("## The question\nhow?");
     expect(store.current.isBusy).toBe(false);
     expect(store.current.turns.map(turn => turn.role)).toEqual(["user", "agent"]);
     expect(store.current.cursor?.stepIndex).toBe(0);
@@ -223,7 +227,7 @@ describe("AgentConversation", () => {
       backendOf((onEvent, request) => {
         onEvent({
           type: "finished",
-          text: request.prompt.startsWith("S:") ? "because" : "walk",
+          text: request.prompt.includes("## The question\nwhy?") ? "because" : WALK,
           sessionId: brand<SessionId>("s1")
         });
       })
@@ -282,7 +286,7 @@ describe("AgentConversation", () => {
   it("says so when no agent is installed", async () => {
     const { session, store } = sessionWith(undefined);
     await session.ask("q");
-    expect(store.current.turns.at(-1)?.text).toBe(noAgentMessage());
+    expect(store.current.turns.at(-1)?.text).toBe(translate("no_agent"));
   });
 
   it("ignores events of a cancelled run", async () => {

@@ -30,7 +30,6 @@ export const PadeStatus = {
 } as const;
 export const padeStatusSchema = z.enum(PadeStatus);
 export type PadeStatus = z.infer<typeof padeStatusSchema>;
-export const PADE_STATUSES = [PadeStatus.CONNECTED, PadeStatus.FOUND] as const;
 
 /** An area as the page shows it: the id of a common one picks its colour (blank for a project's own). */
 export const areaViewSchema = z.object({

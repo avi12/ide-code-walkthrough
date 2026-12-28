@@ -354,11 +354,18 @@ describe("reload", () => {
       summary: "s",
       steps: [stepOf("w.js"), stepOf("x.js"), stepOf("y.js")]
     };
-    const rewritten: Walkthrough = {
+    const rewritten = `\`\`\`walkthrough\n${JSON.stringify({
       title: "t2",
       summary: "s2",
-      steps: [stepOf("x2.js"), stepOf("y2.js")]
-    };
+      steps: ["x2.js", "y2.js"].map(file => ({
+        file,
+        startLine: 1,
+        endLine: 1,
+        title: file,
+        explanation: "e",
+        narration: ""
+      }))
+    })}\n\`\`\``;
     const prompts: string[] = [];
     const backend: AgentBackend = {
       agent: "claude",
@@ -366,7 +373,7 @@ describe("reload", () => {
         prompts.push(request.prompt);
         onEvent({
           type: "finished",
-          text: "reload",
+          text: rewritten,
           sessionId: undefined
         });
         return { cancel: () => undefined };
@@ -381,24 +388,12 @@ describe("reload", () => {
         resolve: () => Promise.resolve(backend),
         offered: () => Promise.resolve(["claude"])
       },
-      parser: {
-        parse: text => ({
-          prose: text,
-          walkthrough: text === "reload" ? rewritten : undefined
-        })
-      },
       settings: () => readSettings({ get: () => undefined }),
       onAnswered: ({ snapshot }) => answered.push(snapshot.turns.length)
     });
     const session = createWalkthroughSession({
       store,
       conversation,
-      prompts: {
-        question: text => text,
-        followUp: ({ text }) => text,
-        stepQuestion: ({ text }) => `S:${text}`,
-        reload: ({ fromIndex, changed }) => `reload from ${fromIndex}: ${changed.join(",")}`
-      },
       history: {
         find: () => undefined
       },
@@ -417,7 +412,8 @@ describe("reload", () => {
       changed: [locator.relied(abs("xx.js"))]
     });
 
-    expect(prompts).toEqual(["reload from 1: xx.js"]);
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).toContain("xx.js");
     expect(store.current.turns).toHaveLength(1);
     expect(store.current.turns[0]?.walkthrough?.steps.map(step => step.file)).toEqual(["w.js", "x2.js", "y2.js"]);
     expect(store.current.cursor).toEqual({

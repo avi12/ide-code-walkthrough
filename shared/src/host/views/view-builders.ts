@@ -61,7 +61,6 @@ export interface ChatChoices {
   readonly isMicEnabled: boolean;
   readonly canAddAgent?: boolean;
   readonly canManageModels?: boolean;
-  /** Where replies go; absent means the extension's own chat. */
   readonly isAutoRegenerate?: boolean;
   readonly padeStatus?: PadeStatus | null;
   /** The earliest step whose code changed; absent means none did. */

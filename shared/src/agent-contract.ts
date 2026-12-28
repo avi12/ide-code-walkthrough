@@ -16,7 +16,8 @@ export const Effort = {
 } as const;
 export const effortSchema = z.enum(Effort);
 export type Effort = z.infer<typeof effortSchema>;
-export const EFFORTS = [Effort.LOW, Effort.MEDIUM, Effort.HIGH, Effort.XHIGH, Effort.MAX] as const;
+/** Lowest first. */
+export const EFFORTS: readonly Effort[] = effortSchema.options;
 
 /** Every built-in agent: the CLIs, then the API agents (ids as in the Kotlin `AgentKind`). */
 export const BuiltInAgentId = {
@@ -50,35 +51,7 @@ export const BuiltInAgentId = {
 } as const;
 export const builtInAgentIdSchema = z.enum(BuiltInAgentId);
 export type BuiltInAgentId = z.infer<typeof builtInAgentIdSchema>;
-export const BUILT_IN_AGENT_IDS = [
-  BuiltInAgentId.CLAUDE,
-  BuiltInAgentId.CODEX,
-  BuiltInAgentId.OPENCODE,
-  BuiltInAgentId.COPILOT,
-  BuiltInAgentId.AGY,
-  BuiltInAgentId.CURSOR_AGENT,
-  BuiltInAgentId.QWEN,
-  BuiltInAgentId.GROK,
-  BuiltInAgentId.KIMI,
-  BuiltInAgentId.GOOSE,
-  BuiltInAgentId.DROID,
-  BuiltInAgentId.KIRO_CLI,
-  BuiltInAgentId.CLINE,
-  BuiltInAgentId.VIBE_ACP,
-  BuiltInAgentId.ANTHROPIC_API,
-  BuiltInAgentId.OPENAI_API,
-  BuiltInAgentId.GEMINI_API,
-  BuiltInAgentId.META_API,
-  BuiltInAgentId.XAI_API,
-  BuiltInAgentId.MISTRAL_API,
-  BuiltInAgentId.DEEPSEEK_API,
-  BuiltInAgentId.GROQ_API,
-  BuiltInAgentId.OPENROUTER_API,
-  BuiltInAgentId.OLLAMA,
-  BuiltInAgentId.LM_STUDIO,
-  BuiltInAgentId.OPENAI_COMPATIBLE,
-  BuiltInAgentId.MICROSOFT_COPILOT
-] as const;
+export const BUILT_IN_AGENT_IDS: readonly BuiltInAgentId[] = builtInAgentIdSchema.options;
 
 /** The key of an entry in `~/.jetbrains/acp.json`; never blank. */
 export const acpAgentNameSchema = z.string().trim().min(1).brand<"AcpAgentName">();

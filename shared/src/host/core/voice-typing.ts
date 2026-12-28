@@ -34,7 +34,7 @@ const ERROR_MESSAGES = {
 } as const satisfies Record<SpeechErrorKind, readonly [MessageKey, boolean]>;
 
 /** The user's words for a failure of the engine. */
-export function voiceTypingError({ kind, message }: { kind: SpeechErrorKind; message: string }) {
+function voiceTypingError({ kind, message }: { kind: SpeechErrorKind; message: string }) {
   const [key, hasReason] = ERROR_MESSAGES[kind];
   return hasReason ? translate(key, message) : translate(key);
 }

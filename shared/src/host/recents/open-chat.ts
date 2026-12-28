@@ -24,6 +24,3 @@ export function createOpenChat(store: KeyValueStore) {
     }
   };
 }
-
-/** The open chat's memory: what `createOpenChat` returns. */
-export type OpenChat = ReturnType<typeof createOpenChat>;

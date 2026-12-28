@@ -523,12 +523,6 @@
   "a11y_current_step": {
     "message": "Current step"
   },
-  "a11y_selected": {
-    "message": "Selected"
-  },
-  "a11y_audio": {
-    "message": "Narration audio"
-  },
   "a11y_diagram": {
     "message": "Diagram"
   },

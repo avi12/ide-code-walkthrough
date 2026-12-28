@@ -33,7 +33,3 @@ type Unbranded<Branded> = Branded extends string ? string : Branded extends numb
 export function brand<Branded extends Brand<string | number, string>>(value: Unbranded<Branded>) {
   return value as Unbranded<Branded> & Branded;
 }
-/** {@link brand} for a value that may be absent. */
-export function brandOptional<Branded extends Brand<string | number, string>>(value: Unbranded<Branded> | undefined) {
-  return value === undefined ? undefined : brand<Branded>(value);
-}

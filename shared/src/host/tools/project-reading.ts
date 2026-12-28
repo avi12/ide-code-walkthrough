@@ -1,8 +1,8 @@
 // The `list` and `read` tools.
 import type { LineRange, ProjectPath } from "@/shared/src/index.ts";
-import { FileTextKind } from "@/shared/src/node/project-scope.ts";
+import { FileTextKind, ResolvedPathKind } from "@/shared/src/node/project-scope.ts";
 
-import { fileText, InsideKind, insideProject, isSkippedEntry } from "./project-files.ts";
+import { fileText, insideProject, isSkippedEntry } from "./project-files.ts";
 import type { ToolContext } from "./project-files.ts";
 import { clip, footer } from "./tool-output.ts";
 
@@ -12,7 +12,7 @@ export async function list({ files, limits, directory }: ToolContext & { directo
     requested: directory ?? "",
     display
   });
-  if (resolved.kind === InsideKind.REFUSED) {
+  if (resolved.kind === ResolvedPathKind.REFUSED) {
     return resolved.reason;
   }
 
@@ -49,7 +49,7 @@ export async function read({
     requested: file,
     display: file
   });
-  if (resolved.kind === InsideKind.REFUSED) {
+  if (resolved.kind === ResolvedPathKind.REFUSED) {
     return resolved.reason;
   }
 

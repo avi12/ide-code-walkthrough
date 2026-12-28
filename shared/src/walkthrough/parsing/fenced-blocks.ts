@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { createGuard } from "@/shared/src/guard.ts";
 
 /** A fenced block: `firstLine` is the opening fence, `endLine` is exclusive and past the closing fence. */
@@ -140,14 +141,5 @@ export function firstJsonObject(content: string) {
     return undefined;
   }
 
-  try {
-    const value: unknown = JSON.parse(escapeControlsInStrings(content.slice(start, end)));
-    return (isRecord(value) ? value : undefined) satisfies JsonObject | undefined;
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      return undefined;
-    }
-
-    throw error;
-  }
+  return asObject(parseJson(escapeControlsInStrings(content.slice(start, end))));
 }

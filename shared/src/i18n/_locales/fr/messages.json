@@ -520,12 +520,6 @@
   "a11y_current_step": {
     "message": "Étape actuelle"
   },
-  "a11y_selected": {
-    "message": "Sélectionné"
-  },
-  "a11y_audio": {
-    "message": "Audio de la narration"
-  },
   "a11y_diagram": {
     "message": "Schéma"
   },

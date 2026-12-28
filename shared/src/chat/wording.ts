@@ -6,12 +6,7 @@ import { PadeStatus } from "@/shared/src/protocol/index.ts";
 
 export const EMPTY_CHAT_TEXT = "empty_chat" satisfies MessageKey;
 
-export interface PadeNote {
-  readonly label: MessageKey;
-  readonly detail: MessageKey;
-}
-
-export const PADE_NOTES: Readonly<Record<PadeStatus, PadeNote>> = {
+export const PADE_NOTES = {
   connected: {
     label: "pade_connected_label",
     detail: "pade_connected_detail"
@@ -20,7 +15,7 @@ export const PADE_NOTES: Readonly<Record<PadeStatus, PadeNote>> = {
     label: "pade_found_label",
     detail: "pade_found_detail"
   }
-};
+} as const satisfies Record<PadeStatus, Record<string, MessageKey>>;
 
 export const TOOLTIPS = {
   RECENTS: "tooltip_recents",
@@ -49,8 +44,6 @@ export const ACCESSIBLE_NAMES = {
   QUESTION: "a11y_question",
   MESSAGES: "a11y_messages",
   CURRENT_STEP: "a11y_current_step",
-  SELECTED: "a11y_selected",
-  AUDIO: "a11y_audio",
   DIAGRAM: "a11y_diagram",
   PREVIEW: "a11y_preview"
 } as const satisfies Record<string, MessageKey>;

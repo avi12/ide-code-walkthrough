@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import type { ChatTurn, ContentHash, ReliedPath, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 import { contentHash, lineRange, projectPath, reliedPath, turnId } from "@/shared/src/walkthrough/model/brands.ts";
-import { isWalkthroughStep } from "@/shared/src/walkthrough/model/guards.ts";
 import { reloadPrompt } from "@/shared/src/walkthrough/parsing/walkthrough-prompt.ts";
 
 import { decodeChat, encodeChat } from "./recents.ts";
@@ -263,7 +262,6 @@ describe("recents round trip", () => {
   it("keeps reliesOn", () => {
     const decoded = decodeChat(encodeChat([turn]));
     expect(decoded.ok && decoded.value[0]?.walkthrough?.steps[1]?.reliesOn).toEqual(steps[1]?.reliesOn);
-    expect(isWalkthroughStep(steps[1])).toBe(true);
   });
 
   it("loads an older chat without the field", () => {

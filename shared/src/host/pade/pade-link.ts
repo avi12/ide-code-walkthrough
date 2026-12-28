@@ -1,8 +1,9 @@
+import { IS_WINDOWS } from "@/shared/src/host/os-audio/system/platform.ts";
 import { createPadeChangeLink } from "@/shared/src/host/pade/pade-changes.ts";
 
 import { sendToBridge } from "./bridge-client.ts";
 import { watchBridgeFolder } from "./bridge-watch.ts";
-import { detectPadeLink, IS_WINDOWS, padeBridgeDirectory } from "./pade-detection.ts";
+import { detectPadeLink, padeBridgeDirectory } from "./pade-detection.ts";
 
 /** Looks for the PADE session the IDE was opened from; change requests go there. */
 export function createPadeChanges({

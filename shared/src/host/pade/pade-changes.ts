@@ -6,9 +6,6 @@ import type { BridgeLink, PadeLink, PadeReplyOutcome } from "@/shared/src/node/i
 import { PadeLinkKind, PadeReplyOutcomeKind } from "@/shared/src/node/pade/types.ts";
 import { PadeStatus } from "@/shared/src/protocol/index.ts";
 
-export function noSessionNote() {
-  return translate("pade_no_session");
-}
 export function closedSessionNote() {
   return translate("pade_closed");
 }
@@ -23,7 +20,7 @@ export interface PadeChangePorts {
   onChange(): void;
 }
 
-export function outcomeNote(outcome: PadeReplyOutcome) {
+function outcomeNote(outcome: PadeReplyOutcome) {
   switch (outcome.kind) {
     case PadeReplyOutcomeKind.DELIVERED:
       return translate("pade_sent");
@@ -85,8 +82,6 @@ export function createPadeChangeLink(ports: PadeChangePorts) {
       stopWatching();
     },
     status,
-    /** Whether a change can be sent: a PADE session is running and requests are switched on. */
-    isAvailable: () => status() === PadeStatus.CONNECTED,
     /** The PADE session's agent, model and effort, until the user picks their own. */
     inherited() {
       const link = current;
@@ -126,7 +121,7 @@ export function createPadeChangeLink(ports: PadeChangePorts) {
       if (link?.kind !== PadeLinkKind.BRIDGE) {
         record({
           role: Role.AGENT,
-          text: link === undefined ? noSessionNote() : closedSessionNote()
+          text: link === undefined ? translate("pade_no_session") : closedSessionNote()
         });
         return;
       }

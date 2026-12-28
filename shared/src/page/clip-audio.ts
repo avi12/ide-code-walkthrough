@@ -1,6 +1,5 @@
 import type { NarrationView } from "@/shared/src/protocol/index.ts";
 
-/** What the narration player needs of one clip's audio: the part of `HTMLAudioElement` it uses. */
 /** What a clip tells its listeners, by the names the web's `Audio` element gives them. */
 export const ClipEventName = {
   PLAY: "play",
@@ -9,6 +8,7 @@ export const ClipEventName = {
 } as const;
 export type ClipEventName = (typeof ClipEventName)[keyof typeof ClipEventName];
 
+/** What the narration player needs of one clip's audio: the part of `HTMLAudioElement` it uses. */
 export interface ClipAudio {
   currentTime: number;
   readonly paused: boolean;

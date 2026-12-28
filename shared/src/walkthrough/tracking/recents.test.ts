@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { brand } from "@/shared/src/brand.ts";
 import type { ChatId, ChatTurn, TurnId, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
 import { chatId, lineRange, projectPath, turnId } from "@/shared/src/walkthrough/model/brands.ts";
-import { isChatTurn, isLineRange, isProjectPath, isWalkthrough } from "@/shared/src/walkthrough/model/guards.ts";
 
 import { areaName } from "./area.ts";
 import { decodeChat, encodeChat, MAX_RECENT_CHATS, titleOf, upsertRecent } from "./recents.ts";
@@ -96,43 +95,6 @@ describe("recent chat codec", () => {
     const decodedStep = decoded.ok ? decoded.value[0]?.walkthrough?.steps[0] : undefined;
     expect(decodedStep?.area).toBe("Backend");
     expect(decodedStep?.focus).toEqual([]);
-  });
-
-  it("decoded values pass the type guards", () => {
-    const decoded = decodeChat(encodeChat(turns));
-    expect(decoded.ok && decoded.value.every(isChatTurn)).toBe(true);
-    expect(isWalkthrough(walkthrough)).toBe(true);
-    expect(
-      isChatTurn({
-        ...turns[0],
-        id: 1.5
-      })
-    ).toBe(false);
-    expect(isProjectPath("/abs")).toBe(false);
-    expect(
-      isLineRange({
-        start: 5,
-        end: 2
-      })
-    ).toBe(false);
-    expect(
-      isWalkthrough({
-        ...walkthrough,
-        steps: [
-          {
-            ...step,
-            focus: [
-              required(
-                lineRange({
-                  start: 40,
-                  end: 41
-                })
-              )
-            ]
-          }
-        ]
-      })
-    ).toBe(false);
   });
 });
 

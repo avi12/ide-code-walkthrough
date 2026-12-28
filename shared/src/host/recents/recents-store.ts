@@ -2,11 +2,10 @@ import { z } from "zod";
 
 import { brand } from "@/shared/src/brand.ts";
 import { createGuard } from "@/shared/src/guard.ts";
-import { decodeChat, encodeChat, sessionId, titleOf, upsertRecent } from "@/shared/src/index.ts";
+import { decodeChat, encodeChat, parseAgentId, sessionId, titleOf, upsertRecent } from "@/shared/src/index.ts";
 import type { ChatId, SessionId } from "@/shared/src/index.ts";
 import { Role } from "@/shared/src/model.ts";
 import type { SessionSnapshot } from "@/shared/src/session/index.ts";
-import { agentById } from "@/shared/src/settings/index.ts";
 
 /** The subset of `vscode.Memento` the recents use (workspaceState). */
 export interface KeyValueStore {
@@ -42,7 +41,7 @@ export function createRecentChats({ store, now = Date.now }: { store: KeyValueSt
         id: brand<ChatId>(item.id),
         title: item.title,
         updatedAt: item.updatedAt,
-        agent: agentById(item.agent)
+        agent: parseAgentId(item.agent)
       })),
     find(id: ChatId) {
       const item = items().find(candidate => candidate.id === id);
@@ -59,7 +58,7 @@ export function createRecentChats({ store, now = Date.now }: { store: KeyValueSt
         id,
         title: item.title,
         updatedAt: item.updatedAt,
-        agent: agentById(item.agent),
+        agent: parseAgentId(item.agent),
         sessionId: item.sessionId === "" ? undefined : sessionId(item.sessionId),
         turns: decoded.value
       };

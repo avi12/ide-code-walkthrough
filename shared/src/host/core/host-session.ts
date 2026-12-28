@@ -2,7 +2,6 @@
 import type { AgentSources } from "@/shared/src/host/agent-sources.ts";
 import type { HostPorts } from "@/shared/src/host/host-ports.ts";
 import type { RecentChats } from "@/shared/src/host/recents/recents-store.ts";
-import { followUpPrompt, parseAnswer, questionPrompt, reloadPrompt, stepQuestionPrompt } from "@/shared/src/index.ts";
 import { createAgentConversation, createWalkthroughSession } from "@/shared/src/session/index.ts";
 import type { SessionStore } from "@/shared/src/session/index.ts";
 import type { WalkthroughSettings } from "@/shared/src/settings/index.ts";
@@ -41,9 +40,6 @@ export function createHostSession({
         ),
       offered: () => sources.offered()
     },
-    parser: {
-      parse: parseAnswer
-    },
     settings,
     stepSettings,
     onAnswered
@@ -51,12 +47,6 @@ export function createHostSession({
   const session = createWalkthroughSession({
     store,
     conversation,
-    prompts: {
-      question: questionPrompt,
-      followUp: followUpPrompt,
-      stepQuestion: stepQuestionPrompt,
-      reload: reloadPrompt
-    },
     history: recents,
     async chooseAgent(agent) {
       if (agent !== undefined) {

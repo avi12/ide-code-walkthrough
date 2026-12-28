@@ -1,159 +1,45 @@
-// Checks JSON against the zod schema of its name. Each wire shape is written down once, in `contracts/`; this registry
-// is the one place their names are listed.
+// Checks a value against the zod schema of its wire shape (`contracts/`), wording what does not fit as one log line.
 import type { z } from "zod";
 
-import {
-  acpConfigSchema,
-  acpInstalledSchema,
-  acpMessageSchema,
-  acpRegistrySchema
-} from "@/shared/src/walkthrough/contracts/acp.ts";
-import {
-  anthropicMessageRequestSchema,
-  anthropicMessageResponseSchema,
-  ollamaTagsResponseSchema,
-  openaiChatRequestSchema,
-  openaiChatResponseSchema,
-  openaiModelsResponseSchema
-} from "@/shared/src/walkthrough/contracts/agent-api.ts";
-import { toolCallsSchema, walkthroughBlockSchema } from "@/shared/src/walkthrough/contracts/agent-blocks.ts";
-import { pageMessageSchema } from "@/shared/src/walkthrough/contracts/page-message.ts";
-import { savedChatSchema } from "@/shared/src/walkthrough/contracts/saved-chat.ts";
-
-const SCHEMAS = {
-  walkthrough: walkthroughBlockSchema,
-  "tool-calls": toolCallsSchema,
-  "page-message": pageMessageSchema,
-  "recent-chat": savedChatSchema,
-  "anthropic-message-request": anthropicMessageRequestSchema,
-  "anthropic-message-response": anthropicMessageResponseSchema,
-  "openai-chat-request": openaiChatRequestSchema,
-  "openai-chat-response": openaiChatResponseSchema,
-  "openai-models-response": openaiModelsResponseSchema,
-  "ollama-tags-response": ollamaTagsResponseSchema,
-  "acp-config": acpConfigSchema,
-  "acp-message": acpMessageSchema,
-  "acp-installed": acpInstalledSchema,
-  "acp-registry": acpRegistrySchema
-} as const satisfies Record<string, z.ZodType>;
-
-export type SchemaName = keyof typeof SCHEMAS;
-function isSchemaName(name: string): name is SchemaName {
-  return Object.hasOwn(SCHEMAS, name);
-}
-export const SCHEMA_NAMES = Object.keys(SCHEMAS).filter(isSchemaName);
-
-/** One violation: `pointer` is the JSON Pointer to the offending value (empty for the root). */
-export interface SchemaViolation {
-  readonly pointer: string;
-  readonly message: string;
-}
-
-export const SchemaResultKind = {
-  VALID: "valid",
-  INVALID: "invalid"
-} as const;
-
-export type SchemaResult =
-  | { readonly kind: typeof SchemaResultKind.VALID }
-  | {
-      readonly kind: typeof SchemaResultKind.INVALID;
-      readonly errors: readonly SchemaViolation[];
-    };
+import { fail, ok } from "@/shared/src/brand.ts";
+import type { Result } from "@/shared/src/brand.ts";
+import { errorText } from "@/shared/src/text.ts";
 
 const SUMMARY_LIMIT = 5;
 
-const VALID: SchemaResult = { kind: SchemaResultKind.VALID };
-
-function invalid(...errors: SchemaViolation[]) {
-  return {
-    kind: SchemaResultKind.INVALID,
-    errors
-  } satisfies SchemaResult;
-}
-
+/** The JSON Pointer to an offending value; the root's is empty. */
 function pointerOf(path: readonly PropertyKey[]) {
   return path.map(key => `/${String(key).replaceAll("~", "~0").replaceAll("/", "~1")}`).join("");
 }
 
-export function validate({ name, value }: { name: SchemaName; value: unknown }) {
-  const result = SCHEMAS[name].safeParse(value);
-  if (result.success) {
-    return VALID;
-  }
-
-  const errors = result.error.issues.map(issue => ({
-    pointer: pointerOf(issue.path),
-    message: issue.message
-  }));
-  return invalid(...errors);
+/** `/steps/2/file: Invalid input`, the first few of them as one line. */
+function violationSummary(issues: readonly z.core.$ZodIssue[]) {
+  const shown = issues
+    .slice(0, SUMMARY_LIMIT)
+    .map(({ path, message }) => `${pointerOf(path) || "(root)"}: ${message}`)
+    .join("; ");
+  const more = issues.length - SUMMARY_LIMIT;
+  return more > 0 ? `${shown}; and ${more} more` : shown;
 }
 
-export function validateJson({ name, json }: { name: SchemaName; json: string }) {
+/** `value` as `schema` reads it, or why it does not fit. */
+export function checkValue<Schema extends z.ZodType>({ schema, value }: { schema: Schema; value: unknown }) {
+  const result = schema.safeParse(value);
+  return (result.success ? ok(result.data) : fail(violationSummary(result.error.issues))) satisfies Result<
+    z.infer<Schema>
+  >;
+}
+
+/** The same for JSON text. */
+export function checkJson<Schema extends z.ZodType>({ schema, json }: { schema: Schema; json: string }) {
   let value: unknown;
   try {
     value = JSON.parse(json);
   } catch (error) {
-    if (error instanceof SyntaxError) {
-      return invalid({
-        pointer: "",
-        message: `not JSON: ${error.message}`
-      });
-    }
-
-    throw error;
+    return fail(`(root): not JSON: ${errorText(error)}`);
   }
-  return validate({
-    name,
+  return checkValue({
+    schema,
     value
   });
-}
-
-/** `/steps/2/file: must have required property 'file'`. */
-export function violationLine(error: SchemaViolation) {
-  return `${error.pointer === "" ? "(root)" : error.pointer}: ${error.message}`;
-}
-
-/** The array index right under `prefix` (`/steps` gives 2 for `/steps/2/file`); undefined when outside the array. */
-export function violationIndexUnder({ error, prefix }: { error: SchemaViolation; prefix: string }) {
-  if (!error.pointer.startsWith(`${prefix}/`)) {
-    return undefined;
-  }
-
-  const index = Number(error.pointer.slice(prefix.length + 1).split("/")[0]);
-  return Number.isInteger(index) ? index : undefined;
-}
-
-/** All violations as one log line. */
-export function violationSummary({
-  errors,
-  limit = SUMMARY_LIMIT
-}: {
-  errors: readonly SchemaViolation[];
-  limit?: number;
-}) {
-  const shown = errors.slice(0, limit).map(violationLine).join("; ");
-  const more = errors.length - limit;
-  return more > 0 ? `${shown}; and ${more} more` : shown;
-}
-
-/** The reasons for the violations under item `index` of the array at `prefix`. */
-export function reasonsFor({
-  errors,
-  prefix,
-  index
-}: {
-  errors: readonly SchemaViolation[];
-  prefix: string;
-  index: number;
-}) {
-  return errors
-    .filter(
-      error =>
-        violationIndexUnder({
-          error,
-          prefix
-        }) === index
-    )
-    .map(violationLine);
 }

@@ -207,6 +207,3 @@ export function createRelianceTracking({
     }
   };
 }
-
-/** One reliance tracking. */
-export type RelianceTracking = ReturnType<typeof createRelianceTracking>;

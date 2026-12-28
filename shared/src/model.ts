@@ -13,7 +13,7 @@ export const AREA_NAME_LIMIT = 64;
 
 /** Forward slashes, no leading `./`; undefined for an absolute path, a drive path or a `..` segment. */
 export function normalizedProjectPath(raw: string) {
-  const slashed = raw.trim().replaceAll("\\", "/");
+  const slashed = slashedPath(raw);
   const normalized = slashed.startsWith(CURRENT_FOLDER_PREFIX) ? slashed.slice(CURRENT_FOLDER_PREFIX.length) : slashed;
   const isEscaping = normalized.split("/").includes("..");
   const isInvalid = normalized === "" || ABSOLUTE_PATH.test(normalized) || isEscaping;

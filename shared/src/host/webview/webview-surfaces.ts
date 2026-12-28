@@ -3,83 +3,47 @@ import { WalkthroughMessage } from "@/shared/src/protocol/messaging/protocol-map
 
 import type { ChatSurface, StepSurface } from "./surfaces.ts";
 
+type HostMessage = ChatHostMessage | StepHostMessage;
+type DataOf = { [Message in Extract<HostMessage, { readonly data: unknown }> as Message["type"]]: Message["data"] };
+type DataMessage<Name extends keyof DataOf> = {
+  [Key in Name]: {
+    readonly type: Key;
+    readonly data: DataOf[Key];
+  };
+}[Name];
+
+/** Makes the method that posts its argument as the data of one kind of message. */
+function posting<Name extends keyof DataOf>(post: (message: DataMessage<Name>) => void) {
+  return <Type extends Name>(type: Type) =>
+    (data: DataOf[Type]) =>
+      post({
+        type,
+        data
+      });
+}
+
 /** The chat's page behind a line that carries messages: each update is one message of the chat's union. */
 export function webviewChatSurface(post: (message: ChatHostMessage) => void) {
+  const to = posting<ChatHostMessage["type"]>(post);
   return {
-    showState(data) {
-      post({
-        type: WalkthroughMessage.STATE,
-        data
-      });
-    },
-    showAnswerNarration(data) {
-      post({
-        type: WalkthroughMessage.ANSWER_NARRATION,
-        data
-      });
-    },
-    showAnswerNarrationFailed(data) {
-      post({
-        type: WalkthroughMessage.ANSWER_NARRATION_FAILED,
-        data
-      });
-    },
-    focusPrompt(data) {
-      post({
-        type: WalkthroughMessage.FOCUS_PROMPT,
-        data
-      });
-    },
-    insertPrompt(data) {
-      post({
-        type: WalkthroughMessage.INSERT_PROMPT,
-        data
-      });
-    },
-    showVoiceTyping(data) {
-      post({
-        type: WalkthroughMessage.VOICE_TYPING,
-        data
-      });
-    },
-    showClip(data) {
-      post({
-        type: WalkthroughMessage.CLIP_STATE,
-        data
-      });
-    }
+    showState: to(WalkthroughMessage.STATE),
+    showAnswerNarration: to(WalkthroughMessage.ANSWER_NARRATION),
+    showAnswerNarrationFailed: to(WalkthroughMessage.ANSWER_NARRATION_FAILED),
+    focusPrompt: to(WalkthroughMessage.FOCUS_PROMPT),
+    insertPrompt: to(WalkthroughMessage.INSERT_PROMPT),
+    showVoiceTyping: to(WalkthroughMessage.VOICE_TYPING),
+    showClip: to(WalkthroughMessage.CLIP_STATE)
   } satisfies ChatSurface;
 }
 
 /** The step card's page behind a line that carries messages. */
 export function webviewStepSurface(post: (message: StepHostMessage) => void) {
+  const to = posting<Exclude<StepHostMessage["type"], typeof WalkthroughMessage.FOCUS_REPLY>>(post);
   return {
-    showStep(data) {
-      post({
-        type: WalkthroughMessage.STEP,
-        data
-      });
-    },
-    showNarration(data) {
-      post({
-        type: WalkthroughMessage.NARRATION,
-        data
-      });
-    },
-    showNarrationFailed(data) {
-      post({
-        type: WalkthroughMessage.NARRATION_FAILED,
-        data
-      });
-    },
-    showClip(data) {
-      post({
-        type: WalkthroughMessage.CLIP_STATE,
-        data
-      });
-    },
-    focusReply() {
-      post({ type: WalkthroughMessage.FOCUS_REPLY });
-    }
+    showStep: to(WalkthroughMessage.STEP),
+    showNarration: to(WalkthroughMessage.NARRATION),
+    showNarrationFailed: to(WalkthroughMessage.NARRATION_FAILED),
+    showClip: to(WalkthroughMessage.CLIP_STATE),
+    focusReply: () => post({ type: WalkthroughMessage.FOCUS_REPLY })
   } satisfies StepSurface;
 }

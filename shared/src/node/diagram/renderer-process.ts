@@ -1,12 +1,11 @@
-import { spawn } from "node:child_process";
+import { execFile } from "node:child_process";
 import { chmod } from "node:fs/promises";
 
-import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
+import { IS_WINDOWS, NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
 
 const RENDER_TIMEOUT_MS = 15_000;
 const MOST_OUTPUT_BYTES = 16 * 1024 * 1024;
 const EXECUTABLE_MODE = 0o755;
-const FAILED_EXIT = 1;
 
 /** The file name of the renderer binary on a platform: Cargo names it `mermaid-svg`, with `.exe` on Windows. */
 export function rendererFileName(platform: NodeJS.Platform) {
@@ -17,7 +16,7 @@ export function rendererFileName(platform: NodeJS.Platform) {
 export type RunRenderer = (call: { binary: string; request: string }) => Promise<string>;
 
 async function makeExecutable(binary: string) {
-  if (process.platform === NodePlatform.WINDOWS) {
+  if (IS_WINDOWS) {
     return;
   }
 
@@ -29,36 +28,24 @@ async function makeExecutable(binary: string) {
 export async function runRendererProcess({ binary, request }: Parameters<RunRenderer>[0]) {
   await makeExecutable(binary);
   return await new Promise<string>((resolve, reject) => {
-    const child = spawn(binary, [], {
-      stdio: ["pipe", "pipe", "pipe"],
-      windowsHide: true,
-      timeout: RENDER_TIMEOUT_MS
-    });
-    const output: Buffer[] = [];
-    const errors: Buffer[] = [];
-    let outputBytes = 0;
-    child.stdout.on("data", (chunk: Buffer) => {
-      outputBytes += chunk.length;
-
-      if (outputBytes > MOST_OUTPUT_BYTES) {
-        child.kill();
-        return;
+    const { stdin } = execFile(
+      binary,
+      [],
+      {
+        maxBuffer: MOST_OUTPUT_BYTES,
+        timeout: RENDER_TIMEOUT_MS,
+        windowsHide: true
+      },
+      (error, stdout, stderr) => {
+        if (error === null) {
+          resolve(stdout);
+        } else {
+          reject(new Error(stderr.trim() || error.message));
+        }
       }
-
-      output.push(chunk);
-    });
-    child.stderr.on("data", (chunk: Buffer) => errors.push(chunk));
-    child.on("error", reject);
-    child.on("close", code => {
-      if (code === 0) {
-        resolve(Buffer.concat(output).toString("utf8"));
-        return;
-      }
-
-      const message = Buffer.concat(errors).toString("utf8").trim();
-      reject(new Error(message || `the renderer exited with code ${code ?? FAILED_EXIT}`));
-    });
-    child.stdin.on("error", reject);
-    child.stdin.end(request);
+    );
+    // A renderer that is gone before it read the request is reported by its exit
+    stdin?.on("error", () => undefined);
+    stdin?.end(request);
   });
 }

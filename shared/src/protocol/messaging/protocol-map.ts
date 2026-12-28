@@ -81,8 +81,6 @@ export const WalkthroughMessage = {
   FOCUS_REPLY: "focusReply"
 } as const;
 
-export type WalkthroughMessageName = (typeof WalkthroughMessage)[keyof typeof WalkthroughMessage];
-
 export type { GetDataType };
 
 /** Page to host. Mirrors the Kotlin `PageMessage` (minus the JCEF-only tooltip, cursor and height) plus `ready`. */
@@ -165,29 +163,20 @@ export type StepHostMap = Pick<
   | typeof WalkthroughMessage.FOCUS_REPLY
 >;
 
-/** `{ type }` for a message that carries nothing, `{ type, ...fields }` for one that does. */
-export type FlatMessage<Name extends WalkthroughMessageName, Data> = [Data] extends [undefined]
-  ? { readonly type: Name }
-  : { readonly type: Name } & Readonly<Data>;
+/** One message of the page-to-host map as it is on the wire: `{ type }` when it carries nothing. */
+export type PageWire<Name extends keyof WalkthroughProtocolMap> =
+  GetDataType<WalkthroughProtocolMap[Name]> extends undefined
+    ? { readonly type: Name }
+    : { readonly type: Name } & Readonly<GetDataType<WalkthroughProtocolMap[Name]>>;
 
-/** The messages the host sends as `{ type, ...fields }` rather than `{ type, data }`. */
-export const FLAT_HOST_MESSAGES = [WalkthroughMessage.FOCUS_REPLY] as const;
-
-export type FlatHostName = (typeof FLAT_HOST_MESSAGES)[number];
-
-/** One message of a page-to-host map as it is on the wire. */
-export type PageWire<Name extends keyof WalkthroughProtocolMap> = FlatMessage<
-  Name,
-  GetDataType<WalkthroughProtocolMap[Name]>
->;
-
-/** One message of the host-to-page map as it is on the wire. */
-export type HostWire<Name extends keyof HostProtocolMap> = Name extends FlatHostName
-  ? FlatMessage<Name, GetDataType<HostProtocolMap[Name]>>
-  : {
-      readonly type: Name;
-      readonly data: GetDataType<HostProtocolMap[Name]>;
-    };
+/** One message of the host-to-page map as it is on the wire: `{ type }` when it carries nothing. */
+type HostWire<Name extends keyof HostProtocolMap> =
+  GetDataType<HostProtocolMap[Name]> extends undefined
+    ? { readonly type: Name }
+    : {
+        readonly type: Name;
+        readonly data: GetDataType<HostProtocolMap[Name]>;
+      };
 
 /** Every message of a subset of the host-to-page map as it is on the wire. */
 export type HostWireOf<Map extends Partial<HostProtocolMap>> = {

@@ -1,6 +1,6 @@
 import { CATALOGS } from "./catalogs.ts";
 import { expandMessage } from "./get-message.ts";
-import { DEFAULT_LOCALE, LOCALES } from "./locale.ts";
+import { DEFAULT_LOCALE } from "./locale.ts";
 import type { SupportedLocale } from "./locale.ts";
 
 /** The prefix of the catalog keys a host's manifest names (`%manifest_...%` in `package.json`). */
@@ -25,5 +25,3 @@ export function manifestBundle(locale: SupportedLocale) {
 export function manifestBundleFile(locale: SupportedLocale) {
   return locale === DEFAULT_LOCALE ? "package.nls.json" : `package.nls.${locale}.json`;
 }
-
-export const MANIFEST_LOCALES = LOCALES;

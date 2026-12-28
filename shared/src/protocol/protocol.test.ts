@@ -5,7 +5,6 @@ import {
   clipStateSchema,
   definePageMessaging,
   narrationViewSchema,
-  parseHostMessage,
   parseWebviewMessage,
   WalkthroughMessage
 } from "./index.ts";
@@ -216,12 +215,11 @@ const chatState = {
 };
 
 describe("host messages", () => {
-  it("accepts a chat state in both the schema and the parser", () => {
+  it("accepts a chat state", () => {
     expect(chatViewSchema.safeParse(chatState.data).success).toBe(true);
-    expect(parseHostMessage(chatState)?.type).toBe("state");
   });
 
-  it("accepts the step messages", () => {
+  it("accepts a narration", () => {
     const narration = {
       type: "narration",
       data: {
@@ -238,18 +236,6 @@ describe("host messages", () => {
       }
     };
     expect(narrationViewSchema.safeParse(narration.data).success).toBe(true);
-    expect(parseHostMessage(narration)?.type).toBe("narration");
-    expect(parseHostMessage({ type: "focusReply" })).toEqual({ type: "focusReply" });
-  });
-
-  it("drops unknown host messages", () => {
-    expect(
-      parseHostMessage({
-        type: "bogus",
-        data: {}
-      })
-    ).toBeUndefined();
-    expect(parseHostMessage("nope")).toBeUndefined();
   });
 });
 
@@ -313,6 +299,10 @@ describe("the page's messaging", () => {
         text: null
       }
     ]);
+    const focused: unknown[] = [];
+    messaging.onMessage(WalkthroughMessage.FOCUS_REPLY, message => focused.push(message.type));
+    arrive({ type: "focusReply" });
+    expect(focused).toEqual(["focusReply"]);
     stop();
     expect(isListening()).toBe(false);
   });
@@ -331,7 +321,6 @@ describe("clip state", () => {
 
   it("is read as sent", () => {
     expect(clipStateSchema.safeParse(state.data).success).toBe(true);
-    expect(parseHostMessage(state)).toEqual(state);
   });
 
   it("is refused when the clip is unknown or the position is no number", () => {
@@ -349,7 +338,7 @@ describe("clip state", () => {
         positionMs: "soon"
       }
     };
-    expect(parseHostMessage(unknownClip)).toBeUndefined();
-    expect(parseHostMessage(badPosition)).toBeUndefined();
+    expect(clipStateSchema.safeParse(unknownClip.data).success).toBe(false);
+    expect(clipStateSchema.safeParse(badPosition.data).success).toBe(false);
   });
 });

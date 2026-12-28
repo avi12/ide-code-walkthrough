@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import type { WalkthroughStep } from "@/shared/src/model.ts";
 import { lineRange, projectPath } from "@/shared/src/walkthrough/model/brands.ts";
-import { validateJson } from "@/shared/src/walkthrough/model/schemas.ts";
 import { areaName } from "@/shared/src/walkthrough/tracking/area.ts";
 
 import { findFencedBlocks, splitLines } from "./fenced-blocks.ts";
@@ -173,13 +172,7 @@ describe("parseAnswer", () => {
     const prompt = questionPrompt("How does it start?");
     const example = findFencedBlocks(splitLines(prompt)).filter(block => block.tag === BLOCK_TAG);
     expect(example.length).toBe(1);
-    expect(
-      validateJson({
-        name: "walkthrough",
-        json: example[0]?.content ?? ""
-      }).kind
-    ).toBe("valid");
-    expect(parseAnswer(prompt).walkthrough).toBeDefined();
+    expect(parseAnswer(prompt).walkthrough?.steps).toHaveLength(1);
   });
 
   it("missing end line means a one-line range, missing title means the default", () => {

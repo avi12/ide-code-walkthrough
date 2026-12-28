@@ -1,5 +1,5 @@
 import { brand } from "@/shared/src/brand.ts";
-import type { HostAudio } from "@/shared/src/host/index.ts";
+import type { ClipPlayback } from "@/shared/src/host/audio/host-clip-playback.ts";
 // The agent, narration and answer both hosts' tests script; nothing here needs an editor.
 import type { AgentBackend, AgentEvent, AgentRequest, NarrationClip, VoiceName } from "@/shared/src/index.ts";
 import { createAgentRegistry } from "@/shared/src/node/index.ts";
@@ -47,41 +47,17 @@ export interface FakeBackend extends AgentBackend {
   readonly cancelled: { count: number };
 }
 
-/** A backend that answers every prompt by streaming progress, a text delta and then `answer`. */
-export function fakeBackend({ answer, failure }: { answer: string; failure?: string }) {
+/** A backend that records what it is asked and does what `respond` says. */
+function recordingBackend(respond: (onEvent: (event: AgentEvent) => void) => void) {
   const requests: AgentRequest[] = [];
   const cancelled = { count: 0 };
   return {
     agent: "ollama",
     requests,
     cancelled,
-    start({ request, onEvent }: { request: AgentRequest; onEvent: (event: AgentEvent) => void }) {
+    start({ request, onEvent }) {
       requests.push(request);
-      const events: AgentEvent[] = [
-        {
-          type: "progress",
-          text: "Reading the code"
-        },
-        {
-          type: "delta",
-          text: "Here is"
-        },
-        failure === undefined
-          ? {
-              type: "finished",
-              text: answer,
-              sessionId: undefined
-            }
-          : {
-              type: "failed",
-              message: failure
-            }
-      ];
-      queueMicrotask(() => {
-        for (const event of events) {
-          onEvent(event);
-        }
-      });
+      respond(onEvent);
       return {
         cancel() {
           cancelled.count += 1;
@@ -91,23 +67,40 @@ export function fakeBackend({ answer, failure }: { answer: string; failure?: str
   } satisfies FakeBackend;
 }
 
+/** A backend that answers every prompt by streaming progress, a text delta and then `answer`. */
+export function fakeBackend({ answer, failure }: { answer: string; failure?: string }) {
+  return recordingBackend(onEvent => {
+    const events: AgentEvent[] = [
+      {
+        type: "progress",
+        text: "Reading the code"
+      },
+      {
+        type: "delta",
+        text: "Here is"
+      },
+      failure === undefined
+        ? {
+            type: "finished",
+            text: answer,
+            sessionId: undefined
+          }
+        : {
+            type: "failed",
+            message: failure
+          }
+    ];
+    queueMicrotask(() => {
+      for (const event of events) {
+        onEvent(event);
+      }
+    });
+  });
+}
+
 /** A backend whose run never ends until it is cancelled. */
 export function holdingBackend() {
-  const requests: AgentRequest[] = [];
-  const cancelled = { count: 0 };
-  return {
-    agent: "ollama",
-    requests,
-    cancelled,
-    start({ request }) {
-      requests.push(request);
-      return {
-        cancel() {
-          cancelled.count += 1;
-        }
-      };
-    }
-  } satisfies FakeBackend;
+  return recordingBackend(() => undefined);
 }
 
 /** Only a non-CLI agent resolves, and always to `backend`; no CLI is installed. */
@@ -137,12 +130,8 @@ export function fakeNarration() {
     narrate(request) {
       texts.push(request.text);
       return Promise.resolve({
-        kind: "ready",
-        outcome: {
-          kind: "spoken",
-          clip,
-          voice: request.voice
-        }
+        kind: "spoken",
+        clip
       });
     },
     voices: () =>
@@ -178,16 +167,14 @@ export function fakeAudio() {
     loaded,
     commands,
     audio: {
-      clips: {
-        load(request) {
-          loaded.push(request);
-          return Promise.resolve({ kind: "loaded" } as const);
-        },
-        handle(command) {
-          commands.push(command);
-        },
-        dispose() {}
-      }
-    } satisfies HostAudio
+      load(request) {
+        loaded.push(request);
+        return Promise.resolve({ kind: "loaded" } as const);
+      },
+      handle(command) {
+        commands.push(command);
+      },
+      dispose() {}
+    } satisfies ClipPlayback
   };
 }

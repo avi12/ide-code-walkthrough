@@ -112,38 +112,24 @@ function isMarkedToken(token: Token): token is MarkedToken {
 }
 
 function rawInline(token: Token) {
-  return [
-    {
-      kind: InlineKind.TEXT,
-      text: token.raw
-    }
-  ] satisfies readonly Inline[];
+  return {
+    kind: InlineKind.TEXT,
+    text: token.raw
+  } satisfies Inline;
 }
 
-function rawBlock(token: Token) {
-  return [
-    {
-      kind: BlockKind.PARAGRAPH,
-      children: rawInline(token)
-    }
-  ] satisfies readonly Block[];
-}
-
-function inlines({ tokens, fallback }: { tokens: readonly Token[] | undefined; fallback: string }) {
-  if (!tokens || tokens.length === 0) {
-    return (
-      fallback === ""
-        ? []
-        : [
-            {
-              kind: InlineKind.TEXT,
-              text: fallback
-            }
-          ]
-    ) satisfies readonly Inline[];
-  }
-
-  const parsed: Inline[] = tokens.flatMap(inline);
+/** What a token's text holds: its own tokens, or the plain text where the lexer made none. */
+function inlines({ tokens, text }: { readonly tokens?: readonly Token[] | undefined; readonly text: string }) {
+  const plain: readonly Inline[] =
+    text === ""
+      ? []
+      : [
+          {
+            kind: InlineKind.TEXT,
+            text
+          }
+        ];
+  const parsed: readonly Inline[] = tokens?.length ? tokens.flatMap<Inline>(inline) : plain;
   return parsed;
 }
 
@@ -155,87 +141,60 @@ function markedInline(token: MarkedToken) {
   switch (token.type) {
     case "strong":
     case "em":
-    case "del": {
-      const { text } = token;
-      const tokens = "tokens" in token ? token.tokens : undefined;
-      return [
-        {
-          kind: token.type,
-          children: inlines({
-            tokens,
-            fallback: text
-          })
-        }
-      ] satisfies readonly Inline[];
-    }
+    case "del":
+      return {
+        kind: token.type,
+        children: inlines(token)
+      } satisfies Inline;
     case "codespan":
-      return [
-        {
-          kind: InlineKind.CODE,
-          text: token.text
-        }
-      ] satisfies readonly Inline[];
+      return {
+        kind: InlineKind.CODE,
+        text: token.text
+      } satisfies Inline;
     case "link": {
-      const { href, tokens, text } = token;
-      const children = inlines({
-        tokens,
-        fallback: text
-      });
-      return (
-        isWebLink(href)
-          ? [
-              {
-                kind: InlineKind.LINK,
-                href,
-                children
-              }
-            ]
-          : children
-      ) satisfies readonly Inline[];
+      const { href } = token;
+      const children = inlines(token);
+      return isWebLink(href)
+        ? ({
+            kind: InlineKind.LINK,
+            href,
+            children
+          } satisfies Inline)
+        : children;
     }
     case "image":
-      return [
-        {
-          kind: InlineKind.TEXT,
-          text: token.text
-        }
-      ] satisfies readonly Inline[];
+      return {
+        kind: InlineKind.TEXT,
+        text: token.text
+      } satisfies Inline;
     case "br":
-      return [{ kind: InlineKind.BREAK }] satisfies readonly Inline[];
+      return { kind: InlineKind.BREAK } satisfies Inline;
     case "escape":
-    case "text": {
-      const { text } = token;
-      const tokens = "tokens" in token ? token.tokens : undefined;
-      return (
-        tokens
-          ? inlines({
-              tokens,
-              fallback: text
-            })
-          : [
-              {
-                kind: InlineKind.TEXT,
-                text
-              }
-            ]
-      ) satisfies readonly Inline[];
-    }
+    case "text":
+      return inlines(token);
     default:
       return rawInline(token);
   }
 }
 
 function blocks(tokens: readonly Token[]) {
-  const parsed: Block[] = tokens.flatMap<Block>(block);
+  const parsed: readonly Block[] = tokens.flatMap<Block>(block);
   return parsed;
 }
 
-function listStart({ isOrdered, start }: { isOrdered: boolean; start: number | "" }) {
-  if (!isOrdered) {
+function listStart({ ordered, start }: Tokens.List) {
+  if (!ordered) {
     return undefined;
   }
 
   return start === "" ? 1 : start;
+}
+
+function rawBlock(token: Token) {
+  return {
+    kind: BlockKind.PARAGRAPH,
+    children: [rawInline(token)]
+  } satisfies Block;
 }
 
 function block(token: Token) {
@@ -244,49 +203,22 @@ function block(token: Token) {
 
 function markedBlock(token: MarkedToken) {
   switch (token.type) {
-    case "heading": {
-      const { depth, tokens, text } = token;
-      return [
-        {
-          kind: BlockKind.HEADING,
-          depth,
-          children: inlines({
-            tokens,
-            fallback: text
-          })
-        }
-      ] satisfies readonly Block[];
-    }
-    case "paragraph": {
-      const { text } = token;
-      const tokens = "tokens" in token ? token.tokens : undefined;
-      return [
-        {
-          kind: BlockKind.PARAGRAPH,
-          children: inlines({
-            tokens,
-            fallback: text
-          })
-        }
-      ] satisfies readonly Block[];
-    }
-    case "text": {
-      const { text } = token;
-      const tokens = "tokens" in token ? token.tokens : undefined;
-      return [
-        {
-          kind: BlockKind.PARAGRAPH,
-          children: inlines({
-            tokens,
-            fallback: text
-          })
-        }
-      ] satisfies readonly Block[];
-    }
+    case "heading":
+      return {
+        kind: BlockKind.HEADING,
+        depth: token.depth,
+        children: inlines(token)
+      } satisfies Block;
+    case "paragraph":
+    case "text":
+      return {
+        kind: BlockKind.PARAGRAPH,
+        children: inlines(token)
+      } satisfies Block;
     case "code": {
       const { lang, text } = token;
       const isMermaid = lang?.trim().split(/\s/)[0]?.toLowerCase() === "mermaid";
-      return [
+      return (
         isMermaid
           ? {
               kind: BlockKind.MERMAID,
@@ -296,49 +228,30 @@ function markedBlock(token: MarkedToken) {
               kind: BlockKind.CODE,
               text
             }
-      ] satisfies readonly Block[];
+      ) satisfies Block;
     }
-    case "list": {
-      const { ordered, start, items } = token;
-      return [
-        {
-          kind: BlockKind.LIST,
-          start: listStart({
-            isOrdered: ordered,
-            start
-          }),
-          items: items.map(item => blocks(item.tokens))
-        }
-      ] satisfies readonly Block[];
-    }
+    case "list":
+      return {
+        kind: BlockKind.LIST,
+        start: listStart(token),
+        items: token.items.map(item => blocks(item.tokens))
+      } satisfies Block;
     case "blockquote":
-      return [
-        {
-          kind: BlockKind.QUOTE,
-          children: blocks(token.tokens)
-        }
-      ] satisfies readonly Block[];
-    case "table": {
-      const { header, rows } = token;
-      function cell(value: Tokens.TableCell) {
-        return inlines({
-          tokens: value.tokens,
-          fallback: value.text
-        });
-      }
-      return [
-        {
-          kind: BlockKind.TABLE,
-          head: header.map(cell),
-          rows: rows.map(row => row.map(cell))
-        }
-      ] satisfies readonly Block[];
-    }
+      return {
+        kind: BlockKind.QUOTE,
+        children: blocks(token.tokens)
+      } satisfies Block;
+    case "table":
+      return {
+        kind: BlockKind.TABLE,
+        head: token.header.map(inlines),
+        rows: token.rows.map(row => row.map(inlines))
+      } satisfies Block;
     case "hr":
-      return [{ kind: BlockKind.RULE }] satisfies readonly Block[];
+      return { kind: BlockKind.RULE } satisfies Block;
     case "space":
     case "def":
-      return [] satisfies readonly Block[];
+      return [];
     default:
       return rawBlock(token);
   }

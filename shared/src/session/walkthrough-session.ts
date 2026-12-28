@@ -1,11 +1,11 @@
+import { followUpPrompt, questionPrompt, reloadPrompt, stepQuestionPrompt } from "@/shared/src/index.ts";
 import type { AgentId, ChatId, ReliedPath, StepCursor, RecentChat as StoredChat } from "@/shared/src/index.ts";
 import { Role } from "@/shared/src/model.ts";
 
 import type { AgentConversation } from "./agent/agent-conversation.ts";
 import { AnswerTargetKind } from "./agent/agent-conversation.ts";
-import type { PromptBuilder } from "./agent/agent-ports.ts";
-import type { SessionListener, SessionStore } from "./state/session-store.ts";
-import { currentStep, moveBy, moveTo, walkthroughOf } from "./state/snapshot.ts";
+import type { SessionStore } from "./state/session-store.ts";
+import { currentStep, IDLE, moveBy, moveTo, walkthroughOf } from "./state/snapshot.ts";
 import { encodeSwapState } from "./state/swap-state.ts";
 import type { SwapState } from "./state/swap-state.ts";
 
@@ -19,7 +19,6 @@ export interface ChatHistory {
 export interface SessionParts {
   readonly store: SessionStore;
   readonly conversation: AgentConversation;
-  readonly prompts: PromptBuilder;
   readonly history: ChatHistory;
   /** Makes `agent` the chosen agent (a reopened chat continues with the agent that answered it). */
   readonly chooseAgent: (agent: AgentId | undefined) => Promise<void>;
@@ -27,10 +26,6 @@ export interface SessionParts {
 
 /** One workspace's walkthrough chat: the entry point every UI calls. State lives in the store. */
 export function createWalkthroughSession(parts: SessionParts) {
-  function subscribe(listener: SessionListener) {
-    return parts.store.subscribe(listener);
-  }
-
   async function ask(question: string) {
     const text = question.trim();
     if (text === "") {
@@ -41,7 +36,7 @@ export function createWalkthroughSession(parts: SessionParts) {
       role: Role.USER,
       text
     });
-    await parts.conversation.send({ prompt: parts.prompts.question(text) });
+    await parts.conversation.send({ prompt: questionPrompt(text) });
   }
 
   /** A reply about the step on screen joins that step's conversation; without a step it is a turn of the chat. */
@@ -51,7 +46,7 @@ export function createWalkthroughSession(parts: SessionParts) {
       return;
     }
 
-    const { store, conversation, prompts } = parts;
+    const { store, conversation } = parts;
     const { cursor } = parts.store.current;
     const step = currentStep(parts.store.current);
     if (cursor === undefined || step === undefined) {
@@ -60,7 +55,7 @@ export function createWalkthroughSession(parts: SessionParts) {
         text: trimmed
       });
       await conversation.send({
-        prompt: prompts.followUp({
+        prompt: followUpPrompt({
           text: trimmed,
           step: undefined
         })
@@ -76,7 +71,7 @@ export function createWalkthroughSession(parts: SessionParts) {
       }
     });
     await conversation.send({
-      prompt: prompts.stepQuestion({
+      prompt: stepQuestionPrompt({
         text: trimmed,
         step
       }),
@@ -106,7 +101,7 @@ export function createWalkthroughSession(parts: SessionParts) {
     }
 
     await parts.conversation.send({
-      prompt: parts.prompts.reload({
+      prompt: reloadPrompt({
         walkthrough,
         fromIndex: cursor.stepIndex,
         changed
@@ -124,27 +119,15 @@ export function createWalkthroughSession(parts: SessionParts) {
     parts.conversation.cancel();
     parts.store.update(snapshot => ({
       ...snapshot,
-      isBusy: false,
-      progress: undefined,
-      streamingText: "",
-      answering: undefined
+      ...IDLE
     }));
   }
 
-  function next() {
+  function move(delta: 1 | -1) {
     parts.store.update(snapshot =>
       moveBy({
         snapshot,
-        delta: 1
-      })
-    );
-  }
-
-  function previous() {
-    parts.store.update(snapshot =>
-      moveBy({
-        snapshot,
-        delta: -1
+        delta
       })
     );
   }
@@ -225,21 +208,17 @@ export function createWalkthroughSession(parts: SessionParts) {
     parts.conversation.adopt(run);
   }
 
-  async function refresh() {
-    await parts.conversation.refreshAgent();
-  }
-
   return {
     get current() {
       return parts.store.current;
     },
-    subscribe,
+    subscribe: parts.store.subscribe,
     ask,
     reply,
     reload,
     cancel,
-    next,
-    previous,
+    next: () => move(1),
+    previous: () => move(-1),
     goTo,
     reset,
     openChat,
@@ -247,7 +226,7 @@ export function createWalkthroughSession(parts: SessionParts) {
     takeOver,
     handOverRun,
     resumeRun,
-    refresh
+    refresh: parts.conversation.refreshAgent
   };
 }
 

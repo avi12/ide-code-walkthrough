@@ -1,13 +1,12 @@
 import { translate } from "@/shared/src/i18n/index.ts";
 import type { TurnId } from "@/shared/src/index.ts";
-import type { AnswerNarrationFailedView, AnswerNarrationView, ChatHostMessage } from "@/shared/src/protocol/index.ts";
+import type { AnswerNarrationFailedView, AnswerNarrationView } from "@/shared/src/protocol/index.ts";
 import { WalkthroughMessage } from "@/shared/src/protocol/messaging/protocol-map.ts";
 
 import type { SendToHost } from "./step-session.svelte.ts";
 
-/** Asks the host for the audio of one plain answer and keeps what came of it; whoever shows it plays `source`. */
+/** Asks the host for the audio of one plain answer and keeps what came of it; whoever shows it plays `clip`. */
 export class AnswerAudio {
-  source = $state<string>();
   status = $state("");
   isRequested = $state(false);
   /** The clip as the host sent it, for a host that plays it without a URL. */
@@ -32,17 +31,6 @@ export class AnswerAudio {
     });
   }
 
-  /** The chat page's line: each message of the union is one of the updates below. */
-  receive(message: ChatHostMessage) {
-    if (message.type === WalkthroughMessage.ANSWER_NARRATION) {
-      this.showNarration(message.data);
-    }
-
-    if (message.type === WalkthroughMessage.ANSWER_NARRATION_FAILED) {
-      this.showFailure(message.data);
-    }
-  }
-
   showNarration(view: AnswerNarrationView) {
     if (view.turn !== this.turn) {
       return;
@@ -52,7 +40,6 @@ export class AnswerAudio {
       audio: view.audio,
       mimeType: view.mimeType
     };
-    this.source = `data:${view.mimeType};base64,${view.audio}`;
     this.status = "";
   }
 
@@ -65,5 +52,3 @@ export class AnswerAudio {
     this.status = view.message;
   }
 }
-
-export { LISTEN_LABELS } from "@/shared/src/chat/index.ts";

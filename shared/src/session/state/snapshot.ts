@@ -23,20 +23,25 @@ export interface SessionSnapshot {
   readonly answering?: StepCursor | undefined;
 }
 
-export const EMPTY_SNAPSHOT: SessionSnapshot = {
-  turns: [],
-  cursor: undefined,
+/** What a chat shows of the agent while no answer is on its way. */
+export const IDLE = {
   isBusy: false,
   progress: undefined,
   streamingText: "",
+  answering: undefined
+} as const satisfies Partial<SessionSnapshot>;
+
+export const EMPTY_SNAPSHOT: SessionSnapshot = {
+  ...IDLE,
+  turns: [],
+  cursor: undefined,
   agent: undefined,
   offeredAgents: [],
   chatId: undefined
 };
 
-function stepsOf({ snapshot, turn }: { snapshot: SessionSnapshot; turn: TurnId }) {
-  return (snapshot.turns.find(candidate => candidate.id === turn)?.walkthrough?.steps ??
-    []) satisfies readonly WalkthroughStep[];
+function stepsOf(place: { snapshot: SessionSnapshot; turn: TurnId }) {
+  return (walkthroughOf(place)?.steps ?? []) satisfies readonly WalkthroughStep[];
 }
 
 export function currentStep(snapshot: SessionSnapshot) {
@@ -126,6 +131,7 @@ export function loaded({
   const last = turns.findLast(turn => turn.walkthrough !== undefined);
   const atStart = {
     ...snapshot,
+    ...IDLE,
     turns,
     cursor:
       last === undefined
@@ -134,10 +140,6 @@ export function loaded({
             turn: last.id,
             stepIndex: 0
           },
-    isBusy: false,
-    progress: undefined,
-    streamingText: "",
-    answering: undefined,
     chatId: id
   } satisfies SessionSnapshot;
   return cursor === undefined
@@ -213,12 +215,9 @@ export function withStepMessage({
 export function cleared(snapshot: SessionSnapshot) {
   return {
     ...snapshot,
+    ...IDLE,
     turns: [],
     cursor: undefined,
-    isBusy: false,
-    progress: undefined,
-    streamingText: "",
-    answering: undefined,
     chatId: undefined
   } satisfies SessionSnapshot;
 }
