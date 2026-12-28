@@ -4,12 +4,19 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/avi12/ide-code-walkthrough/ci.yml?branch=main&logo=github&label=CI)](https://github.com/avi12/ide-code-walkthrough/actions/workflows/ci.yml)
 [![license](https://img.shields.io/github/license/avi12/ide-code-walkthrough)](LICENSE)
 
-Ask a coding agent how something in your project works, and follow the answer as a step-by-step walkthrough beside the code, read aloud. For JetBrains IDEs (WebStorm, IntelliJ IDEA and the rest), VS Code and Visual Studio.
+<!-- store:start -->
+
+Ask a coding agent how something in your project works, and follow the answer as a step-by-step walkthrough beside the code, read aloud.
 
 - Works with the agent you already have: Claude Code, Codex, GitHub Copilot, OpenCode and other ACP agents
 - Each step highlights its lines in the editor, with an optional diagram, and is narrated
 - Ask follow-up questions about any step; type or dictate them
+- When the code behind a step changes, the walkthrough can rewrite the step
 - English, Hebrew and French
+
+<!-- store:end -->
+
+For JetBrains IDEs (WebStorm, IntelliJ IDEA and the rest), VS Code and Visual Studio.
 
 ## Install
 
@@ -17,6 +24,8 @@ No store release yet. Download the latest build from the [CI artifacts](https://
 
 - **JetBrains:** Settings → Plugins → ⚙ → Install Plugin from Disk, pick the `.zip`
 - **VS Code:** `code --install-extension code-walkthrough-vscode-0.0.1.vsix`
+
+<!-- store:start -->
 
 ## Quick start
 
@@ -26,9 +35,20 @@ No store release yet. Download the latest build from the [CI artifacts](https://
 4. Ask "How does the login flow work?"
 5. Step through the answer with the arrows, or let it play
 
+Ctrl+Alt+Shift+W asks from the editor, about the selected code when there is a selection; Ctrl+Alt+Shift+] and Ctrl+Alt+Shift+[ go to the next and the previous step.
+
 ## Narration
 
-Steps are read aloud by Microsoft Edge's Read Aloud voices, which Code Walkthrough reaches the way Edge does. This is an unofficial use of a Microsoft online service: Code Walkthrough is not affiliated with or endorsed by Microsoft, the text of each step is sent to Microsoft to be spoken, the service's own terms apply, and it may change or stop working at any time. Narration can be turned off in the settings.
+Steps are read aloud by the voice you pick in the settings:
+
+- **Microsoft**: Edge's Read Aloud voices, over 300 in many languages, which Code Walkthrough reaches the way Edge does. One of these is the default
+- **Google**: the 13 voices of Gemini's Listen button. Ten read any language, finding it out from the text; Polaris, Flare and Glow read English
+
+The text of each step is sent to the company whose voice you picked, and to no other: Code Walkthrough never moves you from one company to the other, not even when a voice fails or a text is in another language. Google is asked for nothing until you pick one of its voices.
+
+Both are unofficial uses of online services: Code Walkthrough is not affiliated with or endorsed by Microsoft or Google, each service's own terms apply, and either may change or stop working at any time. Narration can be turned off in the settings.
+
+<!-- store:end -->
 
 ## Development
 

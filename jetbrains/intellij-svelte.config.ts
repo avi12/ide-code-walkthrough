@@ -1,7 +1,9 @@
 import { defineConfig } from "intellij-svelte/entrypoints";
 
 import { sharedAliases } from "./scripts/aliases.ts";
+import { readListing } from "./scripts/listing.ts";
 
+const { description, changeNotes } = readListing();
 const config = defineConfig({
   // The plugin's assets (icons, the diagram renderer) are written before the host is generated, and the shared sources the plugin imports are watched
   prebuild: "bun scripts/build-web.ts",
@@ -29,10 +31,20 @@ const config = defineConfig({
       name: "Avi",
       url: "https://github.com/avi12"
     },
-    description:
-      "Ask your coding agent how something in the project works and get a guided walkthrough of the code, read aloud, with a card under the lines it explains",
+    description,
     version: "0.0.1"
   },
+  ...(changeNotes !== undefined && {
+    declarative: {
+      changeNotes
+    }
+  }),
+  resources: [
+    {
+      from: "icons/store/pluginIcon.svg",
+      to: "META-INF/pluginIcon.svg"
+    }
+  ],
   actionGroups: [
     {
       id: "walkthrough",

@@ -30,6 +30,8 @@
     "lint": "avi12-lint",
     "lint:fix": "avi12-lint --fix",
     "build:renderer": "bun shared/scripts/build-renderer.ts",
+    "listing:notes": "bun shared/scripts/listing.ts notes",
+    "listing:pages": "bun shared/scripts/listing.ts pages",
     "build:vscode": "bun run --filter code-walkthrough-vscode build",
     "dev:vscode": "bun shared/scripts/frameworks.ts status && bun run --filter code-walkthrough-vscode dev",
     "dev:vscode:sandbox": "bun shared/scripts/frameworks.ts status && bun run --filter code-walkthrough-vscode dev:sandbox",

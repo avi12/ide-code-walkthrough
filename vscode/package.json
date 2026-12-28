@@ -35,7 +35,7 @@
     "i18n:nls": "bun scripts/generate-nls.ts",
     "build:renderer": "bun ../shared/scripts/build-renderer.ts assets/native",
     "build": "bun run build:renderer && vscode-svelte build",
-    "package": "bun run build && vsce package --no-dependencies",
+    "package": "bun ../shared/scripts/listing.ts notes && bun run build && vsce package --no-dependencies",
     "dev": "bun run build:renderer && vscode-svelte dev",
     "dev:sandbox": "bun run build:renderer && vscode-svelte dev --sandbox",
     "install:dev": "vscode-svelte install"
@@ -675,6 +675,11 @@
     "onCommand:codeWalkthrough.ask",
     "onStartupFinished"
   ],
+  "icon": "assets/icon.png",
+  "galleryBanner": {
+    "color": "#0B1F3A",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.105.0"
   },

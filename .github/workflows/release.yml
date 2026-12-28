@@ -1,5 +1,7 @@
-# Builds the JetBrains plugin and the VS Code extension for a pushed version tag and publishes them as a GitHub release,
-# with that version's CHANGELOG section as the notes. Same setup as ci.yml
+# Builds the JetBrains plugin and the VS Code extension for a pushed version tag and publishes them as a GitHub release.
+# Its notes are written as changes are made, in the draft release `next`, which this publishes under the version's tag;
+# there is no changelog file. Start the draft for the version after with `gh release create next --draft`. Same setup as
+# ci.yml
 name: release
 
 on:
@@ -21,6 +23,9 @@ env:
   PRIVATE_KEY_PASSWORD: ${{ secrets.JETBRAINS_PRIVATE_KEY_PASSWORD }}
   VSCE_PAT: ${{ secrets.VSCE_PAT }}
   OVSX_PAT: ${{ secrets.OVSX_PAT }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  DRAFT: next
 
 jobs:
   release:
@@ -28,6 +33,14 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
+      - name: Check that the release notes are written
+        shell: bash
+        run: |
+          notes="$(gh release view "$DRAFT" --json body --jq .body)"
+          if [ -z "$notes" ]; then
+            echo "The draft release $DRAFT has no notes" >&2
+            exit 1
+          fi
       - uses: actions/checkout@v7
         with:
           path: ide-code-walkthrough
@@ -54,6 +67,9 @@ jobs:
           restore-keys: intellij-svelte-ides-${{ runner.os }}-
       - run: bun install --frozen-lockfile
         working-directory: ide-code-walkthrough
+      # What the stores show as "What's new"; packaging alone would only warn when it cannot read them
+      - run: bun run listing:notes --strict
+        working-directory: ide-code-walkthrough
       - run: bun run build:renderer
         working-directory: ide-code-walkthrough
       - run: bun run --filter code-walkthrough-vscode package
@@ -64,32 +80,26 @@ jobs:
         shell: bash
         working-directory: ide-code-walkthrough
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#v}"
-          awk -v heading="## [$version]" '
-            index($0, heading) == 1 { found = 1; next }
-            found && /^## \[/ { exit }
-            found { print }
-          ' CHANGELOG.md > release-notes.md
-          if [ ! -s release-notes.md ]; then
-            echo "CHANGELOG.md has no section for $version" >&2
-            exit 1
-          fi
           # Asset names say which IDE each one installs into; the label is what the release page shows
           vscode="code-walkthrough-for-vscode-$version.vsix"
           jetbrains="code-walkthrough-for-jetbrains-ides-$version.zip"
           cp "vscode/code-walkthrough-vscode-$version.vsix" "$vscode"
           cp "jetbrains/.intellij-svelte/host/build/distributions/dev.avi.walkthrough-$version.zip" "$jetbrains"
-          gh release create "$TAG" --title "$TAG" --notes-file release-notes.md --verify-tag \
+          gh release upload "$DRAFT" --clobber \
             "$vscode#VS Code (also Cursor, VSCodium)" \
             "$jetbrains#JetBrains IDEs (WebStorm, IntelliJ IDEA, ...)"
+          gh release edit "$DRAFT" --tag "$TAG" --title "$TAG" --verify-tag --draft=false --latest
       - name: JetBrains Marketplace
         if: env.PUBLISH_TOKEN != ''
         run: bun run intellij-svelte submit
         working-directory: ide-code-walkthrough/jetbrains
+      # The stores refuse an extension that asks for a proposed API; without it a step shows in VS Code's own comment box
+      - name: Leave the proposed APIs out of what the stores get
+        run: npm pkg delete enabledApiProposals
+        working-directory: ide-code-walkthrough/vscode
       - name: VS Code Marketplace
         if: env.VSCE_PAT != ''
         run: bun run vscode-svelte submit --registry marketplace --target win32-x64

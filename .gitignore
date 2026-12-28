@@ -9,6 +9,7 @@ shared/native/target/
 shared/msal/target/
 shared/speech/target/
 vscode/*.vsix
+vscode/CHANGELOG.md
 .claude/worktrees/
 .verify/
 .intellijPlatform/

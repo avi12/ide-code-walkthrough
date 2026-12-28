@@ -26,12 +26,12 @@
   },
   "scripts": {
     "build": "bun scripts/build-web.ts",
-    "dev": "bun scripts/dev.ts",
-    "package": "intellij-svelte zip",
-    "prepare:plugin": "intellij-svelte prepare --root .",
+    "dev": "bun ../shared/scripts/listing.ts pages && bun scripts/dev.ts",
+    "package": "bun ../shared/scripts/listing.ts notes && intellij-svelte zip",
+    "prepare:plugin": "bun ../shared/scripts/listing.ts pages && intellij-svelte prepare --root .",
     "compile": "tsc --noEmit && node scripts/check-svelte.ts",
     "test": "vitest run",
-    "dev:sandbox": "bun scripts/dev.ts --sandbox"
+    "dev:sandbox": "bun ../shared/scripts/listing.ts pages && bun scripts/dev.ts --sandbox"
   },
   "dependencies": {
     "intellij-svelte": "^0.0.3",
