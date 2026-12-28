@@ -15,6 +15,8 @@ export const MAX_HASHED_FILE_BYTES = 1_048_576;
 /** Hashes file bytes; `undefined` for a file that is missing, unreadable or too large to track. */
 export interface FileHasher {
   hash(file: AbsolutePath): Promise<ContentHash | undefined>;
+  /** When the file was last written, in milliseconds since the epoch; `undefined` for a missing one. */
+  modifiedAt(file: AbsolutePath): Promise<number | undefined>;
 }
 
 /** Tells when any of `files` may have changed (a watcher event or a save). */

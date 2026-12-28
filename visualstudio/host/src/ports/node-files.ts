@@ -1,15 +1,13 @@
-import { createHash } from "node:crypto";
 import { watch } from "node:fs";
 import type { FSWatcher } from "node:fs";
-import { lstat, readdir, readFile, stat } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import { posix } from "node:path";
 
-import { contentHash } from "@ide-code-walkthrough/shared";
 import type { ProjectPath } from "@ide-code-walkthrough/shared";
 import type { DirectoryEntry, ProjectFiles } from "@ide-code-walkthrough/shared/host/tools";
-import type { FileChanges, FileHasher, ReferenceFinder, ReliancePorts } from "@ide-code-walkthrough/shared/reliance";
-import { MAX_HASHED_FILE_BYTES } from "@ide-code-walkthrough/shared/reliance";
+import type { FileChanges, ReferenceFinder, ReliancePorts } from "@ide-code-walkthrough/shared/reliance";
 
+import { diskFileHasher } from "@/shared/src/node/files/disk-file-hasher.ts";
 import { splitLines } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 
 /** `path` (relative, forward slashes, "" for the root) under `root`. */
@@ -83,26 +81,6 @@ const NO_REFERENCES = {
   referencedFiles: () => Promise.resolve([])
 } satisfies ReferenceFinder;
 
-/** SHA-256 of the file's bytes; files over 1 MB are not tracked, as in VS Code. */
-const fileHasher = {
-  async hash(file) {
-    try {
-      const info = await stat(file);
-      if (info.size > MAX_HASHED_FILE_BYTES) {
-        return undefined;
-      }
-
-      return contentHash(
-        createHash("sha256")
-          .update(await readFile(file))
-          .digest("hex")
-      );
-    } catch {
-      return undefined;
-    }
-  }
-} satisfies FileHasher;
-
 /** One `fs.watch` per file; a file that can't be watched (missing) is skipped. */
 const fileChanges = {
   watch({ files, onChange }) {
@@ -132,7 +110,7 @@ const fileChanges = {
 export function nodeReliance() {
   return {
     references: NO_REFERENCES,
-    hasher: fileHasher,
+    hasher: diskFileHasher,
     changes: fileChanges
   } satisfies ReliancePorts;
 }

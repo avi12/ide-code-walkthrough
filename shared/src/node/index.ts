@@ -8,6 +8,7 @@ export * from "./cli/cli-commands.ts";
 export * from "./agents/executable-locator.ts";
 export * from "./stream-parsers/json-lines.ts";
 export * from "./models/index.ts";
+export * from "./files/disk-file-hasher.ts";
 export * from "./project-scope.ts";
 export * from "./stream-parsers/stream-parser.ts";
 export * from "./stream-parsers/stream-parsers.ts";

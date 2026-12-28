@@ -163,7 +163,7 @@ function sessionWith(backend: AgentBackend | undefined) {
       })
     },
     settings: () => readSettings({ get: () => undefined }),
-    onAnswered: (_snapshot, sessionId) => answered.push(sessionId ?? "none")
+    onAnswered: ({ sessionId }) => answered.push(sessionId ?? "none")
   });
   const session = createWalkthroughSession({
     store,

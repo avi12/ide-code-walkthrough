@@ -8,9 +8,9 @@ import { createLocator, createRelianceTracking, createStaleWatcher } from "@ide-
 import { createSessionStore } from "@ide-code-walkthrough/shared/session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { diskFileHasher } from "@/jetbrains/src/files/file-hasher.ts";
 import { watchFile } from "@/jetbrains/src/reliance/file-watch.ts";
 import { ideFileChanges } from "@/jetbrains/src/reliance/ide-reliance.ts";
+import { diskFileHasher } from "@/shared/src/node/files/disk-file-hasher.ts";
 
 const GONE = "src/node/gone.ts";
 const KEPT = "src/kept.ts";

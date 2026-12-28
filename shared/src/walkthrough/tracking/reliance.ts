@@ -1,5 +1,14 @@
 // Which steps rest on code that has changed since the walkthrough was written, and how a reload replaces them.
+import { brand } from "@/shared/src/brand.ts";
 import type { ContentHash, ReliedPath, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
+
+const HASH_LENGTH = 64;
+
+/**
+ * Stands for a file that changed while the agent was answering: which version it read is not known, and no content has
+ * this hash, so the file counts as changed.
+ */
+export const UNKNOWN_HASH = brand<ContentHash>("0".repeat(HASH_LENGTH));
 
 export interface Stale {
   /** The earliest step with a changed file; a reload starts here. */

@@ -1,3 +1,4 @@
+import { UNKNOWN_HASH } from "@/shared/src/index.ts";
 import type { ContentHash, Reliance, WalkthroughStep } from "@/shared/src/index.ts";
 
 import type { Locator } from "./locator.ts";
@@ -17,6 +18,18 @@ async function referencedBy({ references, file }: { references: ReferenceFinder;
     return await references.referencedFiles(file);
   } catch {
     return [];
+  }
+}
+
+/** The file's hash as the agent read it, when it was asked at `askedAt`. The time is read last, so no write slips by. */
+async function hashAsRead({ hasher, file, askedAt }: { hasher: FileHasher; file: AbsolutePath; askedAt: number }) {
+  try {
+    const hash = await hasher.hash(file);
+    const modifiedAt = await hasher.modifiedAt(file);
+    const isChangedSince = hash !== undefined && modifiedAt !== undefined && modifiedAt > askedAt;
+    return isChangedSince ? UNKNOWN_HASH : hash;
+  } catch {
+    return undefined;
   }
 }
 
@@ -51,8 +64,11 @@ async function closure({
 
 /** The files each step relies on: its own file and what the language server says it references, to depth 3. */
 export function createRelianceResolver(deps: ResolverDeps) {
-  /** The steps with `reliesOn` filled in. Each file is resolved and hashed once for the whole call. */
-  async function resolve(steps: readonly WalkthroughStep[]) {
+  /**
+   * The steps with `reliesOn` filled in, for an answer the agent was asked for at `askedAt`. Each file is resolved and
+   * hashed once for the whole call.
+   */
+  async function resolve({ steps, askedAt }: { steps: readonly WalkthroughStep[]; askedAt: number }) {
     const referenceCache = new Map<AbsolutePath, Promise<readonly AbsolutePath[]>>();
     const hashCache = new Map<AbsolutePath, Promise<ContentHash | undefined>>();
     function referencesOf(file: AbsolutePath) {
@@ -66,7 +82,13 @@ export function createRelianceResolver(deps: ResolverDeps) {
       return cached;
     }
     function hashOf(file: AbsolutePath) {
-      const cached = hashCache.get(file) ?? deps.hasher.hash(file).catch(() => undefined);
+      const cached =
+        hashCache.get(file) ??
+        hashAsRead({
+          hasher: deps.hasher,
+          file,
+          askedAt
+        });
       hashCache.set(file, cached);
       return cached;
     }

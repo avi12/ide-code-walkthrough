@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 
-import { contentHash } from "@ide-code-walkthrough/shared";
-import { type FileHasher, MAX_HASHED_FILE_BYTES } from "@ide-code-walkthrough/shared/reliance";
+import { contentHash } from "@/shared/src/index.ts";
+import { type FileHasher, MAX_HASHED_FILE_BYTES } from "@/shared/src/reliance/reliance-ports.ts";
 
 /** SHA-256 of a file's bytes from disk; files over 1 MB, missing or unreadable ones are not tracked. */
 export const diskFileHasher = {
@@ -18,6 +18,13 @@ export const diskFileHasher = {
           .update(await readFile(file))
           .digest("hex")
       );
+    } catch {
+      return undefined;
+    }
+  },
+  async modifiedAt(file) {
+    try {
+      return (await stat(file)).mtimeMs;
     } catch {
       return undefined;
     }

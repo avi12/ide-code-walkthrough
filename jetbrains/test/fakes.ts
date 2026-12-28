@@ -115,7 +115,8 @@ export function fakePorts({ backend, values }: { backend: AgentBackend; values: 
         referencedFiles: () => Promise.resolve([])
       },
       hasher: {
-        hash: () => Promise.resolve(undefined)
+        hash: () => Promise.resolve(undefined),
+        modifiedAt: () => Promise.resolve(undefined)
       },
       changes: {
         watch: () => ({ dispose() {} })

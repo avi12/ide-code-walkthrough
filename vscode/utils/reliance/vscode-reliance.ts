@@ -95,6 +95,13 @@ export function workspaceFileHasher() {
       } catch {
         return undefined;
       }
+    },
+    async modifiedAt(file) {
+      try {
+        return (await vscode.workspace.fs.stat(uriOf(file))).mtime;
+      } catch {
+        return undefined;
+      }
     }
   } satisfies FileHasher;
 }

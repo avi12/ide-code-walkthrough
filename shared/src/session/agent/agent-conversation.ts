@@ -49,6 +49,22 @@ export type AnswerTarget =
       readonly step: StepCursor;
     };
 
+/** An answer that has just gone into the store. */
+export interface Answered {
+  readonly snapshot: SessionSnapshot;
+  /** The agent session to continue it with. */
+  readonly sessionId: SessionId | undefined;
+  /** When the agent was asked, in milliseconds since the epoch: a file changed since then may have been read before. */
+  readonly askedAt: number;
+  /** Where the steps it replaced start; undefined for an answer that replaced none. */
+  readonly rewritten:
+    | {
+        readonly turn: TurnId;
+        readonly fromIndex: number;
+      }
+    | undefined;
+}
+
 export interface ConversationDeps {
   readonly store: SessionStore;
   readonly projectRoot: string | undefined;
@@ -57,8 +73,8 @@ export interface ConversationDeps {
   readonly settings: () => WalkthroughSettings;
   /** What questions about a step are asked with; absent means the same as the chat's. */
   readonly stepSettings?: () => WalkthroughSettings;
-  /** Called once an answer is in the store, with the agent session to continue it with. */
-  readonly onAnswered: (snapshot: SessionSnapshot, sessionId: SessionId | undefined) => void;
+  /** Called once an answer is in the store. */
+  readonly onAnswered: (answered: Answered) => void;
 }
 
 /** Runs the agent one prompt at a time and folds its events into the store. Only the newest run may write. */
@@ -70,6 +86,7 @@ export function createAgentConversation(deps: ConversationDeps) {
   let generation = 0;
   let target: AnswerTarget | undefined;
   let activeRelay: RunRelay | undefined;
+  let askedAt = 0;
 
   async function send({ prompt, into }: { prompt: string; into?: AnswerTarget }) {
     const { store, projectRoot, settings } = deps;
@@ -119,6 +136,7 @@ export function createAgentConversation(deps: ConversationDeps) {
       });
     });
     activeRelay = relay;
+    askedAt = Date.now();
     activeRun = startResumableRun({
       backend,
       request: {
@@ -145,7 +163,8 @@ export function createAgentConversation(deps: ConversationDeps) {
     return {
       run,
       relay,
-      into: target
+      into: target,
+      askedAt
     } satisfies RunHandover<AnswerTarget> | undefined;
   }
 
@@ -166,6 +185,7 @@ export function createAgentConversation(deps: ConversationDeps) {
     activeRun = value.run;
     activeRelay = isOwnRelay(value.relay) ? value.relay : adoptedRelay(value.relay);
     target = value.into;
+    askedAt = value.askedAt ?? Date.now();
     const runGeneration = generation;
     activeRelay.attach(event => {
       onEvent({
@@ -250,7 +270,7 @@ export function createAgentConversation(deps: ConversationDeps) {
   }
 
   function finish(agentText: string) {
-    const { store, parser, onAnswered } = deps;
+    const { store, parser } = deps;
     activeRun = undefined;
     store.update(snapshot => ({
       ...snapshot,
@@ -271,7 +291,7 @@ export function createAgentConversation(deps: ConversationDeps) {
           text: answer.prose
         }
       });
-      onAnswered(store.current, ownSessionId);
+      reportAnswer();
       return;
     }
 
@@ -282,7 +302,7 @@ export function createAgentConversation(deps: ConversationDeps) {
         replacement: answer.walkthrough
       })
     ) {
-      onAnswered(store.current, ownSessionId);
+      reportAnswer(into);
       return;
     }
 
@@ -302,7 +322,16 @@ export function createAgentConversation(deps: ConversationDeps) {
       }));
     }
 
-    onAnswered(store.current, ownSessionId);
+    reportAnswer();
+  }
+
+  function reportAnswer(rewritten?: Answered["rewritten"]) {
+    deps.onAnswered({
+      snapshot: deps.store.current,
+      sessionId: ownSessionId,
+      askedAt,
+      rewritten
+    });
   }
 
   /** Puts `replacement` into the walkthrough in place and keeps the cursor on the first replaced step. */
@@ -350,10 +379,11 @@ export function createAgentConversation(deps: ConversationDeps) {
   }
 
   return {
-    /** Whether the agent is rewriting stale steps that nobody asked it to by hand. */
-    get isRewritingByItself() {
+    /** The turn whose stale steps the agent is rewriting without anybody asking by hand; undefined while it is not. */
+    get selfRewrittenTurn() {
       const into = target;
-      return activeRun !== undefined && into?.kind === AnswerTargetKind.RELOAD && into.isInPlace;
+      const isRewriting = activeRun !== undefined && into?.kind === AnswerTargetKind.RELOAD && into.isInPlace;
+      return isRewriting ? into.turn : undefined;
     },
     /** The agent session the next prompt continues. */
     get sessionId() {

@@ -115,6 +115,13 @@ describe("a question answered with a walkthrough, through the IDE ports", () => 
     expect(run.editorLog).toContain("card moves after 11");
   });
 
+  it("puts the lit lines and the card away when a new chat starts", async () => {
+    await vi.waitFor(() => expect(run.editorLog).toContain("card after 5"));
+    run.host.handle({ type: "reset" });
+    await vi.waitFor(() => expect(run.editorLog).toContain("card gone"));
+    expect(run.editorLog).toContain("unmark 2-5");
+  });
+
   it("lights the sentence being spoken on top of the step", async () => {
     await vi.waitFor(() => expect(run.editorLog).toContain("card after 5"));
     run.host.handle({

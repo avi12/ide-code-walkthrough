@@ -50,7 +50,9 @@ const attachableSchema = z.looseObject({ attach: methodSchema });
 // Checked by their methods and kept as they are: a parsed copy would lose an earlier version's class
 const runHandoverSchema = z.object({
   run: z.custom<AgentRun>(createGuard(cancellableSchema)),
-  relay: z.custom<Pick<RunRelay, "attach">>(createGuard(attachableSchema))
+  relay: z.custom<Pick<RunRelay, "attach">>(createGuard(attachableSchema)),
+  /** When the agent was asked; an earlier version may not say. */
+  askedAt: z.exactOptional(z.number())
 });
 
 /** A run in progress, as one version of the extension hands it to the next. */

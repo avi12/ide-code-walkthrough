@@ -1,5 +1,6 @@
 import type { ReliedPath, Stale, TurnId, Walkthrough, WalkthroughStep } from "@/shared/src/index.ts";
 import type { StaleFromView } from "@/shared/src/protocol/index.ts";
+import type { Answered } from "@/shared/src/session/agent/agent-conversation.ts";
 import type { SessionStore } from "@/shared/src/session/state/session-store.ts";
 import { currentStep, walkthroughOf } from "@/shared/src/session/state/snapshot.ts";
 import type { SessionSnapshot } from "@/shared/src/session/state/snapshot.ts";
@@ -23,11 +24,6 @@ interface TurnStale {
 interface Tracked {
   readonly turn: TurnId;
   readonly walkthrough: Walkthrough;
-}
-
-interface PendingReload {
-  readonly turn: TurnId;
-  readonly fromIndex: number;
 }
 
 /** The walkthrough on screen and its turn; undefined when none is. */
@@ -81,7 +77,6 @@ export function createRelianceTracking({
   let shownStep: WalkthroughStep | undefined;
   let stale: TurnStale | undefined;
   let tracked: Tracked | undefined;
-  let pending: PendingReload | undefined;
   const watcher = createStaleWatcher({
     hasher: ports.hasher,
     locator,
@@ -153,51 +148,26 @@ export function createRelianceTracking({
     },
     staleFrom,
     goneFrom,
-    /** The files changed from `step` of `turn`, when a report on screen starts there; remembers the reload. */
-    beginReload({ turn, step }: { turn: TurnId; step: number }) {
-      const report = [staleFrom(), goneFrom()].find(from => from?.turn === turn && from.step === step);
-      if (report === undefined) {
-        return undefined;
-      }
-
-      pending = {
-        turn,
-        fromIndex: step
-      };
-      return report.changed satisfies readonly ReliedPath[];
+    /** The files changed from `step` of `turn`, when a report on screen starts there. */
+    changedFrom({ turn, step }: { turn: TurnId; step: number }) {
+      return [staleFrom(), goneFrom()].find(from => from?.turn === turn && from.step === step)?.changed satisfies
+        | readonly ReliedPath[]
+        | undefined;
     },
     /**
-     * Forgets the reload under way when its reason is gone, the files being back as the steps know them, and says
-     * so. With the switch off, a removed file was the only reason.
+     * Whether a rewrite of `turn` has lost its reason, the files being back as the steps know them. With the switch
+     * off, a removed file was the only reason.
      */
-    abandonUndoneReload({ isOn }: { isOn: boolean }) {
+    isUndone({ turn, isOn }: { turn: TurnId; isOn: boolean }) {
       const from = isOn ? staleFrom() : goneFrom();
-      if (pending === undefined || pending.turn !== tracked?.turn || from !== undefined) {
-        return false;
-      }
-
-      pending = undefined;
-      return true;
+      return turn === tracked?.turn && from === undefined;
     },
-    /** The turn an answer belongs to (the reloaded one, else the latest) and whether it is a reload. */
-    takeAnsweredTurn(snapshot: SessionSnapshot) {
-      const taken = pending;
-      pending = undefined;
-      return {
-        turn: taken?.turn ?? snapshot.turns.at(-1)?.id,
-        fromIndex: taken?.fromIndex ?? 0
-      };
-    },
-    /** Works out what the steps from `fromIndex` of `turn` rely on, and stores it in the walkthrough. */
-    async resolveReliance({
-      snapshot,
-      turn,
-      fromIndex
-    }: {
-      snapshot: SessionSnapshot;
-      turn: TurnId | undefined;
-      fromIndex: number;
-    }) {
+    /**
+     * Works out what the steps an answer wrote rely on (the rewritten ones, else those of the latest turn), and stores
+     * it in the walkthrough.
+     */
+    async resolveReliance({ snapshot, askedAt, rewritten }: Pick<Answered, "snapshot" | "askedAt" | "rewritten">) {
+      const turn = rewritten?.turn ?? snapshot.turns.at(-1)?.id;
       const walkthrough =
         turn === undefined
           ? undefined
@@ -209,12 +179,15 @@ export function createRelianceTracking({
         return;
       }
 
-      const lacking = walkthrough.steps.slice(fromIndex).filter(step => step.reliesOn === undefined);
+      const lacking = walkthrough.steps.slice(rewritten?.fromIndex ?? 0).filter(step => step.reliesOn === undefined);
       if (lacking.length === 0) {
         return;
       }
 
-      const resolved = await resolver.resolve(lacking);
+      const resolved = await resolver.resolve({
+        steps: lacking,
+        askedAt
+      });
       const current = walkthroughOf({
         snapshot: store.current,
         turn

@@ -48,9 +48,11 @@ export function createStaleSteps({ ports, store, session, conversation, settings
 
   /** A deletion or an edit undone while the agent is rewriting about it leaves nothing to rewrite. */
   function abortUndoneRewrite() {
+    const turn = conversation().selfRewrittenTurn;
     const isAbandoned =
-      conversation().isRewritingByItself &&
-      tracking.abandonUndoneReload({
+      turn !== undefined &&
+      tracking.isUndone({
+        turn,
         isOn: settings().isAutoRegenerate
       });
     if (isAbandoned) {
@@ -64,7 +66,7 @@ export function createStaleSteps({ ports, store, session, conversation, settings
       return;
     }
 
-    const changed = tracking.beginReload({
+    const changed = tracking.changedFrom({
       turn,
       step
     });

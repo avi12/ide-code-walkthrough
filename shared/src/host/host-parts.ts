@@ -12,14 +12,13 @@ import type { PadeChanges } from "@/shared/src/host/pade/pade-changes.ts";
 import { createPadeChanges } from "@/shared/src/host/pade/pade-link.ts";
 import { createOpenChat } from "@/shared/src/host/recents/open-chat.ts";
 import { createRecentChats } from "@/shared/src/host/recents/recents-store.ts";
-import type { RecentChats } from "@/shared/src/host/recents/recents-store.ts";
 import { createApiKeys } from "@/shared/src/host/secrets/api-keys.ts";
 import { createStepMemory } from "@/shared/src/host/webview/step-memory.ts";
 import { newChatId, turnId } from "@/shared/src/index.ts";
 import { createNarrationService, sharedLocalModels } from "@/shared/src/node/index.ts";
 import { systemDictation } from "@/shared/src/node/speech/system-dictation.ts";
 import { createSessionStore } from "@/shared/src/session/index.ts";
-import type { SessionSnapshot } from "@/shared/src/session/index.ts";
+import type { Answered } from "@/shared/src/session/index.ts";
 import { inheritFrom, readSettings, stepSettingsOf } from "@/shared/src/settings/index.ts";
 
 /** Builds a host's parts; `onPadeChange` is what they ask of the host itself. */
@@ -80,22 +79,11 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
   });
   pade = padeChanges;
 
-  async function afterAnswer({
-    snapshot,
-    sessionId
-  }: {
-    snapshot: SessionSnapshot;
-    sessionId: Parameters<RecentChats["record"]>[0]["session"];
-  }) {
-    const { turn, fromIndex } = stale.tracking.takeAnsweredTurn(snapshot);
-    await stale.tracking.resolveReliance({
-      snapshot,
-      turn,
-      fromIndex
-    });
+  async function afterAnswer(answered: Answered) {
+    await stale.tracking.resolveReliance(answered);
     void recents.record({
       snapshot: session.current,
-      session: sessionId
+      session: answered.sessionId
     });
     publisher.publish(session.current);
   }
@@ -107,11 +95,8 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     recents,
     settings,
     stepSettings,
-    onAnswered(snapshot, sessionId) {
-      void afterAnswer({
-        snapshot,
-        sessionId
-      });
+    onAnswered(answered) {
+      void afterAnswer(answered);
     }
   });
   const clips = ports.audio?.clips;

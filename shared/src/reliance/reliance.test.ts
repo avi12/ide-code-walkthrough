@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { brand, contentHash } from "@/shared/src/index.ts";
+import { brand, contentHash, UNKNOWN_HASH } from "@/shared/src/index.ts";
 import type {
   AgentBackend,
   AgentEvent,
@@ -25,6 +25,7 @@ import { createRelianceResolver, MAX_FILES } from "./reliance-resolver.ts";
 import { createStaleWatcher } from "./stale-watcher.ts";
 
 const ROOT = "/repo";
+const ASKED_AT = 1_000;
 
 function abs(path: string) {
   return brand<AbsolutePath>(path.startsWith("/") ? path : `${ROOT}/${path}`);
@@ -34,6 +35,8 @@ function abs(path: string) {
 class FakeProject {
   readonly files = new Map<string, string>();
   readonly references = new Map<string, string[]>();
+  /** When each file was written; one that is not here is older than any question. */
+  readonly written = new Map<string, number>();
   readonly listeners = new Set<(file: AbsolutePath) => void>();
   hashCalls = 0;
   referenceCalls = 0;
@@ -52,7 +55,8 @@ class FakeProject {
       return Promise.resolve(
         text === undefined ? undefined : contentHash(createHash("sha256").update(text).digest("hex"))
       );
-    }
+    },
+    modifiedAt: file => Promise.resolve(this.written.get(file) ?? 0)
   };
 
   readonly changes: FileChanges = {
@@ -118,7 +122,10 @@ function pathsOf(step: WalkthroughStep | undefined) {
 describe("the reliance resolver", () => {
   it("follows references transitively, library files included, as project-relative paths", async () => {
     const fake = project();
-    const [x, y] = await resolverOf(fake).resolve([stepOf("x.js"), stepOf("y.js")]);
+    const [x, y] = await resolverOf(fake).resolve({
+      steps: [stepOf("x.js"), stepOf("y.js")],
+      askedAt: ASKED_AT
+    });
     expect(pathsOf(x)).toEqual(["x.js", "xx.js"]);
     expect(pathsOf(y)).toEqual(["y.js", "node_modules/dep/index.js", "node_modules/dep/util.js"]);
   });
@@ -126,7 +133,10 @@ describe("the reliance resolver", () => {
   it("falls back to the own file when the language server says nothing", async () => {
     const fake = project();
     fake.references.clear();
-    const [x] = await resolverOf(fake).resolve([stepOf("x.js")]);
+    const [x] = await resolverOf(fake).resolve({
+      steps: [stepOf("x.js")],
+      askedAt: ASKED_AT
+    });
     expect(pathsOf(x)).toEqual(["x.js"]);
   });
 
@@ -138,8 +148,21 @@ describe("the reliance resolver", () => {
       },
       hasher: fake.hasher,
       locator
-    }).resolve([stepOf("x.js")]);
+    }).resolve({
+      steps: [stepOf("x.js")],
+      askedAt: ASKED_AT
+    });
     expect(pathsOf(x)).toEqual(["x.js"]);
+  });
+
+  it("counts a file as changed when it was written after the agent was asked", async () => {
+    const fake = project();
+    fake.written.set(abs("xx.js"), ASKED_AT + 1);
+    const [x] = await resolverOf(fake).resolve({
+      steps: [stepOf("x.js")],
+      askedAt: ASKED_AT
+    });
+    expect(x?.reliesOn?.map(({ hash }) => hash === UNKNOWN_HASH)).toEqual([false, true]);
   });
 
   it("stops at depth three", async () => {
@@ -154,7 +177,10 @@ describe("the reliance resolver", () => {
       fake.files.set(abs(to), to);
       fake.references.set(abs(from), [to]);
     }
-    const [step] = await resolverOf(fake).resolve([stepOf("a0")]);
+    const [step] = await resolverOf(fake).resolve({
+      steps: [stepOf("a0")],
+      askedAt: ASKED_AT
+    });
     expect(pathsOf(step)).toEqual(["a0", "a1", "a2", "a3"]);
   });
 
@@ -165,13 +191,19 @@ describe("the reliance resolver", () => {
       fake.files.set(abs(name), name);
     }
     fake.references.set(abs("x.js"), many);
-    const [step] = await resolverOf(fake).resolve([stepOf("x.js")]);
+    const [step] = await resolverOf(fake).resolve({
+      steps: [stepOf("x.js")],
+      askedAt: ASKED_AT
+    });
     expect(step?.reliesOn).toHaveLength(MAX_FILES);
   });
 
   it("resolves and hashes a shared file once for all steps", async () => {
     const fake = project();
-    await resolverOf(fake).resolve([stepOf("x.js"), stepOf("x.js")]);
+    await resolverOf(fake).resolve({
+      steps: [stepOf("x.js"), stepOf("x.js")],
+      askedAt: ASKED_AT
+    });
     expect(fake.referenceCalls).toBe(2);
     expect(fake.hashCalls).toBe(2);
   });
@@ -179,7 +211,10 @@ describe("the reliance resolver", () => {
   it("skips a referenced file that cannot be hashed", async () => {
     const fake = project();
     fake.files.delete(abs("xx.js"));
-    const [x] = await resolverOf(fake).resolve([stepOf("x.js")]);
+    const [x] = await resolverOf(fake).resolve({
+      steps: [stepOf("x.js")],
+      askedAt: ASKED_AT
+    });
     expect(pathsOf(x)).toEqual(["x.js"]);
   });
 });
@@ -192,7 +227,10 @@ async function watching(fake: FakeProject) {
     changes: fake.changes,
     onStale: stale => reports.push(stale)
   });
-  const steps = await resolverOf(fake).resolve([stepOf("w.js"), stepOf("x.js"), stepOf("y.js")]);
+  const steps = await resolverOf(fake).resolve({
+    steps: [stepOf("w.js"), stepOf("x.js"), stepOf("y.js")],
+    askedAt: ASKED_AT
+  });
   await watcher.track(steps);
   return {
     watcher,
@@ -350,7 +388,7 @@ describe("reload", () => {
         })
       },
       settings: () => readSettings({ get: () => undefined }),
-      onAnswered: snapshot => answered.push(snapshot.turns.length)
+      onAnswered: ({ snapshot }) => answered.push(snapshot.turns.length)
     });
     const session = createWalkthroughSession({
       store,
