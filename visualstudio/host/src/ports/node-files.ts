@@ -1,59 +1,11 @@
 import { watch } from "node:fs";
 import type { FSWatcher } from "node:fs";
-import { lstat, readdir, readFile } from "node:fs/promises";
-import { posix } from "node:path";
+import { readFile } from "node:fs/promises";
 
-import type { ProjectPath } from "@ide-code-walkthrough/shared";
-import type { DirectoryEntry, ProjectFiles } from "@ide-code-walkthrough/shared/host/tools";
 import type { FileChanges, ReferenceFinder, ReliancePorts } from "@ide-code-walkthrough/shared/reliance";
 
 import { diskFileHasher } from "@/shared/src/node/files/disk-file-hasher.ts";
 import { splitLines } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
-
-/** `path` (relative, forward slashes, "" for the root) under `root`. */
-export function underRoot({ root, path }: { root: string; path: string }) {
-  return path === "" ? root : posix.join(root, path);
-}
-
-/** The project folder's files; links are not followed. */
-export function nodeProjectFiles(root: string) {
-  return {
-    async list(path) {
-      try {
-        const entries = await readdir(
-          underRoot({
-            root,
-            path
-          }),
-          { withFileTypes: true }
-        );
-        return entries
-          .filter(entry => !entry.isSymbolicLink())
-          .map(
-            entry =>
-              ({
-                name: entry.name,
-                isDirectory: entry.isDirectory()
-              }) satisfies DirectoryEntry
-          );
-      } catch {
-        return undefined;
-      }
-    },
-    async read(path) {
-      const file = underRoot({
-        root,
-        path
-      });
-      try {
-        const info = await lstat(file);
-        return info.isFile() ? new Uint8Array(await readFile(file)) : undefined;
-      } catch {
-        return undefined;
-      }
-    }
-  } satisfies ProjectFiles;
-}
 
 /** A file's lines as the editor counts them; undefined when it can't be read. */
 export async function readLinesOf(file: string) {
@@ -62,18 +14,6 @@ export async function readLinesOf(file: string) {
   } catch {
     return undefined;
   }
-}
-
-export function lineReader(root: string | undefined) {
-  return async (file: ProjectPath) =>
-    root === undefined
-      ? undefined
-      : await readLinesOf(
-          underRoot({
-            root,
-            path: file
-          })
-        );
 }
 
 /** No language service answers here, so no file is known to refer to another. */
@@ -107,10 +47,8 @@ const fileChanges = {
   }
 } satisfies FileChanges;
 
-export function nodeReliance() {
-  return {
-    references: NO_REFERENCES,
-    hasher: diskFileHasher,
-    changes: fileChanges
-  } satisfies ReliancePorts;
-}
+export const nodeReliance = {
+  references: NO_REFERENCES,
+  hasher: diskFileHasher,
+  changes: fileChanges
+} satisfies ReliancePorts;

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { parseJson } from "@/shared/src/agent/tools/json.ts";
+import { rpcLineSchema } from "@/shared/src/walkthrough/contracts/visual-studio.ts";
 import { RpcChannel, UNKNOWN_METHOD } from "@/visualstudio/host/src/rpc/rpc-channel.ts";
 import type { MessageHandler } from "@/visualstudio/host/src/rpc/rpc-channel.ts";
-import { parseLine } from "@/visualstudio/host/src/rpc/wire.ts";
 
 function channelWith(handler: MessageHandler) {
   const written: string[] = [];
@@ -37,7 +38,11 @@ function parsedLines(written: readonly string[]) {
   });
 }
 
-describe("parseLine", () => {
+describe("rpcLineSchema", () => {
+  function parseLine(line: string) {
+    return rpcLineSchema.safeParse(parseJson(line)).data;
+  }
+
   it("tells requests, notifications, results and errors apart", () => {
     expect(parseLine('{"id":1,"method":"voices","params":{}}')).toEqual({
       kind: "request",

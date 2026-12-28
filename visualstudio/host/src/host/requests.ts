@@ -1,27 +1,36 @@
-import { API_PROVIDERS, apiProviderById, voiceLabel, voiceName } from "@ide-code-walkthrough/shared";
+import { apiProviderById, KEY_PROVIDERS, voiceLabel, voiceName } from "@ide-code-walkthrough/shared";
 import type { CoreHost } from "@ide-code-walkthrough/shared/host";
 
 import type { JsonObject } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 import { INCOMING_REQUESTS, textParam } from "@/visualstudio/host/src/rpc/protocol.ts";
 import type { IncomingRequest } from "@/visualstudio/host/src/rpc/protocol.ts";
 
-class InvalidParams extends Error {
-  constructor(method: string) {
-    super(`Invalid params for ${method}`);
+/** `value`, or a failure of the request when the params did not hold it. */
+function required<Value>({ value, method }: { value: Value | undefined; method: IncomingRequest }) {
+  if (value === undefined) {
+    throw new Error(`Invalid params for ${method}`);
   }
+
+  return value;
 }
-/** The providers whose key can be set, as VS Code's picker lists them. */
-function settableProviders() {
-  const settable = API_PROVIDERS.filter(
-    provider => provider.access === "key-required" || provider.id === "openai-compatible"
-  );
-  return settable.map(({ id, displayName }) => ({
-    id,
-    displayName
-  }));
-}
-function blankToUndefined(text: string | undefined) {
+
+function filledText({ params, name }: { params: JsonObject; name: string }) {
+  const text = textParam({
+    params,
+    name
+  });
   return text === undefined || text.trim() === "" ? undefined : text;
+}
+
+function providerOf({ params, method }: { params: JsonObject; method: IncomingRequest }) {
+  const id = textParam({
+    params,
+    name: "provider"
+  });
+  return required({
+    value: apiProviderById(id ?? ""),
+    method
+  });
 }
 
 /** Every extension-to-host request of `visualstudio/PROTOCOL.md`, applied to the `CoreHost` of the open solution. */
@@ -36,24 +45,22 @@ export async function answerRequest({
 }) {
   switch (method) {
     case INCOMING_REQUESTS.API_PROVIDERS:
-      return settableProviders();
+      return KEY_PROVIDERS.map(({ id, displayName }) => ({
+        id,
+        displayName
+      }));
     case INCOMING_REQUESTS.API_KEY_SET: {
-      const provider = apiProviderById(
-        textParam({
-          params,
-          name: "provider"
-        }) ?? ""
-      );
-      const key = blankToUndefined(
-        textParam({
+      const provider = providerOf({
+        params,
+        method
+      });
+      const key = required({
+        value: filledText({
           params,
           name: "key"
-        })
-      );
-      if (provider === undefined || key === undefined) {
-        throw new InvalidParams(method);
-      }
-
+        }),
+        method
+      });
       await host.apiKeys.set({
         provider,
         key
@@ -62,16 +69,10 @@ export async function answerRequest({
       return null;
     }
     case INCOMING_REQUESTS.API_KEY_CLEAR: {
-      const provider = apiProviderById(
-        textParam({
-          params,
-          name: "provider"
-        }) ?? ""
-      );
-      if (provider === undefined) {
-        throw new InvalidParams(method);
-      }
-
+      const provider = providerOf({
+        params,
+        method
+      });
       await host.apiKeys.clear(provider);
       await host.refreshAgents();
       return null;
@@ -89,30 +90,25 @@ export async function answerRequest({
       };
     }
     case INCOMING_REQUESTS.VOICE_CHOOSE: {
-      const voice = voiceName(
-        textParam({
-          params,
-          name: "voice"
-        })
-      );
-      if (voice === undefined) {
-        throw new InvalidParams(method);
-      }
-
+      const name = textParam({
+        params,
+        name: "voice"
+      });
+      const voice = required({
+        value: voiceName(name),
+        method
+      });
       await host.chooseVoice(voice);
       return null;
     }
     case INCOMING_REQUESTS.REPLY_TO_STEP: {
-      const text = blankToUndefined(
-        textParam({
+      const text = required({
+        value: filledText({
           params,
           name: "text"
-        })
-      );
-      if (text === undefined) {
-        throw new InvalidParams(method);
-      }
-
+        }),
+        method
+      });
       await host.session.reply(text);
       return null;
     }

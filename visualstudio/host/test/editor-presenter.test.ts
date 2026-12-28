@@ -74,8 +74,7 @@ describe("EditorPresenter", () => {
       {
         file: "C:/repo/src/app.ts",
         step: STEP_SPAN,
-        focus: null,
-        reveal: "center"
+        focus: null
       }
     ]);
   });

@@ -1,8 +1,10 @@
+import { errorText } from "@ide-code-walkthrough/shared";
 import { brand } from "@ide-code-walkthrough/shared";
 
+import { parseJson } from "@/shared/src/agent/tools/json.ts";
+import { rpcLineSchema } from "@/shared/src/walkthrough/contracts/visual-studio.ts";
+import type { RequestId, RpcLine } from "@/shared/src/walkthrough/contracts/visual-studio.ts";
 import type { JsonObject } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
-import { errorLine, notificationLine, parseLine, requestLine, resultLine } from "@/visualstudio/host/src/rpc/wire.ts";
-import type { RequestId } from "@/visualstudio/host/src/rpc/wire.ts";
 
 /** Where lines go out: stdout in the app, an array in a test. */
 export interface LineSink {
@@ -28,10 +30,6 @@ export const UNKNOWN_METHOD = "Unknown method";
 const LOGGED_LINE_CHARS = 200;
 const CLOSED = "The channel closed before the answer came";
 
-function messageOf(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
-}
-
 /** Both directions of the newline-delimited JSON protocol: ids, pending requests, answers and errors. */
 export class RpcChannel {
   readonly #sink: LineSink;
@@ -52,14 +50,10 @@ export class RpcChannel {
   }
 
   notify({ method, params }: { method: string; params: unknown }) {
-    if (!this.#isClosed) {
-      this.#sink.write(
-        notificationLine({
-          method,
-          params
-        })
-      );
-    }
+    this.#write({
+      method,
+      params
+    });
   }
 
   request({ method, params }: { method: string; params: unknown }) {
@@ -75,13 +69,11 @@ export class RpcChannel {
         reject
       });
     });
-    this.#sink.write(
-      requestLine({
-        id,
-        method,
-        params
-      })
-    );
+    this.#write({
+      id,
+      method,
+      params
+    });
     return answer;
   }
 
@@ -91,7 +83,7 @@ export class RpcChannel {
       return;
     }
 
-    const message = parseLine(line);
+    const message = rpcLineSchema.safeParse(parseJson(line)).data;
     if (message === undefined) {
       this.#log(`Ignored a malformed line: ${line.slice(0, LOGGED_LINE_CHARS)}`);
       return;
@@ -122,12 +114,10 @@ export class RpcChannel {
     });
     if (answer === undefined) {
       this.#log(`Answered the unknown request ${method} with an error`);
-      this.#sink.write(
-        errorLine({
-          id: message.id,
-          error: `${UNKNOWN_METHOD}: ${method}`
-        })
-      );
+      this.#write({
+        id: message.id,
+        error: `${UNKNOWN_METHOD}: ${method}`
+      });
       return;
     }
 
@@ -156,44 +146,29 @@ export class RpcChannel {
     this.#pending.clear();
   }
 
-  async #answer({ id, method, answer }: { id: RequestId; method: string; answer: Promise<unknown> }) {
-    try {
-      const result = await answer;
-      if (!this.#isClosed) {
-        this.#sink.write(
-          resultLine({
-            id,
-            result
-          })
-        );
-      }
-    } catch (error) {
-      this.#log(`${method} failed: ${messageOf(error)}`);
-
-      if (!this.#isClosed) {
-        this.#sink.write(
-          errorLine({
-            id,
-            error: messageOf(error)
-          })
-        );
-      }
+  #write(message: object) {
+    if (!this.#isClosed) {
+      this.#sink.write(`${JSON.stringify(message)}\n`);
     }
   }
 
-  #settle(
-    message:
-      | {
-          kind: "result";
-          id: RequestId;
-          result: unknown;
-        }
-      | {
-          kind: "error";
-          id: RequestId;
-          error: string;
-        }
-  ) {
+  async #answer({ id, method, answer }: { id: RequestId; method: string; answer: Promise<unknown> }) {
+    try {
+      const result = await answer;
+      this.#write({
+        id,
+        result: result ?? null
+      });
+    } catch (error) {
+      this.#log(`${method} failed: ${errorText(error)}`);
+      this.#write({
+        id,
+        error: errorText(error)
+      });
+    }
+  }
+
+  #settle(message: Extract<RpcLine, { readonly kind: "result" | "error" }>) {
     const pending = this.#pending.get(message.id);
     if (pending === undefined) {
       this.#log(`Ignored an answer to no pending request (${message.id})`);

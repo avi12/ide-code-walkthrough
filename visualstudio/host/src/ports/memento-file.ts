@@ -1,13 +1,11 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import type { KeyValueStore } from "@ide-code-walkthrough/shared/host/recents";
 
-import { isRecord } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 import type { JsonObject } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
-import { withEntry } from "@/visualstudio/host/src/ports/json-entries.ts";
+import { readObject, withEntry } from "@/visualstudio/host/src/ports/json-entries.ts";
 
 const NAME_HEX_LENGTH = 16;
 
@@ -18,16 +16,6 @@ export function mementoPath({ folder, root }: { folder: string; root: string | u
     .digest("hex")
     .slice(0, NAME_HEX_LENGTH);
   return join(folder, `${name}.json`);
-}
-
-function readObject(path: string) {
-  try {
-    mkdirSync(dirname(path), { recursive: true });
-    const value: unknown = JSON.parse(readFileSync(path, "utf8"));
-    return isRecord(value) ? value : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /** Workspace state (the recent chats) kept in one JSON file: read once, written through on every update. */

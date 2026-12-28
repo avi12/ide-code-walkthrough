@@ -8,10 +8,10 @@ import { CATALOGS, expandMessage, LOCALES } from "@ide-code-walkthrough/shared/i
 import type { Catalog, SupportedLocale } from "@ide-code-walkthrough/shared/i18n";
 
 /** The catalog keys the extension owns. */
-export const VS_KEY_PREFIX = "vs_";
+const VS_KEY_PREFIX = "vs_";
 
 /** Keys of the other hosts that the extension shows as they are, so the wording has one home. */
-export const SHARED_KEYS = [
+const SHARED_KEYS = [
   "manifest_display_name",
   "manifest_description",
   "reply_prompt",
@@ -19,24 +19,12 @@ export const SHARED_KEYS = [
   "api_key_pick_clear"
 ] as const;
 
-const CULTURES = [
-  ["en", "en-US"],
-  ["he", "he-IL"],
-  ["fr", "fr-FR"]
-] as const satisfies readonly (readonly [SupportedLocale, string])[];
-
-/** A locale of the shared catalog. */
-export type CatalogLocale = SupportedLocale;
-
-/**
- * The .NET culture of a catalog locale: what a `.vsixlangpack` folder is named by.
- *
- * @param locale - A catalog locale.
- * @returns `en-US`, `he-IL` or `fr-FR`.
- */
-export function cultureOf(locale: CatalogLocale) {
-  return CULTURES.find(([known]) => known === locale)?.[1] ?? "en-US";
-}
+/** The .NET culture of each catalog locale: what a `.vsixlangpack` folder is named by. */
+const CULTURES = {
+  en: "en-US",
+  he: "he-IL",
+  fr: "fr-FR"
+} as const satisfies Record<SupportedLocale, string>;
 
 const TOKEN = /@([a-z0-9_]+)@/gu;
 const POSITIONAL = /\$[1-9]/u;
@@ -44,7 +32,7 @@ const MAX_ARGUMENTS = 9;
 const EOL = "\n";
 
 /** The folder of the extension project that holds the generated files. */
-export const OUTPUT_FOLDER = "extension/src/CodeWalkthrough.VisualStudio/Localization";
+const OUTPUT_FOLDER = "extension/src/CodeWalkthrough.VisualStudio/Localization";
 
 /** The English menu the VSCT compiler reads, made from the template. */
 export const VSCT_FILE = "extension/src/CodeWalkthrough.VisualStudio/CodeWalkthrough.vsct";
@@ -63,7 +51,7 @@ export function extensionKeys() {
   );
 }
 
-function entryOf({ locale, key }: { locale: CatalogLocale; key: string }) {
+function entryOf({ locale, key }: { locale: SupportedLocale; key: string }) {
   const entry: Catalog[string] | undefined = CATALOGS[locale][key];
   if (entry === undefined) {
     throw new Error(`The ${locale} catalog has no ${key}`);
@@ -87,27 +75,12 @@ export function csharpName(key: string) {
 }
 
 /**
- * Whether a message takes arguments, which C# fills with `string.Format`.
- *
- * @param options - The locale and the key.
- * @returns True when the message holds `$1` to `$9`.
- */
-export function hasArguments({ locale, key }: { locale: CatalogLocale; key: string }) {
-  return POSITIONAL.test(
-    entryOf({
-      locale,
-      key
-    }).message
-  );
-}
-
-/**
  * The text of a key as a .NET composite format string.
  *
  * @param options - The locale and the key.
  * @returns The message with its braces doubled and `$1` written as `{0}`.
  */
-export function formatOf({ locale, key }: { locale: CatalogLocale; key: string }) {
+export function formatOf({ locale, key }: { locale: SupportedLocale; key: string }) {
   const entry = entryOf({
     locale,
     key
@@ -121,13 +94,8 @@ export function formatOf({ locale, key }: { locale: CatalogLocale; key: string }
   });
 }
 
-/**
- * The text of a key with nothing to fill in, which a `.vsct` or a language pack holds.
- *
- * @param options - The locale and the key.
- * @returns The message.
- */
-export function plainText({ locale, key }: { locale: CatalogLocale; key: string }) {
+/** The text of a key with nothing to fill in, which a `.vsct` or a language pack holds. */
+function plainText({ locale, key }: { locale: SupportedLocale; key: string }) {
   return expandMessage({
     entry: entryOf({
       locale,
@@ -167,18 +135,15 @@ const GENERATED_HEADER = [
   ""
 ];
 
-/**
- * `Text.g.cs`: one member per key, so a wrong key fails the C# build and not a user's session.
- *
- * @returns The file's text.
- */
-export function textClassText() {
+/** `Text.g.cs`: one member per key, so a wrong key fails the C# build and not a user's session. */
+function textClassText() {
   const members = extensionKeys().map(key => {
     const name = csharpName(key);
-    return hasArguments({
+    const { message } = entryOf({
       locale: "en",
       key
-    })
+    });
+    return POSITIONAL.test(message)
       ? `    public static string ${name}(params object[] arguments) => UiText.Format("${key}", arguments);`
       : `    public static string ${name} => UiText.Get("${key}");`;
   });
@@ -193,12 +158,8 @@ export function textClassText() {
   ].join(EOL);
 }
 
-/**
- * `TextTable.g.cs`: every key in every language, as .NET composite formats, for `UiText` to look up.
- *
- * @returns The file's text.
- */
-export function textTableText() {
+/** `TextTable.g.cs`: every key in every language, as .NET composite formats, for `UiText` to look up. */
+function textTableText() {
   const tables = LOCALES.flatMap(locale => [
     `        [${csharpString(locale)}] = new Dictionary<string, string>`,
     "        {",
@@ -235,11 +196,8 @@ const BUTTON = /<Button [^>]*\bid="(\w+)Command"[\s\S]*?<ButtonText>@(\w+)@<\/Bu
 /**
  * `CommandTexts.g.cs`: the text of each command in Visual Studio's language, from the menu template, which names the
  * key of every command's `ButtonText`.
- *
- * @param template - The text of the menu template.
- * @returns The file's text.
  */
-export function commandTextsText(template: string) {
+function commandTextsText(template: string) {
   const cases = [...template.matchAll(BUTTON)].map(
     ([, command, key]) => `        CommandIds.${command} => Text.${csharpName(key ?? "")},`
   );
@@ -258,30 +216,20 @@ export function commandTextsText(template: string) {
   ].join(EOL);
 }
 
-/**
- * A `.vsct` of a locale.
- *
- * @param options - The template and the locale.
- * @returns The template with every `@key@` replaced by that locale's text.
- */
-export function vsctText({ template, locale }: { template: string; locale: CatalogLocale }) {
+/** The English `.vsct`: the template with every `@key@` replaced by its text. */
+function vsctText(template: string) {
   return template.replaceAll(TOKEN, (_match, key: string) =>
     escapeXml(
       plainText({
-        locale,
+        locale: "en",
         key
       })
     )
   );
 }
 
-/**
- * The `Extension.vsixlangpack` of a locale: what the installer shows in that language.
- *
- * @param locale - A catalog locale.
- * @returns The file's text.
- */
-export function langPackText(locale: CatalogLocale) {
+/** The `Extension.vsixlangpack` of a locale: what the installer shows in that language. */
+function langPackText(locale: SupportedLocale) {
   return [
     '<?xml version="1.0" encoding="utf-8"?>',
     "<!-- Generated by visualstudio/host/scripts/generate-localization.ts from shared/src/i18n/_locales: do not edit -->",
@@ -326,14 +274,11 @@ export function generatedFiles(template: string) {
       text: commandTextsText(template)
     },
     {
-      path: `${VSCT_FILE}`,
-      text: vsctText({
-        template,
-        locale: "en"
-      })
+      path: VSCT_FILE,
+      text: vsctText(template)
     },
     ...LOCALES.filter(locale => locale !== "en").map(locale => ({
-      path: `${OUTPUT_FOLDER}/${cultureOf(locale)}/Extension.vsixlangpack`,
+      path: `${OUTPUT_FOLDER}/${CULTURES[locale]}/Extension.vsixlangpack`,
       text: langPackText(locale)
     }))
   ];

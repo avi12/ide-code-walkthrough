@@ -1,34 +1,24 @@
 import type { CoreHost } from "@ide-code-walkthrough/shared/host";
 
-import type { CommandName } from "@/visualstudio/host/src/rpc/protocol.ts";
+interface CommandTarget {
+  readonly host: CoreHost;
+  showStep(): void;
+}
 
-export function runCommand({ name, host, showStep }: { name: CommandName; host: CoreHost; showStep: () => void }) {
-  switch (name) {
-    case "next":
-      host.next();
-      return;
-    case "previous":
-      host.previous();
-      return;
-    case "cancel":
-      host.cancel();
-      return;
-    case "reset":
-      host.reset();
-      return;
-    case "narrate":
-      host.narrate();
-      return;
-    case "showStep":
-      showStep();
-      return;
-    case "toggleEditor":
-      void host.toggleEditor();
-      return;
-    case "refreshAgents":
-      void host.refreshAgents();
-      return;
-    case "clearRecents":
-      host.clearRecents();
-  }
+/** The `CommandName`s of `visualstudio/PROTOCOL.md` and what each runs. */
+const COMMANDS = new Map<unknown, (target: CommandTarget) => unknown>([
+  ["next", ({ host }) => host.next()],
+  ["previous", ({ host }) => host.previous()],
+  ["cancel", ({ host }) => host.cancel()],
+  ["reset", ({ host }) => host.reset()],
+  ["narrate", ({ host }) => host.narrate()],
+  ["showStep", target => target.showStep()],
+  ["toggleEditor", ({ host }) => host.toggleEditor()],
+  ["refreshAgents", ({ host }) => host.refreshAgents()],
+  ["clearRecents", ({ host }) => host.clearRecents()]
+]);
+
+/** What the command called `name` runs; undefined when there is none. */
+export function commandOf(name: unknown) {
+  return COMMANDS.get(name);
 }

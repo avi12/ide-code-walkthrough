@@ -2,7 +2,7 @@ import { posix } from "node:path";
 
 import { selectedLines, selectionQuestion } from "@ide-code-walkthrough/shared/editor";
 
-import type { Selection } from "@/visualstudio/host/src/rpc/protocol.ts";
+import type { Selection } from "@/shared/src/walkthrough/contracts/visual-studio.ts";
 
 /** `file` relative to `root` when it is inside it, as VS Code's `asRelativePath` words it; else as given. */
 function relativeTo({ root, file }: { root: string | undefined; file: string }) {

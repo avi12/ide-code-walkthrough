@@ -56,18 +56,18 @@ Paths: absolute, forward slashes (`C:/src/app/Program.cs`). Lines: 0-based, `end
 
 ## Host to extension
 
-| Method           | Kind         | Params                                                                                 | What the extension does                                                                                                                               |
-| ---------------- | ------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `page/post`      | notification | `{ page: "chat" \| "step", message: <host message> }`                                  | `PostWebMessageAsJson(message)` to that page, queued until the page is ready                                                                          |
-| `window/show`    | notification | `{ page: "chat" \| "step", focusPrompt: boolean }`                                     | Shows (and focuses) that tool window                                                                                                                  |
-| `editor/show`    | notification | `{ file: string, step: Span \| null, focus: Span \| null, reveal: "top" \| "center" }` | Opens `file` (preview tab, keeps focus where it was), lights `step` as the step and `focus` on top as the sentence, scrolls `focus ?? step` into view |
-| `editor/clear`   | notification | `{}`                                                                                   | Removes both lights                                                                                                                                   |
-| `context`        | notification | `{ canNext: boolean, canPrevious: boolean, isEditorShown: boolean }`                   | Enables Next/Previous, checks Toggle Editor                                                                                                           |
-| `notify`         | notification | `{ level: "info" \| "warn", message: string }`                                         | Shows it (info bar on the Chat window, or the status bar for info)                                                                                    |
-| `openExternal`   | notification | `{ url: string }`                                                                      | Opens an `http`/`https` URL in the default browser; refuses any other scheme                                                                          |
-| `secrets/get`    | request      | `{ name: string }`                                                                     | The stored value or null (DPAPI, current user, under `%LOCALAPPDATA%\CodeWalkthrough\secrets`)                                                        |
-| `secrets/store`  | request      | `{ name: string, value: string }`                                                      | null                                                                                                                                                  |
-| `secrets/delete` | request      | `{ name: string }`                                                                     | null                                                                                                                                                  |
+| Method           | Kind         | Params                                                               | What the extension does                                                                                                                               |
+| ---------------- | ------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page/post`      | notification | `{ page: "chat" \| "step", message: <host message> }`                | `PostWebMessageAsJson(message)` to that page, queued until the page is ready                                                                          |
+| `window/show`    | notification | `{ page: "chat" \| "step", focusPrompt: boolean }`                   | Shows (and focuses) that tool window                                                                                                                  |
+| `editor/show`    | notification | `{ file: string, step: Span \| null, focus: Span \| null }`          | Opens `file` (preview tab, keeps focus where it was), lights `step` as the step and `focus` on top as the sentence, scrolls `focus ?? step` into view |
+| `editor/clear`   | notification | `{}`                                                                 | Removes both lights                                                                                                                                   |
+| `context`        | notification | `{ canNext: boolean, canPrevious: boolean, isEditorShown: boolean }` | Enables Next/Previous, checks Toggle Editor                                                                                                           |
+| `notify`         | notification | `{ level: "info" \| "warn", message: string }`                       | Shows it (info bar on the Chat window, or the status bar for info)                                                                                    |
+| `openExternal`   | notification | `{ url: string }`                                                    | Opens an `http`/`https` URL in the default browser; refuses any other scheme                                                                          |
+| `secrets/get`    | request      | `{ name: string }`                                                   | The stored value or null (DPAPI, current user, under `%LOCALAPPDATA%\CodeWalkthrough\secrets`)                                                        |
+| `secrets/store`  | request      | `{ name: string, value: string }`                                    | null                                                                                                                                                  |
+| `secrets/delete` | request      | `{ name: string }`                                                   | null                                                                                                                                                  |
 
 `Span`: `{ startLine: number, endLine: number }`.
 
@@ -77,7 +77,7 @@ Paths: absolute, forward slashes (`C:/src/app/Program.cs`). Lines: 0-based, `end
   prefix (`agent`, `narration.voice`, ...). The host watches it and republishes on change. The extension's
   **Open Settings** opens that file in the editor (creating `{}` first).
 - Workspace state (recents): `%LOCALAPPDATA%\CodeWalkthrough\state\<sha256(root) first 16 hex>.json`.
-- The editor presenter: the host keeps the step and does the line math (`spanOf`, `focusLines`), reading the file's
+- The editor presenter: the host keeps the step and does the line math (`spanOf`), reading the file's
   line count itself, and sends `editor/show` with final spans.
 - Reliance: references come back empty (no language service), hashes are `crypto` over the file, changes are
   `fs.watch` on each file.

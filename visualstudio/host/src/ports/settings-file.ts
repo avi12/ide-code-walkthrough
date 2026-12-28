@@ -1,24 +1,14 @@
-import { mkdirSync, readFileSync, watch, writeFileSync } from "node:fs";
+import { mkdirSync, watch, writeFileSync } from "node:fs";
 import type { FSWatcher } from "node:fs";
 import { basename, dirname } from "node:path";
 
 import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
 
-import { isRecord } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 import type { JsonObject } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
-import { withEntry } from "@/visualstudio/host/src/ports/json-entries.ts";
+import { readObject, withEntry } from "@/visualstudio/host/src/ports/json-entries.ts";
 import type { Log } from "@/visualstudio/host/src/rpc/rpc-channel.ts";
 
 const INDENT = 2;
-
-function readObject(path: string) {
-  try {
-    const value: unknown = JSON.parse(readFileSync(path, "utf8"));
-    return isRecord(value) ? value : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * The settings, as VS Code's `codeWalkthrough.*` keys without the prefix, in one JSON file. A file that is missing

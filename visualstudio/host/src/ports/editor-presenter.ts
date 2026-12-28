@@ -39,8 +39,7 @@ export function createEditorPresenter(ports: EditorPorts) {
     ports.show({
       file: ports.pathOf(lit.step),
       step: whole ?? null,
-      focus: focus ?? null,
-      reveal: "center"
+      focus: focus ?? null
     });
   }
 
@@ -112,6 +111,3 @@ export function createEditorPresenter(ports: EditorPorts) {
     }
   } satisfies HostPresenter;
 }
-
-/** The editor's side of a walkthrough; see `createEditorPresenter`. */
-export type EditorPresenter = ReturnType<typeof createEditorPresenter>;

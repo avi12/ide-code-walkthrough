@@ -4,24 +4,22 @@ import type { HostPorts } from "@ide-code-walkthrough/shared/host";
 import { setLocale } from "@ide-code-walkthrough/shared/i18n";
 import { parseWebviewMessage } from "@ide-code-walkthrough/shared/protocol";
 
+import { pageSchema, rootSchema, selectionSchema } from "@/shared/src/walkthrough/contracts/visual-studio.ts";
+import type { Page } from "@/shared/src/walkthrough/contracts/visual-studio.ts";
 import type { JsonObject } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
-import { runCommand } from "@/visualstudio/host/src/host/commands.ts";
+import { commandOf } from "@/visualstudio/host/src/host/commands.ts";
 import { prefillOf } from "@/visualstudio/host/src/host/prefill.ts";
 import { answerRequest } from "@/visualstudio/host/src/host/requests.ts";
 import { visualStudioPorts } from "@/visualstudio/host/src/host/visual-studio-ports.ts";
 import type { HostLocations } from "@/visualstudio/host/src/host/visual-studio-ports.ts";
 import {
-  commandParam,
   INCOMING_NOTIFICATIONS,
   isIncomingNotification,
   isIncomingRequest,
   OUTGOING_NOTIFICATIONS,
-  pageParam,
-  rootParam,
-  selectionParam,
   textParam
 } from "@/visualstudio/host/src/rpc/protocol.ts";
-import type { IncomingNotification, IncomingRequest, Page } from "@/visualstudio/host/src/rpc/protocol.ts";
+import type { IncomingNotification, IncomingRequest } from "@/visualstudio/host/src/rpc/protocol.ts";
 import type { Log, MessageHandler, RpcChannel } from "@/visualstudio/host/src/rpc/rpc-channel.ts";
 
 const NOT_STARTED = "The host has not started";
@@ -109,7 +107,7 @@ export class Dispatcher implements MessageHandler {
         this.#start(params);
         return;
       case INCOMING_NOTIFICATIONS.PAGE_READY:
-        this.#log(`The ${pageParam(params) ?? "unknown"} page loaded`);
+        this.#log(`The ${pageSchema.safeParse(params.page).data ?? "unknown"} page loaded`);
         return;
       case INCOMING_NOTIFICATIONS.PAGE_MESSAGE:
         this.#pageMessage(params);
@@ -153,7 +151,7 @@ export class Dispatcher implements MessageHandler {
 
   /** Builds the host of `root` in place of the one before. */
   #start(params: JsonObject) {
-    const root = rootParam(params);
+    const root = rootSchema.safeParse(params.root).data;
     if (root === undefined) {
       this.#log("Ignored a start without a valid root");
       return;
@@ -173,7 +171,7 @@ export class Dispatcher implements MessageHandler {
   }
 
   #pageMessage(params: JsonObject) {
-    const page = pageParam(params);
+    const page = pageSchema.safeParse(params.page).data;
     const message = parseWebviewMessage(params.message);
     if (page === undefined || message === undefined) {
       this.#log("Ignored a malformed page message");
@@ -184,7 +182,7 @@ export class Dispatcher implements MessageHandler {
   }
 
   #ask(params: JsonObject) {
-    const selection = selectionParam(params);
+    const selection = selectionSchema.safeParse(params.selection).data;
     if (selection === undefined) {
       this.#log("Ignored a malformed ask");
       return;
@@ -203,15 +201,14 @@ export class Dispatcher implements MessageHandler {
   }
 
   #command(params: JsonObject) {
-    const name = commandParam(params);
+    const run = commandOf(params.name);
     const host = this.#host;
-    if (name === undefined || host === undefined) {
+    if (run === undefined || host === undefined) {
       this.#log("Ignored a command that is unknown or came before start");
       return;
     }
 
-    runCommand({
-      name,
+    void run({
       host,
       showStep: () => {
         this.#showWindow({
