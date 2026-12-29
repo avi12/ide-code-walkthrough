@@ -7,9 +7,9 @@ import { sanitizeText } from "@/shared/src/narration/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { NORMAL_CLOSE_CODE } from "@/shared/src/node/narration/speech-socket.ts";
 import { spokenWav } from "@/shared/src/node/narration/spoken-wav.ts";
-import { failedAttempt, refusedOutcome, signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
+import { failedAttempt, signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
 import type { ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
-import { listResult } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
+import { listResult, spokenVoice } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 import { errorText } from "@/shared/src/text.ts";
 
@@ -40,19 +40,19 @@ export function createClaudeClient({
   ask?: (request: ClaudeRequest) => Promise<ClaudeAnswer>;
 } = {}) {
   async function synthesize({ text, voice }: Pick<ChunkRequest, "text" | "voice">) {
-    const known = (await voices.load())?.find(({ shortName }) => shortName === voice);
-    if (known === undefined) {
-      // No list means nobody is signed in; a list without this voice means it is not Claude's
-      return (await voices.load()) === undefined
-        ? failedAttempt({ reason: signedOutReason(VoiceProvider.CLAUDE) }).outcome
-        : refusedOutcome(translate("narration_claude_unknown_voice", voice));
+    const spoken = await spokenVoice({
+      voices,
+      name: voice
+    });
+    if (spoken === undefined) {
+      return failedAttempt({ reason: signedOutReason(VoiceProvider.CLAUDE) }).outcome;
     }
 
     const spokenText = sanitizeText(text);
     try {
       const answer = await ask({
         kind: "speak",
-        voice: known.serverId,
+        voice: spoken.serverId,
         text: spokenText
       });
       return interpret({

@@ -132,6 +132,19 @@ describe("VoiceCatalog", () => {
     expect(several.firstVoiceOf("claude")).toBe("claude-airy");
   });
 
+  it("puts the company's first voice in the place of one it lists no more", () => {
+    expect(catalog.voiceInUse(name("google-Gone"))).toBe(catalog.firstVoiceOf("google"));
+    expect(catalog.voiceInUse(name("en-US-AriaNeural"))).toBe("en-US-AriaNeural");
+  });
+
+  it("leaves a voice as it is while its company's list cannot be had", () => {
+    const offline = createVoiceCatalog({
+      voices: GOOGLE_VOICES,
+      unavailable: ["microsoft"]
+    });
+    expect(offline.voiceInUse(name("en-US-AriaNeural"))).toBe("en-US-AriaNeural");
+  });
+
   it("keeps a company whose voices could not be listed, with nothing to pick", () => {
     const offline = createVoiceCatalog({
       voices: GOOGLE_VOICES,

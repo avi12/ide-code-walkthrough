@@ -132,6 +132,8 @@ export interface VoiceCatalog {
   groupOf(name: VoiceName): VoiceGroupId | undefined;
   /** The voice a company starts with when it is picked: the default one if it is its own, otherwise its first in the listener's language. */
   firstVoiceOf(provider: VoiceProvider): VoiceName | undefined;
+  /** The voice heard for a saved `name`: itself or, once its company lists it no more, the one that company starts with. */
+  voiceInUse(name: VoiceName): VoiceName;
 }
 
 function languageItem({ shortName, locale }: Voice) {
@@ -187,24 +189,28 @@ export function createVoiceCatalog({ voices, unavailable }: VoiceListing) {
     return listed.find(({ voice }) => voice.shortName === name)?.language.id;
   }
 
+  function firstVoiceOf(provider: VoiceProvider) {
+    const isDefaultListed = voiceProvider(DEFAULT_VOICE) === provider && groupOf(DEFAULT_VOICE) !== undefined;
+    if (isDefaultListed) {
+      return DEFAULT_VOICE;
+    }
+
+    const own = languages.filter(item => item.provider === provider);
+    function speaking(language: string) {
+      return own.find(({ locale }) => languageOf(locale) === language);
+    }
+    const language = speaking(languageOf(getLocale())) ?? speaking(DEFAULT_LOCALE) ?? own[0];
+    return language === undefined ? undefined : voicesIn(language.id)[0]?.name;
+  }
+
   return {
     companies,
     languages,
     unavailable,
     voicesIn,
     groupOf,
-    firstVoiceOf(provider) {
-      const isDefaultListed = voiceProvider(DEFAULT_VOICE) === provider && groupOf(DEFAULT_VOICE) !== undefined;
-      if (isDefaultListed) {
-        return DEFAULT_VOICE;
-      }
-
-      const own = languages.filter(item => item.provider === provider);
-      function speaking(language: string) {
-        return own.find(({ locale }) => languageOf(locale) === language);
-      }
-      const language = speaking(languageOf(getLocale())) ?? speaking(DEFAULT_LOCALE) ?? own[0];
-      return language === undefined ? undefined : voicesIn(language.id)[0]?.name;
-    }
+    firstVoiceOf,
+    // A company whose list could not be had offers no other voice, so the saved one stays
+    voiceInUse: name => (groupOf(name) === undefined ? firstVoiceOf(voiceProvider(name)) : undefined) ?? name
   } satisfies VoiceCatalog;
 }

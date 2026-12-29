@@ -1,8 +1,7 @@
-import { translate } from "@/shared/src/i18n/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import { failedAttempt, refusedOutcome, signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
+import { failedAttempt, signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
 import type { ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
-import { listResult } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
+import { listResult, spokenVoice } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
 import { createGoogleSpeech } from "./speech.ts";
@@ -24,19 +23,17 @@ export function createGoogleClient({
   const say = createGoogleSpeech(service);
 
   async function synthesize({ text, voice, signal }: Omit<ChunkRequest, "rate">) {
-    const listed = await voices.load();
-    if (listed === undefined) {
+    const spoken = await spokenVoice({
+      voices,
+      name: voice
+    });
+    if (spoken === undefined) {
       return failedAttempt({ reason: signedOutReason(VoiceProvider.GOOGLE) }).outcome;
-    }
-
-    const known = listed.find(({ shortName }) => shortName === voice);
-    if (known === undefined) {
-      return refusedOutcome(translate("narration_google_unknown_voice", voice));
     }
 
     return say({
       text,
-      voice: known.serverId,
+      voice: spoken.serverId,
       signal
     });
   }

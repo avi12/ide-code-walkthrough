@@ -89,19 +89,6 @@ describe("ChatGPT's voices", () => {
     expect(outcome.kind === "spoken" && decodeWav(outcome.audio).channels).toBe(1);
   });
 
-  it("refuses a voice that is not one of ChatGPT's", async () => {
-    const outcome = await clientWith({
-      voices: storeWith(SIGNED_IN)
-    }).synthesize({
-      text: "Hello",
-      voice: brand<VoiceName>("chatgpt-nope")
-    });
-    expect(outcome).toMatchObject({
-      kind: "refused",
-      reason: expect.stringContaining("chatgpt-nope")
-    });
-  });
-
   it("says to sign in before and after a sign-in is there, and why a text failed", async () => {
     const signedOut = {
       kind: "failed",

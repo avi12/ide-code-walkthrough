@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { decodeWav } from "@/shared/src/audio/index.ts";
-import { brand } from "@/shared/src/brand.ts";
-import type { VoiceName } from "@/shared/src/model.ts";
 import { NORMAL_RATE, SynthesisKind, VoiceListKind } from "@/shared/src/narration/index.ts";
 import { createSpeechEngine } from "@/shared/src/node/narration/engine.ts";
 import { spreadWords } from "@/shared/src/node/narration/spoken-wav.ts";
@@ -133,28 +131,13 @@ describe("Claude's voices", () => {
     ]);
   });
 
-  it("says to sign in with no list, and refuses a voice that is not Claude's", async () => {
-    const request = {
-      text: "Hello",
-      voice: AIRY.shortName,
-      rate: NORMAL_RATE
-    };
+  it("says to sign in with no list, and asks nothing", async () => {
     expect(
-      await clientWith({
-        voices: storeWith(undefined),
-        answer: {
-          kind: ClaudeAnswerKind.SIGNED_OUT
-        }
-      }).synthesize(request)
-    ).toMatchObject({ kind: "failed" });
-    expect(
-      await clientWith({
-        voices: storeWith([AIRY])
-      }).synthesize({
-        ...request,
-        voice: brand<VoiceName>("en-US-AriaNeural")
+      await clientWith({ voices: storeWith(undefined) }).synthesize({
+        text: "Hello",
+        voice: AIRY.shortName
       })
-    ).toMatchObject({ kind: "refused" });
+    ).toMatchObject({ kind: "failed" });
   });
 
   it("says why a text failed: a signed-out session, a robot check or a close with no sound", async () => {

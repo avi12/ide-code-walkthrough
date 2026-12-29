@@ -310,18 +310,6 @@ describe("Google's client", () => {
     expect(sent).toBe(' Hello  she said, צה"ל');
   });
 
-  it("refuses a voice Google does not have, and asks nothing", async () => {
-    const outcome = await speak({
-      text: "Hello",
-      voice: brand<VoiceName>("google-Nobody"),
-      openChannel: () => Promise.reject(new Error("a request was made"))
-    });
-    expect(outcome).toMatchObject({
-      kind: "refused",
-      reason: expect.stringContaining("google-Nobody")
-    });
-  });
-
   it("has no voices and asks nothing until the listener has signed in", async () => {
     const client = createClient({
       voices: {

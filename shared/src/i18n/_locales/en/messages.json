@@ -460,15 +460,6 @@
   "narration_google_no_key": {
     "message": "Google's speech service can't be reached: Gemini's page doesn't give what it takes"
   },
-  "narration_google_unknown_voice": {
-    "message": "Google has no voice named $VOICE$. Pick another in the settings.",
-    "placeholders": {
-      "voice": {
-        "content": "$1",
-        "example": "google-Orbit"
-      }
-    }
-  },
   "narration_failed": {
     "message": "Could not read this aloud: $REASON$",
     "placeholders": {
@@ -1410,14 +1401,6 @@
       }
     }
   },
-  "narration_chatgpt_unknown_voice": {
-    "message": "ChatGPT has no voice named $VOICE$. Pick another in the settings.",
-    "placeholders": {
-      "voice": {
-        "content": "$1"
-      }
-    }
-  },
   "narration_claude_several_organizations": {
     "message": "your account has more than one organization that can chat, and none is marked as the one in use",
     "description": "The reason a Claude voice could not be listed"
@@ -1425,14 +1408,6 @@
   "narration_claude_no_chat": {
     "message": "this account can't chat, so it has no Read aloud voices",
     "description": "The reason a Claude voice could not be listed"
-  },
-  "narration_claude_unknown_voice": {
-    "message": "Claude has no voice named $VOICE$. Pick another in the settings.",
-    "placeholders": {
-      "voice": {
-        "content": "$1"
-      }
-    }
   },
   "voices_signed_out": {
     "message": "Sign in to $COMPANY$ to use its voices",

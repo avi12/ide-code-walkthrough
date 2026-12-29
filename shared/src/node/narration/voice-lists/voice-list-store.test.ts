@@ -4,11 +4,14 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { brand } from "@/shared/src/brand.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
+import { createVoiceCatalog } from "@/shared/src/narration/speech/voice-catalog.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { DAY_MS } from "@/shared/src/node/files/json-file.ts";
 import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 
-import { createVoiceListStore } from "./voice-list-store.ts";
+import { createVoiceListStore, spokenVoice } from "./voice-list-store.ts";
 
 type Fetch = Parameters<typeof createVoiceListStore>[0]["fetch"];
 
@@ -91,5 +94,44 @@ describe("the kept list", () => {
     await store.load();
     expect(fetch).toHaveBeenCalledTimes(2);
     warn.mockRestore();
+  });
+});
+
+describe("the voice that speaks", () => {
+  function spokenFor({ name, voices }: { name: string; voices: typeof GOOGLE_VOICES | undefined }) {
+    return spokenVoice({
+      voices: {
+        load: () => Promise.resolve(voices)
+      },
+      name: brand<VoiceName>(name)
+    });
+  }
+
+  it("is the saved one, or the one the pickers show in its place", async () => {
+    const [, second] = GOOGLE_VOICES;
+    expect(
+      await spokenFor({
+        name: second?.shortName ?? "",
+        voices: GOOGLE_VOICES
+      })
+    ).toEqual(second);
+    const { firstVoiceOf } = createVoiceCatalog({
+      voices: GOOGLE_VOICES,
+      unavailable: []
+    });
+    const replacement = await spokenFor({
+      name: "google-Gone",
+      voices: GOOGLE_VOICES
+    });
+    expect(replacement?.shortName).toBe(firstVoiceOf("google"));
+  });
+
+  it("is none without a list", async () => {
+    expect(
+      await spokenFor({
+        name: "google-Orbit",
+        voices: undefined
+      })
+    ).toBeUndefined();
   });
 });

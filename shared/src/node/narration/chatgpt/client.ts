@@ -3,9 +3,9 @@ import { translate } from "@/shared/src/i18n/index.ts";
 import { sanitizeText } from "@/shared/src/narration/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { spokenWav } from "@/shared/src/node/narration/spoken-wav.ts";
-import { failedAttempt, refusedOutcome, signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
+import { failedAttempt, signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
 import type { ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
-import { listResult } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
+import { listResult, spokenVoice } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 import { errorText } from "@/shared/src/text.ts";
 
@@ -36,20 +36,19 @@ export function createChatGptClient({
   ask?: (request: SpeakRequest) => Promise<ChatGptAnswer>;
 } = {}) {
   async function synthesize({ text, voice }: Pick<ChunkRequest, "text" | "voice">) {
-    const list = await voices.load();
-    const known = list?.find(({ shortName }) => shortName === voice);
-    if (known === undefined) {
-      // No list means nobody is signed in; a list without this voice means it is not one of ChatGPT's
-      return list === undefined
-        ? failedAttempt({ reason: signedOutReason(VoiceProvider.CHATGPT) }).outcome
-        : refusedOutcome(translate("narration_chatgpt_unknown_voice", voice));
+    const spoken = await spokenVoice({
+      voices,
+      name: voice
+    });
+    if (spoken === undefined) {
+      return failedAttempt({ reason: signedOutReason(VoiceProvider.CHATGPT) }).outcome;
     }
 
     const spokenText = sanitizeText(text);
     try {
       const answer = await ask({
         text: spokenText,
-        voice: known.serverId
+        voice: spoken.serverId
       });
       if (answer.kind === AnswerKind.FAILED) {
         return failed(answer.reason);

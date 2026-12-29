@@ -21,8 +21,9 @@ export interface VoiceChoice extends Choice {
 }
 
 /** The lists the voice picker shows one after another: the companies, one company's languages, one language's voices. */
-export function voiceChoices({ listing, current }: { listing: VoiceListing; current: VoiceName }) {
+export function voiceChoices({ listing, current: saved }: { listing: VoiceListing; current: VoiceName }) {
   const catalog = createVoiceCatalog(listing);
+  const current = catalog.voiceInUse(saved);
   const currentGroup = catalog.groupOf(current);
 
   function marked(isCurrent: boolean) {

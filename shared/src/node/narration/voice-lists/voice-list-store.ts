@@ -4,8 +4,10 @@ import path from "node:path";
 import { z } from "zod";
 
 import { getLocale } from "@/shared/src/i18n/index.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
 import { VoiceListKind } from "@/shared/src/narration/speech/types.ts";
 import type { VoiceAccent, VoiceListResult } from "@/shared/src/narration/speech/types.ts";
+import { createVoiceCatalog } from "@/shared/src/narration/speech/voice-catalog.ts";
 import { PROVIDER_NAMES } from "@/shared/src/narration/speech/voice-provider.ts";
 import type { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { DAY_MS, readJson, writeJson } from "@/shared/src/node/files/json-file.ts";
@@ -142,6 +144,16 @@ export function createVoiceListStore({
     },
     keep
   } satisfies VoiceListStore;
+}
+
+/** The voice of a kept list that speaks for a saved `name`, the one the pickers show; undefined without a list. */
+export async function spokenVoice({ voices, name }: { voices: Pick<VoiceListStore, "load">; name: VoiceName }) {
+  const listed = (await voices.load()) ?? [];
+  const inUse = createVoiceCatalog({
+    voices: listed,
+    unavailable: []
+  }).voiceInUse(name);
+  return listed.find(({ shortName }) => shortName === inUse);
 }
 
 /** A kept list as a client answers it: with none, the listener is offered to sign in. */
