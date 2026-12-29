@@ -9,7 +9,7 @@ import { routeMessage } from "@/shared/src/host/webview/message-router.ts";
 import type { HostActions } from "@/shared/src/host/webview/message-router.ts";
 import type { AgentId, VoiceName, VoiceProvider } from "@/shared/src/index.ts";
 import type { RemoteLogos } from "@/shared/src/node/index.ts";
-import { parseWebviewMessage } from "@/shared/src/protocol/index.ts";
+import { AGENT_DEFAULT_MODEL, parseWebviewMessage } from "@/shared/src/protocol/index.ts";
 import type { WebviewMessage } from "@/shared/src/protocol/index.ts";
 import { currentStep } from "@/shared/src/session/index.ts";
 import type { SwapState } from "@/shared/src/session/index.ts";
@@ -24,7 +24,7 @@ function logoOfAgent({ logos, agent }: { logos: RemoteLogos | undefined; agent: 
         logos
       }).logoOf({
         agent,
-        model: "",
+        model: AGENT_DEFAULT_MODEL,
         modelName: ""
       });
 }

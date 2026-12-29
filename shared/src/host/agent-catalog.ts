@@ -29,6 +29,7 @@ import {
   sharedLocalModels
 } from "@/shared/src/node/index.ts";
 import type { LocalModels, RemoteLogos } from "@/shared/src/node/index.ts";
+import { AGENT_DEFAULT_MODEL } from "@/shared/src/protocol/index.ts";
 import type { AreaView } from "@/shared/src/protocol/index.ts";
 import { areaId, OWN_AREA_ID } from "@/shared/src/protocol/index.ts";
 
@@ -87,7 +88,7 @@ export function withLogos({ catalog, logos }: { catalog: AgentCatalog; logos: Pi
     ...catalog,
     logoOf: ({ agent, model, modelName }) =>
       logos.logoOf({
-        model: model === "" ? [] : [model, modelName],
+        model: model === AGENT_DEFAULT_MODEL ? [] : [model, modelName],
         agent: agentNamesOf(agent)
       })
   } satisfies AgentCatalog;

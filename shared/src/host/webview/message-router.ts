@@ -1,5 +1,6 @@
 import type { AgentChoice, ChatId, Effort, ModelId, TurnId } from "@/shared/src/index.ts";
 import { effortById } from "@/shared/src/index.ts";
+import { AGENT_DEFAULT_MODEL } from "@/shared/src/protocol/index.ts";
 import type { ChoiceScope } from "@/shared/src/protocol/index.ts";
 import type { WebviewMessage } from "@/shared/src/protocol/index.ts";
 import { WalkthroughMessage } from "@/shared/src/protocol/messaging/protocol-map.ts";
@@ -87,7 +88,7 @@ export function routeMessage({ message, actions }: { message: WebviewMessage; ac
     case WalkthroughMessage.SET_MODEL:
       actions.setModel({
         choice: agentChoiceById(message.agent),
-        model: message.model === "" ? undefined : message.model,
+        model: message.model === AGENT_DEFAULT_MODEL ? undefined : message.model,
         scope: message.scope
       });
       return;

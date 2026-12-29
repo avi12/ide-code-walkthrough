@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { ChoiceScope, WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
-  import { modelButtonLabel, modelOptionLabel } from "@ide-code-walkthrough/shared/chat";
+  import { AGENT_DEFAULT_MODEL, ChoiceScope, WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
+  import { modelButtonLabel, modelOptionKey, modelOptionLabel } from "@ide-code-walkthrough/shared/chat";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import type { ModelOption, ModelView } from "@ide-code-walkthrough/shared/protocol";
   import { tooltip, TreeSelect } from "vscode-svelte/components";
@@ -32,7 +32,7 @@
     Object.values(Object.groupBy(model.options, option => option.agent)).map((options = []) => {
       const agentName = options[0]?.agentName ?? "";
       const [only, ...others] = options;
-      return only && others.length === 0 && only.model === ""
+      return only && others.length === 0 && only.model === AGENT_DEFAULT_MODEL
         ? choiceOf({
           option: only,
           label: agentName
@@ -41,7 +41,7 @@
           label: agentName,
           // The label already names the default model, so these rows have no detail
           options: options.map(option => ({
-            value: keyOf(option),
+            value: modelOptionKey(option),
             label: modelOptionLabel(option)
           }))
         };
@@ -73,7 +73,7 @@
 
   function choiceOf({ option, label }: { option: ModelOption; label: string }) {
     return {
-      value: keyOf(option),
+      value: modelOptionKey(option),
       label,
       // An agent that is one model by itself lines up with the models, not with the agents heading theirs
       isRow: true,
@@ -81,13 +81,8 @@
     };
   }
 
-  /** Names an option however the list is ordered: it changes with the agent that is picked. */
-  function keyOf({ agent, model }: ModelOption) {
-    return `${agent} ${model}`;
-  }
-
   function optionOf(key: string) {
-    return model.options.find(option => keyOf(option) === key);
+    return model.options.find(option => modelOptionKey(option) === key);
   }
 
   function choose(key: string) {
@@ -121,7 +116,7 @@
     placeholder: translate("picker_search_models"),
     empty: translate("picker_no_models")
   }}
-  value={keyOf(model.current)}
+  value={modelOptionKey(model.current)}
 />
 
 {#snippet optionIcon({ value }: Option)}

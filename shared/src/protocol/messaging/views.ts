@@ -46,7 +46,10 @@ export const AgentBadge = {
 export const agentBadgeSchema = z.enum(AgentBadge);
 export type AgentBadge = z.infer<typeof agentBadgeSchema>;
 
-const modelOrDefaultSchema = z.union([modelIdSchema, z.literal("")]);
+/** The sentinel `model` id that means the agent picks its own default model. */
+export const AGENT_DEFAULT_MODEL = "";
+
+const modelOrDefaultSchema = z.union([modelIdSchema, z.literal(AGENT_DEFAULT_MODEL)]);
 
 /** An agent with one of its models; `model` is blank for the agent's own default. */
 export const modelOptionSchema = z.object({

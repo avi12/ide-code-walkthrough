@@ -6,6 +6,11 @@ export function isSameOption({ first, second }: { first: ModelOption; second: Mo
   return first.agent === second.agent && first.model === second.model;
 }
 
+/** Names an option however the list is ordered: it changes with the agent that is picked. */
+export function modelOptionKey({ agent, model }: ModelOption) {
+  return `${agent} ${model}`;
+}
+
 /** The model when one is named, else the agent: the button is narrow, and its icon and menu say whose model it is. */
 export function modelButtonLabel(option: ModelOption) {
   return option.modelName || option.agentName;
