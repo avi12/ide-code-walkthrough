@@ -1,6 +1,6 @@
 // How loud each of eight bands of a sound is, a hundred times a second. Ported from avi/edge-plus
 // (split-core/src/speech/spectrum.rs)
-import { frameCount } from "@/shared/src/audio/pcm-clip.ts";
+import { floatSamples, frameCount } from "@/shared/src/audio/pcm-clip.ts";
 import type { PcmClip } from "@/shared/src/audio/pcm-clip.ts";
 
 /** The one rate the bands are laid out for, and the one Google speaks in. */
@@ -14,8 +14,6 @@ const LEAD_SAMPLES = (WINDOW_SAMPLES - HOP_SAMPLES) / 2;
 const BAND_EDGES = [150, 400, 700, 1100, 1600, 2300, 3300, 4800, 7500];
 /** Added to every band: silence is as loud as this, not infinitely quiet. */
 const QUIETEST = 1e-3;
-const PCM16_RANGE = 0x80_00;
-const BYTES_PER_SAMPLE = 2;
 
 /** The energy in each band during 10 ms of the sound. */
 export type Frame = readonly number[];
@@ -37,11 +35,8 @@ function frequencyOf(index: number) {
 /** The frames of a mono clip at `SAMPLE_RATE`. */
 export function framesOf(clip: PcmClip) {
   const count = frameCount(clip);
-  const view = new DataView(clip.pcm.buffer, clip.pcm.byteOffset, clip.pcm.byteLength);
   const samples = new Float32Array(LEAD_SAMPLES + count + WINDOW_SAMPLES);
-  for (let i = 0; i < count; i += 1) {
-    samples[LEAD_SAMPLES + i] = view.getInt16(i * BYTES_PER_SAMPLE, true) / PCM16_RANGE;
-  }
+  samples.set(floatSamples(clip), LEAD_SAMPLES);
 
   const bandCount = BAND_EDGES.length - 1;
   const frequencies = Array.from({ length: WINDOW_SAMPLES / 2 }, (_, index) => frequencyOf(index)).filter(

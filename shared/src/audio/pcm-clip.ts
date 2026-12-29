@@ -17,6 +17,16 @@ function toPcm16(sample: number) {
   return Math.round(clamped < 0 ? clamped * -PCM16_MIN : clamped * PCM16_MAX);
 }
 
+/** The samples of a clip as floats in -1..1, its channels still interleaved. */
+export function floatSamples({ pcm }: Pick<PcmClip, "pcm">) {
+  const view = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+  const samples = new Float32Array(Math.floor(pcm.byteLength / BYTES_PER_SAMPLE));
+  for (let i = 0; i < samples.length; i += 1) {
+    samples[i] = view.getInt16(i * BYTES_PER_SAMPLE, true) / -PCM16_MIN;
+  }
+  return samples;
+}
+
 /** What a decoder answers, as 16-bit PCM; it throws when there is no sound. */
 export function samplesToClip({
   channelData,
