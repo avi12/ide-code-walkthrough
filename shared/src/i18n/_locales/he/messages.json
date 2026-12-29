@@ -992,6 +992,15 @@
       }
     }
   },
+  "jb_voice_account_note": {
+    "message": "הטקסט המוקרא נשלח אל $COMPANY$, שמקריאה בקול שמוגדר בחשבון ChatGPT שלכם. כדי להחליף אותו, בחרו קול אחר בהגדרות של ChatGPT.",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "OpenAI"
+      }
+    }
+  },
   "jb_speed": {
     "message": "מהירות",
     "description": "Field name"
@@ -1380,6 +1389,14 @@
       }
     }
   },
+  "narration_chatgpt_failed": {
+    "message": "הקול של ChatGPT נכשל: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
   "narration_claude_unknown_voice": {
     "message": "ל-Claude אין קול בשם $VOICE$. בחרו קול אחר בהגדרות.",
     "placeholders": {
@@ -1426,7 +1443,7 @@
     }
   },
   "voices_sign_in_note": {
-    "message": "פותח את ההתחברות של $COMPANY$ בדפדפן שלכם. התחברות עם Google נשמרת לשירותים האחרים שמציעים אותה. זה לא רשמי, וייתכן שהתנאים של $COMPANY$ לא מתירים זאת: השימוש באחריותכם.",
+    "message": "פותח את ההתחברות של $COMPANY$ בדפדפן שלכם. זה לא רשמי, וייתכן שהתנאים של $COMPANY$ לא מתירים זאת, אז השימוש באחריותכם.",
     "placeholders": {
       "company": {
         "content": "$1",

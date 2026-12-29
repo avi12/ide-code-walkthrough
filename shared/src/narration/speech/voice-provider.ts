@@ -6,7 +6,8 @@ import type { VoiceName } from "@/shared/src/model.ts";
 export const VoiceProvider = {
   MICROSOFT: "microsoft",
   GOOGLE: "google",
-  CLAUDE: "claude"
+  CLAUDE: "claude",
+  CHATGPT: "chatgpt"
 } as const;
 export const voiceProviderSchema = z.enum(VoiceProvider);
 export type VoiceProvider = z.infer<typeof voiceProviderSchema>;
@@ -15,27 +16,26 @@ export type VoiceProvider = z.infer<typeof voiceProviderSchema>;
 export const PROVIDER_NAMES = {
   [VoiceProvider.MICROSOFT]: "Microsoft",
   [VoiceProvider.GOOGLE]: "Google",
-  [VoiceProvider.CLAUDE]: "Claude"
+  [VoiceProvider.CLAUDE]: "Anthropic",
+  [VoiceProvider.CHATGPT]: "OpenAI"
 } as const satisfies Record<VoiceProvider, string>;
 
-/** Ours: Google's voices go by plain names, while a Microsoft one always starts with its locale. */
-export const GOOGLE_VOICE_PREFIX = "google-";
-/** Ours too: Claude's voices go by plain names. */
-export const CLAUDE_VOICE_PREFIX = "claude-";
+/** Ours: these companies' voices go by plain names, while a Microsoft one always starts with its locale. */
+export const VOICE_PREFIXES = {
+  [VoiceProvider.GOOGLE]: "google-",
+  [VoiceProvider.CLAUDE]: "claude-",
+  [VoiceProvider.CHATGPT]: "chatgpt-"
+} as const satisfies Partial<Record<VoiceProvider, string>>;
+const PREFIXED_PROVIDERS = [VoiceProvider.GOOGLE, VoiceProvider.CLAUDE, VoiceProvider.CHATGPT] as const;
 
 /** A voice travels by its name alone (the settings, the messages), so the name is what says whose it is. */
 export function voiceProvider(name: VoiceName) {
-  if (name.startsWith(GOOGLE_VOICE_PREFIX)) {
-    return VoiceProvider.GOOGLE;
-  }
-
-  return (
-    name.startsWith(CLAUDE_VOICE_PREFIX) ? VoiceProvider.CLAUDE : VoiceProvider.MICROSOFT
-  ) satisfies VoiceProvider;
+  const prefixed = PREFIXED_PROVIDERS.find(provider => name.startsWith(VOICE_PREFIXES[provider]));
+  return (prefixed ?? VoiceProvider.MICROSOFT) satisfies VoiceProvider;
 }
 
 /** The companies whose voices are had only by a signed-in listener, so their settings offer a way to sign in. */
-const PROVIDERS_NEEDING_SIGN_IN: readonly VoiceProvider[] = [VoiceProvider.GOOGLE, VoiceProvider.CLAUDE];
+const PROVIDERS_NEEDING_SIGN_IN: readonly VoiceProvider[] = PREFIXED_PROVIDERS;
 
 export function needsSignIn(provider: VoiceProvider) {
   return PROVIDERS_NEEDING_SIGN_IN.includes(provider);

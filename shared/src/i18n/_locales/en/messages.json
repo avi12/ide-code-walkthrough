@@ -1003,6 +1003,15 @@
       }
     }
   },
+  "jb_voice_account_note": {
+    "message": "The text read aloud is sent to $COMPANY$, which reads in the voice set in your ChatGPT account. To change it, pick another in ChatGPT's settings.",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "OpenAI"
+      }
+    }
+  },
   "jb_speed": {
     "message": "Speed",
     "description": "Field name"
@@ -1396,6 +1405,14 @@
       }
     }
   },
+  "narration_chatgpt_failed": {
+    "message": "ChatGPT's voice failed: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
   "narration_claude_unknown_voice": {
     "message": "Claude has no voice named $VOICE$. Pick another in the settings.",
     "placeholders": {
@@ -1444,7 +1461,7 @@
     }
   },
   "voices_sign_in_note": {
-    "message": "Opens $COMPANY$'s own sign-in in your browser. A sign-in with Google is kept for the other services that offer it. This is unofficial, and $COMPANY$'s terms may not allow it: use it at your own risk.",
+    "message": "Opens $COMPANY$'s own sign-in in your browser. This is unofficial and $COMPANY$'s terms may not allow it, so use it at your own risk.",
     "placeholders": {
       "company": {
         "content": "$1",

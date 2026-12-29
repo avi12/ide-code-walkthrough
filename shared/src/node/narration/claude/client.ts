@@ -2,15 +2,13 @@ import { z } from "zod";
 
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { decodeOpusPackets } from "@/shared/src/audio/decode-opus.ts";
-import { encodeWav, frameCount } from "@/shared/src/audio/index.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
-import { sanitizeText, TICKS_PER_SECOND } from "@/shared/src/narration/index.ts";
-import type { SpokenWord } from "@/shared/src/narration/index.ts";
+import { sanitizeText } from "@/shared/src/narration/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { converse, NORMAL_CLOSE_CODE } from "@/shared/src/node/narration/speech-socket.ts";
 import type { OpenSocket } from "@/shared/src/node/narration/speech-socket.ts";
+import { spokenWav } from "@/shared/src/node/narration/spoken-wav.ts";
 import {
-  ChunkOutcomeKind,
   failedAttempt,
   refusedOutcome,
   signedOutReason,
@@ -43,27 +41,6 @@ const MAX_SERVER_MESSAGE_LENGTH = 200;
 const REFUSED_REQUEST_CLOSE_CODE = 1003;
 
 const serverMessageSchema = z.object({ type: z.string() }).loose();
-
-/** Claude sends no word timings: the words are spread over the audio by their letters, enough to time a cue. */
-export function spreadWords({ text, durationTicks }: { text: string; durationTicks: number }) {
-  const matches = [...text.matchAll(/\S+/g)];
-  const letters = matches.reduce((total, match) => total + match[0].length, 0);
-  if (letters === 0) {
-    return [] satisfies SpokenWord[];
-  }
-
-  let passed = 0;
-  return matches.map(match => {
-    const word = {
-      offsetTicks: Math.floor((passed / letters) * durationTicks),
-      durationTicks: Math.floor((match[0].length / letters) * durationTicks),
-      text: match[0],
-      chunkOffset: match.index
-    } satisfies SpokenWord;
-    passed += match[0].length;
-    return word;
-  });
-}
 
 function speechUrl({ voice, organization }: { voice: string; organization: string }) {
   const parameters = new URLSearchParams({
@@ -147,14 +124,10 @@ async function attemptChunk({
   try {
     const clip = await decodeOpusPackets(packets);
     return {
-      outcome: {
-        kind: ChunkOutcomeKind.SPOKEN,
-        audio: encodeWav(clip),
-        words: spreadWords({
-          text: spokenText,
-          durationTicks: Math.floor((frameCount(clip) / clip.sampleRate) * TICKS_PER_SECOND)
-        })
-      },
+      outcome: spokenWav({
+        clip,
+        text: spokenText
+      }),
       isDropped: false
     } satisfies ChunkAttempt;
   } catch (error) {

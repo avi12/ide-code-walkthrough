@@ -7,7 +7,7 @@ import { z } from "zod";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { DEFAULT_LOCALE } from "@/shared/src/i18n/index.ts";
 import { ANY_LANGUAGE, DESCRIPTION_SEPARATOR } from "@/shared/src/narration/speech/types.ts";
-import { GOOGLE_VOICE_PREFIX } from "@/shared/src/narration/speech/voice-provider.ts";
+import { VOICE_PREFIXES } from "@/shared/src/narration/speech/voice-provider.ts";
 import type { Devtools } from "@/shared/src/node/copilot/page/devtools.ts";
 import { openTab } from "@/shared/src/node/copilot/page/tab.ts";
 import {
@@ -99,7 +99,7 @@ export function mergeLists(answers: readonly string[]) {
       serverId,
       serverVoiceSchema.parse({
         serverId,
-        shortName: `${GOOGLE_VOICE_PREFIX}${name}`,
+        shortName: `${VOICE_PREFIXES.google}${name}`,
         // Each reads whatever language the text is in; the language of a list is only the one that was asked for
         locale: ANY_LANGUAGE,
         gender: genderOf(gender),

@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
-import { CLAUDE_VOICE_PREFIX } from "@/shared/src/narration/speech/voice-provider.ts";
+import { VOICE_PREFIXES } from "@/shared/src/narration/speech/voice-provider.ts";
 import {
   genderOf,
   serverVoiceIdSchema,
@@ -52,7 +52,7 @@ export function parseClaudeVoices(body: string) {
           voice.id,
           serverVoiceSchema.parse({
             serverId: voice.id,
-            shortName: `${CLAUDE_VOICE_PREFIX}${voice.id}`,
+            shortName: `${VOICE_PREFIXES.claude}${voice.id}`,
             displayName: voice.display_name,
             locale: language.code,
             gender: genderOf(voice.gender ?? "")

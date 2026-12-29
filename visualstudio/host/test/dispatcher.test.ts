@@ -275,7 +275,7 @@ describe("Dispatcher", () => {
     });
     expect(answers().get(VOICES_REQUEST)?.result).toMatchObject({
       isFilterable: false,
-      options: [{ value: "microsoft" }, { value: "google" }, { value: "claude" }]
+      options: [{ value: "microsoft" }, { value: "google" }, { value: "claude" }, { value: "chatgpt" }]
     });
   });
 

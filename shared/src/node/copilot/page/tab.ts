@@ -10,7 +10,16 @@ const targetSchema = z.object({ targetId: z.string() });
 const sessionSchema = z.object({ sessionId: z.string() });
 const evaluationSchema = z.object({ result: z.object({ value: z.unknown() }) });
 /** A new page in the browser, listening to its network: how to run a command or a script on it. */
-export async function openTab({ devtools, url }: { devtools: Devtools; url: string }) {
+export async function openTab({
+  devtools,
+  url,
+  isOpenlyHeadless = false
+}: {
+  devtools: Devtools;
+  url: string;
+  /** Whether the site is told that nobody sees this browser, as the browser itself says it. */
+  isOpenlyHeadless?: boolean;
+}) {
   const { userAgent } = versionSchema.parse(await devtools.send({ method: "Browser.getVersion" }));
   const { targetId } = targetSchema.parse(
     await devtools.send({
@@ -51,7 +60,7 @@ export async function openTab({ devtools, url }: { devtools: Devtools; url: stri
   await send({
     method: "Network.setUserAgentOverride",
     params: {
-      userAgent: userAgent.replace("HeadlessChrome", "Chrome")
+      userAgent: isOpenlyHeadless ? userAgent : userAgent.replace("HeadlessChrome", "Chrome")
     }
   });
   await send({

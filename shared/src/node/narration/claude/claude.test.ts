@@ -6,9 +6,10 @@ import type { VoiceName } from "@/shared/src/model.ts";
 import { NORMAL_RATE, SynthesisKind, VoiceListKind } from "@/shared/src/narration/index.ts";
 import { createSpeechEngine } from "@/shared/src/node/narration/engine.ts";
 import type { OpenSocket, SpeechSocket } from "@/shared/src/node/narration/speech-socket.ts";
+import { spreadWords } from "@/shared/src/node/narration/spoken-wav.ts";
 import { serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
-import { createClaudeClient, spreadWords } from "./client.ts";
+import { createClaudeClient } from "./client.ts";
 import { createSessionStore } from "./session-store.ts";
 import type { SessionStore } from "./session-store.ts";
 import { chooseOrganization } from "./session.ts";

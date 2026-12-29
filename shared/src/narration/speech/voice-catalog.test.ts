@@ -84,7 +84,12 @@ describe("VoiceCatalog", () => {
         groups: ["google/mul"]
       },
       {
-        label: "Claude",
+        label: "Anthropic",
+        isAnyLanguage: false,
+        groups: []
+      },
+      {
+        label: "OpenAI",
         isAnyLanguage: false,
         groups: []
       }
@@ -135,7 +140,8 @@ describe("VoiceCatalog", () => {
     expect(offline.companies.map(({ provider, languages }) => [provider, languages.length])).toEqual([
       ["microsoft", 0],
       ["google", 1],
-      ["claude", 0]
+      ["claude", 0],
+      ["chatgpt", 0]
     ]);
     expect(offline.firstVoiceOf("microsoft")).toBeUndefined();
   });

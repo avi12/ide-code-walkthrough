@@ -2,6 +2,7 @@ import { translate } from "@/shared/src/i18n/index.ts";
 import { PROVIDER_NAMES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { errorText } from "@/shared/src/text.ts";
 
+import { signInToChatGpt } from "./chatgpt/voices.ts";
 import { signInToClaude } from "./claude/sign-in.ts";
 import { signInToGoogle } from "./google/voices.ts";
 
@@ -20,7 +21,8 @@ export type SignInResult =
 /** How each company that needs it is signed in to; the others speak for anybody. */
 const SIGN_INS: Partial<Record<VoiceProvider, (signal?: AbortSignal) => Promise<void>>> = {
   [VoiceProvider.CLAUDE]: signInToClaude,
-  [VoiceProvider.GOOGLE]: signInToGoogle
+  [VoiceProvider.GOOGLE]: signInToGoogle,
+  [VoiceProvider.CHATGPT]: signInToChatGpt
 };
 
 /**

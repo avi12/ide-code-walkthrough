@@ -998,6 +998,15 @@
       }
     }
   },
+  "jb_voice_account_note": {
+    "message": "Le texte lu est envoyé à $COMPANY$, qui lit avec la voix réglée dans votre compte ChatGPT. Pour en changer, choisissez-en une autre dans les réglages de ChatGPT.",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "OpenAI"
+      }
+    }
+  },
   "jb_speed": {
     "message": "Vitesse",
     "description": "Field name"
@@ -1386,6 +1395,14 @@
       }
     }
   },
+  "narration_chatgpt_failed": {
+    "message": "La voix de ChatGPT a échoué : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
   "narration_claude_unknown_voice": {
     "message": "Claude n'a pas de voix nommée $VOICE$. Choisissez-en une autre dans les réglages.",
     "placeholders": {
@@ -1432,7 +1449,7 @@
     }
   },
   "voices_sign_in_note": {
-    "message": "Ouvre la connexion de $COMPANY$ dans votre navigateur. Une connexion avec Google est conservée pour les autres services qui la proposent. Ceci n'est pas officiel, et les conditions de $COMPANY$ peuvent l'interdire : à utiliser à vos risques.",
+    "message": "Ouvre la connexion de $COMPANY$ dans votre navigateur. Ceci n'est pas officiel et les conditions de $COMPANY$ peuvent l'interdire : à utiliser à vos risques.",
     "placeholders": {
       "company": {
         "content": "$1",

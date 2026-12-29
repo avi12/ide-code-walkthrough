@@ -61,8 +61,12 @@ describe("voice choices", () => {
         description: "Sign in to Google to use its voices"
       },
       {
-        label: "Claude",
+        label: "Anthropic",
         provider: "claude"
+      },
+      {
+        label: "OpenAI",
+        provider: "chatgpt"
       }
     ]);
   });

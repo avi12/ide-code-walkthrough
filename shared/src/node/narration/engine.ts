@@ -11,6 +11,7 @@ import { SynthesisKind, VoiceListKind } from "@/shared/src/narration/speech/type
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 
 import { assembleWavClip } from "./assemble-wav.ts";
+import { createChatGptClient } from "./chatgpt/client.ts";
 import { createClaudeClient } from "./claude/client.ts";
 import { clipAtRate } from "./clip-rate.ts";
 import { createEdgeClient } from "./edge/client.ts";
@@ -116,6 +117,7 @@ export function createNarrationEngines() {
   return {
     [VoiceProvider.MICROSOFT]: createSpeechEngine(createEdgeClient()),
     [VoiceProvider.GOOGLE]: createSpeechEngine(createGoogleClient()),
-    [VoiceProvider.CLAUDE]: createSpeechEngine(createClaudeClient())
+    [VoiceProvider.CLAUDE]: createSpeechEngine(createClaudeClient()),
+    [VoiceProvider.CHATGPT]: createSpeechEngine(createChatGptClient())
   } satisfies NarrationEngines;
 }

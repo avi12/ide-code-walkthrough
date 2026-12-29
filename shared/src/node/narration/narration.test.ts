@@ -307,12 +307,14 @@ describe("createNarrationService", () => {
     const google = createNarrationService({
       microsoft: untouched,
       google: speaking,
-      claude: untouched
+      claude: untouched,
+      chatgpt: untouched
     });
     const microsoft = createNarrationService({
       microsoft: speaking,
       google: untouched,
-      claude: untouched
+      claude: untouched,
+      chatgpt: untouched
     });
     const [orbit] = GOOGLE_VOICES.filter(voice => voice.shortName === "google-Orbit");
     expect(
@@ -329,6 +331,7 @@ describe("createNarrationService", () => {
     const service = createNarrationService({
       microsoft: untouched,
       claude: untouched,
+      chatgpt: untouched,
       google: {
         speak: () =>
           Promise.resolve({
@@ -354,6 +357,7 @@ describe("createNarrationService", () => {
     const service = createNarrationService({
       microsoft: untouched,
       claude: untouched,
+      chatgpt: untouched,
       google: {
         ...untouched,
         voiceList: () =>
@@ -365,7 +369,7 @@ describe("createNarrationService", () => {
     });
     expect(await service.voices()).toEqual({
       voices: GOOGLE_VOICES,
-      unavailable: ["microsoft", "claude"]
+      unavailable: ["microsoft", "claude", "chatgpt"]
     });
   });
 
@@ -396,7 +400,8 @@ describe("createNarrationService", () => {
     const service = createNarrationService({
       microsoft: engine,
       google: untouched,
-      claude: untouched
+      claude: untouched,
+      chatgpt: untouched
     });
     expect(await service.narrate(request)).toEqual({
       kind: "failed",
@@ -409,7 +414,7 @@ describe("createNarrationService", () => {
     expect(calls).toBe(2);
     expect(await service.voices()).toEqual({
       voices: [],
-      unavailable: ["microsoft", "google", "claude"]
+      unavailable: ["microsoft", "google", "claude", "chatgpt"]
     });
   });
 
@@ -421,7 +426,8 @@ describe("createNarrationService", () => {
     const service = createNarrationService({
       microsoft: engine,
       google: untouched,
-      claude: untouched
+      claude: untouched,
+      chatgpt: untouched
     });
     expect(await service.narrate(request)).toEqual({
       kind: "failed",
