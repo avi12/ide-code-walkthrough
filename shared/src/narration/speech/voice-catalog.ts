@@ -3,7 +3,7 @@ import type { Brand } from "@/shared/src/brand.ts";
 import { DEFAULT_LOCALE, getLocale, translate } from "@/shared/src/i18n/index.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
-import { ANY_LANGUAGE, DEFAULT_VOICE, VoiceGender } from "./types.ts";
+import { ANY_LANGUAGE, DEFAULT_VOICE, VoiceAccent, VoiceGender } from "./types.ts";
 import type { Voice, VoiceListing } from "./types.ts";
 import { PROVIDER_NAMES, voiceProvider, voiceProviderSchema } from "./voice-provider.ts";
 import type { VoiceProvider } from "./voice-provider.ts";
@@ -87,13 +87,29 @@ function genderLabel({ gender }: Voice) {
   }
 }
 
+function accentLabel({ accent }: Voice) {
+  switch (accent) {
+    case VoiceAccent.BRITISH:
+      return translate("voice_accent_british");
+    case VoiceAccent.AMERICAN:
+      return translate("voice_accent_american");
+    default:
+      return undefined;
+  }
+}
+
 function joinParts(parts: readonly (string | undefined)[]) {
   return parts.filter(part => part !== undefined).join(LABEL_SEPARATOR);
 }
 
 /** Who speaks and how it sounds: "Aria · Female", "Orbit · Male · Energetic · Deeper voice". */
 function voiceItemLabel(voice: Voice) {
-  return joinParts([voice.displayName ?? personName(voice.shortName), genderLabel(voice), voice.description]);
+  return joinParts([
+    voice.displayName ?? personName(voice.shortName),
+    genderLabel(voice),
+    voice.description,
+    accentLabel(voice)
+  ]);
 }
 
 /** The voices, arranged to be picked by company, then by language, and then by name. */

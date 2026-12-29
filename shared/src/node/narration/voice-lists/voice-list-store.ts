@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { getLocale } from "@/shared/src/i18n/index.ts";
 import { VoiceListKind } from "@/shared/src/narration/speech/types.ts";
-import type { VoiceListResult } from "@/shared/src/narration/speech/types.ts";
+import type { VoiceAccent, VoiceListResult } from "@/shared/src/narration/speech/types.ts";
 import { PROVIDER_NAMES } from "@/shared/src/narration/speech/voice-provider.ts";
 import type { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { DAY_MS, readJson, writeJson } from "@/shared/src/node/files/json-file.ts";
@@ -34,27 +34,77 @@ export interface VoiceListStore {
   keep(voices: ServerVoice[]): Promise<void>;
 }
 
+/** A voice nobody has said anything of yet: neither its company, nor its own sound. */
+function isUndescribed({ description, accent }: ServerVoice) {
+  return description === undefined && accent === undefined;
+}
+
 export function createVoiceListStore({
   provider,
   fetch,
+  hearAccent,
   file = path.join(FOLDER, `${provider}-voices.json`)
 }: {
   provider: VoiceProvider;
   /** Asks the company, for descriptions in `locale` if it has them; undefined when nobody is signed in. */
   fetch: (locale: string) => Promise<ServerVoice[] | undefined>;
+  /** Listens to a voice its company has no words for, once; undefined when it could not be heard now. */
+  hearAccent?: (voice: ServerVoice) => Promise<VoiceAccent | undefined>;
   file?: string;
 }) {
   let triedAt = 0;
+  let listenedAt = 0;
 
-  function keep(voices: ServerVoice[]) {
+  async function read() {
+    return keptListSchema.safeParse(await readJson(file)).data;
+  }
+
+  function write(value: KeptList) {
     return writeJson({
       file,
-      value: {
-        fetchedAt: Date.now(),
-        locale: getLocale(),
-        voices
-      } satisfies KeptList
+      value
     });
+  }
+
+  /** Adds what is heard of the voices without words; the ones that cannot be heard are asked another day. */
+  async function listen(list: KeptList) {
+    const isResting = Date.now() - listenedAt < DAY_MS;
+    const isNeeded = hearAccent !== undefined && list.voices.some(isUndescribed);
+    if (isResting || !isNeeded) {
+      return;
+    }
+
+    listenedAt = Date.now();
+    const voices: ServerVoice[] = [];
+    try {
+      for (const voice of list.voices) {
+        const accent = isUndescribed(voice) ? await hearAccent(voice) : voice.accent;
+        voices.push({
+          ...voice,
+          accent
+        });
+      }
+      await write({
+        ...list,
+        voices
+      });
+    } catch (error) {
+      console.warn(`${PROVIDER_NAMES[provider]}'s voices could not be listened to`, error);
+    }
+  }
+
+  async function keep(voices: ServerVoice[]) {
+    const before = await read();
+    const list = {
+      fetchedAt: Date.now(),
+      locale: getLocale(),
+      voices: voices.map(voice => ({
+        ...voice,
+        accent: before?.voices.find(({ serverId }) => serverId === voice.serverId)?.accent
+      }))
+    } satisfies KeptList;
+    await write(list);
+    await listen(list);
   }
 
   /** At most once a day in this process; a list that cannot be had leaves the one there is. */
@@ -77,16 +127,13 @@ export function createVoiceListStore({
 
   return {
     async load() {
-      const { data: kept } = keptListSchema.safeParse(await readJson(file));
+      const kept = await read();
       if (kept === undefined) {
         return undefined;
       }
 
       const isDue = Date.now() - kept.fetchedAt > LIST_LIFETIME_MS || kept.locale !== getLocale();
-      if (isDue) {
-        void refresh();
-      }
-
+      void (isDue ? refresh() : listen(kept));
       return kept.voices;
     },
     keep

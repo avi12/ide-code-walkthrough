@@ -66,6 +66,15 @@ export const VoiceGender = {
 export const voiceGenderSchema = z.enum(VoiceGender);
 export type VoiceGender = z.infer<typeof voiceGenderSchema>;
 
+/** The English a voice speaks, by its sound; "unclear" is one that was listened to and does not tell. */
+export const VoiceAccent = {
+  BRITISH: "british",
+  AMERICAN: "american",
+  UNCLEAR: "unclear"
+} as const;
+export const voiceAccentSchema = z.enum(VoiceAccent);
+export type VoiceAccent = z.infer<typeof voiceAccentSchema>;
+
 /** What ISO 639-2 calls "multiple languages": the locale of a voice that reads whichever the text is in. */
 export const ANY_LANGUAGE = "mul";
 
@@ -81,7 +90,9 @@ export const voiceSchema = z.object({
   /** Undefined when the service names none. */
   gender: voiceGenderSchema.optional(),
   /** How it sounds, in the company's own words: "Energetic · Deeper voice". */
-  description: z.string().optional()
+  description: z.string().optional(),
+  /** Heard, where the company has no words for the voice. */
+  accent: voiceAccentSchema.optional()
 });
 export type Voice = z.infer<typeof voiceSchema>;
 

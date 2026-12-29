@@ -48,6 +48,22 @@ describe("the kept list", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("listens once to each voice without words, and keeps what it heard when the list is fetched again", async () => {
+    const hearAccent = vi.fn(() => Promise.resolve("british" as const));
+    const store = createVoiceListStore({
+      provider: VoiceProvider.GOOGLE,
+      file: path.join(folder, "voices.json"),
+      fetch: () => Promise.resolve(GOOGLE_VOICES),
+      hearAccent
+    });
+    await store.keep(GOOGLE_VOICES);
+    const voices = await store.load();
+    expect(voices?.map(({ accent }) => accent)).toEqual(["british", undefined, undefined, "british"]);
+    await store.keep(GOOGLE_VOICES);
+    expect(await store.load()).toEqual(voices);
+    expect(hearAccent).toHaveBeenCalledTimes(2);
+  });
+
   it("stays when the company cannot be asked, and rests a day before the next try", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const fetch = vi.fn<Fetch>(() => Promise.reject(new Error("offline")));

@@ -360,6 +360,14 @@
     "message": "Male",
     "description": "Behind a voice's name: how it sounds"
   },
+  "voice_accent_british": {
+    "message": "British Accent",
+    "description": "Behind a voice's name: how it sounds"
+  },
+  "voice_accent_american": {
+    "message": "American Accent",
+    "description": "Behind a voice's name: how it sounds"
+  },
   "voice_provider_title": {
     "message": "Narration voice: provider"
   },

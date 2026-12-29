@@ -9,9 +9,10 @@ import { createSpeechEngine } from "@/shared/src/node/narration/engine.ts";
 import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 
 import type { OpenChannel } from "./channel.ts";
-import { createGoogleClient as createClient, SILENCE_TIMEOUT_MILLISECONDS } from "./client.ts";
+import { createGoogleClient as createClient } from "./client.ts";
 import { decodeMessage, encodeMessage } from "./protobuf.ts";
 import type { Bytes, EncodedField } from "./protobuf.ts";
+import { SILENCE_TIMEOUT_MILLISECONDS } from "./speech.ts";
 
 const TTS_REQUEST = 27_801_516;
 const TTS_RESPONSE = 28_599_812;

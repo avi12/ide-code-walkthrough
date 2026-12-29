@@ -358,6 +358,12 @@
     "message": "Homme",
     "description": "Behind a voice's name: how it sounds"
   },
+  "voice_accent_british": {
+    "message": "Accent britannique"
+  },
+  "voice_accent_american": {
+    "message": "Accent américain"
+  },
   "voice_provider_title": {
     "message": "Voix de narration : fournisseur"
   },

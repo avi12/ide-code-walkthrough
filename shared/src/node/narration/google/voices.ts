@@ -1,13 +1,30 @@
+import { decodeMp3 } from "@/shared/src/audio/decode-mp3.ts";
 import { getLocale } from "@/shared/src/i18n/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import { ACCENT_TEXT, accentOf } from "@/shared/src/node/narration/accent/accent.ts";
 import { readSignedIn, signInInBrowser } from "@/shared/src/node/narration/browser-sign-in.ts";
+import { ChunkOutcomeKind } from "@/shared/src/node/narration/voice-client.ts";
+import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
+import { createGoogleSpeech } from "./speech.ts";
 import { GOOGLE_SIGN_IN_URL, readGoogleVoices } from "./voice-list.ts";
+
+const say = createGoogleSpeech();
+
+/** The accent of a voice Google says nothing of, from a sentence of our own that Google's service says with it. */
+async function hearAccent({ serverId }: ServerVoice) {
+  const outcome = await say({
+    text: ACCENT_TEXT,
+    voice: serverId
+  });
+  return outcome.kind === ChunkOutcomeKind.SPOKEN ? accentOf(await decodeMp3(outcome.audio)) : undefined;
+}
 
 /** The one store of this process: the sign-in saves into it and the voices are read from it. */
 export const googleVoices = createVoiceListStore({
   provider: VoiceProvider.GOOGLE,
+  hearAccent,
   fetch: locale =>
     readSignedIn(devtools =>
       readGoogleVoices({

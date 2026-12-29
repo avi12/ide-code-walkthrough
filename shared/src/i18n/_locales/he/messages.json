@@ -352,6 +352,12 @@
     "message": "זכר",
     "description": "Behind a voice's name: how it sounds"
   },
+  "voice_accent_british": {
+    "message": "מבטא בריטי"
+  },
+  "voice_accent_american": {
+    "message": "מבטא אמריקאי"
+  },
   "voice_provider_title": {
     "message": "קול ההקראה: ספק"
   },
