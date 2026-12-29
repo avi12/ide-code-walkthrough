@@ -1,8 +1,8 @@
 <script lang="ts">
   import { directionOfText, translate } from "@ide-code-walkthrough/shared/i18n";
   import { TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
-  import { MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE } from "@ide-code-walkthrough/shared";
-  import type { VoiceName } from "@ide-code-walkthrough/shared";
+  import { MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE, voiceProvider } from "@ide-code-walkthrough/shared";
+  import type { VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { textHtml } from "@/jetbrains/src/view/html.ts";
   import { CheckBox, HtmlPane, Label, Panel, Reveal, Slider, TextField } from "intellij-svelte/components";
@@ -21,7 +21,7 @@
     catalog: VoiceCatalog | undefined;
     providerIcons: ProviderIcons | undefined;
     save: SaveSetting;
-    /** Lists the voices again, for a company that has just been signed in to. */
+    /** Lists the voices again, for a company that has just been signed in to or out of. */
     reloadCatalog: () => Promise<void>;
   } = $props();
 
@@ -47,8 +47,15 @@
     }
   }
 
-  async function reloadVoices() {
+  /** The clip of a company whose account changed was made for the one before, which may have another voice. */
+  async function reloadVoices(company: VoiceProvider) {
     await reloadCatalog();
+
+    if (voiceProvider(values.narrationVoice) === company) {
+      request += 1;
+      preview = undefined;
+    }
+
     forgetFailure();
   }
 

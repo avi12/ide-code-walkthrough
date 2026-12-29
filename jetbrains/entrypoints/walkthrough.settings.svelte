@@ -283,7 +283,7 @@
     padding-top: 6px;
   }
 
-  /* The language folds away with the space under it, so the rows around it keep one distance */
+  /* The account and the language fold away with the space under them, so the rows around them keep one distance */
   .form :global(.voice-fields),
   .form :global(.voice-block) {
     display: flex;
@@ -296,7 +296,7 @@
     transition: height 200ms ease-out;
   }
 
-  .form :global(.voice-fields .language) {
+  .form :global(.voice-fields .above-field) {
     padding-bottom: 6px;
   }
 

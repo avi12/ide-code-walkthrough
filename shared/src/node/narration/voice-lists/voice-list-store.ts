@@ -1,3 +1,4 @@
+import { rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 
@@ -34,6 +35,8 @@ export interface VoiceListStore {
   load(): Promise<ServerVoice[] | undefined>;
   /** Puts a list just fetched in the place of the one before. */
   keep(voices: ServerVoice[]): Promise<void>;
+  /** Goes with the sign-in it was asked for with. */
+  forget(): Promise<void>;
 }
 
 /** A voice nobody has said anything of yet: neither its company, nor its own sound. */
@@ -89,10 +92,15 @@ export function createVoiceListStore({
           accent
         });
       }
-      await write({
-        ...list,
-        voices
-      });
+
+      // Forgotten or replaced while it was listened to
+      const isKept = (await read())?.fetchedAt === list.fetchedAt;
+      if (isKept) {
+        await write({
+          ...list,
+          voices
+        });
+      }
     } catch (error) {
       console.warn(`${PROVIDER_NAMES[provider]}'s voices could not be listened to`, error);
     }
@@ -122,7 +130,8 @@ export function createVoiceListStore({
     triedAt = Date.now();
     try {
       const voices = await fetch(getLocale());
-      if (voices !== undefined) {
+      const isKept = voices !== undefined && (await read()) !== undefined;
+      if (isKept) {
         await keep(voices);
       }
     } catch (error) {
@@ -142,7 +151,11 @@ export function createVoiceListStore({
       void (isDue ? refresh() : listen(kept));
       return kept.voices;
     },
-    keep
+    keep,
+    async forget() {
+      listenedAt = 0;
+      await rm(file, { force: true });
+    }
   } satisfies VoiceListStore;
 }
 

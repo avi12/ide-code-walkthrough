@@ -3,7 +3,6 @@ import type { ApiProvider } from "@ide-code-walkthrough/shared";
 import { selectedLines, selectionQuestion } from "@ide-code-walkthrough/shared/editor";
 import { verifyProvider } from "@ide-code-walkthrough/shared/host";
 import { setLocale, translate } from "@ide-code-walkthrough/shared/i18n";
-import { signInToProvider } from "@ide-code-walkthrough/shared/node";
 import * as vscode from "vscode";
 
 import { manageAgents, watchAgentConfig } from "@/vscode/utils/host/agents-command.ts";
@@ -164,7 +163,8 @@ async function chooseVoice(host: WalkthroughHost) {
     voices: () => host.narrationVoices(),
     current: () => host.settings().narration.voice,
     save: chosen => host.chooseVoice(chosen),
-    signIn: provider => signInToProvider({ provider }),
+    signIn: request => host.signInToVoices(request),
+    signOut: provider => host.signOutOfVoices(provider),
     logo: provider => host.providerLogo(provider)
   });
   if (voiceName !== undefined) {

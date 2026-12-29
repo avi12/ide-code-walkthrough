@@ -20,7 +20,13 @@ import {
   stringRecordSchema,
   watchInstalls
 } from "@ide-code-walkthrough/shared/node";
-import type { NarrationService, RegistryAgent, SignInResult } from "@ide-code-walkthrough/shared/node";
+import type {
+  NarrationService,
+  RegistryAgent,
+  SignInRequest,
+  SignInResult,
+  SignOutResult
+} from "@ide-code-walkthrough/shared/node";
 import { CONFIG_KEYS, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
 import type { ConfigKey, ConfigReader, ConfigWriter, MicMode } from "@ide-code-walkthrough/shared/settings";
 
@@ -159,6 +165,7 @@ export function createSettingsForm({
   onKeysChanged,
   voices,
   signInToVoices,
+  signOutOfVoices,
   preview: synthesize,
   offeredAgents,
   agentIcon,
@@ -177,7 +184,9 @@ export function createSettingsForm({
   onKeysChanged: () => Promise<void>;
   voices: () => Promise<VoiceListing>;
   /** Opens a company's own sign-in in a browser window; resolves when it ended, which `signal` makes it do. */
-  signInToVoices: (request: { provider: VoiceProvider; signal?: AbortSignal }) => Promise<SignInResult>;
+  signInToVoices: (request: SignInRequest) => Promise<SignInResult>;
+  /** Lets go of a company's account on this computer. */
+  signOutOfVoices: (provider: VoiceProvider) => Promise<SignOutResult>;
   preview: (text: string) => ReturnType<NarrationService["narrate"]>;
   offeredAgents: () => Promise<readonly AgentId[]>;
   agentIcon: (agent: AgentId) => string | undefined;
@@ -383,6 +392,7 @@ export function createSettingsForm({
     voices,
     /** Signs in to a company whose voices speak only for a signed-in listener. */
     signIn: signInToVoices,
+    signOut: signOutOfVoices,
     /** `text` said aloud in the chosen voice at the chosen speed. */
     async preview(text: string) {
       const result = await synthesize(text);

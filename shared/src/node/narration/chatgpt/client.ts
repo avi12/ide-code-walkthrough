@@ -32,7 +32,7 @@ export function createChatGptClient({
   voices = chatGptVoices,
   ask = askChatGpt
 }: {
-  voices?: VoiceListStore;
+  voices?: Pick<VoiceListStore, "load" | "keep">;
   /** The seam tests fake. */
   ask?: (request: SpeakRequest) => Promise<ChatGptAnswer>;
 } = {}) {

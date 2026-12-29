@@ -1,13 +1,16 @@
 <script lang="ts">
   import { needsSignIn, personName, PROVIDER_NAMES, voiceProvider, VoiceProvider } from "@ide-code-walkthrough/shared";
   import type { VoiceName } from "@ide-code-walkthrough/shared";
-  import { SignInResultKind } from "@ide-code-walkthrough/shared/node";
+  import { SignInResultKind, SignOutResultKind } from "@ide-code-walkthrough/shared/node";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { textHtml } from "@/jetbrains/src/view/html.ts";
+  import { ICON_FOLDER } from "@/jetbrains/src/view/art/icon-art.ts";
+  import { ACCOUNT_ICONS } from "@/jetbrains/src/view/art/themed-art.ts";
   import { browsedProviders } from "@/jetbrains/src/view/memory/swap-memory.ts";
   import { onDestroy } from "svelte";
   import type { Snippet } from "svelte";
   import { Button, ComboBox, HtmlPane, Label, Panel, Reveal, TextField } from "intellij-svelte/components";
+  import { runtime } from "intellij-svelte/web-apis";
   import type { ProviderIcons, SettingsForm, VoiceCatalog } from "#core";
 
   const BROWSED = "settings";
@@ -23,8 +26,8 @@
     /** The companies' logo files, the ones their models have in the chat. */
     providerIcons: ProviderIcons | undefined;
     onpick: (voice: VoiceName) => void;
-    /** Lists the voices again, for a provider that has just been signed in to. */
-    reloadCatalog: () => Promise<void>;
+    /** Lists the voices again, for a provider that has just been signed in to or out of. */
+    reloadCatalog: (provider: VoiceProvider) => Promise<void>;
     /** What is set for a voice, shown once there is one: not for a provider still to be signed in to. */
     children: Snippet;
   } = $props();
@@ -88,20 +91,24 @@
   }
 
   interface VoiceBlock {
+    /** Whether the provider speaks for an account, which can be changed or let go of. */
+    readonly hasAccount: boolean;
+    readonly accountNote: string | undefined;
     readonly languages: typeof languages;
     readonly hasLanguageField: boolean;
     readonly choices: typeof voices;
     readonly note: string;
   }
 
-  interface SignInFailure {
+  interface AccountFailure {
     readonly company: VoiceProvider;
     readonly message: string;
   }
 
-  /** The company whose sign-in window is open, and why the last one ended without a sign-in. */
+  /** The company whose sign-in window is open, and why the last sign-in or sign-out did not come about. */
   let signingIn = $state.raw<VoiceProvider>();
-  let signInFailure = $state.raw<SignInFailure>();
+  let isSigningOut = $state(false);
+  let accountFailure = $state.raw<AccountFailure>();
   let attempt: AbortController | undefined;
 
   /** Lets go of the sign-in at once, whatever it is waiting for, and closes its window. */
@@ -111,28 +118,29 @@
     signingIn = undefined;
   }
 
-  async function signIn(company: VoiceProvider) {
+  async function signIn({ company, isAnotherAccount = false }: { company: VoiceProvider; isAnotherAccount?: boolean }) {
     const current = new AbortController();
     attempt = current;
     signingIn = company;
-    signInFailure = undefined;
+    accountFailure = undefined;
     try {
       const result = await form.signIn({
         provider: company,
-        signal: current.signal
+        signal: current.signal,
+        isAnotherAccount
       });
       if (current.signal.aborted) {
         return;
       }
 
       if (result.kind === SignInResultKind.SIGNED_IN) {
-        await reloadCatalog();
+        await reloadCatalog(company);
 
         if (provider === company) {
           pickProvider(company);
         }
       } else {
-        signInFailure = {
+        accountFailure = {
           company,
           message: result.message
         };
@@ -142,6 +150,24 @@
         attempt = undefined;
         signingIn = undefined;
       }
+    }
+  }
+
+  async function signOut(company: VoiceProvider) {
+    isSigningOut = true;
+    accountFailure = undefined;
+    try {
+      const result = await form.signOut(company);
+      if (result.kind === SignOutResultKind.FAILED) {
+        accountFailure = {
+          company,
+          message: result.message
+        };
+      }
+
+      await reloadCatalog(company);
+    } finally {
+      isSigningOut = false;
     }
   }
 
@@ -166,6 +192,8 @@
   });
 
   let lastVoice: VoiceBlock = {
+    hasAccount: false,
+    accountNote: undefined,
     languages: [],
     hasLanguageField: false,
     choices: [],
@@ -174,6 +202,8 @@
   const voiceBlock = $derived.by(() => {
     if (!canSignIn) {
       lastVoice = {
+        hasAccount: needsSignIn(provider),
+        accountNote: accountNote(provider),
         languages,
         hasLanguageField,
         choices: voices,
@@ -190,15 +220,18 @@
     return iconSrc === undefined ? {} : { iconSrc };
   }
 
-  /** How the sign-in goes, or what it is. */
-  function signInNote(company: VoiceProvider) {
+  /** How the company's sign-in goes, or why the last one or its sign-out failed. */
+  function accountNote(company: VoiceProvider) {
     if (signingIn === company) {
       return translate("voices_sign_in_waiting");
     }
 
-    return signInFailure?.company === company
-      ? signInFailure.message
-      : translate("voices_sign_in_note", PROVIDER_NAMES[company]);
+    return accountFailure?.company === company ? accountFailure.message : undefined;
+  }
+
+  /** How the sign-in goes, or what it is. */
+  function signInNote(company: VoiceProvider) {
+    return accountNote(company) ?? translate("voices_sign_in_note", PROVIDER_NAMES[company]);
   }
 
   /** Where the text is sent, or why there is no voice to send it to. */
@@ -274,7 +307,11 @@
       <Panel class="row">
         <Label class="name" />
         {#if signingIn === undefined}
-          <Button onclick={() => signIn(signInBlock.company)}>
+          <Button
+            iconSrc={runtime.getURL(`${ICON_FOLDER}/${ACCOUNT_ICONS.SIGN_IN.file}`)}
+            isEnabled={!isSigningOut}
+            onclick={() => signIn({ company: signInBlock.company })}
+          >
             {translate("voices_sign_in", PROVIDER_NAMES[signInBlock.company])}
           </Button>
         {:else}
@@ -286,8 +323,38 @@
   </Reveal>
   <Reveal isOpen={!canSignIn}>
     <Panel class="voice-block">
+      <Reveal isOpen={voiceBlock.hasAccount}>
+        <Panel class="voice-block above-field">
+          <Panel class="row">
+            <Label class="name">{translate("voices_account")}:</Label>
+            {#if signingIn === undefined}
+              <Button
+                iconSrc={runtime.getURL(`${ICON_FOLDER}/${ACCOUNT_ICONS.SWITCH.file}`)}
+                isEnabled={!isSigningOut}
+                onclick={() => signIn({ company: provider, isAnotherAccount: true })}
+                tooltip={translate("voices_switch_account_note")}
+              >
+                {translate("voices_switch_account")}
+              </Button>
+              <Button
+                iconSrc={runtime.getURL(`${ICON_FOLDER}/${ACCOUNT_ICONS.SIGN_OUT.file}`)}
+                isEnabled={!isSigningOut}
+                onclick={() => signOut(provider)}
+                tooltip={translate("voices_disconnect_note")}
+              >
+                {translate("voices_disconnect")}
+              </Button>
+            {:else}
+              <Button onclick={cancelSignIn}>{translate("jb_cancel")}</Button>
+            {/if}
+          </Panel>
+          <Reveal isOpen={voiceBlock.accountNote !== undefined}>
+            <HtmlPane class="help beside-name" html={textHtml(voiceBlock.accountNote ?? "")} />
+          </Reveal>
+        </Panel>
+      </Reveal>
       <Reveal isOpen={voiceBlock.hasLanguageField}>
-        <Panel class="row language">
+        <Panel class="row above-field">
           <Label class="name">{translate("jb_language")}:</Label>
           <TextField
             class="field"

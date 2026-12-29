@@ -90,6 +90,7 @@ export function valuesConfig(values: Record<string, unknown>) {
 /** What a Settings page asks of the world outside it, when the test is about none of it. */
 export const IDLE_FORM_PORTS = {
   signInToVoices: () => Promise.resolve({ kind: "signedIn" }),
+  signOutOfVoices: () => Promise.resolve({ kind: "signedOut" }),
   offeredAgents: () => Promise.resolve([]),
   agentIcon: () => undefined,
   providerIcon: () => undefined,

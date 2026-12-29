@@ -12,8 +12,7 @@ import {
   readAcpConfig,
   readPublicRegistry,
   registryCacheFile,
-  removeAcpServer,
-  signInToProvider
+  removeAcpServer
 } from "@ide-code-walkthrough/shared/node";
 import type { Logo } from "@ide-code-walkthrough/shared/node";
 import type { SendToHost } from "@ide-code-walkthrough/shared/page/step-session.svelte.ts";
@@ -202,7 +201,8 @@ async function start({ stepEmbed, signal }: WalkthroughSetup & { signal: AbortSi
       apiKeys: () => bindings.host.apiKeys,
       onKeysChanged: () => bindings.host.refreshAgents(),
       voices: () => bindings.host.narrationVoices(),
-      signInToVoices: signInToProvider,
+      signInToVoices: request => bindings.host.signInToVoices(request),
+      signOutOfVoices: provider => bindings.host.signOutOfVoices(provider),
       preview: text => bindings.host.previewVoice(text),
       offeredAgents: () => bindings.host.offeredAgents(),
       logosLoaded: () => bindings.host.loadLogos(),

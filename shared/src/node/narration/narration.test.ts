@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 import type { NarrationRequest, SpokenWord } from "@/shared/src/narration/index.ts";
-import { DEFAULT_VOICE, NORMAL_RATE } from "@/shared/src/narration/index.ts";
+import { ACCOUNT_VOICE, DEFAULT_VOICE, NORMAL_RATE } from "@/shared/src/narration/index.ts";
 import { createEdgeClient } from "@/shared/src/node/narration/edge/client.ts";
 import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 
@@ -416,6 +416,36 @@ describe("createNarrationService", () => {
       voices: [],
       unavailable: ["microsoft", "google", "claude", "chatgpt"]
     });
+  });
+
+  it("speaks again for a company whose account changed, and only for it", async () => {
+    const asked: string[] = [];
+    const speaking: NarrationEngine = {
+      ...untouched,
+      speak({ request: { voice } }) {
+        asked.push(voice);
+        return Promise.resolve({
+          kind: "spoken",
+          clip
+        });
+      }
+    };
+    const service = createNarrationService({
+      microsoft: speaking,
+      google: untouched,
+      claude: untouched,
+      chatgpt: speaking
+    });
+    const account = {
+      ...request,
+      voice: ACCOUNT_VOICE
+    };
+    await service.narrate(request);
+    await service.narrate(account);
+    service.forgetClips("chatgpt");
+    await service.narrate(request);
+    await service.narrate(account);
+    expect(asked).toEqual([DEFAULT_VOICE, ACCOUNT_VOICE, ACCOUNT_VOICE]);
   });
 
   it("turns a thrown error into a failure value", async () => {

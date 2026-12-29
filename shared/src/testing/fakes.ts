@@ -149,7 +149,8 @@ export function fakeNarration() {
           }
         ],
         unavailable: []
-      })
+      }),
+    forgetClips() {}
   } satisfies NarrationService & { readonly texts: string[] };
 }
 

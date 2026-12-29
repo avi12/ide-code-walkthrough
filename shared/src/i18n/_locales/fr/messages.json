@@ -1448,5 +1448,40 @@
         "example": "Claude"
       }
     }
+  },
+  "voices_account": {
+    "message": "Compte"
+  },
+  "voices_switch_account": {
+    "message": "Changer de compte"
+  },
+  "voices_switch_account_note": {
+    "message": "Ouvre la connexion pour un autre compte. Vous restez connecté avec celui-ci jusque-là."
+  },
+  "voices_disconnect": {
+    "message": "Déconnecter"
+  },
+  "voices_disconnect_note": {
+    "message": "Oublie la connexion sur cet ordinateur. Votre propre navigateur reste connecté."
+  },
+  "voices_disconnecting": {
+    "message": "Déconnexion de $COMPANY$…",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
+  },
+  "voices_sign_out_failed": {
+    "message": "La déconnexion de $COMPANY$ n'a pas abouti : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      },
+      "company": {
+        "content": "$2"
+      }
+    }
   }
 }

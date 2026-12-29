@@ -81,6 +81,29 @@ describe("the kept list", () => {
     expect(hearAccent).toHaveBeenCalledTimes(2);
   });
 
+  it("does not come back when it is forgotten while its voices are listened to", async () => {
+    const opened: (() => void)[] = [];
+    const gate = new Promise<void>(resolve => {
+      opened.push(resolve);
+    });
+    const hearAccent = vi.fn(async () => {
+      await gate;
+      return "british" as const;
+    });
+    const store = createVoiceListStore({
+      provider: VoiceProvider.GOOGLE,
+      file: path.join(folder, "voices.json"),
+      fetch: () => Promise.resolve(GOOGLE_VOICES),
+      hearAccent
+    });
+    const keeping = store.keep(GOOGLE_VOICES);
+    await vi.waitFor(() => expect(hearAccent).toHaveBeenCalled());
+    await store.forget();
+    opened[0]?.();
+    await keeping;
+    expect(await store.load()).toBeUndefined();
+  });
+
   it("stays when the company cannot be asked, and rests a day before the next try", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const fetch = vi.fn<Fetch>(() => Promise.reject(new Error("offline")));

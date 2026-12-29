@@ -21,6 +21,12 @@ function emit(listeners: readonly (() => void)[]) {
   }
 }
 
+const NO_ITEMS: readonly unknown[] = [];
+
+function isButtonPress(answer: unknown) {
+  return typeof answer === "object" && answer !== null && "button" in answer;
+}
+
 export const window = {
   activeColorTheme: {
     kind: ColorThemeKind.Dark
@@ -136,23 +142,54 @@ export const window = {
       })
     );
   },
-  // A quick pick the code drives itself (the voice preview): it shows nothing and never fires
+  // A quick pick the code drives itself. With an answer waiting it is a list as `showQuickPick`'s is, answered with an
+  // item, with `{ item, button }` for an item's button, or with nothing, which dismisses it. Otherwise it stays open
   createQuickPick() {
-    function subscribe() {
-      return { dispose: () => undefined };
-    }
-
-    return {
+    const accepted: (() => void)[] = [];
+    const triggered: ((press: unknown) => void)[] = [];
+    const hidden: (() => void)[] = [];
+    const picker = {
       title: "",
-      items: [],
-      buttons: [],
+      items: NO_ITEMS,
+      selectedItems: NO_ITEMS,
+      buttons: NO_ITEMS,
       busy: false,
-      onDidTriggerButton: subscribe,
-      onDidAccept: subscribe,
-      onDidHide: subscribe,
-      show: () => undefined,
+      onDidTriggerButton: () => ({ dispose: () => undefined }),
+      onDidTriggerItemButton: (listener: (press: unknown) => void) => triggered.push(listener),
+      onDidAccept: (listener: () => void) => accepted.push(listener),
+      onDidHide: (listener: () => void) => hidden.push(listener),
+      show() {
+        if (fake.quickPickAnswers.length === 0) {
+          return;
+        }
+
+        const answer = takeQuickPick({
+          items: picker.items,
+          options: {
+            title: picker.title
+          }
+        });
+        queueMicrotask(() => {
+          if (answer === undefined) {
+            emit(hidden);
+            return;
+          }
+
+          if (isButtonPress(answer)) {
+            for (const listener of triggered) {
+              listener(answer);
+            }
+            return;
+          }
+
+          picker.selectedItems = [answer];
+          emit(accepted);
+        });
+      },
+      hide: () => emit(hidden),
       dispose: () => undefined
     };
+    return picker;
   },
   showInputBox(options: unknown) {
     fake.recorded.inputBoxes.push(options);

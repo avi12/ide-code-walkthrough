@@ -1,6 +1,7 @@
 import { ANY_LANGUAGE, DESCRIPTION_SEPARATOR } from "@/shared/src/narration/speech/types.ts";
 import { VOICE_PREFIXES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { signInInBrowser } from "@/shared/src/node/narration/browser-sign-in/browser-sign-in.ts";
+import type { SignInOptions } from "@/shared/src/node/narration/browser-sign-in/browser-sign-in.ts";
 import { serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
@@ -49,14 +50,14 @@ export const chatGptVoices = createVoiceListStore({
 });
 
 /** Signs in at ChatGPT's own page and keeps the voices beside the sign-in. */
-export async function signInToChatGpt(signal?: AbortSignal) {
+export async function signInToChatGpt(options: SignInOptions) {
   await chatGptVoices.keep(
     await signInInBrowser({
+      ...options,
       url: CHATGPT_SIGN_IN_URL,
       signedInUrl: CHATGPT_SIGNED_IN_URL,
       session: chatGptSession,
-      read: readVoices,
-      signal
+      read: readVoices
     })
   );
 }

@@ -21,7 +21,7 @@ import { browserWindowClosed } from "./window.ts";
 /**
  * One browser profile for every service's sign-in, kept between them: a listener who signed in to one service with Google
  * is already signed in to Google when the next asks, and only confirms it. The profile holds those cookies as any
- * browser's does, so `forgetSignIns` deletes it.
+ * browser's does, so letting go of an account deletes it whole: nothing tells whose Google sign-in is in it.
  */
 const SIGN_IN_PROFILE = path.join(homedir(), ".ide-code-walkthrough", "sign-in-browser");
 const CLOSER_FOLDER = path.join(homedir(), ".ide-code-walkthrough", "sign-in-closer");
@@ -44,6 +44,14 @@ const cookiesReplySchema = z.object({ cookies: siteCookiesSchema });
 
 const inTurn = createTurns();
 
+/** How a service is signed in to. */
+export interface SignInOptions {
+  /** Ends the sign-in at once and closes its window. */
+  readonly signal?: AbortSignal | undefined;
+  /** Asks who signs in, whomever the browser still knows. Who is signed in now stays so until somebody else is. */
+  readonly isAnotherAccount?: boolean | undefined;
+}
+
 function signInBrowser() {
   const browser = findCopilotBrowser({
     platform: process.platform,
@@ -65,8 +73,13 @@ interface SignIn<Result> {
   readonly isReadInBrowser?: boolean;
 }
 
-/** Hands the sign-in the browser holds to `session`, and reads what it was for; undefined when it holds none. */
+/**
+ * Hands the sign-in the browser holds to `session`, and reads what it was for; undefined when it holds none, and the
+ * session is then left as it was.
+ */
 async function takeOver<Result>({ session, read, isReadInBrowser = false }: SignIn<Result>) {
+  const former = await session.cookies();
+  let result: Result | undefined;
   const devtools = launchDevtools({
     browser: signInBrowser(),
     args: [...SIGN_IN_ARGS, "--disable-extensions", ...(isReadInBrowser ? UNSEEN_ARGS : HEADLESS_ARGS), BLANK_PAGE]
@@ -83,7 +96,7 @@ async function takeOver<Result>({ session, read, isReadInBrowser = false }: Sign
       }
     });
     await session.keep(cookiesReplySchema.parse(reply).cookies);
-    return await read(
+    result = await read(
       isReadInBrowser
         ? await pageSession({
             session,
@@ -91,9 +104,23 @@ async function takeOver<Result>({ session, read, isReadInBrowser = false }: Sign
           })
         : session
     );
+    return result;
   } finally {
     await devtools.close();
+
+    if (result === undefined) {
+      await session.keep(former);
+    }
   }
+}
+
+function deleteProfile() {
+  return rm(SIGN_IN_PROFILE, {
+    recursive: true,
+    force: true,
+    maxRetries: DELETE_RETRIES,
+    retryDelay: DELETE_DELAY_MS
+  });
 }
 
 /**
@@ -107,14 +134,19 @@ export async function signInInBrowser<Result>({
   url,
   signedInUrl,
   signal,
+  isAnotherAccount = false,
   ...signIn
-}: SignIn<Result> & {
-  readonly url: string;
-  /** How an address begins that is only reached signed in. */
-  readonly signedInUrl: string;
-  readonly signal?: AbortSignal | undefined;
-}) {
+}: SignIn<Result> &
+  SignInOptions & {
+    readonly url: string;
+    /** How an address begins that is only reached signed in. */
+    readonly signedInUrl: string;
+  }) {
   return inTurn(async () => {
+    if (isAnotherAccount) {
+      await deleteProfile();
+    }
+
     // Whatever kept it from being taken over, the window is the way to put it right
     const held = existsSync(SIGN_IN_PROFILE) ? await takeOver(signIn).catch(() => {}) : undefined;
     if (held !== undefined) {
@@ -139,7 +171,6 @@ export async function signInInBrowser<Result>({
     });
     const result = await takeOver(signIn);
     if (result === undefined) {
-      await signIn.session.forget();
       throw new Error(translate("voices_sign_in_nobody"));
     }
 
@@ -147,12 +178,7 @@ export async function signInInBrowser<Result>({
   });
 }
 
-/** Signs out of every service's browser at once: the profile, and so Google's cookies in it, is deleted. */
+/** Lets go of whomever the sign-in browser knows, once no sign-in is using it. */
 export function forgetSignIns() {
-  return rm(SIGN_IN_PROFILE, {
-    recursive: true,
-    force: true,
-    maxRetries: DELETE_RETRIES,
-    retryDelay: DELETE_DELAY_MS
-  });
+  return inTurn(deleteProfile);
 }

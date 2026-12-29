@@ -3,6 +3,7 @@ import { getLocale } from "@/shared/src/i18n/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { ACCENT_TEXT, accentOf } from "@/shared/src/node/narration/accent/accent.ts";
 import { signInInBrowser } from "@/shared/src/node/narration/browser-sign-in/browser-sign-in.ts";
+import type { SignInOptions } from "@/shared/src/node/narration/browser-sign-in/browser-sign-in.ts";
 import { ChunkOutcomeKind } from "@/shared/src/node/narration/voice-client.ts";
 import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
@@ -29,14 +30,14 @@ export const googleVoices = createVoiceListStore({
 });
 
 /** Signs in to Google, which only its list needs: its voices speak for anybody. */
-export async function signInToGoogle(signal?: AbortSignal) {
+export async function signInToGoogle(options: SignInOptions) {
   await googleVoices.keep(
     await signInInBrowser({
+      ...options,
       url: GOOGLE_SIGN_IN_URL,
       signedInUrl: GEMINI_URL,
       session: googleSession,
-      read: () => readGoogleVoices({ locale: getLocale() }),
-      signal
+      read: () => readGoogleVoices({ locale: getLocale() })
     })
   );
 }

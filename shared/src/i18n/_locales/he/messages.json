@@ -1442,5 +1442,40 @@
         "example": "Claude"
       }
     }
+  },
+  "voices_account": {
+    "message": "חשבון"
+  },
+  "voices_switch_account": {
+    "message": "החלפת חשבון"
+  },
+  "voices_switch_account_note": {
+    "message": "פותח את ההתחברות לחשבון אחר. החשבון הנוכחי נשאר מחובר עד שזה מסתיים."
+  },
+  "voices_disconnect": {
+    "message": "ניתוק"
+  },
+  "voices_disconnect_note": {
+    "message": "שוכח את ההתחברות במחשב הזה. הדפדפן שלכם נשאר מחובר."
+  },
+  "voices_disconnecting": {
+    "message": "מתנתק מ-$COMPANY$…",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
+  },
+  "voices_sign_out_failed": {
+    "message": "הניתוק מ-$COMPANY$ לא הסתיים: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      },
+      "company": {
+        "content": "$2"
+      }
+    }
   }
 }

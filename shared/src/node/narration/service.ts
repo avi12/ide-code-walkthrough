@@ -18,6 +18,13 @@ export interface NarrationService {
   /** Failures are values, never exceptions; identical requests (text, voice, rate) share one synthesis. */
   narrate(request: NarrationRequest): Promise<SynthesisOutcome>;
   voices(): Promise<VoiceListing>;
+  /** Drops the clips a company spoke: its account changed, and another one may speak in another voice. */
+  forgetClips(provider: VoiceProvider): void;
+}
+
+interface CachedClip {
+  readonly provider: VoiceProvider;
+  readonly outcome: Promise<SynthesisOutcome>;
 }
 
 function cacheKey(request: NarrationRequest) {
@@ -48,7 +55,7 @@ async function listVoices({ provider, engine }: { provider: VoiceProvider; engin
 
 /** Narrates text through the engine of the voice's company, remembering the most recent successful clips. */
 export function createNarrationService(engines: NarrationEngines = createNarrationEngines()) {
-  const clips = new Map<string, Promise<SynthesisOutcome>>();
+  const clips = new Map<string, CachedClip>();
 
   async function synthesize(request: NarrationRequest) {
     try {
@@ -65,13 +72,17 @@ export function createNarrationService(engines: NarrationEngines = createNarrati
     const key = cacheKey(request);
     const cached = clips.get(key);
     if (cached !== undefined) {
-      return cached;
+      return cached.outcome;
     }
 
     const pending = synthesize(request);
-    clips.set(key, pending);
+    clips.set(key, {
+      provider: voiceProvider(request.voice),
+      outcome: pending
+    });
     void pending.then(outcome => {
-      if (outcome.kind === SynthesisKind.FAILED) {
+      const isFailedClipKept = outcome.kind === SynthesisKind.FAILED && clips.get(key)?.outcome === pending;
+      if (isFailedClipKept) {
         clips.delete(key);
       }
     });
@@ -99,8 +110,17 @@ export function createNarrationService(engines: NarrationEngines = createNarrati
     } satisfies VoiceListing;
   }
 
+  function forgetClips(provider: VoiceProvider) {
+    for (const [key, clip] of clips) {
+      if (clip.provider === provider) {
+        clips.delete(key);
+      }
+    }
+  }
+
   return {
     narrate,
-    voices
+    voices,
+    forgetClips
   } satisfies NarrationService;
 }

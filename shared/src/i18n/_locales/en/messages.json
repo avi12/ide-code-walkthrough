@@ -1464,5 +1464,45 @@
         "example": "Claude"
       }
     }
+  },
+  "voices_account": {
+    "message": "Account",
+    "description": "Field name: the account at the voice's company"
+  },
+  "voices_switch_account": {
+    "message": "Switch account",
+    "description": "Button: signs in to the voice's company with another account"
+  },
+  "voices_switch_account_note": {
+    "message": "Opens the sign-in for another account. You stay signed in with this one until that's done.",
+    "description": "Tooltip of voices_switch_account"
+  },
+  "voices_disconnect": {
+    "message": "Disconnect",
+    "description": "Button: forgets the sign-in to the voice's company"
+  },
+  "voices_disconnect_note": {
+    "message": "Forgets the sign-in on this computer. Your own browser stays signed in.",
+    "description": "Tooltip of voices_disconnect"
+  },
+  "voices_disconnecting": {
+    "message": "Disconnecting from $COMPANY$…",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
+  },
+  "voices_sign_out_failed": {
+    "message": "Disconnecting from $COMPANY$ didn't finish: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      },
+      "company": {
+        "content": "$2"
+      }
+    }
   }
 }

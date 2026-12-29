@@ -35,7 +35,7 @@ export function createClaudeClient({
   voices = claudeVoices,
   ask = askSignedIn
 }: {
-  voices?: VoiceListStore;
+  voices?: Pick<VoiceListStore, "load">;
   /** The seam tests fake. */
   ask?: (request: ClaudeRequest) => Promise<ClaudeAnswer>;
 } = {}) {

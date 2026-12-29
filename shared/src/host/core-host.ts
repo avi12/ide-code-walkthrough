@@ -8,7 +8,8 @@ import type { HostPorts } from "@/shared/src/host/host-ports.ts";
 import { routeMessage } from "@/shared/src/host/webview/message-router.ts";
 import type { HostActions } from "@/shared/src/host/webview/message-router.ts";
 import type { AgentId, VoiceName, VoiceProvider } from "@/shared/src/index.ts";
-import type { RemoteLogos } from "@/shared/src/node/index.ts";
+import { signInToProvider, signOutOfProvider } from "@/shared/src/node/index.ts";
+import type { RemoteLogos, SignInRequest } from "@/shared/src/node/index.ts";
 import { AGENT_DEFAULT_MODEL, parseWebviewMessage } from "@/shared/src/protocol/index.ts";
 import type { WebviewMessage } from "@/shared/src/protocol/index.ts";
 import { currentStep } from "@/shared/src/session/index.ts";
@@ -294,6 +295,18 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
       });
     },
     narrationVoices: () => parts.narration.voices(),
+    /** Opens a company's own sign-in in a browser window; resolves when it ended. */
+    async signInToVoices(request: SignInRequest) {
+      const result = await signInToProvider(request);
+      parts.narration.forgetClips(request.provider);
+      return result;
+    },
+    /** Lets go of a company's account on this computer. */
+    async signOutOfVoices(provider: VoiceProvider) {
+      const result = await signOutOfProvider(provider);
+      parts.narration.forgetClips(provider);
+      return result;
+    },
     async chooseVoice(voice: VoiceName) {
       await ports.config.writer.update(CONFIG_KEYS.NARRATION_VOICE, voice);
       publish();
