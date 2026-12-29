@@ -948,8 +948,8 @@
     "message": "כתובת בסיס",
     "description": "Field name"
   },
-  "jb_voices_from": {
-    "message": "קולות של",
+  "jb_voice_provider": {
+    "message": "ספק",
     "description": "Field name: the company whose voices are offered"
   },
   "jb_language": {

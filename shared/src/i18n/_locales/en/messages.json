@@ -956,8 +956,8 @@
     "message": "Base URL",
     "description": "Field name"
   },
-  "jb_voices_from": {
-    "message": "Voices from",
+  "jb_voice_provider": {
+    "message": "Provider",
     "description": "Field name: the company whose voices are offered"
   },
   "jb_language": {

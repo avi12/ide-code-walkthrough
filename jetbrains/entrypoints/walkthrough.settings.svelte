@@ -31,8 +31,7 @@
   async function load(settings: SettingsForm) {
     form = settings;
     values = settings.values();
-    agents = await settings.agents();
-    catalog = await settings.voiceCatalog();
+    await Promise.all([reloadAgents(), reloadCatalog()]);
   }
 
   // Read again after a hot swap, so the open page runs the new code
@@ -78,12 +77,16 @@
   async function reloadAgents() {
     agents = (await form?.agents()) ?? [];
   }
+
+  async function reloadCatalog() {
+    catalog = await form?.voiceCatalog();
+  }
 </script>
 
 <Panel class="form">
   {#if form && values}
     <AgentsSection {agents} baseUrls={values.baseUrls} {form} onbaseurl={chooseBaseUrl} onkeyschange={reloadAgents} />
-    <NarrationSection {catalog} {form} reloadCatalog={async () => { catalog = await form?.voiceCatalog(); }} {save} {values} />
+    <NarrationSection {catalog} {form} {reloadCatalog} {save} {values} />
     <VoiceSection {save} {values} />
 
     <Panel class="apart">
@@ -242,11 +245,6 @@
     width: 260px;
   }
 
-  .form :global(.row .choices) {
-    display: flex;
-    gap: 20px;
-  }
-
   /* A line about a field starts where its outline does: the name's width, the row's gap and the room for a focus ring */
   .form :global(.beside-name) {
     margin-left: 121px;
@@ -260,6 +258,10 @@
 
   .form :global(.voice-fields .language) {
     padding-bottom: 6px;
+  }
+
+  .form :global(.voice-fields .sign-in) {
+    padding-top: 6px;
   }
 
   .form :global(.voice-fields .help) {
