@@ -32,61 +32,41 @@ const glow = entry({
 });
 
 describe("Google's own list", () => {
-  it("takes the languages of a voice from the lists it is in", () => {
-    expect(listsFor("en").lists).toEqual([["en"], []]);
-    expect(
-      mergeLists({
-        answers: [answer([orbit, glow]), answer([orbit])],
-        locale: "en"
-      })
-    ).toEqual([
+  it("asks for every voice, and in English for the accents too", () => {
+    expect(listsFor("en")).toEqual([
+      ["en", true],
+      ["en-US", true]
+    ]);
+    expect(listsFor("he")).toEqual([["he", true]]);
+  });
+
+  it("lists each voice once, with all that Google says of it", () => {
+    const british = entry({
+      id: "orbit",
+      name: "Orbit",
+      description: "British Accent · Deeper voice"
+    });
+    expect(mergeLists([answer([orbit, glow]), answer([glow, british])])).toEqual([
       {
         serverId: "orbit",
         shortName: "google-Orbit",
         locale: "mul",
         gender: "Male",
-        description: "Energetic · Deeper voice"
+        description: "Energetic · Deeper voice · British Accent"
       },
       {
         serverId: "E5",
         shortName: "google-Glow",
-        locale: "en",
+        locale: "mul",
         gender: "Male"
       }
     ]);
   });
 
-  it("describes the voices in the listener's language", () => {
-    const hebrew = entry({
-      id: "orbit",
-      name: "Orbit",
-      description: "אנרגטי"
-    });
-    expect(listsFor("he").lists).toEqual([["he"], ["en"]]);
-    expect(
-      mergeLists({
-        answers: [answer([hebrew]), answer([orbit, glow])],
-        locale: "he"
-      })?.map(({ locale, description }) => [locale, description])
-    ).toEqual([
-      ["mul", "אנרגטי"],
-      ["en", undefined]
-    ]);
-  });
-
   it("leaves out an entry of another shape, and takes no half of a list", () => {
-    expect(
-      mergeLists({
-        answers: [answer([["id only"], orbit]), answer([orbit])],
-        locale: "en"
-      })
-    ).toHaveLength(1);
-    expect(
-      mergeLists({
-        answers: [answer([orbit]), ""],
-        locale: "en"
-      })
-    ).toBeUndefined();
+    expect(mergeLists([answer([["id only"], orbit])])).toHaveLength(1);
+    expect(mergeLists([answer([orbit]), ""])).toBeUndefined();
+    expect(mergeLists([])).toBeUndefined();
   });
 });
 

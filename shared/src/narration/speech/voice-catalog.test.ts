@@ -77,7 +77,6 @@ describe("VoiceCatalog", () => {
   it("names and sorts languages, one row for each company", () => {
     expect(catalog.languages.map(language => language.label)).toEqual([
       "Any language",
-      "English",
       "English (United Kingdom)",
       "English (United States)",
       "Hebrew (Israel)"
@@ -100,7 +99,7 @@ describe("VoiceCatalog", () => {
       {
         label: "Google",
         isAnyLanguage: true,
-        groups: ["google/mul", "google/en"]
+        groups: ["google/mul"]
       },
       {
         label: "Claude",
@@ -122,7 +121,7 @@ describe("VoiceCatalog", () => {
     });
     expect(offline.companies.map(({ provider, languages }) => [provider, languages.length])).toEqual([
       ["microsoft", 0],
-      ["google", 2],
+      ["google", 1],
       ["claude", 0]
     ]);
     expect(offline.firstVoiceOf("microsoft")).toBeUndefined();
@@ -130,7 +129,6 @@ describe("VoiceCatalog", () => {
 
   it("lists only one company's voices under a row, so picking a language never changes the company", () => {
     expect(labelsIn("microsoft/en-US")).toEqual(["Andrew Multilingual · Male", "Aria · Female"]);
-    expect(labelsIn("google/en")).toEqual(["Glow · Male"]);
     for (const { id, provider } of catalog.languages) {
       expect(catalog.voicesIn(id).map(item => voiceProvider(item.name))).toEqual(
         catalog.voicesIn(id).map(() => provider)
@@ -141,6 +139,7 @@ describe("VoiceCatalog", () => {
   it("describes a voice in the words of its company", () => {
     expect(labelsIn("google/mul")).toEqual([
       "Dipper · Male · Engaged · Deeper voice",
+      "Glow · Male",
       "Orbit · Male · Energetic · Deeper voice",
       "Polaris · Female"
     ]);

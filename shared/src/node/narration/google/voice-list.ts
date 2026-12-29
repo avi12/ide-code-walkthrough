@@ -6,7 +6,12 @@ import { z } from "zod";
 
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { DEFAULT_LOCALE } from "@/shared/src/i18n/index.ts";
-import { ANY_LANGUAGE, voiceGenderSchema, voiceSchema } from "@/shared/src/narration/speech/types.ts";
+import {
+  ANY_LANGUAGE,
+  DESCRIPTION_SEPARATOR,
+  voiceGenderSchema,
+  voiceSchema
+} from "@/shared/src/narration/speech/types.ts";
 import { GOOGLE_VOICE_PREFIX } from "@/shared/src/narration/speech/voice-provider.ts";
 import type { Devtools } from "@/shared/src/node/copilot/page/devtools.ts";
 import { openTab } from "@/shared/src/node/copilot/page/tab.ts";
@@ -14,6 +19,8 @@ import { openTab } from "@/shared/src/node/copilot/page/tab.ts";
 const GEMINI_HOST = "gemini.google.com";
 const GEMINI_URL = `https://${GEMINI_HOST}/app`;
 export const GOOGLE_SIGN_IN_URL = `https://accounts.google.com/ServiceLogin?${new URLSearchParams({ continue: GEMINI_URL })}`;
+/** The English whose list names a voice's accent. */
+const AMERICAN_ENGLISH = "en-US";
 const LIST_CALL = "ehqUIc";
 const ANSWER_ROW = "wrb.fr";
 const SIGNED_OUT = "signedOut";
@@ -21,7 +28,7 @@ const READ_TIMEOUT_MS = 45_000;
 const STEP_MS = 500;
 
 /** Runs in the page: each list's own line of the answer, `SIGNED_OUT`, or nothing until the page is Gemini's. */
-function listScript(lists: readonly (readonly string[])[]) {
+function listScript(lists: ReturnType<typeof listsFor>) {
   return `(async () => {
     if (location.host !== "${GEMINI_HOST}") return;
     const html = await (await fetch("/app", { cache: "no-store" })).text();
@@ -78,44 +85,41 @@ function parseList(line: string) {
 }
 
 /**
- * The lists to ask for: the one in the listener's language, whose descriptions are shown, and the one that tells which
- * voices read English alone. Google names those for English only, and the rest for any other language and for none.
+ * What to ask for: every voice, described in the listener's language. Without `true` Google leaves out the two voices its
+ * own picker does. It names an accent only in its answer for American English, which is asked for beside the plain one.
  */
 export function listsFor(locale: string) {
-  return locale === DEFAULT_LOCALE
-    ? {
-        lists: [[DEFAULT_LOCALE], []],
-        anyLanguage: 1
-      }
-    : {
-        lists: [[locale], [DEFAULT_LOCALE]],
-        anyLanguage: 0
-      };
+  const languages = locale === DEFAULT_LOCALE ? [DEFAULT_LOCALE, AMERICAN_ENGLISH] : [locale];
+  return languages.map(language => [language, true] as const);
 }
 
-/** One list out of the answers to `listsFor(locale)`; undefined when one is missing, since half of it would mislead. */
-export function mergeLists({ answers, locale }: { answers: readonly string[]; locale: string }) {
+/** "Serene · Higher voice" and "British Accent · Higher voice" as one: "Serene · Higher voice · British Accent". */
+function joinDescriptions(descriptions: readonly (string | undefined)[]) {
+  const parts = descriptions.flatMap(description => description?.split(DESCRIPTION_SEPARATOR) ?? []);
+  return [...new Set(parts.map(part => part.trim()).filter(Boolean))].join(DESCRIPTION_SEPARATOR) || undefined;
+}
+
+/** One list out of the answers to `listsFor`; undefined when one is missing, since half of it would mislead. */
+export function mergeLists(answers: readonly string[]) {
   const lists = answers.map(parseList);
   const isIncomplete = lists.length === 0 || lists.some(list => list.length === 0);
   if (isIncomplete) {
     return undefined;
   }
 
-  const anyLanguage = new Set(lists[listsFor(locale).anyLanguage]?.map(([id]) => id));
   const voices = new Map<GoogleServerId, GoogleVoice>();
   for (const [serverId, , name, description, , gender] of lists.flat()) {
-    if (!voices.has(serverId)) {
-      voices.set(
+    voices.set(
+      serverId,
+      googleVoiceSchema.parse({
         serverId,
-        googleVoiceSchema.parse({
-          serverId,
-          shortName: `${GOOGLE_VOICE_PREFIX}${name}`,
-          locale: anyLanguage.has(serverId) ? ANY_LANGUAGE : DEFAULT_LOCALE,
-          gender: genderOf(gender),
-          description: description.trim() || undefined
-        })
-      );
-    }
+        shortName: `${GOOGLE_VOICE_PREFIX}${name}`,
+        // Each reads whatever language the text is in; the language of a list is only the one that was asked for
+        locale: ANY_LANGUAGE,
+        gender: genderOf(gender),
+        description: joinDescriptions([voices.get(serverId)?.description, description])
+      })
+    );
   }
   return [...voices.values()];
 }
@@ -126,7 +130,7 @@ export async function readGoogleVoices({ devtools, locale }: { devtools: Devtool
     devtools,
     url: GEMINI_URL
   });
-  const script = listScript(listsFor(locale).lists);
+  const script = listScript(listsFor(locale));
   const deadline = Date.now() + READ_TIMEOUT_MS;
   while (Date.now() < deadline) {
     await sleep(STEP_MS);
@@ -136,10 +140,7 @@ export async function readGoogleVoices({ devtools, locale }: { devtools: Devtool
       return undefined;
     }
 
-    const voices = mergeLists({
-      answers: answers ?? [],
-      locale
-    });
+    const voices = mergeLists(answers ?? []);
     if (voices !== undefined) {
       return voices;
     }

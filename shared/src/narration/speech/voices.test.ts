@@ -134,13 +134,7 @@ describe("voice language", () => {
         preferredVoice: aria
       })
     ).toBe("en-US-AriaNeural");
-    // Glow reads English only, Orbit whatever the text is in
-    expect(
-      pickFromAll({
-        locale: "he",
-        preferredVoice: name("google-Glow")
-      })
-    ).toBe("google-Dipper");
+    // Google's read whatever the text is in
     expect(
       pickFromAll({
         locale: "he",

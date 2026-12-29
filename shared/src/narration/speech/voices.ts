@@ -5,7 +5,7 @@ import { fail, ok } from "@/shared/src/brand.ts";
 import { voiceNameSchema } from "@/shared/src/model.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
-import { ANY_LANGUAGE, voiceGenderSchema } from "./types.ts";
+import { ANY_LANGUAGE, DESCRIPTION_SEPARATOR, voiceGenderSchema } from "./types.ts";
 import type { Voice } from "./types.ts";
 import { voiceProvider } from "./voice-provider.ts";
 
@@ -220,9 +220,6 @@ export async function voiceFor({
     preferredVoice: requested
   });
 }
-
-/** As Google puts its own descriptions together: "Positive · Confident". */
-const DESCRIPTION_SEPARATOR = " · ";
 
 /** One entry of Microsoft's voice list, under the field names it documents. */
 const listedVoiceSchema = z

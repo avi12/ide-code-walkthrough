@@ -69,6 +69,9 @@ export type VoiceGender = z.infer<typeof voiceGenderSchema>;
 /** What ISO 639-2 calls "multiple languages": the locale of a voice that reads whichever the text is in. */
 export const ANY_LANGUAGE = "mul";
 
+/** What stands between the words of a description, as Google puts its own together. */
+export const DESCRIPTION_SEPARATOR = " · ";
+
 /** A voice that can be picked; its name says whose it is (`voiceProvider`). */
 export const voiceSchema = z.object({
   shortName: voiceNameSchema,

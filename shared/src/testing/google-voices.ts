@@ -25,7 +25,7 @@ export const GOOGLE_VOICES = googleVoiceSchema.array().parse([
   {
     serverId: "E5",
     shortName: "google-Glow",
-    locale: "en",
+    locale: "mul",
     gender: "Male"
   }
 ]);

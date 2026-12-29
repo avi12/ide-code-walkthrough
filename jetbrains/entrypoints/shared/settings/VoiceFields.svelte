@@ -32,20 +32,24 @@
   const group = $derived(catalog.groupOf(voice));
   const hasLanguageField = $derived(company !== undefined && !company.isAnyLanguage && languages.length > 0);
 
-  /** One language's voices, or every voice of a company that needs no language, each language a heading in the list. */
-  const listedVoices = $derived(
-    languages
-      .filter(language => company?.isAnyLanguage === true || language.id === group)
+  /** One language's voices, or every voice of a company that needs no language, under a heading for each if there are several. */
+  const listedVoices = $derived.by(() => {
+    const isAnyLanguage = company?.isAnyLanguage === true;
+    return languages
+      .filter(language => isAnyLanguage || language.id === group)
       .flatMap(language =>
-        catalog.voicesIn(language.id).map((voice, i) => ({
-          name: voice.name,
-          item: {
-            text: voice.label,
-            ...(company?.isAnyLanguage === true && i === 0 ? { heading: language.label } : {})
-          }
-        }))
-      )
-  );
+        catalog.voicesIn(language.id).map((voice, i) => {
+          const hasHeading = isAnyLanguage && languages.length > 1 && i === 0;
+          return {
+            name: voice.name,
+            item: {
+              text: voice.label,
+              ...(hasHeading ? { heading: language.label } : {})
+            }
+          };
+        })
+      );
+  });
 
   /** The saved voice is shown by its name also when its company's list could not be had: it is still the one used. */
   const voices = $derived(
