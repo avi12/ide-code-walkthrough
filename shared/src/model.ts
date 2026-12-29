@@ -6,7 +6,8 @@ import { omittable, undefinable } from "./guard.ts";
 
 const MAX_LINE_NUMBER = 2_147_483_647;
 const ABSOLUTE_PATH = /^([A-Za-z]:)?\//;
-const CONTENT_HASH = /^[0-9a-f]{64}$/;
+export const HASH_HEX_LENGTH = 64;
+const CONTENT_HASH = new RegExp(`^[0-9a-f]{${HASH_HEX_LENGTH}}$`);
 const CURRENT_FOLDER_PREFIX = "./";
 /** Room for a project's own part with what qualifies it, as in "Portal placement (shared with ...)". */
 export const AREA_NAME_LIMIT = 64;
