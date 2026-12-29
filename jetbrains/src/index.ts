@@ -6,6 +6,7 @@ export type {
   AgentEntry,
   FormValues,
   Preview,
+  ProviderIcons,
   SaveSetting,
   SettingsForm
 } from "@/jetbrains/src/settings/settings-form.ts";

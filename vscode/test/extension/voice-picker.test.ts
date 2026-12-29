@@ -21,6 +21,10 @@ describe("the voice picker", () => {
         voices: () => voices,
         current: () => DEFAULT_VOICE,
         signIn: () => Promise.resolve({ kind: "signedIn" as const }),
+        logo: () => ({
+          id: "logo",
+          dataUrl: `data:image/svg+xml;base64,${btoa('<svg viewBox="0 0 1 1"><path fill="currentColor"/></svg>')}`
+        }),
         save(voice: string) {
           saved.push(voice);
           return Promise.resolve();

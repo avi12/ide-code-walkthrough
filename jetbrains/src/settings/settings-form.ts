@@ -8,6 +8,7 @@ import {
   KEY_PROVIDERS,
   SynthesisKind
 } from "@ide-code-walkthrough/shared";
+import { voiceProviderSchema } from "@ide-code-walkthrough/shared";
 import type { AcpAgentName, AgentId, VoiceListing, VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
 import { agentCatalog, installableAgents, landingPageOf, verifyProvider } from "@ide-code-walkthrough/shared/host";
 import type { InstallableAgent } from "@ide-code-walkthrough/shared/host";
@@ -162,6 +163,7 @@ export function createSettingsForm({
   preview: synthesize,
   offeredAgents,
   agentIcon,
+  providerIcon,
   logosLoaded,
   onLogosChange,
   registryAgents,
@@ -180,6 +182,7 @@ export function createSettingsForm({
   preview: (text: string) => ReturnType<NarrationService["narrate"]>;
   offeredAgents: () => Promise<readonly AgentId[]>;
   agentIcon: (agent: AgentId) => string | undefined;
+  providerIcon: (provider: VoiceProvider) => string | undefined;
   /** Waits for the logos `agentIcon` draws from: the page asks once, as it opens. */
   logosLoaded: () => Promise<void>;
   /** Calls its listener as each logo arrives; answers what stops it. */
@@ -282,6 +285,11 @@ export function createSettingsForm({
         signal
       });
       await onKeysChanged();
+    },
+    /** The logo files of the voices' companies: those already downloaded, so `watchAgents` says when to ask again. */
+    async providerIcons() {
+      await logosLoaded();
+      return new Map(voiceProviderSchema.options.map(provider => [provider, providerIcon(provider)]));
     },
     /** Every built-in agent, then the ACP agents found here, then what the registry offers to install. */
     async agents() {
@@ -424,3 +432,6 @@ export function createSettingsForm({
 }
 
 export type SettingsForm = ReturnType<typeof createSettingsForm>;
+
+/** The logo files of the voices' companies. */
+export type ProviderIcons = Awaited<ReturnType<SettingsForm["providerIcons"]>>;

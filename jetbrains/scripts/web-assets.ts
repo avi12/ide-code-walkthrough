@@ -10,18 +10,14 @@ import {
   ON_PRIMARY_COLOR,
   PRIMARY_ICONS
 } from "@/jetbrains/src/view/art/icon-art.ts";
-import { providerArt } from "@/jetbrains/src/view/art/provider-art.ts";
 
 /** The folder the plugin carries as its resources. */
 export const PUBLIC_FOLDER = repositoryPath("jetbrains/public");
 
 /** The files outside this module that the assets are made from: an edit to one means writing them again. */
-export const ASSET_SOURCES = [
-  "jetbrains/src/view/art/icon-art.ts",
-  "jetbrains/src/view/art/provider-art.ts",
-  "shared/src/page/effort-icons.ts",
-  "shared/src/page/provider-logos.ts"
-].map(repositoryPath);
+export const ASSET_SOURCES = ["jetbrains/src/view/art/icon-art.ts", "shared/src/page/effort-icons.ts"].map(
+  repositoryPath
+);
 
 const CODICON_SOURCES = `${dirname(createRequire(import.meta.url).resolve("@vscode/codicons/package.json"))}/src/icons`;
 
@@ -40,7 +36,7 @@ function codiconArt() {
 /** Writes the icons; nothing is removed first. */
 export async function writeWebAssets() {
   await mkdir(`${PUBLIC_FOLDER}/${ICON_FOLDER}`, { recursive: true });
-  const art = [...effortArt(), ...providerArt(), ...Object.values(PRIMARY_ICONS), ...(await codiconArt())];
+  const art = [...effortArt(), ...Object.values(PRIMARY_ICONS), ...(await codiconArt())];
   for (const { file, content } of art) {
     await writeFile(`${PUBLIC_FOLDER}/${ICON_FOLDER}/${file}`, content);
   }

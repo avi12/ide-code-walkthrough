@@ -164,7 +164,8 @@ async function chooseVoice(host: WalkthroughHost) {
     voices: () => host.narrationVoices(),
     current: () => host.settings().narration.voice,
     save: chosen => host.chooseVoice(chosen),
-    signIn: provider => signInToProvider({ provider })
+    signIn: provider => signInToProvider({ provider }),
+    logo: provider => host.providerLogo(provider)
   });
   if (voiceName !== undefined) {
     showVoicePreview({

@@ -15,6 +15,7 @@ import {
   removeAcpServer,
   signInToProvider
 } from "@ide-code-walkthrough/shared/node";
+import type { Logo } from "@ide-code-walkthrough/shared/node";
 import type { SendToHost } from "@ide-code-walkthrough/shared/page/step-session.svelte.ts";
 import type { WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
 import { decodeSwapState, isKeptRun } from "@ide-code-walkthrough/shared/session";
@@ -190,6 +191,10 @@ async function start({ stepEmbed, signal }: WalkthroughSetup & { signal: AbortSi
   const bindings = { host: createCoreHost({ ports }) };
   const swapListeners = new Set<() => void>();
   const agentIcons = createModelFiles(`${logoFolder}/icons`);
+  function logoFile(logo: Logo | undefined) {
+    return logo === undefined ? undefined : agentIcons({ logo: logo.dataUrl });
+  }
+
   function settingsForm() {
     return createSettingsForm({
       config,
@@ -213,9 +218,9 @@ async function start({ stepEmbed, signal }: WalkthroughSetup & { signal: AbortSi
       },
       onLogosChange: listener => bindings.host.onLogosChange(listener),
       agentIcon(agent) {
-        const logo = bindings.host.agentLogo(agent);
-        return logo === undefined ? undefined : agentIcons({ logo: logo.dataUrl });
-      }
+        return logoFile(bindings.host.agentLogo(agent));
+      },
+      providerIcon: provider => logoFile(bindings.host.providerLogo(provider))
     });
   }
 

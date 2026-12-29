@@ -1,4 +1,4 @@
-import { agentCatalog, withLogos } from "@/shared/src/host/agent-catalog.ts";
+import { agentCatalog, agentOfProvider, withLogos } from "@/shared/src/host/agent-catalog.ts";
 import { isClipCommand } from "@/shared/src/host/audio/host-clip-playback.ts";
 import { saveEffortChoice, saveModelChoice } from "@/shared/src/host/core/model-choice.ts";
 import { readAnswerAloud } from "@/shared/src/host/core/read-aloud.ts";
@@ -7,12 +7,27 @@ import { createHostParts } from "@/shared/src/host/host-parts.ts";
 import type { HostPorts } from "@/shared/src/host/host-ports.ts";
 import { routeMessage } from "@/shared/src/host/webview/message-router.ts";
 import type { HostActions } from "@/shared/src/host/webview/message-router.ts";
-import type { AgentId, VoiceName } from "@/shared/src/index.ts";
+import type { AgentId, VoiceName, VoiceProvider } from "@/shared/src/index.ts";
+import type { RemoteLogos } from "@/shared/src/node/index.ts";
 import { parseWebviewMessage } from "@/shared/src/protocol/index.ts";
 import type { WebviewMessage } from "@/shared/src/protocol/index.ts";
 import { currentStep } from "@/shared/src/session/index.ts";
 import type { SwapState } from "@/shared/src/session/index.ts";
 import { CONFIG_KEYS } from "@/shared/src/settings/settings-model.ts";
+
+/** The agent's own logo once it is downloaded, as the chat's model menu shows it. */
+function logoOfAgent({ logos, agent }: { logos: RemoteLogos | undefined; agent: AgentId }) {
+  return logos === undefined
+    ? undefined
+    : withLogos({
+        catalog: agentCatalog,
+        logos
+      }).logoOf({
+        agent,
+        model: "",
+        modelName: ""
+      });
+}
 
 /**
  * Everything either editor does: what the two pages and the editor ask of the session.
@@ -253,16 +268,17 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
     },
     /** The agent's own logo once it is downloaded, as the chat's model menu shows it. */
     agentLogo(agent: AgentId) {
-      return parts.logos === undefined
-        ? undefined
-        : withLogos({
-            catalog: agentCatalog,
-            logos: parts.logos
-          }).logoOf({
-            agent,
-            model: "",
-            modelName: ""
-          });
+      return logoOfAgent({
+        logos: parts.logos,
+        agent
+      });
+    },
+    /** The logo a voice's company has in the model menu, once it is downloaded. */
+    providerLogo(provider: VoiceProvider) {
+      return logoOfAgent({
+        logos: parts.logos,
+        agent: agentOfProvider(provider)
+      });
     },
     async refreshAgents() {
       parts.sources.refresh();

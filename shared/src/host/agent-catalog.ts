@@ -20,6 +20,7 @@ import {
   supportedEfforts,
   variantEfforts
 } from "@/shared/src/index.ts";
+import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import {
   CLI_DISPLAY_NAMES,
   CLI_REGISTRY_NAMES,
@@ -66,6 +67,18 @@ function agentNamesOf(agent: AgentId) {
 
   const registryName = isCliTool(agent) ? CLI_REGISTRY_NAMES[agent] : undefined;
   return [...(registryName === undefined ? [] : [registryName]), agent, displayNameOf(agent)];
+}
+
+const PROVIDER_AGENTS = {
+  [VoiceProvider.MICROSOFT]: BuiltInAgentId.MICROSOFT_COPILOT,
+  [VoiceProvider.GOOGLE]: BuiltInAgentId.GEMINI_API,
+  [VoiceProvider.CLAUDE]: BuiltInAgentId.ANTHROPIC_API,
+  [VoiceProvider.CHATGPT]: BuiltInAgentId.OPENAI_API
+} as const satisfies Record<VoiceProvider, AgentId>;
+
+/** The agent of the company a voice is from: one company shows one logo, whether it answers or reads aloud. */
+export function agentOfProvider(provider: VoiceProvider) {
+  return PROVIDER_AGENTS[provider];
 }
 
 /** The catalog with the logos beside its names. */

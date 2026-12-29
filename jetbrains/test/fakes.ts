@@ -92,6 +92,7 @@ export const IDLE_FORM_PORTS = {
   signInToVoices: () => Promise.resolve({ kind: "signedIn" }),
   offeredAgents: () => Promise.resolve([]),
   agentIcon: () => undefined,
+  providerIcon: () => undefined,
   logosLoaded: () => Promise.resolve(),
   onLogosChange: () => () => {},
   registryAgents: () => Promise.resolve([]),
