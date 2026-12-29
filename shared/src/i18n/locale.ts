@@ -10,7 +10,8 @@ export const DEFAULT_LOCALE: SupportedLocale = "en";
 
 const RTL_LANGUAGES: ReadonlySet<string> = new Set(["he", "ar", "fa", "ur"]);
 
-function languageOf(locale: string) {
+/** `en` of `en-US`. */
+export function languageOf(locale: string) {
   return locale.split(/[-_]/u)[0]?.toLowerCase() ?? "";
 }
 

@@ -9,6 +9,7 @@ import type { ConfigValues } from "@/jetbrains/src/config/config-ports.ts";
 import { createSettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 import { fakeBackend, fakePorts, IDLE_FORM_PORTS, WALKTHROUGH_ANSWER } from "@/jetbrains/test/fakes.ts";
 import { createEdgeClient } from "@/shared/src/node/narration/edge/client.ts";
+import { serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 /** A gateway that answers each request with one audio frame and records the voice its SSML names. */
 function recordingGateway() {
@@ -42,9 +43,20 @@ function recordingGateway() {
   };
 }
 
-const LISTED_VOICES =
-  '[{"ShortName":"en-GB-HollieNeural","Locale":"en-GB","Gender":"Female"},' +
-  '{"ShortName":"en-GB-OliverNeural","Locale":"en-GB","Gender":"Male"}]';
+const LISTED_VOICES = serverVoiceSchema.array().parse([
+  {
+    serverId: "en-GB-HollieNeural",
+    shortName: "en-GB-HollieNeural",
+    locale: "en-GB",
+    gender: "Female"
+  },
+  {
+    serverId: "en-GB-OliverNeural",
+    shortName: "en-GB-OliverNeural",
+    locale: "en-GB",
+    gender: "Male"
+  }
+]);
 
 /** A host and its Settings page over one settings document, as the plugin wires them, and a recording voice service. */
 function wiredPlugin() {
@@ -75,11 +87,9 @@ function wiredPlugin() {
           microsoft: createSpeechEngine(
             createEdgeClient({
               openSocket: gateway.open,
-              fetchVoiceText: () =>
-                Promise.resolve({
-                  status: 200,
-                  body: LISTED_VOICES
-                })
+              voices: {
+                load: () => Promise.resolve(LISTED_VOICES)
+              }
             })
           )
         })

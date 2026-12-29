@@ -26,7 +26,7 @@ Steps are read aloud by the voice you pick in the settings:
 
 - **Microsoft**: Edge's Read Aloud voices, over 300 in many languages, which Code Walkthrough reaches the way Edge does. One of these is the default
 - **Google**: Gemini's voices, once you sign in to Google from the settings (WebStorm) or the voice picker (VS Code). The list is Google's own, kept on your computer and fetched again once a month. A voice Google doesn't describe is given one fixed sentence to say, once, to tell its accent by the sound. Each reads any language, finding it out from the text
-- **Claude**: the voices Claude's own apps offer, in over 50 languages, once you sign in to Claude the same way (Windows only for now). Its list is kept and fetched again the same way
+- **Claude**: the voices Claude's own apps offer, by language, once you sign in to Claude the same way (Windows only for now). Its list is kept and fetched again the same way
 
 The text of each step is sent to the company whose voice you picked, and to no other: Code Walkthrough never moves you from one company to the other, not even when a voice fails or a text is in another language. Google and Claude are asked for nothing until you sign in to them. The sign-ins are kept in a browser profile of their own, in `.ide-code-walkthrough` in your home folder.
 

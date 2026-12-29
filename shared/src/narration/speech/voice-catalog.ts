@@ -1,13 +1,12 @@
 import { brand } from "@/shared/src/brand.ts";
 import type { Brand } from "@/shared/src/brand.ts";
-import { DEFAULT_LOCALE, getLocale, translate } from "@/shared/src/i18n/index.ts";
+import { DEFAULT_LOCALE, getLocale, languageOf, translate } from "@/shared/src/i18n/index.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
 import { ANY_LANGUAGE, DEFAULT_VOICE, VoiceAccent, VoiceGender } from "./types.ts";
 import type { Voice, VoiceListing } from "./types.ts";
 import { PROVIDER_NAMES, voiceProvider, voiceProviderSchema } from "./voice-provider.ts";
 import type { VoiceProvider } from "./voice-provider.ts";
-import { languageOf } from "./voices.ts";
 
 const LOCALE_SEPARATOR = "-";
 const LABEL_SEPARATOR = " · ";
@@ -39,10 +38,19 @@ export interface VoiceItem {
   readonly label: string;
 }
 
-const englishLanguageNames = new Intl.DisplayNames("en", {
-  type: "language",
-  languageDisplay: "standard"
-});
+/** The names of the languages, by the locale they are written in. */
+const languageNames = new Map<string, Intl.DisplayNames>();
+function namesIn(locale: string) {
+  const names =
+    languageNames.get(locale) ??
+    new Intl.DisplayNames(locale, {
+      type: "language",
+      languageDisplay: "standard"
+    });
+  languageNames.set(locale, names);
+  return names;
+}
+
 function byLabel({ first, second }: { first: { label: string }; second: { label: string } }) {
   if (first.label === second.label) {
     return 0;
@@ -51,14 +59,14 @@ function byLabel({ first, second }: { first: { label: string }; second: { label:
   return first.label < second.label ? -1 : 1;
 }
 
-/** "English (United States)" for `en-US`. */
+/** "English (United States)" for `en-US`, in the listener's language. */
 export function languageLabel(locale: string) {
   if (locale === ANY_LANGUAGE) {
     return translate("voice_any_language");
   }
 
   try {
-    const name = englishLanguageNames.of(locale);
+    const name = namesIn(getLocale()).of(locale);
     return name === undefined || name.trim() === "" ? locale : name;
   } catch (error) {
     if (error instanceof RangeError) {

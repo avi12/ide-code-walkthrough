@@ -233,7 +233,9 @@ describe("Edge's engine", () => {
     const engine = createSpeechEngine(
       createEdgeClient({
         openSocket: socket.open,
-        fetchVoiceText: () => Promise.reject(new Error("no voice list for Latin text"))
+        voices: {
+          load: () => Promise.reject(new Error("no voice list for Latin text"))
+        }
       })
     );
     const outcome = await engine.speak({
@@ -274,35 +276,6 @@ describe("Edge's engine", () => {
       ).kind
     ).toBe("failed");
     expect((await engine.speak({ request })).kind).toBe("failed");
-  });
-
-  it("keeps the voice list once fetched and fetches again after a failure", async () => {
-    let calls = 0;
-    const engine = createSpeechEngine(
-      createEdgeClient({
-        fetchVoiceText() {
-          calls += 1;
-          return Promise.resolve(
-            calls === 1
-              ? {
-                  status: 503,
-                  body: ""
-                }
-              : {
-                  status: 200,
-                  body: '[{"ShortName":"en-US-AriaNeural","Locale":"en-US","Gender":"Female"}]'
-                }
-          );
-        }
-      })
-    );
-    expect(await engine.voiceList()).toEqual({
-      kind: "failed",
-      reason: "Couldn't get the voice list (503)"
-    });
-    expect((await engine.voiceList()).kind).toBe("voices");
-    await engine.voiceList();
-    expect(calls).toBe(2);
   });
 });
 

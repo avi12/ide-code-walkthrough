@@ -1,50 +1,17 @@
-import { HttpMethod, HttpOutcomeKind, HttpStatus, send } from "@/shared/src/agent/api/transports/http.ts";
-import { translate } from "@/shared/src/i18n/index.ts";
-import { parseVoiceList } from "@/shared/src/narration/index.ts";
 import type { VoiceListResult } from "@/shared/src/narration/index.ts";
 import { VoiceListKind } from "@/shared/src/narration/speech/types.ts";
-import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
 import type { VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
+import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 import { errorText } from "@/shared/src/text.ts";
 
-import { EDGE_USER_AGENT, TRUSTED_CLIENT_TOKEN, VOICES_URL } from "./constants.ts";
 import { synthesizeChunk } from "./socket.ts";
 import type { EdgeSeams } from "./socket.ts";
+import { microsoftVoices } from "./voice-list.ts";
 
-const VOICE_LIST_TIMEOUT_MS = 10_000;
 /** Ours, not the service's. */
 const MAX_CHUNK_LENGTH = 3000;
 /** The mp3 format asked for says it in its name. */
 const MP3_BITS_PER_SECOND = 48_000;
-
-export type FetchText = (request: { url: string; userAgent: string }) => Promise<{
-  status: number;
-  body: string;
-}>;
-
-async function fetchText({ url, userAgent }: Parameters<FetchText>[0]) {
-  const outcome = await send({
-    url,
-    method: HttpMethod.GET,
-    headers: {
-      "User-Agent": userAgent
-    },
-    timeoutMs: VOICE_LIST_TIMEOUT_MS,
-    retry: RETRY_POLICIES.request
-  });
-  if (outcome.kind !== HttpOutcomeKind.RESPONSE) {
-    throw new Error(translate("error_unreachable", new URL(url).host));
-  }
-
-  return outcome;
-}
-
-function listFailed(reason: string) {
-  return {
-    kind: VoiceListKind.FAILED,
-    reason
-  } satisfies VoiceListResult;
-}
 
 /**
  * The Microsoft Edge Read Aloud client, anonymous (Edge's trusted client key and Sec-MS-GEC). The Kotlin plugin's
@@ -52,52 +19,27 @@ function listFailed(reason: string) {
  * Aloud scope is known to accept an account token.
  */
 export function createEdgeClient({
-  fetchVoiceText = fetchText,
+  voices = microsoftVoices,
   ...seams
-}: EdgeSeams & { fetchVoiceText?: FetchText } = {}) {
-  let cachedVoices: VoiceListResult | undefined;
-
-  async function fetchVoiceList() {
-    const query = new URLSearchParams({ trustedclienttoken: TRUSTED_CLIENT_TOKEN });
-    let response: Awaited<ReturnType<FetchText>>;
-    try {
-      response = await fetchVoiceText({
-        url: `${VOICES_URL}?${query}`,
-        userAgent: EDGE_USER_AGENT
-      });
-    } catch (error) {
-      return listFailed(`Couldn't get the voice list: ${errorText(error)}`);
-    }
-
-    if (response.status !== HttpStatus.OK) {
-      return listFailed(`Couldn't get the voice list (${response.status})`);
-    }
-
-    const parsed = parseVoiceList(response.body);
-    return (
-      parsed.ok
-        ? {
-            kind: VoiceListKind.VOICES,
-            voices: parsed.value
-          }
-        : listFailed(parsed.error)
-    ) satisfies VoiceListResult;
-  }
-
+}: EdgeSeams & { voices?: Pick<VoiceListStore, "load"> } = {}) {
   return {
     maxChunkLength: MAX_CHUNK_LENGTH,
     // Its gateway turns a share of connections down as it is
     parallelRequests: 1,
     bitsPerSecond: MP3_BITS_PER_SECOND,
     isRateInAudio: true,
-    /** Kept once fetched, fetched again after a failure. */
     async voiceList() {
-      if (cachedVoices?.kind === VoiceListKind.VOICES) {
-        return cachedVoices;
+      try {
+        return {
+          kind: VoiceListKind.VOICES,
+          voices: (await voices.load()) ?? []
+        } satisfies VoiceListResult;
+      } catch (error) {
+        return {
+          kind: VoiceListKind.FAILED,
+          reason: `Couldn't get the voice list: ${errorText(error)}`
+        } satisfies VoiceListResult;
       }
-
-      cachedVoices = await fetchVoiceList();
-      return cachedVoices;
     },
     synthesize: request =>
       synthesizeChunk({

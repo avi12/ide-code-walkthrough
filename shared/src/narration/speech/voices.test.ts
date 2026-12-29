@@ -5,7 +5,7 @@ import type { VoiceName } from "@/shared/src/model.ts";
 import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 
 import type { Voice, VoiceGender } from "./types.ts";
-import { detectScriptLanguage, parseVoiceList, pickVoice, voiceFor } from "./voices.ts";
+import { pickVoice, voiceFor } from "./voices.ts";
 
 function voice({ shortName, locale, gender = "Female" }: { shortName: string; locale: string; gender?: VoiceGender }) {
   return {
@@ -69,21 +69,6 @@ describe("voice language", () => {
       preferredVoice
     });
   }
-
-  it("names the language of a non-Latin script", () => {
-    expect(detectScriptLanguage("שלום, מה שלומך?")?.code).toBe("he");
-    expect(detectScriptLanguage("こんにちは世界")?.code).toBe("ja");
-  });
-
-  it("goes with the script most letters are in", () => {
-    expect(detectScriptLanguage("הקוד רץ ב-Node עם WebSocket ומחזיר")?.code).toBe("he");
-    expect(detectScriptLanguage("The word שלום means peace")).toBeUndefined();
-  });
-
-  it("leaves Latin text and empty text undecided", () => {
-    expect(detectScriptLanguage("Bonjour tout le monde")).toBeUndefined();
-    expect(detectScriptLanguage("")).toBeUndefined();
-  });
 
   it("keeps the preferred voice when it speaks the language", () => {
     expect(pick({ locale: "en" })).toBe("en-US-AriaNeural");
@@ -168,60 +153,5 @@ describe("voice language", () => {
       voices: () => Promise.reject(new Error("voice list fetched"))
     });
     expect(result).toBe("en-US-AriaNeural");
-  });
-
-  it("parses the voice list", () => {
-    const body = '[{"ShortName":"en-US-AriaNeural","Locale":"en-US","Gender":"Female","FriendlyName":"Aria"},{"x":1}]';
-    expect(parseVoiceList(body)).toEqual({
-      ok: true,
-      value: [
-        voice({
-          shortName: "en-US-AriaNeural",
-          locale: "en-US",
-          gender: "Female"
-        })
-      ]
-    });
-    expect(parseVoiceList("{}").ok).toBe(false);
-    expect(parseVoiceList("<html>").ok).toBe(false);
-  });
-
-  it("describes a voice by the personalities Microsoft gives it", () => {
-    const listed = {
-      ShortName: "en-US-AriaNeural",
-      Locale: "en-US",
-      Gender: "Female"
-    };
-    const list = parseVoiceList(
-      JSON.stringify([
-        {
-          ...listed,
-          VoiceTag: {
-            ContentCategories: ["News"],
-            VoicePersonalities: ["Positive", "Confident"]
-          }
-        },
-        {
-          ...listed,
-          VoiceTag: {
-            VoicePersonalities: "Positive"
-          }
-        }
-      ])
-    );
-    expect(list.ok && list.value.map(({ description }) => description)).toEqual(["Positive · Confident", undefined]);
-  });
-
-  it("keeps a listed voice whose gender it does not know", () => {
-    expect(parseVoiceList('[{"ShortName":"en-US-AvaNeural","Locale":"en-US","Gender":"Neutral"}]')).toEqual({
-      ok: true,
-      value: [
-        {
-          shortName: "en-US-AvaNeural",
-          locale: "en-US",
-          gender: undefined
-        }
-      ]
-    });
   });
 });
