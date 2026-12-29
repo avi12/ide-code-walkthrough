@@ -156,7 +156,7 @@
     gap: 6px;
     align-items: stretch;
     padding: 10px 12px;
-    border: 1px solid light-dark(#c9ccd6, #4e5157);
+    border: 1px solid var(--card-border);
     border-radius: 8px;
   }
 
@@ -216,6 +216,6 @@
   }
 
   .user {
-    background-color: light-dark(#e7effd, #25324d);
+    background-color: var(--user-fill);
   }
 </style>

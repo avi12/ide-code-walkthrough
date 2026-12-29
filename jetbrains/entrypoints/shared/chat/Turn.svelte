@@ -54,7 +54,7 @@
     align-items: stretch;
     padding: 8px 10px;
     border-radius: 8px;
-    background-color: light-dark(#e7effd, #25324d);
+    background-color: var(--user-fill);
   }
 
   .turn {

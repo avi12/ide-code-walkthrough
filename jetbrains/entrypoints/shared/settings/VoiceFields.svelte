@@ -1,6 +1,7 @@
 <script lang="ts">
   import { needsSignIn, personName, PROVIDER_NAMES, voiceProvider, VoiceProvider } from "@ide-code-walkthrough/shared";
   import type { VoiceName } from "@ide-code-walkthrough/shared";
+  import { SignInResultKind } from "@ide-code-walkthrough/shared/node";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { textHtml } from "@/jetbrains/src/view/html.ts";
   import { browsedProviders } from "@/jetbrains/src/view/memory/swap-memory.ts";
@@ -123,7 +124,7 @@
         return;
       }
 
-      if (result.kind === "signedIn") {
+      if (result.kind === SignInResultKind.SIGNED_IN) {
         await reloadCatalog();
 
         if (provider === company) {

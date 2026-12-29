@@ -82,7 +82,7 @@
     gap: 2px;
     align-items: center;
     padding: 2px 4px;
-    border: 1px solid light-dark(#c9ccd6, #4e5157);
+    border: 1px solid var(--card-border);
     border-radius: 14px;
   }
 </style>

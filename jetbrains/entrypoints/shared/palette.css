@@ -10,4 +10,8 @@
   /* A primary button's fill; white text is 4.5:1 or better on both */
   --accent: light-dark(#2f66d8, #3871e1);
   --accent-hover: light-dark(#234fac, #2857b5);
+  /* A card or pager's hairline outline */
+  --card-border: light-dark(#c9ccd6, #4e5157);
+  /* The fill behind a user's own message */
+  --user-fill: light-dark(#e7effd, #25324d);
 }
