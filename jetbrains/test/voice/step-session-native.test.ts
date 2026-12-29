@@ -2,10 +2,11 @@ import { draftKeyOf } from "@ide-code-walkthrough/shared/protocol";
 import type { Milliseconds, StepKey, StepView } from "@ide-code-walkthrough/shared/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { audioModule, FakePlayer, playerLog, TONE_AUDIO } from "@/jetbrains/test/voice/audio-fakes.ts";
+import { audioModule, FakePlayer, playerLog, settingsModule, TONE_AUDIO } from "@/jetbrains/test/voice/audio-fakes.ts";
 import { brand } from "@/shared/src/brand.ts";
 
 vi.mock("intellij-svelte/audio", () => audioModule);
+vi.mock("@/jetbrains/src/config/plugin-settings.ts", () => settingsModule);
 
 const { nativeClipHost } = await import("@/jetbrains/src/audio/native-clip.ts");
 const { StepSession } = await import("@ide-code-walkthrough/shared/page/step-session.svelte.ts");

@@ -9,6 +9,7 @@ import {
   MIN_RATE_PERCENT,
   modelId,
   NORMAL_RATE,
+  outputDevice,
   parseAgentId,
   ratePercent,
   textOf,
@@ -97,7 +98,8 @@ export function readSettings(reader: ConfigReader) {
         isFallback: false
       }),
       voice: voiceName(textOf(reader.get(CONFIG_KEYS.NARRATION_VOICE))) ?? DEFAULT_VOICE,
-      rate: clampRate(reader.get(CONFIG_KEYS.NARRATION_RATE))
+      rate: clampRate(reader.get(CONFIG_KEYS.NARRATION_RATE)),
+      outputDevice: outputDevice(textOf(reader.get(CONFIG_KEYS.NARRATION_OUTPUT_DEVICE)))
     },
     micMode: micModeSchema.parse(reader.get(CONFIG_KEYS.MIC_MODE)),
     isPadeReplyEnabled: flagOf({

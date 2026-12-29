@@ -60,6 +60,22 @@ describe("createSettingsForm", () => {
     });
   });
 
+  it("takes a blank audio output for the system's default", async () => {
+    const { form } = newForm();
+    const key = "narration.outputDevice";
+    expect(form.values().outputDevice).toBeUndefined();
+    const chosen = await form.change({
+      key,
+      value: "Headphones (USB)"
+    });
+    expect(chosen.outputDevice).toBe("Headphones (USB)");
+    const cleared = await form.change({
+      key,
+      value: ""
+    });
+    expect(cleared.outputDevice).toBeUndefined();
+  });
+
   it("saves a change and reads it back, clamping a rate that is out of range", async () => {
     const { form } = newForm();
     expect(

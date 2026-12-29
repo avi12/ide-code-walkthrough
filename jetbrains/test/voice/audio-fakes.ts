@@ -1,5 +1,36 @@
 import { TONE_MP3_BASE64 } from "@/shared/src/audio/tone-fixture.ts";
 
+/** The devices the fake speakers have; any other cannot be played on. */
+export const connectedDevices = new Set<string>();
+
+/** The plugin's settings, which the clips read the chosen device from. */
+export const fakeSettings = {
+  values: {} as const satisfies Record<string, unknown>,
+  listeners: new Set<() => void>(),
+  choose(values: Record<string, unknown>) {
+    Object.assign(fakeSettings, { values });
+    for (const listener of fakeSettings.listeners) {
+      listener();
+    }
+  }
+};
+
+/** The plugin's settings module, replaced for a test: the document is `fakeSettings`. */
+export const settingsModule = {
+  pluginConfig: () => ({
+    reader: {
+      get: (key: string) => new Map<string, unknown>(Object.entries(fakeSettings.values)).get(key)
+    }
+  }),
+  pluginSettings: () => ({
+    subscribe(listener: () => void) {
+      fakeSettings.listeners.add(listener);
+      listener();
+      return () => fakeSettings.listeners.delete(listener);
+    }
+  })
+};
+
 /** What the fake `AudioPlayer` of the framework was asked, in order. */
 export const playerLog: string[] = [];
 
@@ -17,6 +48,7 @@ export class FakePlayer extends EventTarget {
       }
     | undefined;
   isClosed = false;
+  sinkId = "";
 
   constructor() {
     super();
@@ -31,7 +63,25 @@ export class FakePlayer extends EventTarget {
     return this.isEnded;
   }
 
+  #hasDevice(device: string) {
+    return device === "" || connectedDevices.has(device);
+  }
+
+  setSinkId(device: string) {
+    const isRefused = this.loaded !== undefined && !this.#hasDevice(device);
+    if (isRefused) {
+      return Promise.reject(new Error("No such device"));
+    }
+
+    this.sinkId = device;
+    return Promise.resolve();
+  }
+
   load({ pcm, sampleRate, channels }: { pcm: Uint8Array; sampleRate: number; channels: number }) {
+    if (!this.#hasDevice(this.sinkId)) {
+      return Promise.reject(new Error("No such device"));
+    }
+
     this.loaded = {
       sampleRate,
       channels,

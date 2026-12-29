@@ -11,6 +11,7 @@ import {
   lineRangeSchema,
   modelIdSchema,
   normalizedProjectPath,
+  outputDeviceSchema,
   reliedPathSchema,
   sessionIdSchema,
   slashedPath,
@@ -59,6 +60,10 @@ export function sessionId(text: string | undefined) {
 
 export function voiceName(text: string | undefined) {
   return voiceNameSchema.safeParse(text).data;
+}
+
+export function outputDevice(text: string | undefined) {
+  return outputDeviceSchema.safeParse(text).data;
 }
 
 export function chatId(text: string | undefined) {

@@ -1483,5 +1483,19 @@
         "content": "$2"
       }
     }
+  },
+  "audio_output": {
+    "message": "Sortie audio"
+  },
+  "audio_output_default": {
+    "message": "Par défaut du système"
+  },
+  "audio_output_missing": {
+    "message": "$DEVICE$ (non connecté)",
+    "placeholders": {
+      "device": {
+        "content": "$1"
+      }
+    }
   }
 }

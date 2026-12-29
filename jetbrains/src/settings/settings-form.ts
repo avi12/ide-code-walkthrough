@@ -8,7 +8,14 @@ import {
   SynthesisKind
 } from "@ide-code-walkthrough/shared";
 import { voiceProviderSchema } from "@ide-code-walkthrough/shared";
-import type { AcpAgentName, AgentId, VoiceListing, VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
+import type {
+  AcpAgentName,
+  AgentId,
+  OutputDevice,
+  VoiceListing,
+  VoiceName,
+  VoiceProvider
+} from "@ide-code-walkthrough/shared";
 import { agentCatalog, installableAgents, landingPageOf, verifyProvider } from "@ide-code-walkthrough/shared/host";
 import type { InstallableAgent } from "@ide-code-walkthrough/shared/host";
 import type { ApiKeys } from "@ide-code-walkthrough/shared/host/secrets";
@@ -110,6 +117,7 @@ export interface FormValues {
   readonly isNarrationAutoPlay: boolean;
   readonly narrationVoice: VoiceName;
   readonly narrationRate: number;
+  readonly outputDevice: OutputDevice | undefined;
   readonly micMode: MicMode;
   readonly isPadeReplyEnabled: boolean;
 }
@@ -214,6 +222,7 @@ export function createSettingsForm({
       isNarrationAutoPlay: settings.narration.isAutoPlay,
       narrationVoice: settings.narration.voice,
       narrationRate: settings.narration.rate,
+      outputDevice: settings.narration.outputDevice,
       micMode: settings.micMode,
       isPadeReplyEnabled: settings.isPadeReplyEnabled
     } satisfies FormValues;

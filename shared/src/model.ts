@@ -58,6 +58,10 @@ export type LineNumber = z.infer<typeof lineNumberSchema>;
 export const voiceNameSchema = trimmedText.brand<"VoiceName">();
 export type VoiceName = z.infer<typeof voiceNameSchema>;
 
+/** `Speakers (Realtek(R) Audio)`: what sound is heard on, by the name the system gives it. */
+export const outputDeviceSchema = trimmedText.brand<"OutputDevice">();
+export type OutputDevice = z.infer<typeof outputDeviceSchema>;
+
 /** "Frontend", "Content script"; at most {@link AREA_NAME_LIMIT} long, trimmed, never blank. */
 export const areaNameSchema = z
   .string()

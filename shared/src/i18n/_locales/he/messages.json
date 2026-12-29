@@ -1477,5 +1477,19 @@
         "content": "$2"
       }
     }
+  },
+  "audio_output": {
+    "message": "פלט שמע"
+  },
+  "audio_output_default": {
+    "message": "ברירת המחדל של המערכת"
+  },
+  "audio_output_missing": {
+    "message": "$DEVICE$ (לא מחובר)",
+    "placeholders": {
+      "device": {
+        "content": "$1"
+      }
+    }
   }
 }

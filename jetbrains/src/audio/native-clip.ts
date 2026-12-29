@@ -3,6 +3,8 @@ import type { ClipAudio, ClipEventName, ClipHost } from "@ide-code-walkthrough/s
 import type { NarrationView } from "@ide-code-walkthrough/shared/protocol";
 import { AudioPlayer } from "intellij-svelte/audio";
 
+import { followOutputDevice } from "@/jetbrains/src/audio/output-device.ts";
+
 const FRAME_MS = 40;
 
 /** What a clip is made from: the narration's MP3 or WAV, as base64. */
@@ -17,7 +19,8 @@ export type ClipFailureHandler = (error: unknown) => void;
  */
 export function createNativeClip({ clip, onFailure }: { clip: EncodedClip; onFailure: ClipFailureHandler }) {
   const player = new AudioPlayer();
-  const loaded = decodeAudio(base64ToBytes(clip.audio)).then(pcm => player.load(pcm));
+  const output = followOutputDevice(player);
+  const loaded = decodeAudio(base64ToBytes(clip.audio)).then(pcm => output.load(pcm));
   // A clip that cannot be decoded or opened is reported once, and its play() rejects as a blocked one does
   loaded.catch(onFailure);
   return {
@@ -44,6 +47,7 @@ export function createNativeClip({ clip, onFailure }: { clip: EncodedClip; onFai
       player.addEventListener(type, listener);
     },
     dispose() {
+      output.stop();
       player.close();
     }
   } satisfies ClipAudio;

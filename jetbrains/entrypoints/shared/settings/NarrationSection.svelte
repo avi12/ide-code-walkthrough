@@ -11,6 +11,7 @@
 
   import IconButton from "@/jetbrains/entrypoints/shared/common/IconButton.svelte";
   import PreviewPlayer from "@/jetbrains/entrypoints/shared/common/PreviewPlayer.svelte";
+  import OutputField from "@/jetbrains/entrypoints/shared/settings/OutputField.svelte";
   import SectionHeader from "@/jetbrains/entrypoints/shared/settings/SectionHeader.svelte";
   import VoiceFields from "@/jetbrains/entrypoints/shared/settings/VoiceFields.svelte";
 
@@ -137,6 +138,10 @@
       />
       <Label class="help">{speedLabel(values.narrationRate)}</Label>
     </Panel>
+    <OutputField
+      device={values.outputDevice}
+      onpick={device => save({ key: CONFIG_KEYS.NARRATION_OUTPUT_DEVICE, value: device ?? "" })}
+    />
     <Panel class="row">
       <Label class="name">{translate("jb_preview_text")}:</Label>
       <TextField

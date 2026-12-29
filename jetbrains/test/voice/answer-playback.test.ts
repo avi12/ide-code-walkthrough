@@ -1,10 +1,11 @@
 import type { TurnId } from "@ide-code-walkthrough/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { audioModule, FakePlayer, TONE_AUDIO } from "@/jetbrains/test/voice/audio-fakes.ts";
+import { audioModule, FakePlayer, settingsModule, TONE_AUDIO } from "@/jetbrains/test/voice/audio-fakes.ts";
 import { brand } from "@/shared/src/brand.ts";
 
 vi.mock("intellij-svelte/audio", () => audioModule);
+vi.mock("@/jetbrains/src/config/plugin-settings.ts", () => settingsModule);
 
 const { AnswerPlayback } = await import("@/jetbrains/src/audio/answer-playback.svelte.ts");
 

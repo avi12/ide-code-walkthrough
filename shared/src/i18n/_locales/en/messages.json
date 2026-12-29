@@ -1504,5 +1504,21 @@
         "content": "$2"
       }
     }
+  },
+  "audio_output": {
+    "message": "Audio output",
+    "description": "The speakers or headphones everything read aloud is heard on."
+  },
+  "audio_output_default": {
+    "message": "System default"
+  },
+  "audio_output_missing": {
+    "message": "$DEVICE$ (not connected)",
+    "description": "A chosen audio output that is not there now; the system's default is used meanwhile.",
+    "placeholders": {
+      "device": {
+        "content": "$1"
+      }
+    }
   }
 }

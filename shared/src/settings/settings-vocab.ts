@@ -1,5 +1,13 @@
 import { AgentChoiceKind } from "@/shared/src/agent-contract.ts";
-import type { AgentChoice, AgentId, Effort, ModelId, RatePercent, VoiceName } from "@/shared/src/index.ts";
+import type {
+  AgentChoice,
+  AgentId,
+  Effort,
+  ModelId,
+  OutputDevice,
+  RatePercent,
+  VoiceName
+} from "@/shared/src/index.ts";
 
 export const MicMode = {
   /** Our own offline voice typing: the microphone transcribed on the machine (`shared/speech`). */
@@ -23,6 +31,7 @@ export const CONFIG_KEYS = {
   NARRATION_AUTO_PLAY: "narration.autoPlay",
   NARRATION_VOICE: "narration.voice",
   NARRATION_RATE: "narration.rate",
+  NARRATION_OUTPUT_DEVICE: "narration.outputDevice",
   MIC_MODE: "micMode",
   PADE_REPLY_ENABLED: "padeReply.enabled",
   AUTO_REGENERATE: "walkthrough.autoRegenerate"
@@ -45,6 +54,8 @@ export interface NarrationSettings {
   readonly isAutoPlay: boolean;
   readonly voice: VoiceName;
   readonly rate: RatePercent;
+  /** What everything read aloud is heard on; undefined for the system's default. */
+  readonly outputDevice: OutputDevice | undefined;
 }
 
 export interface WalkthroughSettings {
