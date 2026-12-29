@@ -12,7 +12,7 @@ import {
   anthropicMessageResponseSchema
 } from "@/shared/src/walkthrough/contracts/agent-api.ts";
 import type { AnthropicMessageRequest } from "@/shared/src/walkthrough/contracts/agent-api.ts";
-import { checkValue } from "@/shared/src/walkthrough/model/schemas.ts";
+import { checkValue } from "@/shared/src/walkthrough/model/check.ts";
 
 import { failedReply } from "./chat-request.ts";
 import { HttpStatus } from "./http.ts";

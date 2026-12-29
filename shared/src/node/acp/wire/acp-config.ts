@@ -5,7 +5,7 @@ import type { AcpAgentName } from "@/shared/src/agent-contract.ts";
 import { acpAgentName } from "@/shared/src/agent-contract.ts";
 import { errorText } from "@/shared/src/text.ts";
 import { acpConfigSchema } from "@/shared/src/walkthrough/contracts/acp.ts";
-import { checkJson } from "@/shared/src/walkthrough/model/schemas.ts";
+import { checkJson } from "@/shared/src/walkthrough/model/check.ts";
 
 /** Whether reading failed because there is no such file. */
 export function isMissingFile(error: unknown) {

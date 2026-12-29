@@ -16,7 +16,7 @@ import type {
   SavedWalkthrough
 } from "@/shared/src/walkthrough/contracts/saved-chat.ts";
 import { lineRange, projectPath, reliedPath, turnId } from "@/shared/src/walkthrough/model/brands.ts";
-import { checkJson } from "@/shared/src/walkthrough/model/schemas.ts";
+import { checkJson } from "@/shared/src/walkthrough/model/check.ts";
 
 import { areaName, inferredAreaName } from "./area.ts";
 

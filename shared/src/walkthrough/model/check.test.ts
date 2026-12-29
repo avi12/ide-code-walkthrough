@@ -9,7 +9,7 @@ import {
 import { toolCallSchema } from "@/shared/src/walkthrough/contracts/agent-blocks.ts";
 import { savedChatSchema } from "@/shared/src/walkthrough/contracts/saved-chat.ts";
 
-import { checkJson, checkValue } from "./schemas.ts";
+import { checkJson, checkValue } from "./check.ts";
 
 describe("schemas", () => {
   it("errors point at the offending value", () => {

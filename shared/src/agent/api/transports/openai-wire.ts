@@ -17,7 +17,7 @@ import {
 } from "@/shared/src/walkthrough/contracts/agent-api.ts";
 import type { OpenaiChatRequest } from "@/shared/src/walkthrough/contracts/agent-api.ts";
 import { modelId } from "@/shared/src/walkthrough/index.ts";
-import { checkValue } from "@/shared/src/walkthrough/model/schemas.ts";
+import { checkValue } from "@/shared/src/walkthrough/model/check.ts";
 import { jsonObjectSchema } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 
 import { HttpStatus } from "./http.ts";
