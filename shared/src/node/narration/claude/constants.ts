@@ -2,6 +2,8 @@
 export const CLAUDE_HOST = "claude.ai";
 export const CLAUDE_ORIGIN = `https://${CLAUDE_HOST}`;
 export const SIGN_IN_URL = `${CLAUDE_ORIGIN}/login`;
+/** The new chat claude.ai opens once somebody is signed in. */
+export const SIGNED_IN_URL = `${CLAUDE_ORIGIN}/new`;
 export const ORGANIZATIONS_URL = `${CLAUDE_ORIGIN}/api/organizations`;
 /** What claude.ai hands Claude's apps as they start, the voices they offer among it. */
 export function appStartUrl(organization: string) {

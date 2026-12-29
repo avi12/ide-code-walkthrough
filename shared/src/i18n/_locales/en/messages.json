@@ -1447,7 +1447,7 @@
     }
   },
   "voices_sign_in_waiting": {
-    "message": "Sign in in the window that opened (it may be behind this one), then close it…"
+    "message": "Sign in in the window that opened (it may be behind this one). It closes by itself a few seconds after…"
   },
   "voices_sign_in_failed": {
     "message": "Signing in to $COMPANY$ didn't finish: $REASON$",

@@ -7,6 +7,7 @@ import { findCopilotBrowser } from "@/shared/src/node/copilot/page/browser.ts";
 import { browserWindowClosed, launchDevtools } from "@/shared/src/node/copilot/page/devtools.ts";
 import type { Devtools } from "@/shared/src/node/copilot/page/devtools.ts";
 import { HEADLESS_ARGS, PROFILE_ARGS } from "@/shared/src/node/copilot/page/tab.ts";
+import { forgetVisits, hasVisited } from "@/shared/src/node/copilot/page/visits.ts";
 import { createTurns } from "@/shared/src/node/turns.ts";
 
 /**
@@ -63,26 +64,36 @@ export function readSignedIn<Result>(read: ReadSignedIn<Result>) {
 }
 
 /**
- * Opens a service's own sign-in in an ordinary window and, once the listener has closed it, reads what it was for. The
- * window is not driven in any way: Google turns a sign-in down in a browser that software controls.
+ * Opens a service's own sign-in in an ordinary window, which closes by itself once it has been on a page that starts
+ * with `signedInUrl`, or when the listener closes it, and then reads what it was for. The window is not driven in any
+ * way (Google turns a sign-in down in a browser that software controls): the browser's own history tells where it is.
  */
 export async function signInInBrowser<Result>({
   url,
+  signedInUrl,
   read,
   signal
 }: {
   url: string;
+  /** How the address of a page begins that is only reached signed in. */
+  signedInUrl: string;
   read: ReadSignedIn<Result>;
   signal?: AbortSignal | undefined;
 }) {
   const giveUp = AbortSignal.timeout(GIVE_UP_MS);
-  await inTurn(() =>
-    browserWindowClosed({
+  await inTurn(async () => {
+    await forgetVisits(SIGN_IN_PROFILE);
+    await browserWindowClosed({
       browser: signInBrowser(),
       args: [...SIGN_IN_ARGS, `--app=${url}`],
+      isDone: () =>
+        hasVisited({
+          profile: SIGN_IN_PROFILE,
+          url: signedInUrl
+        }),
       signal: signal === undefined ? giveUp : AbortSignal.any([signal, giveUp])
-    })
-  );
+    });
+  });
   const result = await readSignedIn(read);
   if (result === undefined) {
     throw new Error(translate("voices_sign_in_nobody"));

@@ -4,7 +4,7 @@ import type { Devtools } from "@/shared/src/node/copilot/page/devtools.ts";
 import { versionSchema } from "@/shared/src/node/copilot/page/tab.ts";
 import { signInInBrowser } from "@/shared/src/node/narration/browser-sign-in.ts";
 
-import { CLAUDE_HOST, SIGN_IN_URL } from "./constants.ts";
+import { CLAUDE_HOST, SIGN_IN_URL, SIGNED_IN_URL } from "./constants.ts";
 import { claudeSessionStore } from "./session-store.ts";
 import { browserSessionSchema } from "./session.ts";
 import { fetchClaudeVoices } from "./voice-list.ts";
@@ -45,6 +45,7 @@ async function readSession(devtools: Devtools) {
 export async function signInToClaude(signal?: AbortSignal) {
   const { session, voices } = await signInInBrowser({
     url: SIGN_IN_URL,
+    signedInUrl: SIGNED_IN_URL,
     read: readSession,
     signal
   });

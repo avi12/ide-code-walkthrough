@@ -4,7 +4,7 @@ import { readSignedIn, signInInBrowser } from "@/shared/src/node/narration/brows
 import { serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
-import { AnswerKind, askChatGpt, CHATGPT_SIGN_IN_URL } from "./page.ts";
+import { AnswerKind, askChatGpt, CHATGPT_SIGN_IN_URL, CHATGPT_SIGNED_IN_URL } from "./page.ts";
 import type { ChatGptAnswer } from "./page.ts";
 
 /** What the one voice is kept by: the account's own, whichever that is at the time. */
@@ -50,6 +50,7 @@ export async function signInToChatGpt(signal?: AbortSignal) {
   await chatGptVoices.keep(
     await signInInBrowser({
       url: CHATGPT_SIGN_IN_URL,
+      signedInUrl: CHATGPT_SIGNED_IN_URL,
       read: readVoices,
       signal
     })

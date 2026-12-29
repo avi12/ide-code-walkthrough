@@ -8,7 +8,7 @@ import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
 import { createGoogleSpeech } from "./speech.ts";
-import { GOOGLE_SIGN_IN_URL, readGoogleVoices } from "./voice-list.ts";
+import { GEMINI_URL, GOOGLE_SIGN_IN_URL, readGoogleVoices } from "./voice-list.ts";
 
 const say = createGoogleSpeech();
 
@@ -39,6 +39,7 @@ export async function signInToGoogle(signal?: AbortSignal) {
   await googleVoices.keep(
     await signInInBrowser({
       url: GOOGLE_SIGN_IN_URL,
+      signedInUrl: GEMINI_URL,
       read: devtools =>
         readGoogleVoices({
           devtools,

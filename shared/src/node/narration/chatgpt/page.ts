@@ -11,6 +11,8 @@ import { openTab } from "@/shared/src/node/copilot/page/tab.ts";
 const CHATGPT_HOST = "chatgpt.com";
 const CHATGPT_ORIGIN = `https://${CHATGPT_HOST}`;
 export const CHATGPT_SIGN_IN_URL = `${CHATGPT_ORIGIN}/auth/login`;
+/** Where OpenAI sends a finished sign-in back to. The page after it proves nothing: ChatGPT shows it to anybody. */
+export const CHATGPT_SIGNED_IN_URL = `${CHATGPT_ORIGIN}/api/auth/callback/openai?code=`;
 /** A page of the site that is nothing but text, so it is there at once. */
 const PLAIN_PAGE_URL = `${CHATGPT_ORIGIN}/robots.txt`;
 const OPEN_TIMEOUT_MS = 20_000;

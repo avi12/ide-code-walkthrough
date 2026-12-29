@@ -1435,7 +1435,7 @@
     }
   },
   "voices_sign_in_waiting": {
-    "message": "Connectez-vous dans la fenêtre ouverte (elle peut être derrière celle-ci), puis fermez-la…"
+    "message": "Connectez-vous dans la fenêtre ouverte (elle peut être derrière celle-ci). Elle se ferme d’elle-même quelques secondes après…"
   },
   "voices_sign_in_failed": {
     "message": "La connexion à $COMPANY$ n'a pas abouti : $REASON$",

@@ -18,7 +18,8 @@ import {
 import type { ServerVoice, ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 const GEMINI_HOST = "gemini.google.com";
-const GEMINI_URL = `https://${GEMINI_HOST}/app`;
+/** Google's sign-in goes on to it once somebody is signed in. */
+export const GEMINI_URL = `https://${GEMINI_HOST}/app`;
 export const GOOGLE_SIGN_IN_URL = `https://accounts.google.com/ServiceLogin?${new URLSearchParams({ continue: GEMINI_URL })}`;
 /** The English whose list names a voice's accent. */
 const AMERICAN_ENGLISH = "en-US";
