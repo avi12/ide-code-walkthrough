@@ -18,6 +18,13 @@ export function fakeSession({
       isSignedIn = false;
       return Promise.resolve();
     },
+    cookies: () =>
+      Promise.resolve(
+        Object.entries(cookies).map(([name, value]) => ({
+          name,
+          value
+        }))
+      ),
     cookie: name => Promise.resolve(cookies[name]),
     headers: () => Promise.resolve(isSignedIn ? { Cookie: "token=abc" } : undefined),
     request(request) {

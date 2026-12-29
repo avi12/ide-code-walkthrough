@@ -105,6 +105,48 @@ describe("a site session", () => {
     expect(aged.store.save).toHaveBeenCalledTimes(1);
   });
 
+  it("goes over to the account another IDE signed in to, and is signed out when another IDE signs out", async () => {
+    const { session, store } = sessionWith({});
+    await session.keep([TOKEN]);
+    await store.save({
+      sealedAt: Date.now(),
+      cookies: [
+        {
+          name: "token",
+          value: "other"
+        }
+      ]
+    });
+    expect(await session.headers()).toMatchObject({ Cookie: "token=other" });
+    await store.forget();
+    expect(await session.isSignedIn()).toBe(false);
+  });
+
+  it("brings nothing back when it is forgotten while the site answers", async () => {
+    const { session, store, fetch } = sessionWith({
+      kept: {
+        sealedAt: Date.now() - 2 * DAY_MS,
+        cookies: [TOKEN]
+      }
+    });
+    fetch.mockImplementationOnce(async () => {
+      await session.forget();
+      return new Response("{}", { headers: [["set-cookie", "token=def"]] });
+    });
+    await session.request({ path: "/" });
+    expect(store.save).not.toHaveBeenCalled();
+    expect(await session.isSignedIn()).toBe(false);
+  });
+
+  it("gives its cookies in the form it takes them, so a sign-in can be put back", async () => {
+    const { session } = sessionWith({});
+    expect(await session.cookies()).toEqual([]);
+    await session.keep([TOKEN]);
+    expect(await session.cookies()).toEqual([TOKEN]);
+    await session.keep([]);
+    expect(await session.isSignedIn()).toBe(false);
+  });
+
   it("goes on in memory where the sign-in cannot be sealed, and forgets it when told to", async () => {
     const { session, store } = sessionWith({});
     store.save.mockRejectedValueOnce(new Error("no safe place"));

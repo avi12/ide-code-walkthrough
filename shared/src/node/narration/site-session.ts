@@ -46,6 +46,8 @@ export interface SiteSession {
   /** Takes over the sign-in just made in a browser. */
   keep(cookies: readonly SiteCookie[]): Promise<void>;
   forget(): Promise<void>;
+  /** What `keep` takes, to put a sign-in back; none when nobody is signed in. */
+  cookies(): Promise<readonly SiteCookie[]>;
   cookie(name: string): Promise<string | undefined>;
   /** What a request to the site carries; undefined when nobody is signed in. */
   headers(): Promise<Record<string, string> | undefined>;
@@ -56,6 +58,17 @@ export interface SiteSession {
 function isExpired(attributes: string) {
   const date = EXPIRY.exec(attributes)?.groups?.date;
   return EXPIRED_AGE.test(attributes) || (date !== undefined && Date.parse(date) <= Date.now());
+}
+
+function listedCookies(jar: ReadonlyMap<string, string>) {
+  return Array.from(
+    jar,
+    ([name, value]) =>
+      ({
+        name,
+        value
+      }) satisfies SiteCookie
+  );
 }
 
 export function createSiteSession({
@@ -75,14 +88,16 @@ export function createSiteSession({
 }) {
   let jar: Map<string, string> | undefined;
   let sealedAt = 0;
+  /** The sealed sign-in `jar` belongs to. */
+  let kept: KeptSession | undefined;
 
+  /** A sign-in, another account or a sign-out in another IDE of this user holds here too. */
   async function load() {
-    if (jar === undefined) {
-      const kept = await store.load();
-      if (kept !== undefined) {
-        jar = new Map(kept.cookies.map(({ name, value }) => [name, value]));
-        ({ sealedAt } = kept);
-      }
+    const latest = await store.load();
+    if (latest !== kept) {
+      kept = latest;
+      jar = latest && new Map(latest.cookies.map(({ name, value }) => [name, value]));
+      sealedAt = latest?.sealedAt ?? 0;
     }
 
     return jar;
@@ -90,20 +105,21 @@ export function createSiteSession({
 
   async function seal(cookies: ReadonlyMap<string, string>) {
     sealedAt = Date.now();
-    // Where it can't be kept safe it isn't kept: the sign-in then lasts until the IDE closes
-    await store
-      .save({
-        sealedAt,
-        cookies: Array.from(cookies, ([name, value]) => ({
-          name,
-          value
-        }))
-      })
-      .catch(() => {});
+    const sealed = {
+      sealedAt,
+      cookies: listedCookies(cookies)
+    } satisfies KeptSession;
+    try {
+      await store.save(sealed);
+      kept = sealed;
+    } catch {
+      // Where it can't be kept safe it isn't kept: the sign-in then lasts until the IDE closes
+    }
   }
 
   async function forget() {
     jar = undefined;
+    kept = undefined;
     await store.forget();
   }
 
@@ -123,7 +139,9 @@ export function createSiteSession({
       }
     }
     const isDue = renewals.length > 0 && cookies.size > 0 && Date.now() - sealedAt > RESEAL_AFTER_MS;
-    if (isDue) {
+    // An answer to a sign-in that was let go of meanwhile brings nothing of it back
+    const isSealedAgain = isDue && (await load()) === cookies;
+    if (isSealedAgain) {
       await seal(cookies);
     }
   }
@@ -152,6 +170,7 @@ export function createSiteSession({
       await seal(jar);
     },
     forget,
+    cookies: async () => listedCookies((await load()) ?? new Map()),
     cookie: async name => (await load())?.get(name),
     headers,
     async request({ path: target, method = "GET", headers: extra, body }) {
