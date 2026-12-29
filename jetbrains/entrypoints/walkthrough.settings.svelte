@@ -285,7 +285,9 @@
     padding-bottom: 6px;
   }
 
+  /* Its own width: a margin is not taken off the width its text wraps to, which ran past the page's edge */
   .form :global(.voice-fields .help) {
+    width: 320px;
     margin-top: 4px;
   }
 
