@@ -1359,9 +1359,6 @@
       }
     }
   },
-  "narration_claude_silent": {
-    "message": "שירות הדיבור של Claude לא ענה"
-  },
   "narration_claude_said": {
     "message": "שירות הדיבור של Claude אמר: $REASON$",
     "placeholders": {
@@ -1369,9 +1366,6 @@
         "content": "$1"
       }
     }
-  },
-  "narration_claude_unreachable": {
-    "message": "אי אפשר להגיע לשירות הדיבור של Claude"
   },
   "narration_claude_closed": {
     "message": "שירות הדיבור של Claude סגר את החיבור ($CODE$)",
@@ -1396,6 +1390,12 @@
         "content": "$1"
       }
     }
+  },
+  "narration_claude_several_organizations": {
+    "message": "לחשבון שלכם יש יותר מארגון אחד שיכול לשוחח, ואף אחד לא מסומן כזה שנמצא בשימוש"
+  },
+  "narration_claude_no_chat": {
+    "message": "החשבון הזה לא יכול לשוחח, ולכן אין לו קולות של הקראה"
   },
   "narration_claude_unknown_voice": {
     "message": "ל-Claude אין קול בשם $VOICE$. בחרו קול אחר בהגדרות.",

@@ -1,186 +1,108 @@
-import { z } from "zod";
-
-import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { decodeOpusPackets } from "@/shared/src/audio/decode-opus.ts";
+// Claude's side of the narration: the speech service behind claude.ai's Read aloud. It is private and can change at any
+// time; it answers only a signed-in account, from a page of its own site (see page.ts). Ported from
+// avi/reverse-engineer-edge-tts/src/lib/claude-tts.
+import { base64ToBytes } from "@/shared/src/audio/index.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { sanitizeText } from "@/shared/src/narration/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import { converse, NORMAL_CLOSE_CODE } from "@/shared/src/node/narration/speech-socket.ts";
-import type { OpenSocket } from "@/shared/src/node/narration/speech-socket.ts";
+import { readSignedIn } from "@/shared/src/node/narration/browser-sign-in.ts";
 import { spokenWav } from "@/shared/src/node/narration/spoken-wav.ts";
-import {
-  failedAttempt,
-  refusedOutcome,
-  signedOutReason,
-  speakWithRetry
-} from "@/shared/src/node/narration/voice-client.ts";
-import type { ChunkAttempt, ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
+import { failedAttempt, refusedOutcome, signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
+import type { ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
 import { listResult } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
-// Claude's side of the narration: the speech service behind claude.ai's Read aloud. It is private and can change at any
-// time; it answers only a signed-in account. Ported from avi/reverse-engineer-edge-tts/src/lib/claude-tts
 import { errorText } from "@/shared/src/text.ts";
 
-import {
-  CLAUDE_ORIGIN,
-  FIRST_ANSWER_TIMEOUT_MS,
-  FIXED_SPEECH_PARAMETERS,
-  MAX_REQUEST_LENGTH,
-  NORMAL_SPEED,
-  SPEECH_SOCKET_URL,
-  SpeechParameter
-} from "./constants.ts";
-import { claudeSessionStore } from "./session-store.ts";
-import type { SessionStore } from "./session-store.ts";
-import { findChatOrganization, sessionHeaders } from "./session.ts";
-import type { BrowserSession } from "./session.ts";
+import { MAX_REQUEST_LENGTH } from "./constants.ts";
+import { askClaude, ClaudeAnswerKind } from "./page.ts";
+import type { ClaudeAnswer, ClaudeRequest } from "./page.ts";
 import { claudeVoices } from "./voices.ts";
 
-const MAX_SERVER_MESSAGE_LENGTH = 200;
-/** The close code with no frame before it that answers a request the service will not take. */
+/** The close code that ends a clip, and the one with which the service refuses a request it will not take. */
+const NORMAL_CLOSE_CODE = 1000;
 const REFUSED_REQUEST_CLOSE_CODE = 1003;
+const MAX_SERVER_MESSAGE_LENGTH = 200;
 
-const serverMessageSchema = z.object({ type: z.string() }).loose();
-
-function speechUrl({ voice, organization }: { voice: string; organization: string }) {
-  const parameters = new URLSearchParams({
-    ...FIXED_SPEECH_PARAMETERS,
-    [SpeechParameter.VOICE]: voice,
-    [SpeechParameter.SPEED]: NORMAL_SPEED,
-    [SpeechParameter.ORGANIZATION]: organization
-  });
-  return `${SPEECH_SOCKET_URL}?${parameters}`;
+function askSignedIn(request: ClaudeRequest) {
+  return readSignedIn(devtools =>
+    askClaude({
+      devtools,
+      request
+    })
+  );
 }
 
-async function attemptChunk({
-  text,
-  voice,
-  organization,
-  session,
-  openSocket,
-  signal
-}: {
-  text: string;
-  voice: string;
-  organization: string;
-  session: BrowserSession;
-  openSocket: OpenSocket | undefined;
-  signal: AbortSignal | undefined;
-}) {
-  const spokenText = sanitizeText(text);
-  const packets: Uint8Array[] = [];
-  const failure = await converse({
-    url: speechUrl({
-      voice,
-      organization
-    }),
-    // As the page's own handshake would be
-    headers: {
-      Origin: CLAUDE_ORIGIN,
-      ...sessionHeaders(session)
-    },
-    openSocket,
-    signal,
-    silenceMs: FIRST_ANSWER_TIMEOUT_MS,
-    isSilenceWatchedThroughout: false,
-    silent: failedAttempt({ reason: translate("narration_claude_silent") }),
-    unreachable: translate("narration_claude_unreachable"),
-    cancelled: translate("narration_claude_unreachable"),
-    createConversation: end => ({
-      requests: () => [
-        JSON.stringify({
-          type: "text_chunk",
-          text: spokenText
-        }),
-        JSON.stringify({ type: "close_stream" })
-      ],
-      onBinary: bytes => packets.push(bytes),
-      onText(message) {
-        const isComplete = serverMessageSchema.safeParse(parseJson(message)).data?.type === "SpeechComplete";
-        end(
-          isComplete
-            ? undefined
-            : failedAttempt({
-                reason: translate("narration_claude_said", message.slice(0, MAX_SERVER_MESSAGE_LENGTH))
-              })
-        );
-      },
-      onClose(code) {
-        end(
-          code === NORMAL_CLOSE_CODE
-            ? undefined
-            : failedAttempt({
-                reason: translate("narration_claude_closed", code),
-                isDropped: code !== REFUSED_REQUEST_CLOSE_CODE
-              })
-        );
-      }
-    })
-  });
-  if (failure !== undefined) {
-    return failure;
-  }
-
-  try {
-    const clip = await decodeOpusPackets(packets);
-    return {
-      outcome: spokenWav({
-        clip,
-        text: spokenText
-      }),
-      isDropped: false
-    } satisfies ChunkAttempt;
-  } catch (error) {
-    return failedAttempt({
-      reason: translate("narration_claude_failed", errorText(error))
-    });
-  }
+function failed(reason: string) {
+  return failedAttempt({ reason: translate("narration_claude_failed", reason) }).outcome;
 }
 
 /** Claude's voices. A text comes here only when the listener picked one of them, and only a signed-in one is spoken. */
 export function createClaudeClient({
-  store = claudeSessionStore,
   voices = claudeVoices,
-  openSocket,
-  findOrganization = findChatOrganization
+  ask = askSignedIn
 }: {
-  store?: SessionStore;
-  voices?: Pick<VoiceListStore, "load">;
-  openSocket?: OpenSocket;
-  /** The seam tests fake: the id of the plan that chats, undefined when the session is no sign-in. */
-  findOrganization?: typeof findChatOrganization;
+  voices?: VoiceListStore;
+  /** The seam tests fake. */
+  ask?: (request: ClaudeRequest) => Promise<ClaudeAnswer | undefined>;
 } = {}) {
-  async function synthesize({ text, voice, signal }: Omit<ChunkRequest, "rate">) {
-    const session = await store.load();
-    let organization: string | undefined;
-    try {
-      organization = session === undefined ? undefined : await findOrganization(session);
-    } catch (error) {
-      return failedAttempt({ reason: translate("narration_claude_failed", errorText(error)) }).outcome;
-    }
-
-    if (session === undefined || organization === undefined) {
-      return failedAttempt({ reason: signedOutReason(VoiceProvider.CLAUDE) }).outcome;
-    }
-
+  async function synthesize({ text, voice }: Pick<ChunkRequest, "text" | "voice">) {
     const known = (await voices.load())?.find(({ shortName }) => shortName === voice);
     if (known === undefined) {
-      return refusedOutcome(translate("narration_claude_unknown_voice", voice));
+      // No list means nobody is signed in; a list without this voice means it is not Claude's
+      return (await voices.load()) === undefined
+        ? failedAttempt({ reason: signedOutReason(VoiceProvider.CLAUDE) }).outcome
+        : refusedOutcome(translate("narration_claude_unknown_voice", voice));
     }
 
-    const { outcome } = await speakWithRetry({
-      attempt: () =>
-        attemptChunk({
-          text,
-          voice: known.serverId,
-          organization,
-          session,
-          openSocket,
-          signal
-        }),
-      signal
-    });
-    return outcome;
+    const spokenText = sanitizeText(text);
+    try {
+      const answer = await ask({
+        kind: "speak",
+        voice: known.serverId,
+        text: spokenText
+      });
+      return interpret({
+        answer,
+        spokenText
+      });
+    } catch (error) {
+      return failed(errorText(error));
+    }
+  }
+
+  async function interpret({ answer, spokenText }: { answer: ClaudeAnswer | undefined; spokenText: string }) {
+    switch (answer?.kind) {
+      case ClaudeAnswerKind.SPOKEN:
+        break;
+      case ClaudeAnswerKind.CHALLENGED:
+        return failed(translate("voices_robot_check"));
+      case ClaudeAnswerKind.FAILED:
+        return failed(answer.reason);
+      default:
+        return failedAttempt({ reason: signedOutReason(VoiceProvider.CLAUDE) }).outcome;
+    }
+
+    if (answer.message !== undefined) {
+      return failed(translate("narration_claude_said", answer.message.slice(0, MAX_SERVER_MESSAGE_LENGTH)));
+    }
+
+    const hasClip = answer.closeCode === NORMAL_CLOSE_CODE && answer.packets.length > 0;
+    if (!hasClip) {
+      return failedAttempt({
+        reason: translate("narration_claude_closed", answer.closeCode),
+        isDropped: answer.closeCode !== REFUSED_REQUEST_CLOSE_CODE
+      }).outcome;
+    }
+
+    try {
+      return spokenWav({
+        clip: await decodeOpusPackets(answer.packets.map(base64ToBytes)),
+        text: spokenText
+      });
+    } catch (error) {
+      return failed(errorText(error));
+    }
   }
 
   return {
@@ -192,8 +114,7 @@ export function createClaudeClient({
     voiceList: async () =>
       listResult({
         provider: VoiceProvider.CLAUDE,
-        // Its voices speak only for a signed-in listener, so a list without a session is no use
-        voices: (await store.load()) === undefined ? undefined : await voices.load()
+        voices: await voices.load()
       }),
     synthesize
   } satisfies VoiceClient;

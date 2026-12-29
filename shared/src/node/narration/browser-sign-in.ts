@@ -6,7 +6,7 @@ import { translate } from "@/shared/src/i18n/index.ts";
 import { findCopilotBrowser } from "@/shared/src/node/copilot/page/browser.ts";
 import { browserWindowClosed, launchDevtools } from "@/shared/src/node/copilot/page/devtools.ts";
 import type { Devtools } from "@/shared/src/node/copilot/page/devtools.ts";
-import { HEADLESS_ARGS, PROFILE_ARGS } from "@/shared/src/node/copilot/page/tab.ts";
+import { PROFILE_ARGS } from "@/shared/src/node/copilot/page/tab.ts";
 import { forgetVisits, hasVisited } from "@/shared/src/node/copilot/page/visits.ts";
 import { createTurns } from "@/shared/src/node/turns.ts";
 
@@ -17,6 +17,11 @@ import { createTurns } from "@/shared/src/node/turns.ts";
  */
 const SIGN_IN_PROFILE = path.join(homedir(), ".ide-code-walkthrough", "sign-in-browser");
 /** Edge signs a new profile in by itself and brings the user's extensions along, which open pages over the sign-in. */
+/**
+ * A real browser, not a headless one, so a site that turns a headless browser down (claude.ai with a Cloudflare check)
+ * answers it. Its window is put far off any screen, since nobody is to see it and it holds nothing a window would show.
+ */
+const UNSEEN_ARGS = ["--window-position=-32000,-32000", "--window-size=320,240"] as const;
 const SIGN_IN_ARGS = [
   `--user-data-dir=${SIGN_IN_PROFILE}`,
   ...PROFILE_ARGS,
@@ -52,7 +57,7 @@ export function readSignedIn<Result>(read: ReadSignedIn<Result>) {
   return inTurn(async () => {
     const devtools = launchDevtools({
       browser: signInBrowser(),
-      args: [...HEADLESS_ARGS, ...SIGN_IN_ARGS, "about:blank"]
+      args: [...SIGN_IN_ARGS, ...UNSEEN_ARGS, "about:blank"]
     });
     try {
       return await read(devtools);
