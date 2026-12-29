@@ -283,18 +283,10 @@
     flex-direction: column;
   }
 
-  /* Two blocks change places here: the one that goes is out of sight before their edges meet */
+  /* Two blocks change places here, at one pace: one opens while the other closes. Height alone moves:
+     fading them as well drew rows twice and lit the leaving one up again */
   .form :global(.voice-fields reveal) {
-    transition:
-      height 200ms ease-out,
-      opacity 200ms ease-out;
-  }
-
-  .form :global(.voice-fields .leaving) {
-    opacity: 0;
-    transition:
-      height 200ms ease-out,
-      opacity 90ms ease-out;
+    transition: height 200ms ease-out;
   }
 
   .form :global(.voice-fields .language) {
@@ -309,8 +301,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .form :global(reveal),
-    .form :global(.voice-fields reveal),
-    .form :global(.voice-fields .leaving) {
+    .form :global(.voice-fields reveal) {
       transition: none;
     }
   }

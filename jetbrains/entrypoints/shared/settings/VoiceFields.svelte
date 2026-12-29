@@ -248,7 +248,7 @@
   />
 </Panel>
 <Panel class="voice-fields">
-  <Reveal class={canSignIn ? "" : "leaving"} isOpen={canSignIn}>
+  <Reveal isOpen={canSignIn}>
     <Panel class="voice-block">
       <Panel class="row">
         <Label class="name" />
@@ -259,7 +259,7 @@
       <HtmlPane class="help beside-name" html={textHtml(signInBlock.note)} />
     </Panel>
   </Reveal>
-  <Reveal class={canSignIn ? "leaving" : ""} isOpen={!canSignIn}>
+  <Reveal isOpen={!canSignIn}>
     <Panel class="voice-block">
       <Reveal isOpen={voiceBlock.hasLanguageField}>
         <Panel class="row language">
