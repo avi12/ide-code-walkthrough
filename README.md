@@ -46,7 +46,7 @@ Steps are read aloud by the voice you pick in the settings:
 - **Anthropic**: the voices Claude's own apps offer, by language, once you sign in to Claude the same way (Windows only for now). Its list is kept and fetched again the same way
 - **OpenAI**: the voice set in your ChatGPT account, once you sign in to ChatGPT the same way. ChatGPT's service takes no voice with a text, so to hear another one, change it in ChatGPT's settings; Code Walkthrough changes nothing in your account
 
-The text of each step is sent to the company whose voice you picked, and to no other: Code Walkthrough never moves you from one company to the other, not even when a voice fails or a text is in another language. Google, Claude and ChatGPT are asked for nothing until you sign in to them. The sign-ins are kept in a browser profile of their own, in `.ide-code-walkthrough` in your home folder.
+The text of each step is sent to the company whose voice you picked, and to no other: Code Walkthrough never moves you from one company to the other, not even when a voice fails or a text is in another language. Google, Claude and ChatGPT are asked for nothing until you sign in to them. A browser opens only for the sign-in itself; everything after it is a plain HTTPS request. The sign-ins are kept in `.ide-code-walkthrough` in your home folder: on Windows sealed to your account, on macOS and Linux only until the IDE closes.
 
 All four are unofficial uses of online services, which their terms may not allow: Code Walkthrough is not affiliated with or endorsed by Microsoft, Google, Anthropic or OpenAI, each service's own terms apply, and any of them may change or stop working at any time. Narration can be turned off in the settings.
 

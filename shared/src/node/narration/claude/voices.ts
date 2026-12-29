@@ -1,17 +1,16 @@
 import { translate } from "@/shared/src/i18n/index.ts";
 import { VOICE_PREFIXES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import { readSignedIn } from "@/shared/src/node/narration/browser-sign-in.ts";
 import { genderOf, serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import type { ServerVoice, ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
-import { askClaude, ClaudeAnswerKind } from "./page.ts";
-import type { ClaudeAnswer } from "./page.ts";
+import { askClaude, ClaudeAnswerKind, claudeSession } from "./service.ts";
+import type { ClaudeAnswer } from "./service.ts";
 
 type ListedLanguages = Extract<ClaudeAnswer, { kind: typeof ClaudeAnswerKind.VOICES }>["languages"];
 
 /**
- * The voices the page read, each once, under its own language: claude.ai lists a voice beside every language it speaks,
+ * The voices the service listed, each once, under its own language: claude.ai lists a voice beside every language it speaks,
  * and the five that speak English beside each of them, so one id is kept the first time it is seen.
  */
 export function claudeVoicesFrom(languages: ListedLanguages) {
@@ -56,16 +55,19 @@ export function readClaudeVoices(answer: ClaudeAnswer) {
   }
 }
 
-/** The one store of this process: the sign-in saves into it and the voices are read from it, in the signed-in browser. */
+export async function fetchClaudeVoices() {
+  return readClaudeVoices(
+    await askClaude({
+      request: {
+        kind: "voices"
+      }
+    })
+  );
+}
+
+/** The one store of this process: the sign-in saves into it and the voices are read from it. */
 export const claudeVoices = createVoiceListStore({
   provider: VoiceProvider.CLAUDE,
-  fetch: () =>
-    readSignedIn(devtools =>
-      askClaude({
-        devtools,
-        request: {
-          kind: "voices"
-        }
-      }).then(readClaudeVoices)
-    )
+  isSignedIn: claudeSession.isSignedIn,
+  fetch: fetchClaudeVoices
 });

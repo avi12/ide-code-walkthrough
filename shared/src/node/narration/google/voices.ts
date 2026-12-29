@@ -2,13 +2,13 @@ import { decodeMp3 } from "@/shared/src/audio/decode-mp3.ts";
 import { getLocale } from "@/shared/src/i18n/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { ACCENT_TEXT, accentOf } from "@/shared/src/node/narration/accent/accent.ts";
-import { readSignedIn, signInInBrowser } from "@/shared/src/node/narration/browser-sign-in.ts";
+import { signInInBrowser } from "@/shared/src/node/narration/browser-sign-in.ts";
 import { ChunkOutcomeKind } from "@/shared/src/node/narration/voice-client.ts";
 import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
 import { createGoogleSpeech } from "./speech.ts";
-import { GEMINI_URL, GOOGLE_SIGN_IN_URL, readGoogleVoices } from "./voice-list.ts";
+import { GEMINI_URL, GOOGLE_SIGN_IN_URL, googleSession, readGoogleVoices } from "./voice-list.ts";
 
 const say = createGoogleSpeech();
 
@@ -25,13 +25,7 @@ async function hearAccent({ serverId }: ServerVoice) {
 export const googleVoices = createVoiceListStore({
   provider: VoiceProvider.GOOGLE,
   hearAccent,
-  fetch: locale =>
-    readSignedIn(devtools =>
-      readGoogleVoices({
-        devtools,
-        locale
-      })
-    )
+  fetch: locale => readGoogleVoices({ locale })
 });
 
 /** Signs in to Google, which only its list needs: its voices speak for anybody. */
@@ -40,11 +34,8 @@ export async function signInToGoogle(signal?: AbortSignal) {
     await signInInBrowser({
       url: GOOGLE_SIGN_IN_URL,
       signedInUrl: GEMINI_URL,
-      read: devtools =>
-        readGoogleVoices({
-          devtools,
-          locale: getLocale()
-        }),
+      session: googleSession,
+      read: () => readGoogleVoices({ locale: getLocale() }),
       signal
     })
   );

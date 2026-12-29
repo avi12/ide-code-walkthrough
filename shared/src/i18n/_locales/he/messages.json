@@ -1367,6 +1367,9 @@
       }
     }
   },
+  "narration_claude_silent": {
+    "message": "שירות הדיבור הפסיק להשיב"
+  },
   "narration_claude_closed": {
     "message": "שירות הדיבור של Claude סגר את החיבור ($CODE$)",
     "placeholders": {

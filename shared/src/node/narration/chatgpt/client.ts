@@ -1,8 +1,7 @@
-import { base64ToBytes, decodeMp3 } from "@/shared/src/audio/index.ts";
+import { decodeMp3 } from "@/shared/src/audio/index.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { sanitizeText } from "@/shared/src/narration/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import { readSignedIn } from "@/shared/src/node/narration/browser-sign-in.ts";
 import { spokenWav } from "@/shared/src/node/narration/spoken-wav.ts";
 import { failedAttempt, refusedOutcome, signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
 import type { ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
@@ -10,8 +9,8 @@ import { listResult } from "@/shared/src/node/narration/voice-lists/voice-list-s
 import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 import { errorText } from "@/shared/src/text.ts";
 
-import { AnswerKind, askChatGpt } from "./page.ts";
-import type { ChatGptAnswer } from "./page.ts";
+import { AnswerKind, askChatGpt } from "./service.ts";
+import type { ChatGptAnswer } from "./service.ts";
 import { chatGptVoices } from "./voices.ts";
 
 /** As the site cuts its own texts. */
@@ -23,16 +22,6 @@ interface SpeakRequest {
   readonly voice: string;
 }
 
-function askSignedIn({ text, voice }: SpeakRequest) {
-  return readSignedIn(devtools =>
-    askChatGpt({
-      devtools,
-      text,
-      voice
-    })
-  );
-}
-
 function failed(reason: string) {
   return failedAttempt({ reason: translate("narration_chatgpt_failed", reason) }).outcome;
 }
@@ -40,11 +29,11 @@ function failed(reason: string) {
 /** ChatGPT's voice. A text comes here only when the listener picked it, and only a signed-in one is spoken. */
 export function createChatGptClient({
   voices = chatGptVoices,
-  ask = askSignedIn
+  ask = askChatGpt
 }: {
   voices?: VoiceListStore;
   /** The seam tests fake. */
-  ask?: (request: SpeakRequest) => Promise<ChatGptAnswer | undefined>;
+  ask?: (request: SpeakRequest) => Promise<ChatGptAnswer>;
 } = {}) {
   async function synthesize({ text, voice }: Pick<ChunkRequest, "text" | "voice">) {
     const list = await voices.load();
@@ -62,16 +51,16 @@ export function createChatGptClient({
         text: spokenText,
         voice: known.serverId
       });
-      if (answer?.kind === AnswerKind.FAILED) {
+      if (answer.kind === AnswerKind.FAILED) {
         return failed(answer.reason);
       }
 
-      if (answer?.kind !== AnswerKind.ANSWERED) {
+      if (answer.kind !== AnswerKind.ANSWERED) {
         return failedAttempt({ reason: signedOutReason(VoiceProvider.CHATGPT) }).outcome;
       }
 
       return spokenWav({
-        clip: await decodeMp3(base64ToBytes(answer.audio ?? "")),
+        clip: await decodeMp3(answer.audio ?? new Uint8Array()),
         text: spokenText
       });
     } catch (error) {

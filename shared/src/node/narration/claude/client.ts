@@ -1,12 +1,10 @@
 import { decodeOpusPackets } from "@/shared/src/audio/decode-opus.ts";
 // Claude's side of the narration: the speech service behind claude.ai's Read aloud. It is private and can change at any
-// time; it answers only a signed-in account, from a page of its own site (see page.ts). Ported from
+// time; it answers only a signed-in account (see service.ts). Ported from
 // avi/reverse-engineer-edge-tts/src/lib/claude-tts.
-import { base64ToBytes } from "@/shared/src/audio/index.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { sanitizeText } from "@/shared/src/narration/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import { readSignedIn } from "@/shared/src/node/narration/browser-sign-in.ts";
 import { spokenWav } from "@/shared/src/node/narration/spoken-wav.ts";
 import { failedAttempt, refusedOutcome, signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
 import type { ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
@@ -15,8 +13,8 @@ import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voi
 import { errorText } from "@/shared/src/text.ts";
 
 import { MAX_REQUEST_LENGTH } from "./constants.ts";
-import { askClaude, ClaudeAnswerKind } from "./page.ts";
-import type { ClaudeAnswer, ClaudeRequest } from "./page.ts";
+import { askClaude, ClaudeAnswerKind } from "./service.ts";
+import type { ClaudeAnswer, ClaudeRequest } from "./service.ts";
 import { claudeVoices } from "./voices.ts";
 
 /** The close code that ends a clip, and the one with which the service refuses a request it will not take. */
@@ -25,12 +23,7 @@ const REFUSED_REQUEST_CLOSE_CODE = 1003;
 const MAX_SERVER_MESSAGE_LENGTH = 200;
 
 function askSignedIn(request: ClaudeRequest) {
-  return readSignedIn(devtools =>
-    askClaude({
-      devtools,
-      request
-    })
-  );
+  return askClaude({ request });
 }
 
 function failed(reason: string) {
@@ -44,7 +37,7 @@ export function createClaudeClient({
 }: {
   voices?: VoiceListStore;
   /** The seam tests fake. */
-  ask?: (request: ClaudeRequest) => Promise<ClaudeAnswer | undefined>;
+  ask?: (request: ClaudeRequest) => Promise<ClaudeAnswer>;
 } = {}) {
   async function synthesize({ text, voice }: Pick<ChunkRequest, "text" | "voice">) {
     const known = (await voices.load())?.find(({ shortName }) => shortName === voice);
@@ -71,14 +64,18 @@ export function createClaudeClient({
     }
   }
 
-  async function interpret({ answer, spokenText }: { answer: ClaudeAnswer | undefined; spokenText: string }) {
-    switch (answer?.kind) {
+  async function interpret({ answer, spokenText }: { answer: ClaudeAnswer; spokenText: string }) {
+    switch (answer.kind) {
       case ClaudeAnswerKind.SPOKEN:
         break;
       case ClaudeAnswerKind.CHALLENGED:
         return failed(translate("voices_robot_check"));
       case ClaudeAnswerKind.FAILED:
         return failed(answer.reason);
+      case ClaudeAnswerKind.SEVERAL_ORGANIZATIONS:
+        return failed(translate("narration_claude_several_organizations"));
+      case ClaudeAnswerKind.REFUSED:
+        return failed(translate("narration_claude_no_chat"));
       default:
         return failedAttempt({ reason: signedOutReason(VoiceProvider.CLAUDE) }).outcome;
     }
@@ -97,7 +94,7 @@ export function createClaudeClient({
 
     try {
       return spokenWav({
-        clip: await decodeOpusPackets(answer.packets.map(base64ToBytes)),
+        clip: await decodeOpusPackets(answer.packets),
         text: spokenText
       });
     } catch (error) {

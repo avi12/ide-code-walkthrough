@@ -2,12 +2,15 @@ import { rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 
+import { z } from "zod";
+
 import { translate } from "@/shared/src/i18n/index.ts";
 import { findCopilotBrowser } from "@/shared/src/node/copilot/page/browser.ts";
 import { browserWindowClosed, launchDevtools } from "@/shared/src/node/copilot/page/devtools.ts";
-import type { Devtools } from "@/shared/src/node/copilot/page/devtools.ts";
-import { PROFILE_ARGS } from "@/shared/src/node/copilot/page/tab.ts";
+import { HEADLESS_ARGS, openTab, PROFILE_ARGS } from "@/shared/src/node/copilot/page/tab.ts";
 import { forgetVisits, hasVisited } from "@/shared/src/node/copilot/page/visits.ts";
+import { siteCookiesSchema } from "@/shared/src/node/narration/site-session.ts";
+import type { SiteSession } from "@/shared/src/node/narration/site-session.ts";
 import { createTurns } from "@/shared/src/node/turns.ts";
 
 /**
@@ -17,11 +20,6 @@ import { createTurns } from "@/shared/src/node/turns.ts";
  */
 const SIGN_IN_PROFILE = path.join(homedir(), ".ide-code-walkthrough", "sign-in-browser");
 /** Edge signs a new profile in by itself and brings the user's extensions along, which open pages over the sign-in. */
-/**
- * A real browser, not a headless one, so a site that turns a headless browser down (claude.ai with a Cloudflare check)
- * answers it. Its window is put far off any screen, since nobody is to see it and it holds nothing a window would show.
- */
-const UNSEEN_ARGS = ["--window-position=-32000,-32000", "--window-size=320,240"] as const;
 const SIGN_IN_ARGS = [
   `--user-data-dir=${SIGN_IN_PROFILE}`,
   ...PROFILE_ARGS,
@@ -34,8 +32,8 @@ const GIVE_UP_MS = 10 * 60_000;
 const DELETE_RETRIES = 10;
 const DELETE_DELAY_MS = 250;
 
-/** Reads what a service needs with the signed-in profile; undefined when nobody is signed in to it. */
-export type ReadSignedIn<Result> = (devtools: Devtools) => Promise<Result | undefined>;
+const BLANK_PAGE = "about:blank";
+const cookiesReplySchema = z.object({ cookies: siteCookiesSchema });
 
 const inTurn = createTurns();
 
@@ -52,80 +50,52 @@ function signInBrowser() {
   return browser;
 }
 
-/** How long the unseen browser is kept ready after a read, before it is closed, so a burst of reads shares one. */
-const IDLE_CLOSE_MS = 60_000;
-
-/** The one unseen browser, kept alive between reads: a play reuses it instead of starting a browser each time. */
-let openBrowser: Devtools | undefined;
-let idleClose: ReturnType<typeof setTimeout> | undefined;
-
-function stopIdleClose() {
-  if (idleClose !== undefined) {
-    clearTimeout(idleClose);
-    idleClose = undefined;
-  }
-}
-
-/** Closes the kept browser now; the next read starts a fresh one, so cookies a sign-in saved are picked up. */
-async function closeOpenBrowser() {
-  stopIdleClose();
-  const closing = openBrowser;
-  openBrowser = undefined;
-  // Closed through the browser, which lets it save the cookies the next one starts from
-  await closing?.close();
-}
-
-function keepReady() {
-  stopIdleClose();
-  idleClose = setTimeout(() => {
-    inTurn(closeOpenBrowser).catch(() => undefined);
-  }, IDLE_CLOSE_MS);
-  idleClose.unref();
-}
-
-/** Runs `read` in a browser nobody sees, on the profile the sign-ins are kept in; the browser is reused across reads. */
-export function readSignedIn<Result>(read: ReadSignedIn<Result>) {
-  return inTurn(async () => {
-    stopIdleClose();
-    openBrowser ??= launchDevtools({
-      browser: signInBrowser(),
-      args: [...SIGN_IN_ARGS, ...UNSEEN_ARGS, "about:blank"]
-    });
-    try {
-      return await read(openBrowser);
-    } catch (error) {
-      // The browser may be why it failed (closed or died), so the next read starts a fresh one
-      await closeOpenBrowser();
-      throw error;
-    } finally {
-      if (openBrowser !== undefined) {
-        keepReady();
-      }
-    }
+/** The cookies the sign-in left for `origin`, as the browser itself hands them out. No page is opened for it. */
+async function readCookies(origin: string) {
+  const devtools = launchDevtools({
+    browser: signInBrowser(),
+    args: [...SIGN_IN_ARGS, ...HEADLESS_ARGS, BLANK_PAGE]
   });
+  try {
+    const tab = await openTab({
+      devtools,
+      url: BLANK_PAGE
+    });
+    const reply = await tab.send({
+      method: "Network.getCookies",
+      params: {
+        urls: [origin]
+      }
+    });
+    return cookiesReplySchema.parse(reply).cookies;
+  } finally {
+    await devtools.close();
+  }
 }
 
 /**
  * Opens a service's own sign-in in an ordinary window, which closes by itself once it has been on a page that starts
- * with `signedInUrl`, or when the listener closes it, and then reads what it was for. The window is not driven in any
- * way (Google turns a sign-in down in a browser that software controls): the browser's own history tells where it is.
+ * with `signedInUrl`, or when the listener closes it. The window is not driven in any way (Google turns a sign-in down
+ * in a browser that software controls): the browser's own history tells where it is. The sign-in is then handed to
+ * `session`, and this is the only time a browser runs: `read`, and all that is asked later, is plain HTTPS.
  */
 export async function signInInBrowser<Result>({
   url,
   signedInUrl,
+  session,
   read,
   signal
 }: {
   url: string;
   /** How the address of a page begins that is only reached signed in. */
   signedInUrl: string;
-  read: ReadSignedIn<Result>;
+  session: SiteSession;
+  /** Asks the service what the sign-in was for; undefined when it knows nobody. */
+  read: () => Promise<Result | undefined>;
   signal?: AbortSignal | undefined;
 }) {
   const giveUp = AbortSignal.timeout(GIVE_UP_MS);
   await inTurn(async () => {
-    // Free the profile for the sign-in window, and drop the kept reader so the read after picks up the new cookies
-    await closeOpenBrowser();
     await forgetVisits(SIGN_IN_PROFILE);
     await browserWindowClosed({
       browser: signInBrowser(),
@@ -137,9 +107,11 @@ export async function signInInBrowser<Result>({
         }),
       signal: signal === undefined ? giveUp : AbortSignal.any([signal, giveUp])
     });
+    await session.keep(await readCookies(session.origin));
   });
-  const result = await readSignedIn(read);
+  const result = await read();
   if (result === undefined) {
+    await session.forget();
     throw new Error(translate("voices_sign_in_nobody"));
   }
 
@@ -148,14 +120,10 @@ export async function signInInBrowser<Result>({
 
 /** Signs out of every service's browser at once: the profile, and so Google's cookies in it, is deleted. */
 export function forgetSignIns() {
-  return inTurn(async () => {
-    // The kept browser holds the profile open, so close it before the files are deleted
-    await closeOpenBrowser();
-    return rm(SIGN_IN_PROFILE, {
-      recursive: true,
-      force: true,
-      maxRetries: DELETE_RETRIES,
-      retryDelay: DELETE_DELAY_MS
-    });
+  return rm(SIGN_IN_PROFILE, {
+    recursive: true,
+    force: true,
+    maxRetries: DELETE_RETRIES,
+    retryDelay: DELETE_DELAY_MS
   });
 }

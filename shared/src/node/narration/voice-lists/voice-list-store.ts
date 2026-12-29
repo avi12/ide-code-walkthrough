@@ -28,7 +28,7 @@ type KeptList = z.infer<typeof keptListSchema>;
 
 /** A company's own list of its voices, kept on disk for every IDE of this user. */
 export interface VoiceListStore {
-  /** Undefined until there is one. An old list is given all the same, and replaced behind it. */
+  /** Undefined until there is one, and once nobody is signed in to a company that speaks for no one else. An old list is given all the same, and replaced behind it. */
   load(): Promise<ServerVoice[] | undefined>;
   /** Puts a list just fetched in the place of the one before. */
   keep(voices: ServerVoice[]): Promise<void>;
@@ -41,11 +41,14 @@ function isUndescribed({ description, accent }: ServerVoice) {
 
 export function createVoiceListStore({
   provider,
+  isSignedIn = () => Promise.resolve(true),
   fetch,
   hearAccent,
   file = path.join(FOLDER, `${provider}-voices.json`)
 }: {
   provider: VoiceProvider;
+  /** For a company that speaks only to a signed-in listener: without a sign-in its list is no use. */
+  isSignedIn?: () => Promise<boolean>;
   /** Asks the company, for descriptions in `locale` if it has them; undefined when nobody is signed in. */
   fetch: (locale: string) => Promise<ServerVoice[] | undefined>;
   /** Listens to a voice its company has no words for, once; undefined when it could not be heard now. */
@@ -128,7 +131,8 @@ export function createVoiceListStore({
   return {
     async load() {
       const kept = await read();
-      if (kept === undefined) {
+      const isUsable = kept !== undefined && (await isSignedIn());
+      if (!isUsable) {
         return undefined;
       }
 

@@ -34,6 +34,20 @@ describe("the kept list", () => {
     });
   }
 
+  it("is not given while nobody is signed in to a company that needs it", async () => {
+    let isSignedIn = true;
+    const store = createVoiceListStore({
+      provider: VoiceProvider.CLAUDE,
+      file: path.join(folder, "voices.json"),
+      isSignedIn: () => Promise.resolve(isSignedIn),
+      fetch: () => Promise.resolve(undefined)
+    });
+    await store.keep(GOOGLE_VOICES);
+    expect(await store.load()).toEqual(GOOGLE_VOICES);
+    isSignedIn = false;
+    expect(await store.load()).toBeUndefined();
+  });
+
   it("is empty until a sign-in, then asks again only after a month and replaces the list", async () => {
     const fetch = vi.fn<Fetch>(() => Promise.resolve(GOOGLE_VOICES.slice(0, 1)));
     const store = storeWith(fetch);

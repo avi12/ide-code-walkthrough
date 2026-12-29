@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeWav } from "@/shared/src/audio/index.ts";
+import { base64ToBytes, decodeWav } from "@/shared/src/audio/index.ts";
 import { TONE_MP3_BASE64 } from "@/shared/src/audio/tone-fixture.ts";
 import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 import { createChatGptClient } from "./client.ts";
-import type { ChatGptAnswer } from "./page.ts";
+import type { ChatGptAnswer } from "./service.ts";
 import { chatGptVoicesFrom } from "./voices.ts";
 
 const COVE = {
@@ -32,18 +32,14 @@ function storeWith(kept: ServerVoice[] | undefined) {
   };
 }
 
-function clientWith({ answer, voices }: { answer: ChatGptAnswer | undefined; voices: ReturnType<typeof storeWith> }) {
+function clientWith({ answer, voices }: { answer?: ChatGptAnswer; voices: ReturnType<typeof storeWith> }) {
   return createChatGptClient({
     voices,
-    ask: () => Promise.resolve(answer)
+    ask: () => (answer === undefined ? Promise.reject(new Error("nothing was to be asked")) : Promise.resolve(answer))
   });
 }
 
-const SIGNED_IN = chatGptVoicesFrom({
-  kind: "answered",
-  voices: [COVE, SOL],
-  selected: "cove"
-});
+const SIGNED_IN = chatGptVoicesFrom({ voices: [COVE, SOL] });
 
 describe("ChatGPT's voices", () => {
   it("lists all the account's voices, in ChatGPT's own words", () => {
@@ -64,7 +60,7 @@ describe("ChatGPT's voices", () => {
     ]);
   });
 
-  it("reads a text in the picked voice, telling the page to switch the account to it", async () => {
+  it("reads a text in the picked voice, telling the service to switch the account to it", async () => {
     const asked: {
       text: string;
       voice: string;
@@ -76,8 +72,7 @@ describe("ChatGPT's voices", () => {
         return Promise.resolve({
           kind: "answered",
           voices: [COVE, SOL],
-          selected: "glimmer",
-          audio: TONE_MP3_BASE64
+          audio: base64ToBytes(TONE_MP3_BASE64)
         });
       }
     }).synthesize({
@@ -96,8 +91,7 @@ describe("ChatGPT's voices", () => {
 
   it("refuses a voice that is not one of ChatGPT's", async () => {
     const outcome = await clientWith({
-      voices: storeWith(SIGNED_IN),
-      answer: undefined
+      voices: storeWith(SIGNED_IN)
     }).synthesize({
       text: "Hello",
       voice: brand<VoiceName>("chatgpt-nope")
@@ -115,8 +109,7 @@ describe("ChatGPT's voices", () => {
     };
     const picked = brand<VoiceName>("chatgpt-cove");
     const neverSignedIn = clientWith({
-      voices: storeWith(undefined),
-      answer: undefined
+      voices: storeWith(undefined)
     });
     expect(await neverSignedIn.voiceList()).toEqual(signedOut);
     expect(

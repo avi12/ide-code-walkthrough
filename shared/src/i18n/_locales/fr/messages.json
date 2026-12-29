@@ -1373,6 +1373,9 @@
       }
     }
   },
+  "narration_claude_silent": {
+    "message": "le service vocal ne répond plus"
+  },
   "narration_claude_closed": {
     "message": "Le service vocal de Claude a fermé la connexion ($CODE$)",
     "placeholders": {

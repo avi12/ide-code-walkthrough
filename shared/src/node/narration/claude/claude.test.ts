@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { bytesToBase64 } from "@/shared/src/audio/base64.ts";
 import { decodeWav } from "@/shared/src/audio/index.ts";
 import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
@@ -11,12 +10,12 @@ import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server
 import { serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 import { createClaudeClient } from "./client.ts";
-import { ClaudeAnswerKind } from "./page.ts";
-import type { ClaudeAnswer } from "./page.ts";
+import { ClaudeAnswerKind } from "./service.ts";
+import type { ClaudeAnswer } from "./service.ts";
 import { claudeVoicesFrom } from "./voices.ts";
 
 // A packet of silence: Opus's own "empty frame" bytes decode to 20 ms
-const SILENT_PACKET = bytesToBase64(new Uint8Array([0xf8, 0xff, 0xfe]));
+const SILENT_PACKET = new Uint8Array([0xf8, 0xff, 0xfe]);
 
 const AIRY = serverVoiceSchema.parse({
   serverId: "airy",
@@ -37,10 +36,10 @@ function storeWith(kept: ServerVoice[] | undefined) {
   };
 }
 
-function clientWith({ answer, voices }: { answer: ClaudeAnswer | undefined; voices: ReturnType<typeof storeWith> }) {
+function clientWith({ answer, voices }: { answer?: ClaudeAnswer; voices: ReturnType<typeof storeWith> }) {
   return createClaudeClient({
     voices,
-    ask: () => Promise.resolve(answer)
+    ask: () => (answer === undefined ? Promise.reject(new Error("nothing was to be asked")) : Promise.resolve(answer))
   });
 }
 
@@ -49,15 +48,13 @@ describe("Claude's voices", () => {
     expect(
       (
         await clientWith({
-          voices: storeWith(undefined),
-          answer: undefined
+          voices: storeWith(undefined)
         }).voiceList()
       ).kind
     ).toBe(VoiceListKind.FAILED);
     expect(
       await clientWith({
-        voices: storeWith([AIRY]),
-        answer: undefined
+        voices: storeWith([AIRY])
       }).voiceList()
     ).toEqual({
       kind: VoiceListKind.VOICES,
@@ -152,8 +149,7 @@ describe("Claude's voices", () => {
     ).toMatchObject({ kind: "failed" });
     expect(
       await clientWith({
-        voices: storeWith([AIRY]),
-        answer: undefined
+        voices: storeWith([AIRY])
       }).synthesize({
         ...request,
         voice: brand<VoiceName>("en-US-AriaNeural")
@@ -185,7 +181,7 @@ describe("Claude's voices", () => {
     ).toContain("1003");
   });
 
-  it("speaks a text in a page and returns one WAV clip", async () => {
+  it("speaks a text and returns one WAV clip", async () => {
     const engine = createSpeechEngine(
       createClaudeClient({
         voices: storeWith([AIRY]),

@@ -1383,6 +1383,9 @@
       }
     }
   },
+  "narration_claude_silent": {
+    "message": "the speech service stopped answering"
+  },
   "narration_claude_closed": {
     "message": "Claude's speech service closed the connection ($CODE$)",
     "placeholders": {

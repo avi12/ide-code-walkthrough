@@ -1,15 +1,14 @@
-// The voices Google itself lists for Gemini (`GetAvailableVoices`), asked for on Gemini's own page: it answers only a
-// signed-in one. What the call has to carry is read from the page and stays in it; only the lists leave
-import { setTimeout as sleep } from "node:timers/promises";
+// The voices Google itself lists for Gemini (`GetAvailableVoices`), asked for over HTTPS as Gemini's own page does: it
+// answers only a signed-in listener, and the call repeats what that page was told
 
 import { z } from "zod";
 
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { DEFAULT_LOCALE } from "@/shared/src/i18n/index.ts";
 import { ANY_LANGUAGE, DESCRIPTION_SEPARATOR } from "@/shared/src/narration/speech/types.ts";
-import { VOICE_PREFIXES } from "@/shared/src/narration/speech/voice-provider.ts";
-import type { Devtools } from "@/shared/src/node/copilot/page/devtools.ts";
-import { openTab } from "@/shared/src/node/copilot/page/tab.ts";
+import { VOICE_PREFIXES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import { createSiteSession } from "@/shared/src/node/narration/site-session.ts";
+import type { SiteRequest, SiteSession } from "@/shared/src/node/narration/site-session.ts";
 import {
   genderOf,
   serverVoiceIdSchema,
@@ -17,41 +16,31 @@ import {
 } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import type { ServerVoice, ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
-const GEMINI_HOST = "gemini.google.com";
+const GEMINI_ORIGIN = "https://gemini.google.com";
 /** Google's sign-in goes on to it once somebody is signed in. */
-export const GEMINI_URL = `https://${GEMINI_HOST}/app`;
+export const GEMINI_URL = `${GEMINI_ORIGIN}/app`;
 export const GOOGLE_SIGN_IN_URL = `https://accounts.google.com/ServiceLogin?${new URLSearchParams({ continue: GEMINI_URL })}`;
 /** The English whose list names a voice's accent. */
 const AMERICAN_ENGLISH = "en-US";
 const LIST_CALL = "ehqUIc";
 const ANSWER_ROW = "wrb.fr";
-const SIGNED_OUT = "signedOut";
-const READ_TIMEOUT_MS = 45_000;
-const STEP_MS = 500;
+const PAGE_PATH = "/app";
+const CALL_PATH = "/_/BardChatUi/data/batchexecute";
 
-/** Runs in the page: each list's own line of the answer, `SIGNED_OUT`, or nothing until the page is Gemini's. */
-function listScript(lists: ReturnType<typeof listsFor>) {
-  return `(async () => {
-    if (location.host !== "${GEMINI_HOST}") return;
-    const html = await (await fetch("/app", { cache: "no-store" })).text();
-    const valueOf = name => JSON.parse(html.match(new RegExp('"' + name + '":("[^"]*")'))?.[1] ?? '""');
-    const at = valueOf("SNlM0e");
-    if (!at) return "${SIGNED_OUT}";
-    const query = new URLSearchParams({
-      rpcids: "${LIST_CALL}", "source-path": "/app", bl: valueOf("cfb2h"), "f.sid": valueOf("FdrFJe"), rt: "c"
-    });
-    return Promise.all(${JSON.stringify(lists)}.map(async list => {
-      const call = JSON.stringify([[["${LIST_CALL}", JSON.stringify(list), null, "generic"]]]);
-      const response = await fetch("/_/BardChatUi/data/batchexecute?" + query, {
-        method: "POST", body: new URLSearchParams({ "f.req": call, at })
-      });
-      const lines = (await response.text()).split("\\n");
-      return lines.find(line => line.startsWith('[["${ANSWER_ROW}","${LIST_CALL}"')) ?? "";
-    }));
-  })()`;
-}
+/** What Gemini's page tells its own script, which a call has to repeat. */
+const PageValue = {
+  /** Proves that a call comes from the signed-in page; only such a page has it. */
+  TOKEN: "SNlM0e",
+  BUILD: "cfb2h",
+  SESSION: "FdrFJe"
+} as const;
+type PageValue = (typeof PageValue)[keyof typeof PageValue];
 
-const pageAnswerSchema = z.union([z.literal(SIGNED_OUT), z.array(z.string())]);
+/** The one sign-in of this process. Google's voices speak for anybody, and only their list needs it. */
+export const googleSession = createSiteSession({
+  provider: VoiceProvider.GOOGLE,
+  origin: GEMINI_ORIGIN
+});
 
 /** `[id, language, name, description, samples, gender, closing line, ...]` */
 const listedVoiceSchema = z.tuple(
@@ -111,31 +100,70 @@ export function mergeLists(answers: readonly string[]) {
   return [...voices.values()];
 }
 
-/** Asks Google for its voices; undefined when nobody is signed in. */
-export async function readGoogleVoices({ devtools, locale }: { devtools: Devtools; locale: string }) {
-  const tab = await openTab({
-    devtools,
-    url: GEMINI_URL
-  });
-  try {
-    const script = listScript(listsFor(locale));
-    const deadline = Date.now() + READ_TIMEOUT_MS;
-    while (Date.now() < deadline) {
-      await sleep(STEP_MS);
-      // A page still on its way somewhere drops the script, which is then run again
-      const { data: answers } = pageAnswerSchema.safeParse(await tab.evaluate(script).catch(() => {}));
-      if (answers === SIGNED_OUT) {
-        return undefined;
-      }
+function pageValue({ html, name }: { html: string; name: PageValue }) {
+  const quoted = new RegExp(`"${name}":("[^"]*")`, "u").exec(html)?.[1] ?? "";
+  return z.string().safeParse(parseJson(quoted)).data ?? "";
+}
 
-      const voices = mergeLists(answers ?? []);
-      if (voices !== undefined) {
-        return voices;
-      }
+/** The answer's own line out of the lines around it; empty when it is not there. */
+function answerLine(body: string) {
+  return body.split("\n").find(line => line.startsWith(`[["${ANSWER_ROW}","${LIST_CALL}"`)) ?? "";
+}
+
+/** Asks Google for its voices; undefined when nobody is signed in. */
+export async function readGoogleVoices({ session = googleSession, locale }: { session?: SiteSession; locale: string }) {
+  async function ask(request: SiteRequest) {
+    const response = await session.request(request);
+    if (response?.ok === false) {
+      throw new Error(`Gemini answered with status ${response.status}`);
     }
 
-    throw new Error("Gemini's page gave no list of voices");
-  } finally {
-    await tab.close();
+    return response?.text();
   }
+
+  const html = await ask({ path: PAGE_PATH });
+  const token =
+    html === undefined
+      ? ""
+      : pageValue({
+          html,
+          name: PageValue.TOKEN
+        });
+  if (html === undefined || token === "") {
+    return undefined;
+  }
+
+  const query = new URLSearchParams({
+    rpcids: LIST_CALL,
+    "source-path": PAGE_PATH,
+    bl: pageValue({
+      html,
+      name: PageValue.BUILD
+    }),
+    "f.sid": pageValue({
+      html,
+      name: PageValue.SESSION
+    }),
+    rt: "c"
+  });
+  const answers = await Promise.all(
+    listsFor(locale).map(async list => {
+      const call = JSON.stringify([[[LIST_CALL, JSON.stringify(list), null, "generic"]]]);
+      const body = await ask({
+        path: `${CALL_PATH}?${query}`,
+        method: "POST",
+        body: new URLSearchParams({
+          "f.req": call,
+          at: token
+        })
+      });
+      return answerLine(body ?? "");
+    })
+  );
+  const voices = mergeLists(answers);
+  if (voices === undefined) {
+    throw new Error("Gemini gave no list of voices");
+  }
+
+  return voices;
 }
