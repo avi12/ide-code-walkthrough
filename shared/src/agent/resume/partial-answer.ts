@@ -4,8 +4,9 @@ import { z } from "zod";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { walkthroughBlockStepSchema } from "@/shared/src/walkthrough/contracts/agent-blocks.ts";
 import type { WalkthroughBlockStep } from "@/shared/src/walkthrough/contracts/agent-blocks.ts";
+import { BLOCK_TAG } from "@/shared/src/walkthrough/parsing/walkthrough-prompt.ts";
 
-const FENCE = "```walkthrough";
+const FENCE = "```" + BLOCK_TAG;
 const STEPS_OPENING = /"steps"\s*:\s*\[/;
 
 export interface PartialAnswer {
@@ -127,5 +128,5 @@ export function continuationPrompt({ prompt, received }: { prompt: string; recei
 # Continue an interrupted answer
 The connection dropped while you were answering. These ${count} steps arrived complete and are kept:
 ${list}
-Do not write them again. Reply with one \`walkthrough\` block holding only the steps that come after step ${count}. If nothing comes after it, reply with an empty "steps" array.`;
+Do not write them again. Reply with one \`${BLOCK_TAG}\` block holding only the steps that come after step ${count}. If nothing comes after it, reply with an empty "steps" array.`;
 }

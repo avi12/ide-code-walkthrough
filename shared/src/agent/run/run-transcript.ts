@@ -1,6 +1,7 @@
 import type { AgentEvent } from "@/shared/src/agent-contract.ts";
 import { AgentEventType } from "@/shared/src/agent-contract.ts";
 import type { SessionId } from "@/shared/src/model.ts";
+import { BLOCK_TAG } from "@/shared/src/walkthrough/parsing/walkthrough-prompt.ts";
 
 export const StreamSignalKind = {
   SESSION: "session",
@@ -73,7 +74,7 @@ export const CANCELLED_MESSAGE = "Cancelled";
 
 const BLOCK_BREAK = "\n\n";
 const MAX_ERROR_LENGTH = 400;
-const WALKTHROUGH_FENCE = "```walkthrough";
+const WALKTHROUGH_FENCE = "```" + BLOCK_TAG;
 
 /**
  * Turns a run's signals into events: one `session` per id, streamed text with message breaks, and exactly one

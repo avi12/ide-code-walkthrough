@@ -40,17 +40,24 @@ const anyToolSchema = z.looseObject({
   glob: z.string().optional()
 });
 
+/** The `tool` a reply's JSON names. */
+export const ToolName = {
+  LIST: "list",
+  READ: "read",
+  GREP: "grep"
+} as const;
+
 /** One call of the `tools` block; one that does not match is rejected alone. */
 export const toolCallSchema = z.discriminatedUnion("tool", [
   anyToolSchema.extend({
-    tool: z.literal("list")
+    tool: z.literal(ToolName.LIST)
   }),
   anyToolSchema.extend({
-    tool: z.literal("read"),
+    tool: z.literal(ToolName.READ),
     path: z.string()
   }),
   anyToolSchema.extend({
-    tool: z.literal("grep"),
+    tool: z.literal(ToolName.GREP),
     pattern: nonEmptyStringSchema
   })
 ]);

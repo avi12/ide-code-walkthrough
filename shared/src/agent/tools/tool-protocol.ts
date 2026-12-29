@@ -4,7 +4,7 @@
 import type { z } from "zod";
 
 import type { LineRange, ProjectPath } from "@/shared/src/model.ts";
-import { toolCallSchema } from "@/shared/src/walkthrough/contracts/agent-blocks.ts";
+import { toolCallSchema, ToolName } from "@/shared/src/walkthrough/contracts/agent-blocks.ts";
 import {
   findFencedBlocks,
   lineRange as lineRangeOrUndefined,
@@ -12,15 +12,9 @@ import {
   splitLines
 } from "@/shared/src/walkthrough/index.ts";
 import { jsonObjectSchema } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
+import { BLOCK_TAG } from "@/shared/src/walkthrough/parsing/walkthrough-prompt.ts";
 
 import { lenientFirstJson } from "./json.ts";
-
-/** The `tool` a reply's JSON names. */
-const ToolName = {
-  LIST: "list",
-  READ: "read",
-  GREP: "grep"
-} as const;
 
 export const ToolCallKind = {
   LIST: "list",
@@ -74,7 +68,7 @@ export type ToolRequest =
 export const OPEN_END_LINE = 2_147_483_647;
 
 export const TOOLS_BLOCK_TAG = "tools";
-export const WALKTHROUGH_BLOCK_TAG = "walkthrough";
+export const WALKTHROUGH_BLOCK_TAG = BLOCK_TAG;
 
 const ROOT_NAMES: readonly string[] = ["", ".", "./"];
 const CALL_OPENERS: readonly string[] = ["[", "{"];
