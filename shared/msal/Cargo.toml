@@ -12,10 +12,10 @@ crate-type = ["cdylib"]
 [dependencies]
 libloading = "=0.9.1"
 napi = { version = "=3.17.0", default-features = false, features = ["napi4", "dyn-symbols"] }
-napi-derive = "=3.8.0"
+napi-derive = "=3.9.0"
 
 [build-dependencies]
-napi-build = "=2.7.0"
+napi-build = "=2.8.0"
 
 [profile.release]
 codegen-units = 1
