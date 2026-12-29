@@ -5,7 +5,7 @@
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { textHtml } from "@/jetbrains/src/view/html.ts";
   import { ICON_FOLDER } from "@/jetbrains/src/view/art/icon-art.ts";
-  import { ACCOUNT_ICONS } from "@/jetbrains/src/view/art/themed-art.ts";
+  import { ACCOUNT_ICONS, themedIconFile } from "@/jetbrains/src/view/art/themed-art.ts";
   import { browsedProviders } from "@/jetbrains/src/view/memory/swap-memory.ts";
   import { onDestroy } from "svelte";
   import type { Snippet } from "svelte";
@@ -308,7 +308,7 @@
         <Label class="name" />
         {#if signingIn === undefined}
           <Button
-            iconSrc={runtime.getURL(`${ICON_FOLDER}/${ACCOUNT_ICONS.SIGN_IN.file}`)}
+            iconSrc={runtime.getURL(`${ICON_FOLDER}/${themedIconFile(ACCOUNT_ICONS.SIGN_IN)}`)}
             isEnabled={!isSigningOut}
             onclick={() => signIn({ company: signInBlock.company })}
           >
@@ -329,7 +329,7 @@
             <Label class="name">{translate("voices_account")}:</Label>
             {#if signingIn === undefined}
               <Button
-                iconSrc={runtime.getURL(`${ICON_FOLDER}/${ACCOUNT_ICONS.SWITCH.file}`)}
+                iconSrc={runtime.getURL(`${ICON_FOLDER}/${themedIconFile(ACCOUNT_ICONS.SWITCH)}`)}
                 isEnabled={!isSigningOut}
                 onclick={() => signIn({ company: provider, isAnotherAccount: true })}
                 tooltip={translate("voices_switch_account_note")}
@@ -337,7 +337,7 @@
                 {translate("voices_switch_account")}
               </Button>
               <Button
-                iconSrc={runtime.getURL(`${ICON_FOLDER}/${ACCOUNT_ICONS.SIGN_OUT.file}`)}
+                iconSrc={runtime.getURL(`${ICON_FOLDER}/${themedIconFile(ACCOUNT_ICONS.SIGN_OUT)}`)}
                 isEnabled={!isSigningOut}
                 onclick={() => signOut(provider)}
                 tooltip={translate("voices_disconnect_note")}
