@@ -183,7 +183,6 @@
     return lastVoice;
   });
 
-  const voiceInUse = $derived(voiceBlock.choices.find(choice => choice.name === voice)?.item.text ?? "");
 
   function iconOf(company: VoiceProvider) {
     const iconSrc = providerIcons?.get(company);
@@ -302,26 +301,14 @@
       {#if voiceBlock.choices.length > 0}
         <Panel class="row">
           <Label class="name">{translate("jb_voice")}:</Label>
-          {#if voiceBlock.hasLanguageField}
-            <TextField
-              class="field"
-              label={translate("jb_voice")}
-              onsubmit={({ value }) => pickListed(voiceBlock.choices.find(choice => choice.item.text === value))}
-              placeholder={translate("voice_voice_placeholder")}
-              suggestions={voiceBlock.choices.map(choice => choice.item.text)}
-              tooltip={voiceInUse}
-              value={voiceInUse}
-            />
-          {:else}
-            <ComboBox
-              class="field"
-              isCutOffValueInTooltip
-              items={voiceBlock.choices.map(choice => choice.item)}
-              label={translate("jb_voice")}
-              onchange={({ selectedIndex }) => pickListed(voiceBlock.choices[selectedIndex])}
-              selectedIndex={voiceBlock.choices.findIndex(choice => choice.name === voice)}
-            />
-          {/if}
+          <ComboBox
+            class="field"
+            isCutOffValueInTooltip
+            items={voiceBlock.choices.map(choice => choice.item)}
+            label={translate("jb_voice")}
+            onchange={({ selectedIndex }) => pickListed(voiceBlock.choices[selectedIndex])}
+            selectedIndex={voiceBlock.choices.findIndex(choice => choice.name === voice)}
+          />
         </Panel>
       {/if}
       <HtmlPane class="help beside-name" html={textHtml(voiceBlock.note)} />
