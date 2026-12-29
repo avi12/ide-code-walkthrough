@@ -1,4 +1,5 @@
 // The ids the code shares with the manifest and with VS Code, each spelled here alone.
+import type { ReplyMode } from "@ide-code-walkthrough/shared/chat";
 
 /** What every id this extension contributes starts with. */
 export const EXTENSION_NAMESPACE = "codeWalkthrough";
@@ -44,7 +45,7 @@ export const ThreadCommand = {
 } as const;
 
 /** The command of a reply button of the thread, one for each way of replying. */
-export function threadReplyCommand(mode: string) {
+export function threadReplyCommand(mode: ReplyMode) {
   return `${THREAD_NAMESPACE}.${mode}`;
 }
 

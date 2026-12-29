@@ -1,7 +1,7 @@
 import { needsSignIn, PROVIDER_NAMES } from "@ide-code-walkthrough/shared";
 import type { VoiceListing, VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
-import { themedLogo } from "@ide-code-walkthrough/shared/node";
+import { SignInResultKind, themedLogo } from "@ide-code-walkthrough/shared/node";
 import type { Logo, SignInResult } from "@ide-code-walkthrough/shared/node";
 import { voiceChoices } from "@ide-code-walkthrough/shared/settings";
 import type { LanguageChoice, VoiceChoice } from "@ide-code-walkthrough/shared/settings";
@@ -39,7 +39,7 @@ async function signIn({ provider, ports }: { provider: VoiceProvider; ports: Voi
     },
     () => ports.signIn(provider)
   );
-  if (result.kind === "signedIn") {
+  if (result.kind === SignInResultKind.SIGNED_IN) {
     return true;
   }
 
