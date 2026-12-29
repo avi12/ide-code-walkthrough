@@ -98,6 +98,14 @@ export async function send(spec: HttpRequestSpec) {
   return (spec.signal?.aborted === true ? { kind: HttpOutcomeKind.CANCELLED } : outcome) satisfies HttpOutcome;
 }
 
+/**
+ * The site answered with a check for robots in place of what was asked.
+ * https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/
+ */
+export function isRobotCheck({ headers }: Pick<Response, "headers">) {
+  return headers.get("cf-mitigated") === "challenge";
+}
+
 async function exchange(spec: HttpRequestSpec) {
   const timeout = AbortSignal.timeout(spec.timeoutMs);
   const signal = spec.signal === undefined ? timeout : AbortSignal.any([spec.signal, timeout]);
@@ -121,8 +129,7 @@ async function exchange(spec: HttpRequestSpec) {
       kind: HttpOutcomeKind.RESPONSE,
       status: response.status,
       body: await response.text(),
-      // https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/
-      isRobotCheck: response.headers.get("cf-mitigated") === "challenge",
+      isRobotCheck: isRobotCheck(response),
       ...(pause === undefined ? {} : { retryAfterMs: pause })
     } satisfies HttpOutcome;
   } catch (error) {

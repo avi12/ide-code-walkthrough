@@ -1,0 +1,116 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import { DAY_MS } from "@/shared/src/node/files/json-file.ts";
+
+import { createSiteSession } from "./site-session.ts";
+import type { KeptSession } from "./site-session.ts";
+
+const ORIGIN = "https://site.example";
+
+function memoryStore(kept?: KeptSession) {
+  let secret = kept;
+  return {
+    load: () => Promise.resolve(secret),
+    save: vi.fn((next: KeptSession) => {
+      secret = next;
+      return Promise.resolve();
+    }),
+    forget() {
+      secret = undefined;
+      return Promise.resolve();
+    }
+  };
+}
+
+function sessionWith({ kept, setCookies = [] }: { kept?: KeptSession; setCookies?: readonly string[] }) {
+  const store = memoryStore(kept);
+  const fetch = vi.fn<typeof globalThis.fetch>(() =>
+    Promise.resolve(
+      new Response("{}", { headers: setCookies.map(value => ["set-cookie", value] satisfies [string, string]) })
+    )
+  );
+  return {
+    store,
+    fetch,
+    session: createSiteSession({
+      provider: VoiceProvider.CHATGPT,
+      origin: ORIGIN,
+      store,
+      fetch
+    })
+  };
+}
+
+const TOKEN = {
+  name: "token",
+  value: "abc"
+};
+
+describe("a site session", () => {
+  it("asks nothing of the site until somebody signed in", async () => {
+    const { session, fetch } = sessionWith({});
+    expect(await session.isSignedIn()).toBe(false);
+    expect(await session.request({ path: "/voices" })).toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("sends the cookies of the sign-in, without Cloudflare's word about the browser", async () => {
+    const { session, fetch } = sessionWith({});
+    await session.keep([
+      TOKEN,
+      {
+        name: "cf_clearance",
+        value: "checked"
+      }
+    ]);
+    await session.request({ path: "/voices" });
+    expect(String(fetch.mock.calls[0]?.[0])).toBe(`${ORIGIN}/voices`);
+    expect(fetch.mock.calls[0]?.[1]).toMatchObject({
+      redirect: "manual",
+      headers: {
+        Cookie: "token=abc",
+        Origin: ORIGIN
+      }
+    });
+  });
+
+  it("follows renewed and expired cookies, and seals them again only after a day", async () => {
+    const kept = {
+      sealedAt: Date.now(),
+      cookies: [
+        TOKEN,
+        {
+          name: "old",
+          value: "1"
+        }
+      ]
+    };
+    const setCookies = ["token=def=; Path=/; HttpOnly", "old=; Max-Age=0; Path=/"];
+    const fresh = sessionWith({
+      kept,
+      setCookies
+    });
+    await fresh.session.request({ path: "/" });
+    expect(await fresh.session.headers()).toMatchObject({ Cookie: "token=def=" });
+    expect(fresh.store.save).not.toHaveBeenCalled();
+    const aged = sessionWith({
+      kept: {
+        ...kept,
+        sealedAt: Date.now() - 2 * DAY_MS
+      },
+      setCookies
+    });
+    await aged.session.request({ path: "/" });
+    expect(aged.store.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes on in memory where the sign-in cannot be sealed, and forgets it when told to", async () => {
+    const { session, store } = sessionWith({});
+    store.save.mockRejectedValueOnce(new Error("no safe place"));
+    await session.keep([TOKEN]);
+    expect(await session.isSignedIn()).toBe(true);
+    await session.forget();
+    expect(await session.isSignedIn()).toBe(false);
+  });
+});

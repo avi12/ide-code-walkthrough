@@ -1,0 +1,181 @@
+// A listener's sign-in at one site, kept so that everything after it is a plain HTTPS request: the cookies the site gave
+// the browser it was signed in with. They go to that site alone, and are never logged, shown or put in an error message.
+import { homedir } from "node:os";
+import path from "node:path";
+
+import { z } from "zod";
+
+import type { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import { DAY_MS } from "@/shared/src/node/files/json-file.ts";
+import { createSealedStore } from "@/shared/src/node/files/sealed-store.ts";
+import type { SealedStore } from "@/shared/src/node/files/sealed-store.ts";
+
+const FOLDER = path.join(homedir(), ".ide-code-walkthrough");
+const REQUEST_TIMEOUT_MS = 60_000;
+/** A site renews its cookies with nearly every answer; sealing them that often would only slow the host down. */
+const RESEAL_AFTER_MS = DAY_MS;
+/** Cloudflare's word that it checked the browser that signed in. It is not about this process, so it stays there. */
+const BROWSER_CHECK_COOKIES: ReadonlySet<string> = new Set(["cf_clearance", "__cf_bm"]);
+const SET_COOKIE = /^\s*(?<name>[^=;\s]+)=(?<value>[^;]*)(?<attributes>.*)$/su;
+const EXPIRED_AGE = /;\s*max-age=(?:0|-\d+)\s*(?:;|$)/iu;
+const EXPIRY = /;\s*expires=(?<date>[^;]+)/iu;
+
+const siteCookieSchema = z.object({
+  name: z.string().min(1),
+  value: z.string()
+});
+export const siteCookiesSchema = z.array(siteCookieSchema);
+export type SiteCookie = z.infer<typeof siteCookieSchema>;
+
+const keptSessionSchema = z.object({
+  sealedAt: z.number(),
+  cookies: siteCookiesSchema.min(1)
+});
+export type KeptSession = z.infer<typeof keptSessionSchema>;
+
+export interface SiteRequest {
+  readonly path: string;
+  readonly method?: "GET" | "POST" | "PATCH";
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly body?: string | URLSearchParams;
+}
+
+export interface SiteSession {
+  readonly origin: string;
+  isSignedIn(): Promise<boolean>;
+  /** Takes over the sign-in just made in a browser. */
+  keep(cookies: readonly SiteCookie[]): Promise<void>;
+  forget(): Promise<void>;
+  cookie(name: string): Promise<string | undefined>;
+  /** What a request to the site carries; undefined when nobody is signed in. */
+  headers(): Promise<Record<string, string> | undefined>;
+  /** Asks the site; undefined when nobody is signed in. A redirect is an answer, and is not followed. */
+  request(request: SiteRequest): Promise<Response | undefined>;
+}
+
+function isExpired(attributes: string) {
+  const date = EXPIRY.exec(attributes)?.groups?.date;
+  return EXPIRED_AGE.test(attributes) || (date !== undefined && Date.parse(date) <= Date.now());
+}
+
+export function createSiteSession({
+  provider,
+  origin,
+  store = createSealedStore({
+    file: path.join(FOLDER, `${provider}-session.dpapi`),
+    schema: keptSessionSchema
+  }),
+  fetch = globalThis.fetch
+}: {
+  provider: VoiceProvider;
+  origin: string;
+  store?: SealedStore<KeptSession>;
+  /** The seam tests fake. */
+  fetch?: typeof globalThis.fetch;
+}) {
+  let jar: Map<string, string> | undefined;
+  let sealedAt = 0;
+
+  async function load() {
+    if (jar === undefined) {
+      const kept = await store.load();
+      if (kept !== undefined) {
+        jar = new Map(kept.cookies.map(({ name, value }) => [name, value]));
+        ({ sealedAt } = kept);
+      }
+    }
+
+    return jar;
+  }
+
+  async function seal(cookies: ReadonlyMap<string, string>) {
+    sealedAt = Date.now();
+    // Where it can't be kept safe it isn't kept: the sign-in then lasts until the IDE closes
+    await store
+      .save({
+        sealedAt,
+        cookies: Array.from(cookies, ([name, value]) => ({
+          name,
+          value
+        }))
+      })
+      .catch(() => {});
+  }
+
+  async function forget() {
+    jar = undefined;
+    await store.forget();
+  }
+
+  /** Follows the cookies the site renews or takes back, as a browser does. */
+  async function follow({ response, cookies }: { response: Response; cookies: Map<string, string> }) {
+    const renewals = response.headers.getSetCookie();
+    for (const renewal of renewals) {
+      const { name, value = "", attributes = "" } = SET_COOKIE.exec(renewal)?.groups ?? {};
+      if (name === undefined) {
+        continue;
+      }
+
+      if (isExpired(attributes)) {
+        cookies.delete(name);
+      } else {
+        cookies.set(name, value);
+      }
+    }
+    const isDue = renewals.length > 0 && cookies.size > 0 && Date.now() - sealedAt > RESEAL_AFTER_MS;
+    if (isDue) {
+      await seal(cookies);
+    }
+  }
+
+  async function headers() {
+    const cookies = await load();
+    return cookies === undefined
+      ? undefined
+      : {
+          Origin: origin,
+          Cookie: Array.from(cookies, ([name, value]) => `${name}=${value}`).join("; ")
+        };
+  }
+
+  return {
+    origin,
+    isSignedIn: async () => (await load()) !== undefined,
+    async keep(cookies) {
+      const own = cookies.filter(({ name }) => !BROWSER_CHECK_COOKIES.has(name));
+      if (own.length === 0) {
+        await forget();
+        return;
+      }
+
+      jar = new Map(own.map(({ name, value }) => [name, value]));
+      await seal(jar);
+    },
+    forget,
+    cookie: async name => (await load())?.get(name),
+    headers,
+    async request({ path: target, method = "GET", headers: extra, body }) {
+      const cookies = await load();
+      const own = await headers();
+      if (cookies === undefined || own === undefined) {
+        return undefined;
+      }
+
+      const response = await fetch(new URL(target, origin), {
+        method,
+        headers: {
+          ...extra,
+          ...own
+        },
+        redirect: "manual",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        ...(body === undefined ? {} : { body })
+      });
+      await follow({
+        response,
+        cookies
+      });
+      return response;
+    }
+  } satisfies SiteSession;
+}
