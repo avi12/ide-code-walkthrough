@@ -1,18 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import type { OpenSocket, SocketHandlers, SpeechSocket } from "@/shared/src/node/narration/speech-socket.ts";
+import { serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { fakeSession } from "@/shared/src/testing/fake-session.ts";
 
-import { askClaude, ClaudeAnswerKind } from "./service.ts";
+import { askClaude, ClaudeAnswerKind, ClaudeRequestKind } from "./service.ts";
 import type { ClaudeRequest } from "./service.ts";
 
+const ORGANIZATION = "3f0c2b9e-6a51-4c1d-9b7e-2d8f5a604c13";
+const ACTIVE_ORGANIZATION = "b81d4fae-7dec-41d0-a765-00a0c91e6bf6";
 const speakRequest: ClaudeRequest = {
-  kind: "speak",
-  voice: "airy",
+  kind: ClaudeRequestKind.SPEAK,
+  voice: serverVoiceIdSchema.parse("airy"),
   text: "Hello"
 };
 const CHATTING = {
-  uuid: "org-1",
+  uuid: ORGANIZATION,
   capabilities: ["chat"]
 };
 const START = {
@@ -34,8 +37,16 @@ const START = {
                     id: "airy",
                     display_name: "Airy",
                     gender: "female"
+                  },
+                  {
+                    id: "../airy",
+                    display_name: "No id of a voice"
                   }
                 ]
+              },
+              {
+                code: "no language",
+                voices: []
               }
             ]
           }
@@ -82,7 +93,7 @@ function socketThat(act: (handlers: SocketHandlers) => void) {
 }
 
 describe("asking Claude over HTTPS", () => {
-  it("reads the voices from what claude.ai tells its apps", async () => {
+  it("reads the voices from what claude.ai tells its apps, without the entries of another shape", async () => {
     const { session } = claude();
     expect(
       await askClaude({
@@ -111,7 +122,7 @@ describe("asking Claude over HTTPS", () => {
   it("gathers a clip from the socket, for the organization in use", async () => {
     const { session, asked } = claude({
       cookies: {
-        lastActiveOrg: "org-2"
+        lastActiveOrg: ACTIVE_ORGANIZATION
       }
     });
     const { openSocket, urls } = socketThat(handlers => {
@@ -131,8 +142,26 @@ describe("asking Claude over HTTPS", () => {
       closeCode: 1000
     });
     expect(urls[0]?.protocol).toBe("wss:");
-    expect(urls[0]?.searchParams.get("organization_uuid")).toBe("org-2");
+    expect(urls[0]?.searchParams.get("organization_uuid")).toBe(ACTIVE_ORGANIZATION);
     expect(asked).toEqual([]);
+  });
+
+  it("asks for the organization when the cookie holds none", async () => {
+    const { session, asked } = claude({
+      cookies: {
+        lastActiveOrg: "../settings"
+      }
+    });
+    await askClaude({
+      session,
+      request: {
+        kind: ClaudeRequestKind.VOICES
+      }
+    });
+    expect(asked.map(({ path }) => path.split("?")[0])).toEqual([
+      "/api/organizations",
+      `/edge-api/bootstrap/${ORGANIZATION}/app_start`
+    ]);
   });
 
   it("asks again without naming a backend the service does not know", async () => {

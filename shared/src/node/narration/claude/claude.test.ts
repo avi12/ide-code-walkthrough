@@ -5,7 +5,7 @@ import { NORMAL_RATE, SynthesisKind, VoiceListKind } from "@/shared/src/narratio
 import { createSpeechEngine } from "@/shared/src/node/narration/engine.ts";
 import { spreadWords } from "@/shared/src/node/narration/spoken-wav.ts";
 import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
-import { serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
+import { serverVoiceIdSchema, serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 import { createClaudeClient } from "./client.ts";
 import { ClaudeAnswerKind } from "./service.ts";
@@ -66,24 +66,22 @@ describe("Claude's voices", () => {
         code: "en",
         voices: [
           {
-            id: "airy",
+            id: AIRY.serverId,
             displayName: "Airy",
             gender: "female"
-          },
-          null
+          }
         ]
       },
-      null,
       {
         code: "he",
         voices: [
           {
-            id: "he-a",
+            id: serverVoiceIdSchema.parse("he-a"),
             displayName: "Noa",
             gender: undefined
           },
           {
-            id: "airy",
+            id: AIRY.serverId,
             displayName: "Airy",
             gender: undefined
           }
@@ -103,7 +101,7 @@ describe("Claude's voices", () => {
     expect(
       claudeVoicesFrom([
         {
-          code: "none",
+          code: "en",
           voices: []
         }
       ])

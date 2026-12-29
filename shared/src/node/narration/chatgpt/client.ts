@@ -5,6 +5,7 @@ import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { spokenWav } from "@/shared/src/node/narration/spoken-wav.ts";
 import { failedAttempt, signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
 import type { ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
+import type { ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { listResult, spokenVoice } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 import { errorText } from "@/shared/src/text.ts";
@@ -19,7 +20,7 @@ const MAX_REQUEST_LENGTH = 4096;
 /** A text and the account voice id it is to be read in. */
 interface SpeakRequest {
   readonly text: string;
-  readonly voice: string;
+  readonly voice: ServerVoiceId;
 }
 
 function failed(reason: string) {

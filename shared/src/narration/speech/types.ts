@@ -75,6 +75,9 @@ export const VoiceAccent = {
 export const voiceAccentSchema = z.enum(VoiceAccent);
 export type VoiceAccent = z.infer<typeof voiceAccentSchema>;
 
+/** A language as the companies write it: "he", "es-419", "zh-CN-shaanxi". */
+export const languageTagSchema = z.string().regex(/^[a-z]{2,3}(?:-[\da-z]{2,8})*$/iu);
+
 /** What ISO 639-2 calls "multiple languages": the locale of a voice that reads whichever the text is in. */
 export const ANY_LANGUAGE = "mul";
 
@@ -86,7 +89,7 @@ export const voiceSchema = z.object({
   shortName: voiceNameSchema,
   /** What it is called; undefined where the name above says it. */
   displayName: z.string().optional(),
-  locale: z.string(),
+  locale: languageTagSchema,
   /** Undefined when the service names none. */
   gender: voiceGenderSchema.optional(),
   /** How it sounds, in the company's own words: "Energetic · Deeper voice". */

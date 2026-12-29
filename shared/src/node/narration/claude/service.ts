@@ -6,12 +6,15 @@ import { z } from "zod";
 import { HttpStatus, isRobotCheck } from "@/shared/src/agent/api/transports/http.ts";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
+import { languageTagSchema } from "@/shared/src/narration/speech/types.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { createSiteSession } from "@/shared/src/node/narration/site-session.ts";
 import type { SiteSession } from "@/shared/src/node/narration/site-session.ts";
 import { converse, NORMAL_CLOSE_CODE } from "@/shared/src/node/narration/speech-socket.ts";
 import type { OpenSocket } from "@/shared/src/node/narration/speech-socket.ts";
 import { ChunkOutcomeKind, failedAttempt } from "@/shared/src/node/narration/voice-client.ts";
+import { listOf, serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
+import type { ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 import { CLAUDE_ORIGIN } from "./constants.ts";
 
@@ -31,6 +34,11 @@ const UNKNOWN_BACKEND_CLOSE_CODE = 4421;
 /** What a socket that was turned down, or broke, reports. */
 const ABNORMAL_CLOSE_CODE = 1006;
 
+export const ClaudeRequestKind = {
+  VOICES: "voices",
+  SPEAK: "speak"
+} as const;
+
 export const ClaudeAnswerKind = {
   VOICES: "voices",
   SPOKEN: "spoken",
@@ -44,15 +52,19 @@ export const ClaudeAnswerKind = {
   FAILED: "failed"
 } as const;
 
+/** Whom claude.ai answers for. It is put into addresses, so it is checked wherever it comes from. */
+const organizationIdSchema = z.guid().brand<"OrganizationId">();
+type OrganizationId = z.infer<typeof organizationIdSchema>;
+
 const organizationsSchema = z.array(
   z.object({
-    uuid: z.string(),
+    uuid: organizationIdSchema,
     capabilities: z.array(z.string()).catch([])
   })
 );
 const listedVoiceSchema = z
   .object({
-    id: z.string(),
+    id: serverVoiceIdSchema,
     display_name: z.string(),
     gender: z.string().optional().catch(undefined)
   })
@@ -62,13 +74,13 @@ const listedVoiceSchema = z
     gender
   }));
 const listedLanguageSchema = z.object({
-  code: z.string(),
-  voices: z.array(listedVoiceSchema.nullable().catch(null)).catch([])
+  code: languageTagSchema,
+  voices: listOf(listedVoiceSchema).catch([])
 });
 export type ListedLanguage = z.infer<typeof listedLanguageSchema>;
 
 const voicesSettingSchema = z.object({
-  speech_input: z.object({ supported_languages: z.array(listedLanguageSchema.nullable().catch(null)) })
+  speech_input: z.object({ supported_languages: listOf(listedLanguageSchema) })
 });
 const settingSchema = z.object({
   rules: z.array(z.object({ force: z.unknown() })).catch([]),
@@ -80,7 +92,7 @@ const serverMessageSchema = z.object({ type: z.string() });
 export type ClaudeAnswer =
   | {
       readonly kind: typeof ClaudeAnswerKind.VOICES;
-      readonly languages: readonly (ListedLanguage | null)[];
+      readonly languages: readonly ListedLanguage[];
     }
   | {
       readonly kind: typeof ClaudeAnswerKind.SPOKEN;
@@ -104,10 +116,10 @@ export type ClaudeAnswer =
 
 /** Which voices the account is offered, or one text read in one of them. */
 export type ClaudeRequest =
-  | { readonly kind: "voices" }
+  | { readonly kind: typeof ClaudeRequestKind.VOICES }
   | {
-      readonly kind: "speak";
-      readonly voice: string;
+      readonly kind: typeof ClaudeRequestKind.SPEAK;
+      readonly voice: ServerVoiceId;
       readonly text: string;
     };
 
@@ -146,7 +158,7 @@ async function refusalOf({ session, response }: { session: SiteSession; response
 
 /** The organization in use, by the site's own cookie; without one, the only one that chats, and none is guessed. */
 async function findOrganization(session: SiteSession) {
-  const active = await session.cookie(ORGANIZATION_COOKIE);
+  const { data: active } = organizationIdSchema.safeParse(await session.cookie(ORGANIZATION_COOKIE));
   if (active !== undefined) {
     return active;
   }
@@ -178,7 +190,7 @@ function languagesIn(start: unknown) {
   return voicesSettingSchema.safeParse(forced ?? setting?.defaultValue).data?.speech_input.supported_languages ?? [];
 }
 
-async function listVoices({ session, organization }: { session: SiteSession; organization: string }) {
+async function listVoices({ session, organization }: { session: SiteSession; organization: OrganizationId }) {
   const query = new URLSearchParams([
     ["statsig_hashing_algorithm", "djb2"],
     ["growthbook_format", "sdk"],
@@ -197,8 +209,8 @@ async function listVoices({ session, organization }: { session: SiteSession; org
 
 interface Speech {
   readonly session: SiteSession;
-  readonly organization: string;
-  readonly voice: string;
+  readonly organization: OrganizationId;
+  readonly voice: ServerVoiceId;
   readonly text: string;
   readonly openSocket: OpenSocket | undefined;
 }
@@ -337,7 +349,7 @@ export async function askClaude({
     return organization;
   }
 
-  return request.kind === "voices"
+  return request.kind === ClaudeRequestKind.VOICES
     ? listVoices({
         session,
         organization

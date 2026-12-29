@@ -4,11 +4,14 @@ import { HttpMethod, HttpOutcomeKind, HttpStatus, send } from "@/shared/src/agen
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { fail, ok } from "@/shared/src/brand.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
-import { voiceNameSchema } from "@/shared/src/model.ts";
-import { DESCRIPTION_SEPARATOR, voiceGenderSchema } from "@/shared/src/narration/speech/types.ts";
+import { DESCRIPTION_SEPARATOR, languageTagSchema, voiceGenderSchema } from "@/shared/src/narration/speech/types.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
-import { serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
+import {
+  listOf,
+  serverVoiceIdSchema,
+  serverVoiceSchema
+} from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
@@ -19,8 +22,8 @@ const VOICE_LIST_TIMEOUT_MS = 10_000;
 /** One entry of Microsoft's voice list, under the field names it documents. */
 const listedVoiceSchema = z
   .object({
-    ShortName: voiceNameSchema,
-    Locale: z.string(),
+    ShortName: serverVoiceIdSchema,
+    Locale: languageTagSchema,
     Gender: voiceGenderSchema.optional().catch(undefined),
     VoiceTag: z
       .object({ VoicePersonalities: z.array(z.string().trim().min(1)).min(1) })
@@ -38,9 +41,7 @@ const listedVoiceSchema = z
   );
 
 /** An entry without a name or a locale is skipped. */
-const voiceListSchema = z
-  .array(listedVoiceSchema.nullable().catch(null))
-  .transform(entries => entries.filter(entry => entry !== null));
+const voiceListSchema = listOf(listedVoiceSchema);
 
 export function parseVoiceList(body: string) {
   const list = voiceListSchema.safeParse(parseJson(body));

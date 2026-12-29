@@ -11,6 +11,7 @@ import { createSiteSession } from "@/shared/src/node/narration/site-session.ts";
 import type { SiteRequest, SiteSession } from "@/shared/src/node/narration/site-session.ts";
 import {
   genderOf,
+  listOf,
   serverVoiceIdSchema,
   serverVoiceSchema
 } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
@@ -47,7 +48,7 @@ const listedVoiceSchema = z.tuple(
   [serverVoiceIdSchema, z.string(), z.string().trim().min(1), z.string(), z.array(z.string()), z.string()],
   z.json()
 );
-const answerSchema = z.tuple([z.array(listedVoiceSchema.nullable().catch(null))], z.json());
+const answerSchema = z.tuple([listOf(listedVoiceSchema)], z.json());
 const answerLineSchema = z.tuple(
   [z.tuple([z.literal(ANSWER_ROW), z.literal(LIST_CALL), z.string()], z.json())],
   z.json()
@@ -57,7 +58,7 @@ const answerLineSchema = z.tuple(
 function parseList(line: string) {
   const row = answerLineSchema.safeParse(parseJson(line)).data?.[0];
   const answer = row === undefined ? undefined : answerSchema.safeParse(parseJson(row[2])).data;
-  return answer?.[0].filter(voice => voice !== null) ?? [];
+  return answer?.[0] ?? [];
 }
 
 /**

@@ -14,7 +14,7 @@ import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voi
 import { errorText } from "@/shared/src/text.ts";
 
 import { MAX_REQUEST_LENGTH } from "./constants.ts";
-import { askClaude, ClaudeAnswerKind } from "./service.ts";
+import { askClaude, ClaudeAnswerKind, ClaudeRequestKind } from "./service.ts";
 import type { ClaudeAnswer, ClaudeRequest } from "./service.ts";
 import { claudeVoices } from "./voices.ts";
 
@@ -51,7 +51,7 @@ export function createClaudeClient({
     const spokenText = sanitizeText(text);
     try {
       const answer = await ask({
-        kind: "speak",
+        kind: ClaudeRequestKind.SPEAK,
         voice: spoken.serverId,
         text: spokenText
       });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { fakeSession } from "@/shared/src/testing/fake-session.ts";
 
 import { AnswerKind, askChatGpt } from "./service.ts";
@@ -17,6 +18,7 @@ const VOICES = {
     }
   ]
 };
+const NAMELESS = { voice: "ember" };
 
 function chatGpt({
   access = { accessToken: "key" },
@@ -31,7 +33,12 @@ function chatGpt({
         return Response.json(access);
       }
 
-      return path.includes("synthesize") ? speech() : Response.json(VOICES);
+      return path.includes("synthesize")
+        ? speech()
+        : Response.json({
+            ...VOICES,
+            voices: [...VOICES.voices, NAMELESS]
+          });
     }
   });
 }
@@ -41,7 +48,7 @@ function namesOf(asked: ReturnType<typeof chatGpt>["asked"]) {
 }
 
 describe("asking ChatGPT over HTTPS", () => {
-  it("lists the voices with the key of the sign-in, and changes nothing", async () => {
+  it("lists the named voices with the key of the sign-in, and changes nothing", async () => {
     const { session, asked } = chatGpt();
     expect(await askChatGpt({ session })).toEqual({
       kind: AnswerKind.ANSWERED,
@@ -56,14 +63,14 @@ describe("asking ChatGPT over HTTPS", () => {
     await askChatGpt({
       session: same.session,
       text: "Hi",
-      voice: "cove"
+      voice: serverVoiceIdSchema.parse("cove")
     });
     expect(namesOf(same.asked).some(name => name.startsWith("PATCH"))).toBe(false);
     const other = chatGpt();
     const answer = await askChatGpt({
       session: other.session,
       text: "Hi",
-      voice: "glimmer"
+      voice: serverVoiceIdSchema.parse("glimmer")
     });
     expect(namesOf(other.asked).slice(2)).toEqual([
       "PATCH /backend-api/settings/account_user_setting?feature=voice_name&value=glimmer",

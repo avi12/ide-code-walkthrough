@@ -13,6 +13,13 @@ export type ServerVoiceId = z.infer<typeof serverVoiceIdSchema>;
 export const serverVoiceSchema = voiceSchema.extend({ serverId: serverVoiceIdSchema });
 export type ServerVoice = z.infer<typeof serverVoiceSchema>;
 
+/** A company's own list, read entry by entry: one of another shape is left out, and does not cost the others. */
+export function listOf<Entry>(entrySchema: z.ZodType<Entry>) {
+  return z
+    .array(entrySchema.nullable().catch(null))
+    .transform(entries => entries.flatMap(entry => (entry === null ? [] : [entry])));
+}
+
 /** The gender behind a company's word for it ("female"); undefined for a word that names none. */
 export function genderOf(word: string) {
   return voiceGenderSchema.safeParse(word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).data;

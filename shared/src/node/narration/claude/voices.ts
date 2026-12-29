@@ -5,34 +5,31 @@ import { genderOf, serverVoiceSchema } from "@/shared/src/node/narration/voice-l
 import type { ServerVoice, ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
-import { askClaude, ClaudeAnswerKind, claudeSession } from "./service.ts";
-import type { ClaudeAnswer } from "./service.ts";
-
-type ListedLanguages = Extract<ClaudeAnswer, { kind: typeof ClaudeAnswerKind.VOICES }>["languages"];
+import { askClaude, ClaudeAnswerKind, ClaudeRequestKind, claudeSession } from "./service.ts";
+import type { ClaudeAnswer, ListedLanguage } from "./service.ts";
 
 /**
  * The voices the service listed, each once, under its own language: claude.ai lists a voice beside every language it speaks,
  * and the five that speak English beside each of them, so one id is kept the first time it is seen.
  */
-export function claudeVoicesFrom(languages: ListedLanguages) {
+export function claudeVoicesFrom(languages: readonly ListedLanguage[]) {
   const voices = new Map<ServerVoiceId, ServerVoice>();
-  for (const language of languages) {
-    if (language === null) {
-      continue;
-    }
-
-    for (const voice of language.voices) {
-      const isNew = voice !== null && !voices.has(serverVoiceSchema.shape.serverId.parse(voice.id));
-      if (isNew) {
-        const parsed = serverVoiceSchema.parse({
-          serverId: voice.id,
-          shortName: `${VOICE_PREFIXES.claude}${voice.id}`,
-          displayName: voice.displayName,
-          locale: language.code,
-          gender: genderOf(voice.gender ?? "")
-        });
-        voices.set(parsed.serverId, parsed);
+  for (const { code, voices: listed } of languages) {
+    for (const { id, displayName, gender = "" } of listed) {
+      if (voices.has(id)) {
+        continue;
       }
+
+      voices.set(
+        id,
+        serverVoiceSchema.parse({
+          serverId: id,
+          shortName: `${VOICE_PREFIXES.claude}${id}`,
+          displayName,
+          locale: code,
+          gender: genderOf(gender)
+        })
+      );
     }
   }
   return voices.size === 0 ? undefined : [...voices.values()];
@@ -62,7 +59,7 @@ export async function fetchClaudeVoices(session: SiteSession = claudeSession) {
     await askClaude({
       session,
       request: {
-        kind: "voices"
+        kind: ClaudeRequestKind.VOICES
       }
     })
   );

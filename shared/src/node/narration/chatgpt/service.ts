@@ -7,6 +7,8 @@ import { translate } from "@/shared/src/i18n/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { createSiteSession } from "@/shared/src/node/narration/site-session.ts";
 import type { SiteRequest, SiteSession } from "@/shared/src/node/narration/site-session.ts";
+import { listOf, serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
+import type { ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 const CHATGPT_ORIGIN = "https://chatgpt.com";
 export const CHATGPT_SIGN_IN_URL = `${CHATGPT_ORIGIN}/auth/login`;
@@ -28,15 +30,15 @@ export const AnswerKind = {
 
 const accessSchema = z.object({ accessToken: z.string().min(1) });
 const listedVoiceSchema = z.object({
-  voice: z.string(),
+  voice: serverVoiceIdSchema,
   name: z.string().trim().min(1),
   description: z.string().optional().catch(undefined),
   accent: z.string().optional().catch(undefined)
 });
 const voiceListSchema = z.object({
   /** The voice the account reads in now. */
-  selected: z.string(),
-  voices: z.array(listedVoiceSchema)
+  selected: serverVoiceIdSchema,
+  voices: listOf(listedVoiceSchema)
 });
 
 export type ChatGptAnswer =
@@ -56,7 +58,7 @@ export type ChatGptAnswer =
 export interface ChatGptRequest {
   /** Absent when only the voices are wanted. */
   readonly text?: string;
-  readonly voice?: string;
+  readonly voice?: ServerVoiceId;
 }
 
 /** The one sign-in of this process. */

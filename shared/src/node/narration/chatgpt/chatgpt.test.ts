@@ -4,6 +4,7 @@ import { base64ToBytes, decodeWav } from "@/shared/src/audio/index.ts";
 import { TONE_MP3_BASE64 } from "@/shared/src/audio/tone-fixture.ts";
 import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
+import { serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 import { createChatGptClient } from "./client.ts";
@@ -11,13 +12,13 @@ import type { ChatGptAnswer } from "./service.ts";
 import { chatGptVoicesFrom } from "./voices.ts";
 
 const COVE = {
-  voice: "cove",
+  voice: serverVoiceIdSchema.parse("cove"),
   name: "Cove",
   description: "Composed and direct",
   accent: "American"
 };
 const SOL = {
-  voice: "glimmer",
+  voice: serverVoiceIdSchema.parse("glimmer"),
   name: "Sol"
 };
 
