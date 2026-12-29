@@ -257,6 +257,7 @@
   }
 
   .form :global(.row .name) {
+    flex-shrink: 0;
     width: 110px;
   }
 
@@ -266,9 +267,13 @@
     width: 260px;
   }
 
-  /* A line about a field starts where its outline does: the name's width, the row's gap and the room for a focus ring */
+  /* A line about a field starts where its outline does: the name's width and the row's gap, as the line and the field
+     both stand 3px inside their own edge. Its own width: a margin is not taken off the width its text wraps to, which
+     ran past the page's edge */
   .form :global(.beside-name) {
-    margin-left: 121px;
+    width: 320px;
+    margin-top: 4px;
+    margin-left: 118px;
   }
 
   .form :global(.playback) {
@@ -293,12 +298,6 @@
 
   .form :global(.voice-fields .language) {
     padding-bottom: 6px;
-  }
-
-  /* Its own width: a margin is not taken off the width its text wraps to, which ran past the page's edge */
-  .form :global(.voice-fields .help) {
-    width: 320px;
-    margin-top: 4px;
   }
 
   @media (prefers-reduced-motion: reduce) {

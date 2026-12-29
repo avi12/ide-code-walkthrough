@@ -4,7 +4,8 @@
   import { MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE } from "@ide-code-walkthrough/shared";
   import type { VoiceName } from "@ide-code-walkthrough/shared";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
-  import { CheckBox, Label, Panel, Reveal, Slider, TextField } from "intellij-svelte/components";
+  import { textHtml } from "@/jetbrains/src/view/html.ts";
+  import { CheckBox, HtmlPane, Label, Panel, Reveal, Slider, TextField } from "intellij-svelte/components";
   import { CONFIG_KEYS, PreviewKind } from "#core";
   import type { FormValues, Preview, ProviderIcons, SaveSetting, SettingsForm, VoiceCatalog } from "#core";
 
@@ -36,6 +37,21 @@
   let isEnded = false;
   let request = 0;
 
+  /** Why there is no clip. */
+  const failure = $derived(preview !== undefined && preview.kind !== PreviewKind.READY ? preview.message : undefined);
+
+  /** What went wrong is about the voice, speed or sign-in it was tried with. */
+  function forgetFailure() {
+    if (failure !== undefined) {
+      preview = undefined;
+    }
+  }
+
+  async function reloadVoices() {
+    await reloadCatalog();
+    forgetFailure();
+  }
+
   async function playFrom(character: number) {
     const current = ++request;
     const next = await form.preview(sample.slice(character));
@@ -57,6 +73,8 @@
 
   /** After a change of voice or speed: carries on from the word being said, or from the start once it has ended. */
   function replay() {
+    forgetFailure();
+
     if (preview?.kind !== PreviewKind.READY) {
       return;
     }
@@ -138,11 +156,9 @@
         <IconButton icon={IdeIcon.PLAY} onclick={playSample} tooltip={translate("jb_play_preview")} />
       {/if}
     </Panel>
-    <Reveal isOpen={preview !== undefined && preview.kind !== PreviewKind.READY}>
-      <Panel class="row">
-        {#if preview !== undefined && preview.kind !== PreviewKind.READY}
-          <Label class="help">{preview.message}</Label>
-        {/if}
+    <Reveal isOpen={failure !== undefined}>
+      <Panel class="voice-block">
+        <HtmlPane class="help beside-name" html={textHtml(failure ?? "")} />
       </Panel>
     </Reveal>
   </Panel>
@@ -166,7 +182,7 @@
     </CheckBox>
   </Panel>
   {#if catalog}
-    <VoiceFields {catalog} {form} onpick={pickVoice} {providerIcons} {reloadCatalog} voice={values.narrationVoice}>
+    <VoiceFields {catalog} {form} onpick={pickVoice} {providerIcons} reloadCatalog={reloadVoices} voice={values.narrationVoice}>
       {@render playback()}
     </VoiceFields>
   {:else}
