@@ -146,6 +146,12 @@
         "icon": "$(unmute)"
       },
       {
+        "command": "codeWalkthrough.chooseOutput",
+        "title": "%manifest_command_chooseOutput_title%",
+        "category": "%manifest_container_title%",
+        "icon": "$(music)"
+      },
+      {
         "command": "codeWalkthrough.cancel",
         "title": "%manifest_command_cancel_title%",
         "category": "%manifest_container_title%",
@@ -339,12 +345,17 @@
         {
           "command": "codeWalkthrough.addAgent",
           "when": "view == codeWalkthrough.chatView",
-          "group": "1_agents@4"
+          "group": "1_agents@5"
         },
         {
           "command": "codeWalkthrough.chooseVoice",
           "when": "view == codeWalkthrough.chatView",
           "group": "1_agents@3"
+        },
+        {
+          "command": "codeWalkthrough.chooseOutput",
+          "when": "view == codeWalkthrough.chatView",
+          "group": "1_agents@4"
         },
         {
           "command": "codeWalkthrough.showStep",
@@ -644,6 +655,12 @@
           "minimum": -50,
           "maximum": 100,
           "description": "%manifest_setting_narration_rate_description%"
+        },
+        "codeWalkthrough.narration.outputDevice": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "%manifest_setting_narration_output_description%"
         },
         "codeWalkthrough.micMode": {
           "type": "string",

@@ -63,7 +63,8 @@ describe("activation", () => {
         "narration.enabled",
         "narration.autoPlay",
         "narration.voice",
-        "narration.rate"
+        "narration.rate",
+        "narration.outputDevice"
       ])
     );
   });

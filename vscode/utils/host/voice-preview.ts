@@ -1,7 +1,7 @@
 import { TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
 import { createVoicePreview } from "@ide-code-walkthrough/shared/host/audio";
 import type { VoicePreviewPorts } from "@ide-code-walkthrough/shared/host/audio";
-import { createOsAudio } from "@ide-code-walkthrough/shared/host/os-audio";
+import { type ClipPlayer, createOsAudio } from "@ide-code-walkthrough/shared/host/os-audio";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import * as vscode from "vscode";
 
@@ -16,13 +16,17 @@ function warn(message: string) {
 }
 
 /**
- * Lets the user hear the voice just picked: a quick pick with the sample, and in its title the rewind (once there is
+ * Lets the user hear the voice or the audio output just picked, named by `subject`: a quick pick with the sample, and in its title the rewind (once there is
  * a clip) and play or pause; picking the sample plays or pauses it too. Closing it stops the sample.
  */
 export function showVoicePreview({
-  voiceName,
+  subject,
+  clipPlayer,
   narrate
-}: Pick<VoicePreviewPorts, "narrate"> & { readonly voiceName: string }) {
+}: Pick<VoicePreviewPorts, "narrate"> & {
+  readonly subject: string;
+  readonly clipPlayer: ClipPlayer;
+}) {
   const sample = translate("voice_preview_sample");
   const panel = vscode.window.createQuickPick();
   const fromStart: vscode.QuickInputButton = {
@@ -42,6 +46,7 @@ export function showVoicePreview({
     narrate,
     clips: post =>
       createOsAudio({
+        clipPlayer,
         post,
         warn
       }),
@@ -54,7 +59,7 @@ export function showVoicePreview({
     panel.buttons = preview.isLoaded ? [fromStart, preview.isPlaying ? pause : play] : [];
   }
 
-  panel.title = `${translate("a11y_preview")}: ${voiceName}`;
+  panel.title = `${translate("a11y_preview")}: ${subject}`;
   panel.items = [{ label: sample }];
   panel.onDidTriggerButton(button => {
     if (button === fromStart) {

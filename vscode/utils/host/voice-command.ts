@@ -7,6 +7,8 @@ import { voiceChoices } from "@ide-code-walkthrough/shared/settings";
 import type { LanguageChoice, ProviderChoice, VoiceChoice } from "@ide-code-walkthrough/shared/settings";
 import * as vscode from "vscode";
 
+import { svgUri } from "@/vscode/utils/host/svg-uri.ts";
+
 const ICON_SIZE = 16;
 /** VS Code's own `icon.foreground`, which a file it draws cannot read. */
 const IconColor = {
@@ -87,12 +89,13 @@ async function readChoices(ports: VoicePickerPorts) {
 }
 
 function logoUri({ logo, color }: { logo: Logo; color: string }) {
-  const svg = themedLogo({
-    logo: logo.dataUrl,
-    size: ICON_SIZE,
-    color
-  });
-  return vscode.Uri.parse(`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`);
+  return svgUri(
+    themedLogo({
+      logo: logo.dataUrl,
+      size: ICON_SIZE,
+      color
+    })
+  );
 }
 
 /** The logo in the icon color of each kind of theme. */

@@ -1,8 +1,10 @@
 import { secretNameOf } from "@ide-code-walkthrough/shared/host/secrets";
+import { translate } from "@ide-code-walkthrough/shared/i18n";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { outputDevice } from "@/shared/src/walkthrough/model/brands.ts";
 import { activated, run } from "@/vscode/test/extension/harness.ts";
-import { APP_LINES, fakeNarration } from "@/vscode/test/support.ts";
+import { APP_LINES, fakeNarration, holdingBackend, registryFor } from "@/vscode/test/support.ts";
 import { fake, FakeDocument, FakeTextEditor, fieldOf, Position, Uri } from "@/vscode/test/vscode-mock.ts";
 import { CHAT_VIEW_ID } from "@/vscode/utils/chat/names.ts";
 import { ContextKey } from "@/vscode/utils/ids.ts";
@@ -122,6 +124,49 @@ describe("commands", () => {
     fake.inputAnswers.push(undefined);
     await run("setApiKey");
     expect(await context.secrets.get(secretNameOf("anthropic-api"))).toBeUndefined();
+  });
+
+  it("chooseOutput lists the devices with the one in use marked, and saves the one picked", async () => {
+    const devices = ["Speakers (Realtek)", "Headset (USB)"].flatMap(name => outputDevice(name) ?? []);
+    activated({
+      registry: registryFor(holdingBackend()),
+      narration: fakeNarration(),
+      outputDevices: () => Promise.resolve(devices)
+    });
+    fake.quickPickAnswers.push(items => items[2]);
+    await run("chooseOutput");
+    expect(fake.config.get("narration.outputDevice")).toBe("Headset (USB)");
+    fake.quickPickAnswers.push(items => items[0]);
+    await run("chooseOutput");
+    expect(fake.config.get("narration.outputDevice")).toBe("");
+    const [first, second] = fake.recorded.quickPicks.map(({ items }) =>
+      items.map(item => [
+        fieldOf({
+          item,
+          key: "label"
+        }),
+        fieldOf({
+          item,
+          key: "description"
+        })
+      ])
+    );
+    expect(first).toEqual([
+      ["System default", "In use"],
+      ["Speakers (Realtek)", undefined],
+      ["Headset (USB)", undefined]
+    ]);
+    expect(second?.[2]).toEqual(["Headset (USB)", "In use"]);
+  });
+
+  it("chooseOutput says so when the devices cannot be listed", async () => {
+    activated({
+      registry: registryFor(holdingBackend()),
+      outputDevices: () => Promise.resolve(undefined)
+    });
+    await run("chooseOutput");
+    expect(fake.recorded.warnings).toEqual([translate("audio_output_unlisted")]);
+    expect(fake.recorded.quickPicks).toEqual([]);
   });
 
   it("chooseVoice picks a provider, a language, then a voice, and saves the voice", async () => {

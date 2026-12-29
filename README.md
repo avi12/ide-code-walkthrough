@@ -39,7 +39,7 @@ Ctrl+Alt+Shift+W asks from the editor, about the selected code when there is a s
 
 ## Narration
 
-Steps are read aloud by the voice you pick in the settings:
+Steps are read aloud by the voice you pick in the settings, on the speakers or headphones you pick there too (in VS Code, with `Choose Audio Output`):
 
 - **Microsoft**: Edge's Read Aloud voices, over 300 in many languages, which Code Walkthrough reaches the way Edge does. One of these is the default
 - **Google**: Gemini's voices, once you sign in to Google from the settings (WebStorm) or the voice picker (VS Code). The list is Google's own, kept on your computer and fetched again once a month. A voice Google doesn't describe is given one fixed sentence to say, once, to tell its accent by the sound. Each reads any language, finding it out from the text

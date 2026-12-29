@@ -1,4 +1,4 @@
-import type { ChatId } from "@ide-code-walkthrough/shared";
+import type { ChatId, OutputDevice } from "@ide-code-walkthrough/shared";
 import { createStepPresenter, type StepPresenter } from "@ide-code-walkthrough/shared/editor";
 import type { verifyProvider } from "@ide-code-walkthrough/shared/host";
 import { createCoreHost } from "@ide-code-walkthrough/shared/host";
@@ -14,7 +14,7 @@ import {
   RUN_SWAP_NAME,
   SWAP_NAME
 } from "@ide-code-walkthrough/shared/session";
-import { CONFIG_SECTION } from "@ide-code-walkthrough/shared/settings";
+import { CONFIG_KEYS, CONFIG_SECTION } from "@ide-code-walkthrough/shared/settings";
 import * as vscode from "vscode";
 import { swapMemory } from "vscode-svelte/entrypoints";
 
@@ -24,6 +24,7 @@ import { ChatPane } from "@/vscode/utils/chat/chat-pane.ts";
 import { createDiagramOpener } from "@/vscode/utils/diagram/vscode-diagram-surface.ts";
 import { vscodeEditorPort } from "@/vscode/utils/editor/editor-port.ts";
 import type { VsCodeFile } from "@/vscode/utils/editor/editor-port.ts";
+import { bundledClipPlayer } from "@/vscode/utils/host/audio-output.ts";
 import { setContext, workspaceConfig, workspaceProjectFiles } from "@/vscode/utils/host/vscode-adapters.ts";
 import { BUNDLED_NATIVE_PATH, Command, ContextKey, FILE_SCHEME, VsCodeCommand } from "@/vscode/utils/ids.ts";
 import { vscodeLanguageModels } from "@/vscode/utils/language-models/vscode-language-models.ts";
@@ -34,6 +35,8 @@ export interface HostOptions {
   readonly registry?: AgentRegistry;
   readonly narration?: NarrationService;
   readonly audio?: HostPorts["audio"];
+  /** The devices sound can be heard on, in place of this computer's. */
+  readonly outputDevices?: () => Promise<readonly OutputDevice[] | undefined>;
   /** Checks a typed API key before it is kept; a test answers without the network. */
   readonly verify?: typeof verifyProvider;
 }
@@ -64,6 +67,7 @@ function vscodePorts({
     audio:
       options.audio ??
       createOsAudio({
+        clipPlayer: bundledClipPlayer(context.extensionUri),
         post: clipStateTo({
           chat,
           step
@@ -152,15 +156,16 @@ export function createWalkthroughHost({
     core.focusPrompt(null);
   }
 
+  const ports = vscodePorts({
+    context,
+    options,
+    root,
+    chat,
+    step: card,
+    presenter
+  });
   const core = createCoreHost({
-    ports: vscodePorts({
-      context,
-      options,
-      root,
-      chat,
-      step: card,
-      presenter
-    }),
+    ports,
     overrides: {
       /** A step picked in the chat opens in the editor, also when it is the current one whose card was closed. */
       goTo(target) {
@@ -191,6 +196,10 @@ export function createWalkthroughHost({
   const configWatch = vscode.workspace.onDidChangeConfiguration(event => {
     if (event.affectsConfiguration(CONFIG_SECTION)) {
       core.publish();
+    }
+
+    if (event.affectsConfiguration(`${CONFIG_SECTION}.${CONFIG_KEYS.NARRATION_OUTPUT_DEVICE}`)) {
+      ports.audio.moveOutput();
     }
   });
 

@@ -2,13 +2,18 @@ import { KEY_PROVIDERS } from "@ide-code-walkthrough/shared";
 import type { ApiProvider } from "@ide-code-walkthrough/shared";
 import { selectedLines, selectionQuestion } from "@ide-code-walkthrough/shared/editor";
 import { verifyProvider } from "@ide-code-walkthrough/shared/host";
+import { type ClipPlayer, listOutputDevices } from "@ide-code-walkthrough/shared/host/os-audio";
 import { setLocale, translate } from "@ide-code-walkthrough/shared/i18n";
+import { CONFIG_KEYS } from "@ide-code-walkthrough/shared/settings";
 import * as vscode from "vscode";
 
 import { manageAgents, watchAgentConfig } from "@/vscode/utils/host/agents-command.ts";
+import { bundledClipPlayer } from "@/vscode/utils/host/audio-output.ts";
+import { chooseOutputDevice, type OutputPickerPorts } from "@/vscode/utils/host/output-command.ts";
 import { showRecentChats } from "@/vscode/utils/host/recents-command.ts";
 import { chooseNarrationVoice } from "@/vscode/utils/host/voice-command.ts";
 import { showVoicePreview } from "@/vscode/utils/host/voice-preview.ts";
+import { workspaceConfig } from "@/vscode/utils/host/vscode-adapters.ts";
 import { createWalkthroughHost } from "@/vscode/utils/host/walkthrough-host.ts";
 import type { WalkthroughHost } from "@/vscode/utils/host/walkthrough-host.ts";
 import type { HostOptions } from "@/vscode/utils/host/walkthrough-host.ts";
@@ -158,7 +163,7 @@ async function askFromEditor(host: WalkthroughHost) {
 }
 
 /** Asks for a voice, then plays a sample of the one picked. */
-async function chooseVoice(host: WalkthroughHost) {
+async function chooseVoice({ host, clipPlayer }: { host: WalkthroughHost; clipPlayer: ClipPlayer }) {
   const voiceName = await chooseNarrationVoice({
     voices: () => host.narrationVoices(),
     current: () => host.settings().narration.voice,
@@ -169,7 +174,32 @@ async function chooseVoice(host: WalkthroughHost) {
   });
   if (voiceName !== undefined) {
     showVoicePreview({
-      voiceName,
+      subject: voiceName,
+      clipPlayer,
+      narrate: text => host.previewVoice(text)
+    });
+  }
+}
+
+/** Asks what to hear everything on, then plays a sample there. */
+async function chooseOutput({
+  host,
+  clipPlayer,
+  devices
+}: {
+  host: WalkthroughHost;
+  clipPlayer: ClipPlayer;
+  devices: OutputPickerPorts["devices"];
+}) {
+  const picked = await chooseOutputDevice({
+    devices,
+    current: clipPlayer.device,
+    save: device => workspaceConfig.writer.update(CONFIG_KEYS.NARRATION_OUTPUT_DEVICE, device ?? "")
+  });
+  if (picked !== undefined) {
+    showVoicePreview({
+      subject: picked.label,
+      clipPlayer,
       narrate: text => host.previewVoice(text)
     });
   }
@@ -194,6 +224,7 @@ export function activateWith({ context, options = {} }: { context: vscode.Extens
     context,
     options
   });
+  const clipPlayer = bundledClipPlayer(context.extensionUri);
   const commands = {
     [Command.ADD_AGENT]: () =>
       manageAgents({
@@ -212,7 +243,17 @@ export function activateWith({ context, options = {} }: { context: vscode.Extens
     [Command.SHOW_STEP]: () => host.showStep(),
     [Command.TOGGLE_EDITOR]: () => host.toggleEditor(),
     [Command.TOGGLE_AUTO_REGENERATE]: () => host.setAutoRegenerate(!host.chat.isAutoRegenerate),
-    [Command.CHOOSE_VOICE]: () => chooseVoice(host),
+    [Command.CHOOSE_VOICE]: () =>
+      chooseVoice({
+        host,
+        clipPlayer
+      }),
+    [Command.CHOOSE_OUTPUT]: () =>
+      chooseOutput({
+        host,
+        clipPlayer,
+        devices: options.outputDevices ?? (() => listOutputDevices(clipPlayer.binary))
+      }),
     [Command.REFRESH_AGENTS]: () => host.refreshAgents(),
     [Command.SET_API_KEY]: () =>
       setApiKey({
