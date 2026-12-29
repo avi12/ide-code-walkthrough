@@ -177,8 +177,8 @@ export function createSettingsForm({
   apiKeys: () => ApiKeys;
   onKeysChanged: () => Promise<void>;
   voices: () => Promise<VoiceListing>;
-  /** Opens a company's own sign-in in a browser window; resolves when it ended. */
-  signInToVoices: (provider: VoiceProvider) => Promise<SignInResult>;
+  /** Opens a company's own sign-in in a browser window; resolves when it ended, which `signal` makes it do. */
+  signInToVoices: (request: { provider: VoiceProvider; signal?: AbortSignal }) => Promise<SignInResult>;
   preview: (text: string) => ReturnType<NarrationService["narrate"]>;
   offeredAgents: () => Promise<readonly AgentId[]>;
   agentIcon: (agent: AgentId) => string | undefined;

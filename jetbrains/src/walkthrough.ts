@@ -202,7 +202,7 @@ async function start({ stepEmbed, signal }: WalkthroughSetup & { signal: AbortSi
       apiKeys: () => bindings.host.apiKeys,
       onKeysChanged: () => bindings.host.refreshAgents(),
       voices: () => bindings.host.narrationVoices(),
-      signInToVoices: provider => signInToProvider({ provider }),
+      signInToVoices: signInToProvider,
       preview: text => bindings.host.previewVoice(text),
       offeredAgents: () => bindings.host.offeredAgents(),
       logosLoaded: () => bindings.host.loadLogos(),

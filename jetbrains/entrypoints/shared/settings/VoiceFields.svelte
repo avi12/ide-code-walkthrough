@@ -100,12 +100,29 @@
   /** The company whose sign-in window is open, and why the last one ended without a sign-in. */
   let signingIn = $state.raw<VoiceProvider>();
   let signInFailure = $state.raw<SignInFailure>();
+  let attempt: AbortController | undefined;
+
+  /** Lets go of the sign-in at once, whatever it is waiting for, and closes its window. */
+  function cancelSignIn() {
+    attempt?.abort();
+    attempt = undefined;
+    signingIn = undefined;
+  }
 
   async function signIn(company: VoiceProvider) {
+    const current = new AbortController();
+    attempt = current;
     signingIn = company;
     signInFailure = undefined;
     try {
-      const result = await form.signIn(company);
+      const result = await form.signIn({
+        provider: company,
+        signal: current.signal
+      });
+      if (current.signal.aborted) {
+        return;
+      }
+
       if (result.kind === "signedIn") {
         await reloadCatalog();
 
@@ -119,7 +136,10 @@
         };
       }
     } finally {
-      signingIn = undefined;
+      if (attempt === current) {
+        attempt = undefined;
+        signingIn = undefined;
+      }
     }
   }
 
@@ -252,9 +272,13 @@
     <Panel class="voice-block">
       <Panel class="row">
         <Label class="name" />
-        <Button isEnabled={signingIn === undefined} onclick={() => signIn(signInBlock.company)}>
-          {translate("voices_sign_in", PROVIDER_NAMES[signInBlock.company])}
-        </Button>
+        {#if signingIn === undefined}
+          <Button onclick={() => signIn(signInBlock.company)}>
+            {translate("voices_sign_in", PROVIDER_NAMES[signInBlock.company])}
+          </Button>
+        {:else}
+          <Button onclick={cancelSignIn}>{translate("jb_cancel")}</Button>
+        {/if}
       </Panel>
       <HtmlPane class="help beside-name" html={textHtml(signInBlock.note)} />
     </Panel>
