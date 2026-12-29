@@ -4,15 +4,24 @@ using Newtonsoft.Json.Linq;
 
 namespace CodeWalkthrough.Core.Protocol;
 
-/// <summary>One choice of a picker: the value sent back and the text shown.</summary>
-public sealed class PickerOption(string value, string label, string detail) {
+/// <summary>
+/// One choice of a picker: the value sent back, the text shown, and the list that follows it (null when picking it is
+/// the answer). One that is not available is only shown: its detail says why.
+/// </summary>
+public sealed class PickerOption(string value, string label, string detail, bool isAvailable = true, PickerStep? next = null) {
   private const string DETAIL_SEPARATOR = "  ";
 
   public string Value { get; } = value;
 
   public string Label { get; } = label;
 
-  public string Text => detail.Length == 0 ? Label : Label + DETAIL_SEPARATOR + detail;
+  public string Detail { get; } = detail;
+
+  public bool IsAvailable { get; } = isAvailable;
+
+  public PickerStep? Next { get; } = next;
+
+  public string Text => Detail.Length == 0 ? Label : Label + DETAIL_SEPARATOR + Detail;
 
   /// <summary>The <c>apiProviders</c> result: <c>[{ id, displayName }]</c>.</summary>
   public static IReadOnlyList<PickerOption> FromProviders(JToken? result) =>
@@ -24,20 +33,17 @@ public sealed class PickerOption(string value, string label, string detail) {
           .Where(option => option.Value.Length > 0)
           .ToList();
 
-  /// <summary>The <c>voices</c> result's list: <c>[{ name, displayName, locale, gender }]</c>.</summary>
-  public static IReadOnlyList<PickerOption> FromVoices(JToken? result) =>
-      Items(result?[ParameterNames.VOICES])
+  /// <summary>A step's options: <c>[{ value, label, detail, isAvailable, next }]</c>.</summary>
+  public static IReadOnlyList<PickerOption> FromStepOptions(JToken? options) =>
+      Items(options)
           .Select(item => new PickerOption(
-              item.Value<string>(ParameterNames.NAME) ?? string.Empty,
-              item.Value<string>(ParameterNames.DISPLAY_NAME) ?? string.Empty,
-              string.Join(DETAIL_SEPARATOR, item.Value<string>(ParameterNames.LOCALE), item.Value<string>(ParameterNames.GENDER)).Trim()))
+              item.Value<string>(ParameterNames.VALUE) ?? string.Empty,
+              item.Value<string>(ParameterNames.LABEL) ?? string.Empty,
+              item.Value<string>(ParameterNames.DETAIL) ?? string.Empty,
+              item.Value<bool?>(ParameterNames.IS_AVAILABLE) ?? false,
+              PickerStep.From(item[ParameterNames.NEXT])))
           .Where(option => option.Value.Length > 0)
           .ToList();
-
-  /// <summary>The <c>voices</c> result's current voice, or null.</summary>
-  public static string? CurrentVoice(JToken? result) => result?[ParameterNames.CURRENT]?.Type == JTokenType.String
-      ? result[ParameterNames.CURRENT]!.Value<string>()
-      : null;
 
   /// <summary>Whether <paramref name="filter"/> is empty or appears in the option's text, ignoring case.</summary>
   public bool Matches(string filter) =>

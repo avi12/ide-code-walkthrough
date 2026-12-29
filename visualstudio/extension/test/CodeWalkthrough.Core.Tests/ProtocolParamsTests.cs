@@ -50,19 +50,43 @@ public sealed class ProtocolParamsTests {
   }
 
   [Fact]
-  public void PickerReadsProvidersAndVoices() {
+  public void PickerReadsProviders() {
     var providers = PickerOption.FromProviders(JArray.Parse("""[{"id":"anthropic","displayName":"Anthropic"},{"displayName":"no id"}]"""));
     Assert.Equal("anthropic", Assert.Single(providers).Value);
+  }
 
-    var voices = JObject.Parse("""
-            {"current":"en-US-AriaNeural","voices":[{"name":"en-US-AriaNeural","displayName":"Aria","locale":"en-US","gender":"Female"}]}
-            """);
-    var voice = Assert.Single(PickerOption.FromVoices(voices));
-    Assert.Equal("Aria  en-US  Female", voice.Text);
-    Assert.Equal("en-US-AriaNeural", PickerOption.CurrentVoice(voices));
+  [Fact]
+  public void PickerStepsLeadToTheVoice() {
+    var providers = PickerStep.From(JObject.Parse("""
+            {"prompt":"Provider","current":"microsoft","isFilterable":false,"options":[
+              {"value":"microsoft","label":"Microsoft","detail":"","isAvailable":true,"next":
+                {"prompt":"Voice","current":null,"isFilterable":true,"options":[
+                  {"value":"en-US-AriaNeural","label":"Aria","detail":"English","isAvailable":true,"next":null}]}},
+              {"value":"google","label":"Google","detail":"Sign in","isAvailable":false,"next":null}]}
+            """))!;
+    Assert.Equal("microsoft", providers.Current);
+    Assert.False(providers.IsFilterable);
+
+    var voices = providers.After(providers.Options[0])!;
+    Assert.Equal("Voice", voices.Prompt);
+    Assert.Null(voices.Current);
+    Assert.True(voices.IsFilterable);
+    var voice = Assert.Single(voices.Options);
+    Assert.Equal("Aria  English", voice.Text);
     Assert.True(voice.Matches("aria"));
     Assert.False(voice.Matches("guy"));
-    Assert.Null(PickerOption.CurrentVoice(JObject.Parse("""{"current":null,"voices":[]}""")));
+    Assert.Null(voices.After(voice));
+  }
+
+  [Fact]
+  public void PickingAnUnavailableOptionAsksAgainAndSaysWhy() {
+    var google = new PickerOption("google", "Google", "Sign in", isAvailable: false);
+    var step = new PickerStep("Provider", null, false, [google]);
+    var again = step.After(google)!;
+    Assert.Equal("Sign in", again.Prompt);
+    Assert.Equal("google", again.Current);
+    Assert.Same(step.Options, again.Options);
+    Assert.Null(PickerStep.From(null));
   }
 
   [Fact]

@@ -1,7 +1,8 @@
-import { apiProviderById, KEY_PROVIDERS, voiceLabel, voiceName } from "@ide-code-walkthrough/shared";
+import { apiProviderById, KEY_PROVIDERS, voiceName } from "@ide-code-walkthrough/shared";
 import type { CoreHost } from "@ide-code-walkthrough/shared/host";
 
 import type { JsonObject } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
+import { voicePicker } from "@/visualstudio/host/src/host/voice-picker.ts";
 import { INCOMING_REQUESTS, textParam } from "@/visualstudio/host/src/rpc/protocol.ts";
 import type { IncomingRequest } from "@/visualstudio/host/src/rpc/protocol.ts";
 
@@ -77,18 +78,11 @@ export async function answerRequest({
       await host.refreshAgents();
       return null;
     }
-    case INCOMING_REQUESTS.VOICES: {
-      const { voices } = await host.narrationVoices();
-      return {
-        current: host.settings().narration.voice,
-        voices: voices.map(voice => ({
-          name: voice.shortName,
-          displayName: voiceLabel(voice),
-          locale: voice.locale,
-          gender: voice.gender
-        }))
-      };
-    }
+    case INCOMING_REQUESTS.VOICES:
+      return voicePicker({
+        listing: await host.narrationVoices(),
+        current: host.settings().narration.voice
+      });
     case INCOMING_REQUESTS.VOICE_CHOOSE: {
       const name = textParam({
         params,

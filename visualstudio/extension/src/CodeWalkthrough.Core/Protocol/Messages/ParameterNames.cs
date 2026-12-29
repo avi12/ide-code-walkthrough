@@ -28,7 +28,12 @@ public static class ParameterNames {
   public const string ID = "id";
   public const string DISPLAY_NAME = "displayName";
   public const string CURRENT = "current";
-  public const string VOICES = "voices";
+  public const string PROMPT = "prompt";
+  public const string IS_FILTERABLE = "isFilterable";
+  public const string OPTIONS = "options";
+  public const string LABEL = "label";
+  public const string DETAIL = "detail";
+  public const string IS_AVAILABLE = "isAvailable";
+  public const string NEXT = "next";
   public const string LOCALE = "locale";
-  public const string GENDER = "gender";
 }

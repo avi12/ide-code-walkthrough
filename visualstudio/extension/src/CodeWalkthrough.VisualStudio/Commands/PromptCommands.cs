@@ -25,7 +25,7 @@ internal sealed class PromptCommands(AsyncPackage package, HostProcess host)
     {
         var result = await RequestAsync(MethodNames.VOICES, ExtensionMessages.Empty());
         await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
-        var voice = OptionPicker.Pick(Text.VoiceTitle, Text.VoicePrompt, PickerOption.FromVoices(result), PickerOption.CurrentVoice(result), true);
+        var voice = PickThrough(Text.VoiceTitle, PickerStep.From(result));
         if (voice is not null)
         {
             await RequestAsync(MethodNames.VOICE_CHOOSE, ExtensionMessages.VoiceChoose(voice.Value));
@@ -57,6 +57,23 @@ internal sealed class PromptCommands(AsyncPackage package, HostProcess host)
         {
             await RequestAsync(MethodNames.API_KEY_CLEAR, ExtensionMessages.ApiKeyClear(provider.Value));
         }
+    }
+
+    /// <summary>Shows one list after another, as each pick leads to; null when one is cancelled.</summary>
+    private static PickerOption? PickThrough(string title, PickerStep? first)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        PickerOption? picked = null;
+        for (var step = first; step is not null; step = step.After(picked))
+        {
+            picked = OptionPicker.Pick(title, step.Prompt, step.Options, step.Current, step.IsFilterable);
+            if (picked is null)
+            {
+                return null;
+            }
+        }
+
+        return picked;
     }
 
     /// <summary>Picks a provider on the UI thread, and stays there for the key prompt that follows.</summary>

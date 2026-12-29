@@ -17,6 +17,9 @@ let dispatcher: Dispatcher | undefined;
 let channel: RpcChannel | undefined;
 const exit = vi.fn();
 
+/** Far from the ids of the host's own requests, which are written to the same place. */
+const VOICES_REQUEST = 100;
+
 function ignore() {
   return undefined;
 }
@@ -259,6 +262,21 @@ describe("Dispatcher", () => {
     expect(Array.isArray(providers) && providers.length > 0).toBe(true);
     expect(answers().get(2)?.error).toMatch(/Unknown method/);
     expect(answers().get(3)?.error).toMatch(/Invalid params/);
+  });
+
+  it("answers voices with the list of providers to pick from first", async () => {
+    send({
+      id: VOICES_REQUEST,
+      method: "voices",
+      params: {}
+    });
+    await vi.waitFor(() => {
+      expect(answers().has(VOICES_REQUEST)).toBe(true);
+    });
+    expect(answers().get(VOICES_REQUEST)?.result).toMatchObject({
+      isFilterable: false,
+      options: [{ value: "microsoft" }, { value: "google" }, { value: "claude" }]
+    });
   });
 
   it("disposes and exits on shutdown", () => {
