@@ -1,53 +1,22 @@
-import { existsSync } from "node:fs";
-import { rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 
-import { readProtectedFile, writeProtectedFile } from "./protected-file.ts";
+import { createSealedStore } from "@/shared/src/node/files/sealed-store.ts";
+import type { SealedStore } from "@/shared/src/node/files/sealed-store.ts";
+
 import { browserSessionSchema } from "./session.ts";
 import type { BrowserSession } from "./session.ts";
 
 const SESSION_FILE = path.join(homedir(), ".ide-code-walkthrough", "claude-session.dpapi");
 
-/** Where the signed-in session is kept, sealed to this operating-system account. */
-export interface SessionStore {
-  /** Undefined until the listener has signed in; a file that cannot be read back counts as not signed in. */
-  load(): Promise<BrowserSession | undefined>;
-  save(session: BrowserSession): Promise<void>;
-  forget(): Promise<void>;
-}
+/** Where the signed-in session is kept. */
+export type SessionStore = SealedStore<BrowserSession>;
 
 export function createSessionStore(file = SESSION_FILE) {
-  let cached: BrowserSession | undefined;
-  return {
-    async load() {
-      if (cached !== undefined) {
-        return cached;
-      }
-
-      if (!existsSync(file)) {
-        return undefined;
-      }
-
-      try {
-        cached = browserSessionSchema.parse(JSON.parse(await readProtectedFile(file)));
-      } catch {
-        return undefined;
-      }
-      return cached;
-    },
-    async save(session) {
-      await writeProtectedFile({
-        file,
-        text: JSON.stringify(browserSessionSchema.parse(session))
-      });
-      cached = session;
-    },
-    async forget() {
-      cached = undefined;
-      await rm(file, { force: true });
-    }
-  } satisfies SessionStore;
+  return createSealedStore({
+    file,
+    schema: browserSessionSchema
+  }) satisfies SessionStore;
 }
 
 /** The one store of this process: the sign-in saves into it and the voice reads from it. */
