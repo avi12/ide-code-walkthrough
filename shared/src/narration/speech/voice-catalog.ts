@@ -1,12 +1,13 @@
 import { brand } from "@/shared/src/brand.ts";
 import type { Brand } from "@/shared/src/brand.ts";
-import { translate } from "@/shared/src/i18n/index.ts";
+import { DEFAULT_LOCALE, getLocale, translate } from "@/shared/src/i18n/index.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
 import { ANY_LANGUAGE, DEFAULT_VOICE, VoiceGender } from "./types.ts";
 import type { Voice, VoiceListing } from "./types.ts";
 import { PROVIDER_NAMES, voiceProvider, voiceProviderSchema } from "./voice-provider.ts";
 import type { VoiceProvider } from "./voice-provider.ts";
+import { languageOf } from "./voices.ts";
 
 const LOCALE_SEPARATOR = "-";
 const LABEL_SEPARATOR = " · ";
@@ -92,13 +93,7 @@ function joinParts(parts: readonly (string | undefined)[]) {
 
 /** Who speaks and how it sounds: "Aria · Female", "Orbit · Male · Energetic · Deeper voice". */
 function voiceItemLabel(voice: Voice) {
-  return joinParts([personName(voice.shortName), genderLabel(voice), voice.description]);
-}
-
-/** For a list that mixes the companies, whose voice it is too: "Aria · Microsoft · Female". */
-export function voiceLabel(voice: Voice) {
-  const company = PROVIDER_NAMES[voiceProvider(voice.shortName)];
-  return joinParts([personName(voice.shortName), company, genderLabel(voice), voice.description]);
+  return joinParts([voice.displayName ?? personName(voice.shortName), genderLabel(voice), voice.description]);
 }
 
 /** The voices, arranged to be picked by company, then by language, and then by name. */
@@ -112,7 +107,7 @@ export interface VoiceCatalog {
   voicesIn(group: VoiceGroupId): readonly VoiceItem[];
   /** The group `name` belongs to; undefined for a voice that is not listed. */
   groupOf(name: VoiceName): VoiceGroupId | undefined;
-  /** The voice a company starts with when it is picked: the default one if it is its own, otherwise its first. */
+  /** The voice a company starts with when it is picked: the default one if it is its own, otherwise its first in the listener's language. */
   firstVoiceOf(provider: VoiceProvider): VoiceName | undefined;
 }
 
@@ -181,7 +176,11 @@ export function createVoiceCatalog({ voices, unavailable }: VoiceListing) {
         return DEFAULT_VOICE;
       }
 
-      const [language] = languages.filter(item => item.provider === provider);
+      const own = languages.filter(item => item.provider === provider);
+      function speaking(language: string) {
+        return own.find(({ locale }) => languageOf(locale) === language);
+      }
+      const language = speaking(languageOf(getLocale())) ?? speaking(DEFAULT_LOCALE) ?? own[0];
       return language === undefined ? undefined : voicesIn(language.id)[0]?.name;
     }
   } satisfies VoiceCatalog;

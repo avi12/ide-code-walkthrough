@@ -4,15 +4,8 @@ import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { decodeOpusPackets } from "@/shared/src/audio/decode-opus.ts";
 import { encodeWav, frameCount } from "@/shared/src/audio/index.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
-import {
-  CLAUDE_VOICES,
-  claudeServerId,
-  claudeVoiceSchema,
-  sanitizeText,
-  TICKS_PER_SECOND
-} from "@/shared/src/narration/index.ts";
-import type { SpokenWord, VoiceListResult } from "@/shared/src/narration/index.ts";
-import { VoiceListKind } from "@/shared/src/narration/speech/types.ts";
+import { sanitizeText, TICKS_PER_SECOND } from "@/shared/src/narration/index.ts";
+import type { SpokenWord } from "@/shared/src/narration/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { converse, NORMAL_CLOSE_CODE } from "@/shared/src/node/narration/speech-socket.ts";
 import type { OpenSocket } from "@/shared/src/node/narration/speech-socket.ts";
@@ -24,6 +17,8 @@ import {
   speakWithRetry
 } from "@/shared/src/node/narration/voice-client.ts";
 import type { ChunkAttempt, ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
+import { listResult } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
+import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 // Claude's side of the narration: the speech service behind claude.ai's Read aloud. It is private and can change at any
 // time; it answers only a signed-in account. Ported from avi/reverse-engineer-edge-tts/src/lib/claude-tts
 import { errorText } from "@/shared/src/text.ts";
@@ -41,6 +36,7 @@ import { claudeSessionStore } from "./session-store.ts";
 import type { SessionStore } from "./session-store.ts";
 import { findChatOrganization, sessionHeaders } from "./session.ts";
 import type { BrowserSession } from "./session.ts";
+import { claudeVoices } from "./voices.ts";
 
 const MAX_SERVER_MESSAGE_LENGTH = 200;
 /** The close code with no frame before it that answers a request the service will not take. */
@@ -171,31 +167,33 @@ async function attemptChunk({
 /** Claude's voices. A text comes here only when the listener picked one of them, and only a signed-in one is spoken. */
 export function createClaudeClient({
   store = claudeSessionStore,
+  voices = claudeVoices,
   openSocket,
   findOrganization = findChatOrganization
 }: {
   store?: SessionStore;
+  voices?: Pick<VoiceListStore, "load">;
   openSocket?: OpenSocket;
   /** The seam tests fake: the id of the plan that chats, undefined when the session is no sign-in. */
   findOrganization?: typeof findChatOrganization;
 } = {}) {
   async function synthesize({ text, voice, signal }: Omit<ChunkRequest, "rate">) {
-    const known = claudeVoiceSchema.safeParse(voice);
-    if (!known.success) {
-      return refusedOutcome(translate("narration_claude_unknown_voice", voice));
-    }
-
     const session = await store.load();
     const organization = session === undefined ? undefined : await findOrganization(session);
     if (session === undefined || organization === undefined) {
       return failedAttempt({ reason: signedOutReason(VoiceProvider.CLAUDE) }).outcome;
     }
 
+    const known = (await voices.load())?.find(({ shortName }) => shortName === voice);
+    if (known === undefined) {
+      return refusedOutcome(translate("narration_claude_unknown_voice", voice));
+    }
+
     const { outcome } = await speakWithRetry({
       attempt: () =>
         attemptChunk({
           text,
-          voice: claudeServerId(known.data),
+          voice: known.serverId,
           organization,
           session,
           openSocket,
@@ -212,20 +210,12 @@ export function createClaudeClient({
     bitsPerSecond: undefined,
     // The service takes 0.7 to 1.5 only, so the finished clip is brought to the speed
     isRateInAudio: false,
-    async voiceList() {
-      // Signed out, the company is listed as unavailable, which is where the listener is offered to sign in
-      return (
-        (await store.load()) === undefined
-          ? {
-              kind: VoiceListKind.FAILED,
-              reason: signedOutReason(VoiceProvider.CLAUDE)
-            }
-          : {
-              kind: VoiceListKind.VOICES,
-              voices: CLAUDE_VOICES
-            }
-      ) satisfies VoiceListResult;
-    },
+    voiceList: async () =>
+      listResult({
+        provider: VoiceProvider.CLAUDE,
+        // Its voices speak only for a signed-in listener, so a list without a session is no use
+        voices: (await store.load()) === undefined ? undefined : await voices.load()
+      }),
     synthesize
   } satisfies VoiceClient;
 }

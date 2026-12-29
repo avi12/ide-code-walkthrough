@@ -3,6 +3,17 @@ export const CLAUDE_HOST = "claude.ai";
 export const CLAUDE_ORIGIN = `https://${CLAUDE_HOST}`;
 export const SIGN_IN_URL = `${CLAUDE_ORIGIN}/login`;
 export const ORGANIZATIONS_URL = `${CLAUDE_ORIGIN}/api/organizations`;
+/** What claude.ai hands Claude's apps as they start, the voices they offer among it. */
+export function appStartUrl(organization: string) {
+  const parameters = new URLSearchParams({
+    statsig_hashing_algorithm: "djb2",
+    growthbook_format: "sdk",
+    include_system_prompts: "false"
+  });
+  return `${CLAUDE_ORIGIN}/edge-api/bootstrap/${organization}/app_start?${parameters}`;
+}
+/** The setting that holds the voices, by the name claude.ai gives it: the djb2 hash of `mobile_deedee_config`. */
+export const VOICES_SETTING = "3144359428";
 export const SPEECH_SOCKET_URL = `wss://${CLAUDE_HOST}/api/ws/text_to_speech/text_stream`;
 
 /** The organization of a plan that chats: an account can hold an API one beside it, and only the chat one speaks. */

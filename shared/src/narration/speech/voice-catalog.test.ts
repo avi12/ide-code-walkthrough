@@ -6,7 +6,7 @@ import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 
 import { DEFAULT_VOICE } from "./types.ts";
 import type { Voice, VoiceGender } from "./types.ts";
-import { createVoiceCatalog, personName, voiceLabel } from "./voice-catalog.ts";
+import { createVoiceCatalog, personName } from "./voice-catalog.ts";
 import type { VoiceGroupId } from "./voice-catalog.ts";
 import { voiceProvider } from "./voice-provider.ts";
 
@@ -48,28 +48,10 @@ function labelsIn(group: string) {
   return catalog.voicesIn(brand<VoiceGroupId>(group)).map(item => item.label);
 }
 
-describe("voiceLabel", () => {
-  it("says who speaks, whose voice it is and its gender", () => {
-    expect(
-      voiceLabel(
-        voice({
-          shortName: "en-US-AriaNeural",
-          locale: "en-US"
-        })
-      )
-    ).toBe("Aria · Microsoft · Female");
+describe("personName", () => {
+  it("is the person in a voice's name", () => {
     expect(personName(name("en-US-AndrewMultilingualNeural"))).toBe("Andrew Multilingual");
     expect(personName(name("zh-CN-liaoning-XiaobeiNeural"))).toBe("Xiaobei");
-  });
-
-  it("leaves out a gender the service does not name", () => {
-    expect(
-      voiceLabel({
-        shortName: name("en-US-AriaNeural"),
-        locale: "en-US",
-        gender: undefined
-      })
-    ).toBe("Aria · Microsoft");
   });
 });
 
@@ -112,6 +94,37 @@ describe("VoiceCatalog", () => {
   it("starts a company with the default voice when it is its own, otherwise with its first", () => {
     expect(catalog.firstVoiceOf("microsoft")).toBe(DEFAULT_VOICE);
     expect(catalog.firstVoiceOf("google")).toBe("google-Dipper");
+  });
+
+  it("shows the name the company gives, and no gender where it names none", () => {
+    const named = createVoiceCatalog({
+      voices: [
+        {
+          shortName: name("claude-he-a"),
+          displayName: "Noa",
+          locale: "he"
+        }
+      ],
+      unavailable: []
+    });
+    expect(named.voicesIn(brand<VoiceGroupId>("claude/he")).map(({ label }) => label)).toEqual(["Noa"]);
+  });
+
+  it("starts a company with a voice of the listener's language, not the first in its list", () => {
+    const several = createVoiceCatalog({
+      voices: [
+        voice({
+          shortName: "claude-ar-a",
+          locale: "ar"
+        }),
+        voice({
+          shortName: "claude-airy",
+          locale: "en"
+        })
+      ],
+      unavailable: []
+    });
+    expect(several.firstVoiceOf("claude")).toBe("claude-airy");
   });
 
   it("keeps a company whose voices could not be listed, with nothing to pick", () => {

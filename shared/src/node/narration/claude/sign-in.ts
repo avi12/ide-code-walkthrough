@@ -6,7 +6,9 @@ import { signInInBrowser } from "@/shared/src/node/narration/browser-sign-in.ts"
 
 import { CLAUDE_HOST, SIGN_IN_URL } from "./constants.ts";
 import { claudeSessionStore } from "./session-store.ts";
-import { browserSessionSchema, findChatOrganization } from "./session.ts";
+import { browserSessionSchema } from "./session.ts";
+import { fetchClaudeVoices } from "./voice-list.ts";
+import { claudeVoices } from "./voices.ts";
 
 const cookiesSchema = z.object({
   cookies: z.array(
@@ -18,7 +20,7 @@ const cookiesSchema = z.object({
   )
 });
 
-/** The cookies of a signed-in claude.ai, once they pass a lookup only a signed-in account does. */
+/** The cookies of a signed-in claude.ai and its voices, which it lists only for a signed-in account. */
 async function readSession(devtools: Devtools) {
   const { userAgent } = versionSchema.parse(await devtools.send({ method: "Browser.getVersion" }));
   const { cookies } = cookiesSchema.parse(await devtools.send({ method: "Storage.getCookies" }));
@@ -30,17 +32,22 @@ async function readSession(devtools: Devtools) {
     // As the window said it, which Cloudflare ties its clearance to: this is the same browser, unseen
     userAgent: userAgent.replace("HeadlessChrome", "Chrome")
   });
-  const isSignedIn = session !== undefined && (await findChatOrganization(session)) !== undefined;
-  return isSignedIn ? session : undefined;
+  const voices = session === undefined ? undefined : await fetchClaudeVoices(session);
+  return session === undefined || voices === undefined
+    ? undefined
+    : {
+        session,
+        voices
+      };
 }
 
-/** Signs in at claude.ai's own page (with its password, a link or Google) and keeps the session. */
+/** Signs in at claude.ai's own page (with its password, a link or Google) and keeps the session and the voices. */
 export async function signInToClaude(signal?: AbortSignal) {
-  await claudeSessionStore.save(
-    await signInInBrowser({
-      url: SIGN_IN_URL,
-      read: readSession,
-      signal
-    })
-  );
+  const { session, voices } = await signInInBrowser({
+    url: SIGN_IN_URL,
+    read: readSession,
+    signal
+  });
+  await claudeSessionStore.save(session);
+  await claudeVoices.keep(voices);
 }

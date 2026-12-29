@@ -6,6 +6,5 @@ export * from "./text/spoken-text.ts";
 export * from "./text/ssml.ts";
 export * from "./speech/types.ts";
 export * from "./speech/voices.ts";
-export * from "./speech/claude-voices.ts";
 export * from "./speech/voice-catalog.ts";
 export * from "./speech/voice-provider.ts";

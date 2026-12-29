@@ -6,15 +6,16 @@ import { z } from "zod";
 
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { DEFAULT_LOCALE } from "@/shared/src/i18n/index.ts";
-import {
-  ANY_LANGUAGE,
-  DESCRIPTION_SEPARATOR,
-  voiceGenderSchema,
-  voiceSchema
-} from "@/shared/src/narration/speech/types.ts";
+import { ANY_LANGUAGE, DESCRIPTION_SEPARATOR } from "@/shared/src/narration/speech/types.ts";
 import { GOOGLE_VOICE_PREFIX } from "@/shared/src/narration/speech/voice-provider.ts";
 import type { Devtools } from "@/shared/src/node/copilot/page/devtools.ts";
 import { openTab } from "@/shared/src/node/copilot/page/tab.ts";
+import {
+  genderOf,
+  serverVoiceIdSchema,
+  serverVoiceSchema
+} from "@/shared/src/node/narration/voice-lists/server-voice.ts";
+import type { ServerVoice, ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 const GEMINI_HOST = "gemini.google.com";
 const GEMINI_URL = `https://${GEMINI_HOST}/app`;
@@ -51,20 +52,9 @@ function listScript(lists: ReturnType<typeof listsFor>) {
 
 const pageAnswerSchema = z.union([z.literal(SIGNED_OUT), z.array(z.string())]);
 
-/** What the speech service calls a voice; for one it does not know it quietly reads in a voice of its own choosing. */
-const googleServerIdSchema = z
-  .string()
-  .regex(/^[\w-]{1,64}$/)
-  .brand<"GoogleServerId">();
-export type GoogleServerId = z.infer<typeof googleServerIdSchema>;
-
-/** A voice of Google's as it is kept: with what to ask the speech service for. */
-export const googleVoiceSchema = voiceSchema.extend({ serverId: googleServerIdSchema });
-export type GoogleVoice = z.infer<typeof googleVoiceSchema>;
-
 /** `[id, language, name, description, samples, gender, closing line, ...]` */
 const listedVoiceSchema = z.tuple(
-  [googleServerIdSchema, z.string(), z.string().trim().min(1), z.string(), z.array(z.string()), z.string()],
+  [serverVoiceIdSchema, z.string(), z.string().trim().min(1), z.string(), z.array(z.string()), z.string()],
   z.json()
 );
 const answerSchema = z.tuple([z.array(listedVoiceSchema.nullable().catch(null))], z.json());
@@ -72,10 +62,6 @@ const answerLineSchema = z.tuple(
   [z.tuple([z.literal(ANSWER_ROW), z.literal(LIST_CALL), z.string()], z.json())],
   z.json()
 );
-
-function genderOf(text: string) {
-  return voiceGenderSchema.safeParse(text.charAt(0).toUpperCase() + text.slice(1)).data;
-}
 
 /** The voices in one list's answer; one of another shape is left out. */
 function parseList(line: string) {
@@ -107,11 +93,11 @@ export function mergeLists(answers: readonly string[]) {
     return undefined;
   }
 
-  const voices = new Map<GoogleServerId, GoogleVoice>();
+  const voices = new Map<ServerVoiceId, ServerVoice>();
   for (const [serverId, , name, description, , gender] of lists.flat()) {
     voices.set(
       serverId,
-      googleVoiceSchema.parse({
+      serverVoiceSchema.parse({
         serverId,
         shortName: `${GOOGLE_VOICE_PREFIX}${name}`,
         // Each reads whatever language the text is in; the language of a list is only the one that was asked for

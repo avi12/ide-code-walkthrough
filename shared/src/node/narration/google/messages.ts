@@ -1,10 +1,11 @@
+import { z } from "zod";
+
 // The speech service's messages. The field numbers are read from the code of Gemini's page and the names are ours: see
 // research/gemini.md in avi/reverse-engineer-edge-tts
-import { z } from "zod";
+import type { ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 import { decodeMessage, encodeMessage } from "./protobuf.ts";
 import type { Bytes } from "./protobuf.ts";
-import type { GoogleServerId } from "./voice-list.ts";
 
 /** The one that times its words; Gemini's page asks for "beyond-a2a-narrator", which does not. */
 const SERVICE = "synthesizer";
@@ -44,7 +45,7 @@ const TimingField = {
 const POSITION_CHARACTER_FIELD = 3;
 
 /** One request: who speaks what, then that there is no more to come. */
-export function speechRequest({ text, voice }: { text: string; voice: GoogleServerId }) {
+export function speechRequest({ text, voice }: { text: string; voice: ServerVoiceId }) {
   const ttsRequest = encodeMessage([
     {
       id: TtsRequestField.TEXT,

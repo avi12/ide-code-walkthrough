@@ -50,21 +50,26 @@ export function chooseOrganization({
   return chatting.find(({ uuid }) => cookies.includes(`${LAST_ORGANIZATION_COOKIE}=${uuid}`))?.uuid;
 }
 
-/** The id of the organization to speak with; undefined when the session is no sign-in, or does not say which one. */
-export async function findChatOrganization(session: BrowserSession) {
+/** What claude.ai answers this session at `url`; undefined when it answers anything but that. */
+export async function fetchSignedIn({ url, session }: { url: string; session: BrowserSession }) {
   const outcome = await send({
-    url: ORGANIZATIONS_URL,
+    url,
     method: HttpMethod.GET,
     headers: sessionHeaders(session),
     timeoutMs: LOOKUP_TIMEOUT_MS,
     retry: RETRY_POLICIES.request
   });
   const isAnswered = outcome.kind === HttpOutcomeKind.RESPONSE && outcome.status === HttpStatus.OK;
-  if (!isAnswered) {
-    return undefined;
-  }
+  return isAnswered ? outcome.body : undefined;
+}
 
-  const { data: organizations } = organizationsSchema.safeParse(parseJson(outcome.body));
+/** The id of the organization to speak with; undefined when the session is no sign-in, or does not say which one. */
+export async function findChatOrganization(session: BrowserSession) {
+  const body = await fetchSignedIn({
+    url: ORGANIZATIONS_URL,
+    session
+  });
+  const organizations = body === undefined ? undefined : organizationsSchema.safeParse(parseJson(body)).data;
   return organizations === undefined
     ? undefined
     : chooseOrganization({

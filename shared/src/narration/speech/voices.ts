@@ -119,7 +119,8 @@ export function detectScriptLanguage(text: string) {
   return (isMostLetters ? best.language : undefined) satisfies ScriptLanguage | undefined;
 }
 
-function languageOf(locale: string) {
+/** `en` of `en-US`. */
+export function languageOf(locale: string) {
   return (locale.split(LOCALE_SEPARATOR)[0] ?? locale).toLowerCase();
 }
 

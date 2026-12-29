@@ -1,7 +1,7 @@
-import { googleVoiceSchema } from "@/shared/src/node/narration/google/voice-list.ts";
+import { serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 /** A few of Google's voices, as its list has them. */
-export const GOOGLE_VOICES = googleVoiceSchema.array().parse([
+export const GOOGLE_VOICES = serverVoiceSchema.array().parse([
   {
     serverId: "E22",
     shortName: "google-Polaris",

@@ -1,7 +1,5 @@
 import { translate } from "@/shared/src/i18n/index.ts";
 import { sanitizeText } from "@/shared/src/narration/index.ts";
-import type { VoiceListResult } from "@/shared/src/narration/index.ts";
-import { VoiceListKind } from "@/shared/src/narration/speech/types.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { isRetryableStatus } from "@/shared/src/net/network-failure.ts";
 import {
@@ -12,6 +10,9 @@ import {
   speakWithRetry
 } from "@/shared/src/node/narration/voice-client.ts";
 import type { ChunkAttempt, ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
+import type { ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
+import { listResult } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
+import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 // Google's side of the narration: the speech service behind Gemini's Listen button. It is private and can change at
 // any time. Ported from avi/reverse-engineer-edge-tts/src/lib/google-tts (see research/gemini.md there)
 import { errorText } from "@/shared/src/text.ts";
@@ -21,9 +22,7 @@ import type { FetchPage, GoogleApiKey } from "./api-key.ts";
 import { ChannelRefusal, exchangeMessages, openGoogleChannel } from "./channel.ts";
 import type { OpenChannel } from "./channel.ts";
 import { parseSpeechResponse, ResponseStatus, speechRequest } from "./messages.ts";
-import type { GoogleServerId } from "./voice-list.ts";
-import { googleVoiceStore } from "./voice-store.ts";
-import type { GoogleVoiceStore } from "./voice-store.ts";
+import { googleVoices } from "./voices.ts";
 import { createWordReader } from "./word-reader.ts";
 
 /** The server stops 45 seconds into a request, whatever is left of the text; the slowest language gets through this. */
@@ -71,7 +70,7 @@ function createSilenceWatch() {
 
 interface SpeechRequest {
   readonly text: string;
-  readonly voice: GoogleServerId;
+  readonly voice: ServerVoiceId;
   readonly signal?: AbortSignal | undefined;
 }
 
@@ -171,11 +170,11 @@ async function attemptChunk({
 
 /** Google's voices, anonymous. A text comes here only when the listener picked one of them. */
 export function createGoogleClient({
-  voices = googleVoiceStore,
+  voices = googleVoices,
   openChannel = openGoogleChannel,
   fetchPage
 }: {
-  voices?: Pick<GoogleVoiceStore, "load">;
+  voices?: Pick<VoiceListStore, "load">;
   openChannel?: OpenChannel;
   fetchPage?: FetchPage;
 } = {}) {
@@ -240,20 +239,11 @@ export function createGoogleClient({
     bitsPerSecond: MP3_BITS_PER_SECOND,
     // No speed setting of the service was found
     isRateInAudio: false,
-    async voiceList() {
-      const listed = await voices.load();
-      return (
-        listed === undefined
-          ? {
-              kind: VoiceListKind.FAILED,
-              reason: signedOutReason(VoiceProvider.GOOGLE)
-            }
-          : {
-              kind: VoiceListKind.VOICES,
-              voices: listed
-            }
-      ) satisfies VoiceListResult;
-    },
+    voiceList: async () =>
+      listResult({
+        provider: VoiceProvider.GOOGLE,
+        voices: await voices.load()
+      }),
     synthesize
   } satisfies VoiceClient;
 }

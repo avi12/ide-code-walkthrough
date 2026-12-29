@@ -75,6 +75,8 @@ export const DESCRIPTION_SEPARATOR = " · ";
 /** A voice that can be picked; its name says whose it is (`voiceProvider`). */
 export const voiceSchema = z.object({
   shortName: voiceNameSchema,
+  /** What it is called; undefined where the name above says it. */
+  displayName: z.string().optional(),
   locale: z.string(),
   /** Undefined when the service names none. */
   gender: voiceGenderSchema.optional(),

@@ -3,7 +3,7 @@ import { PROVIDER_NAMES, VoiceProvider } from "@/shared/src/narration/speech/voi
 import { errorText } from "@/shared/src/text.ts";
 
 import { signInToClaude } from "./claude/sign-in.ts";
-import { googleVoiceStore } from "./google/voice-store.ts";
+import { signInToGoogle } from "./google/voices.ts";
 
 export const SignInResultKind = {
   SIGNED_IN: "signedIn",
@@ -20,7 +20,7 @@ export type SignInResult =
 /** How each company that needs it is signed in to; the others speak for anybody. */
 const SIGN_INS: Partial<Record<VoiceProvider, (signal?: AbortSignal) => Promise<void>>> = {
   [VoiceProvider.CLAUDE]: signInToClaude,
-  [VoiceProvider.GOOGLE]: signal => googleVoiceStore.signIn(signal)
+  [VoiceProvider.GOOGLE]: signInToGoogle
 };
 
 /**
