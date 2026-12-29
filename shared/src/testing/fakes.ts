@@ -175,6 +175,7 @@ export function fakeAudio() {
       handle(command) {
         commands.push(command);
       },
+      moveOutput() {},
       dispose() {}
     } satisfies ClipPlayback
   };

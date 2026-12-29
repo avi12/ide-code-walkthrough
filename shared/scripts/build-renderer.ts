@@ -2,13 +2,34 @@ import { spawnSync } from "node:child_process";
 import { copyFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+import { clipPlayerFileName } from "@/shared/src/host/os-audio/system/clip-player.ts";
 import { rendererFileName } from "@/shared/src/node/diagram/renderer-process.ts";
 import { speechFileName } from "@/shared/src/node/speech/speech-process.ts";
 
 const FIRST_ARGUMENT = 2;
 
-/** Builds the Rust crate in `shared/<crate>` (`--locked`, so the pinned lockfile ships); returns the path of `file`. */
-function buildCrate({ crate, file }: { crate: string; file: string }) {
+/** The native programs a host can ship: the Rust crate in `shared/` and the file Cargo makes of it. */
+export const NativePart = {
+  /** Draws the diagrams. */
+  RENDERER: {
+    crate: "native",
+    file: rendererFileName(process.platform)
+  },
+  /** Voice typing where the system has none. */
+  SPEECH: {
+    crate: "speech",
+    file: speechFileName(process.platform)
+  },
+  /** Plays a clip on the chosen speakers. */
+  CLIP_PLAYER: {
+    crate: "playback",
+    file: clipPlayerFileName(process.platform)
+  }
+} as const;
+type NativePart = (typeof NativePart)[keyof typeof NativePart];
+
+/** Builds a part (`--locked`, so the pinned lockfile ships); returns the path of its file. */
+function buildPart({ crate, file }: NativePart) {
   const folder = fileURLToPath(new URL(`../${crate}/`, import.meta.url));
   const { status, error } = spawnSync(
     "cargo",
@@ -28,35 +49,23 @@ function buildCrate({ crate, file }: { crate: string; file: string }) {
   return `${folder}target/release/${file}`;
 }
 
-/** Builds the `mermaid-svg` diagram renderer; returns its path. */
-function buildRenderer() {
-  return buildCrate({
-    crate: "native",
-    file: rendererFileName(process.platform)
-  });
-}
-
-/** Builds the renderer and the speech engine of voice typing, and copies them into a folder the host ships, which it creates. */
-export async function installRenderer(folder: string) {
-  const renderer = buildRenderer();
+/** Builds the parts and copies them into a folder the host ships, which it creates. */
+export async function installNativeParts({ folder, parts }: { folder: string; parts: readonly NativePart[] }) {
   await mkdir(folder, { recursive: true });
-  await copyFile(renderer, `${folder}/${rendererFileName(process.platform)}`);
-  const speechFile = speechFileName(process.platform);
-  await copyFile(
-    buildCrate({
-      crate: "speech",
-      file: speechFile
-    }),
-    `${folder}/${speechFile}`
-  );
+  for (const part of parts) {
+    await copyFile(buildPart(part), `${folder}/${part.file}`);
+  }
 }
 
-// `bun shared/scripts/build-renderer.ts <folder>` installs it; with no folder it only builds it
+// `bun shared/scripts/build-renderer.ts <folder>` installs every part; with no folder it only builds the renderer
 const folder = process.argv[FIRST_ARGUMENT];
 if (import.meta.main) {
   if (folder === undefined) {
-    buildRenderer();
+    buildPart(NativePart.RENDERER);
   } else {
-    await installRenderer(folder);
+    await installNativeParts({
+      folder,
+      parts: Object.values(NativePart)
+    });
   }
 }

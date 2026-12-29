@@ -5,11 +5,11 @@ import { createPlaybackClock } from "@/shared/src/host/os-audio/playback/playbac
 describe("PlaybackClock", () => {
   it("counts from where it started, after the player's start-up", () => {
     const time = { now: 1000 };
-    const clock = createPlaybackClock({
-      now: () => time.now,
+    const clock = createPlaybackClock({ now: () => time.now });
+    clock.start({
+      from: 500,
       latencyMs: 100
     });
-    clock.start(500);
     time.now += 50;
     expect(clock.position()).toBe(500);
     time.now += 350;
@@ -20,7 +20,7 @@ describe("PlaybackClock", () => {
   it("holds the position it is stopped at", () => {
     const time = { now: 0 };
     const clock = createPlaybackClock({ now: () => time.now });
-    clock.start(0);
+    clock.start({ from: 0 });
     time.now = 200;
     clock.stopAt(40);
     time.now = 900;

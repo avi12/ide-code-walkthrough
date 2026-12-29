@@ -2,7 +2,7 @@ import { rm } from "node:fs/promises";
 
 import { PUBLIC_FOLDER, writeWebAssets } from "@/jetbrains/scripts/web-assets.ts";
 import { RENDERER_FOLDER } from "@/jetbrains/src/diagram/renderer-location.ts";
-import { installRenderer } from "@/shared/scripts/build-renderer.ts";
+import { installNativeParts, NativePart } from "@/shared/scripts/build-renderer.ts";
 
 await rm(PUBLIC_FOLDER, {
   recursive: true,
@@ -11,5 +11,8 @@ await rm(PUBLIC_FOLDER, {
 
 await writeWebAssets();
 
-// The diagram renderer is a native binary, so the plugin carries one built for the machine that builds it
-await installRenderer(`${PUBLIC_FOLDER}/${RENDERER_FOLDER}`);
+// Native programs, so the plugin carries those built for the machine that builds it. The IDE's own Java plays the clips
+await installNativeParts({
+  folder: `${PUBLIC_FOLDER}/${RENDERER_FOLDER}`,
+  parts: [NativePart.RENDERER, NativePart.SPEECH]
+});

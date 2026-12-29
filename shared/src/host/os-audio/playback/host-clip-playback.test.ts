@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { PcmClip } from "@/shared/src/audio/index.ts";
 import { createHostClipPlayback } from "@/shared/src/host/audio/index.ts";
@@ -75,6 +75,30 @@ describe("HostClipPlayback", () => {
     expect(outcome.kind).toBe("failed");
     expect(outcome.kind === "failed" && outcome.message).toContain("no frames");
     expect(states).toEqual([]);
+  });
+
+  it("goes on from where it is when another output is chosen, and starts nothing that is paused", async () => {
+    const { player, states, playback } = setUp();
+    await playback.load({
+      clip: "step",
+      audio: AUDIO
+    });
+    const seek = vi.spyOn(player, "seek");
+    playback.moveOutput();
+    expect(seek).not.toHaveBeenCalled();
+    playback.handle({
+      type: "clipPlay",
+      clip: "step"
+    });
+    await settle();
+    player.positionMs = 300;
+    playback.moveOutput();
+    await settle();
+    expect(seek).toHaveBeenCalledExactlyOnceWith(300);
+    expect(states.at(-1)).toMatchObject({
+      isPlaying: true,
+      positionMs: 300
+    });
   });
 
   it("plays on request and reports the position about ten times a second until it stops", async () => {

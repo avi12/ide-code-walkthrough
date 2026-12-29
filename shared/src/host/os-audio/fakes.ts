@@ -6,22 +6,28 @@ import type { TempFiles } from "@/shared/src/host/os-audio/system/temp-files.ts"
 
 /** A tool that runs until the test ends it or kills it. */
 function createFakeProcess() {
-  const exitListeners: (() => void)[] = [];
-  function finish() {
+  const exitListeners: Parameters<RunningProcess["onExit"]>[0][] = [];
+  function exit(isFailure: boolean) {
     for (const listener of exitListeners) {
-      listener();
+      listener({ isFailure });
     }
+  }
+  function finish() {
+    exit(false);
   }
   const process = {
     isKilled: false,
-    onExit(listener: () => void) {
+    onExit(listener: (typeof exitListeners)[number]) {
       exitListeners.push(listener);
     },
     kill() {
       process.isKilled = true;
       finish();
     },
-    finish
+    finish,
+    fail() {
+      exit(true);
+    }
   } satisfies RunningProcess & Record<string, unknown>;
   return process;
 }

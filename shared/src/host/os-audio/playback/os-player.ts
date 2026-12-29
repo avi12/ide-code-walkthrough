@@ -2,19 +2,13 @@ import { durationMs, encodeWav, type PcmClip, sliceFrom } from "@/shared/src/aud
 import type { PcmPlayer, PlayOutcome } from "@/shared/src/host/audio/index.ts";
 import { PlayOutcomeKind } from "@/shared/src/host/audio/pcm-player.ts";
 import { createPlaybackClock } from "@/shared/src/host/os-audio/playback/playback-clock.ts";
-import { filePlayerCommands, toolNames } from "@/shared/src/host/os-audio/system/commands.ts";
-import { OsPlatform } from "@/shared/src/host/os-audio/system/platform.ts";
+import type { ClipPlayer } from "@/shared/src/host/os-audio/system/clip-player.ts";
+import { filePlayerCommands, playerCommands, toolNames } from "@/shared/src/host/os-audio/system/commands.ts";
+import type { OsPlatform } from "@/shared/src/host/os-audio/system/platform.ts";
 import type { ProcessRunner, RunningProcess, StartOutcome } from "@/shared/src/host/os-audio/system/process-runner.ts";
 import { startFirst, StartOutcomeKind } from "@/shared/src/host/os-audio/system/process-runner.ts";
 import type { TempFiles } from "@/shared/src/host/os-audio/system/temp-files.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
-
-/** How long each system's player takes from start to first sound; estimates, not measured. */
-const START_LATENCY_MS = {
-  [OsPlatform.WINDOWS]: 350,
-  [OsPlatform.MACOS]: 80,
-  [OsPlatform.LINUX]: 80
-} as const satisfies Record<OsPlatform, number>;
 
 const EMPTY_CLIP: PcmClip = {
   pcm: new Uint8Array(),
@@ -28,24 +22,24 @@ interface Run {
 }
 
 /**
- * Plays a clip through the system's own player on a WAV file. Those players report no position, so the position is
- * a clock from the moment the player started; pausing stops the player and playing again starts it on the rest.
+ * Plays a clip through a player of WAV files: ours where the host ships it, otherwise the system's own. They report no
+ * position, so the position is a clock from the moment the player started; pausing stops the player and playing again
+ * starts it on the rest. One that fails, as when the device it plays on goes away, hands the rest to the next.
  */
 export function createOsPlayer({
   platform,
+  clipPlayer,
   runner,
   files,
   now
 }: {
   platform: OsPlatform;
+  clipPlayer?: ClipPlayer | undefined;
   runner: ProcessRunner;
   files: TempFiles;
   now: () => number;
 }) {
-  const clock = createPlaybackClock({
-    now,
-    latencyMs: START_LATENCY_MS[platform]
-  });
+  const clock = createPlaybackClock({ now });
   const endedListeners: (() => void)[] = [];
   let clip = EMPTY_CLIP;
   let run: Run | undefined;
@@ -85,13 +79,27 @@ export function createOsPlayer({
     } satisfies PlayOutcome;
   }
 
-  async function play() {
-    if (clock.isRunning()) {
-      return { kind: PlayOutcomeKind.PLAYING };
+  function end() {
+    clock.stopAt(durationMs(clip));
+    for (const listener of endedListeners) {
+      listener();
     }
+  }
 
-    const from = positionMs() >= durationMs(clip) ? 0 : positionMs();
-    clock.stopAt(from);
+  /** Goes on with the players after the `tried` ones, from where the last of them got; ends when none is left. */
+  async function playOnWithout(tried: number) {
+    const token = starting + 1;
+    const outcome = await playFrom({
+      from: positionMs(),
+      tried
+    });
+    const isLast = outcome.kind === PlayOutcomeKind.UNAVAILABLE && starting === token;
+    if (isLast) {
+      end();
+    }
+  }
+
+  async function playFrom({ from, tried }: { from: number; tried: number }) {
     starting += 1;
     const token = starting;
     const file = await files.write(
@@ -102,12 +110,14 @@ export function createOsPlayer({
         })
       )
     );
+    const commands = playerCommands({
+      platform,
+      file,
+      clipPlayer
+    });
     const started = await startFirst({
       runner,
-      commands: filePlayerCommands({
-        platform,
-        file
-      })
+      commands: commands.slice(tried)
     });
     const isUnusable = started.kind !== StartOutcomeKind.STARTED || starting !== token;
     if (isUnusable) {
@@ -129,8 +139,11 @@ export function createOsPlayer({
       file
     };
     run = playing;
-    clock.start(from);
-    started.process.onExit(() => {
+    clock.start({
+      from,
+      latencyMs: started.command.latencyMs
+    });
+    started.process.onExit(({ isFailure }) => {
       void files.remove(file);
 
       if (run !== playing) {
@@ -138,12 +151,28 @@ export function createOsPlayer({
       }
 
       run = undefined;
-      clock.stopAt(durationMs(clip));
-      for (const listener of endedListeners) {
-        listener();
+
+      if (isFailure) {
+        void playOnWithout(commands.indexOf(started.command) + 1);
+        return;
       }
+
+      end();
     });
     return { kind: PlayOutcomeKind.PLAYING };
+  }
+
+  async function play() {
+    if (clock.isRunning()) {
+      return { kind: PlayOutcomeKind.PLAYING };
+    }
+
+    const from = positionMs() >= durationMs(clip) ? 0 : positionMs();
+    clock.stopAt(from);
+    return playFrom({
+      from,
+      tried: 0
+    });
   }
 
   function pause() {
@@ -161,6 +190,7 @@ export function createOsPlayer({
       return positionMs();
     },
     load(next: PcmClip) {
+      starting += 1;
       halt();
       clip = next;
       clock.stopAt(0);

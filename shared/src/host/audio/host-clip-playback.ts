@@ -48,6 +48,8 @@ export interface ClipPlayback {
   /** Takes the place of the clip held, stopped at its start. */
   load(request: { clip: ClipId; audio: Uint8Array }): Promise<LoadOutcome>;
   handle(command: ClipCommand): void;
+  /** Another device was chosen: what is playing goes on there. */
+  moveOutput(): void;
   dispose(): void;
 }
 
@@ -161,6 +163,11 @@ export function createHostClipPlayback(ports: ClipPlaybackPorts) {
           current = undefined;
           endTicking();
           return;
+      }
+    },
+    moveOutput() {
+      if (player.isPlaying) {
+        void seek(player.positionMs);
       }
     },
     dispose() {
