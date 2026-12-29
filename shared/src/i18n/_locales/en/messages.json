@@ -360,18 +360,35 @@
     "message": "Male",
     "description": "Behind a voice's name: how it sounds"
   },
+  "voice_provider_title": {
+    "message": "Narration voice: provider"
+  },
+  "voice_in_use": {
+    "message": "in use",
+    "description": "Marks the provider, language or voice in use, dimmed behind it"
+  },
   "voice_language_title": {
-    "message": "Narration voice (1 of 2): language"
+    "message": "Narration voice: $PROVIDER$, language",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
   },
   "voice_language_placeholder": {
     "message": "Type to find a language"
   },
   "voice_voice_title": {
-    "message": "Narration voice (2 of 2): $LANGUAGE$",
+    "message": "Narration voice: $PROVIDER$, $LANGUAGE$",
     "placeholders": {
-      "language": {
+      "provider": {
         "content": "$1",
-        "example": "language"
+        "example": "Google"
+      },
+      "language": {
+        "content": "$2",
+        "example": "English (United States)"
       }
     }
   },

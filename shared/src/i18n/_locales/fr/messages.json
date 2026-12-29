@@ -358,18 +358,34 @@
     "message": "Homme",
     "description": "Behind a voice's name: how it sounds"
   },
+  "voice_provider_title": {
+    "message": "Voix de narration : fournisseur"
+  },
+  "voice_in_use": {
+    "message": "utilisée"
+  },
   "voice_language_title": {
-    "message": "Voix de narration (1 sur 2) : langue"
+    "message": "Voix de narration : $PROVIDER$, langue",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
   },
   "voice_language_placeholder": {
     "message": "Saisissez pour trouver une langue"
   },
   "voice_voice_title": {
-    "message": "Voix de narration (2 sur 2) : $LANGUAGE$",
+    "message": "Voix de narration : $PROVIDER$, $LANGUAGE$",
     "placeholders": {
-      "language": {
+      "provider": {
         "content": "$1",
-        "example": "language"
+        "example": "Google"
+      },
+      "language": {
+        "content": "$2",
+        "example": "English (United States)"
       }
     }
   },

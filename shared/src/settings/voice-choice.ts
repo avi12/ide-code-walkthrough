@@ -1,54 +1,70 @@
-import { createVoiceCatalog, PROVIDER_NAMES } from "@/shared/src/index.ts";
-import type { VoiceGroupId, VoiceListing, VoiceName } from "@/shared/src/index.ts";
+import { translate } from "@/shared/src/i18n/index.ts";
+import { createVoiceCatalog, needsSignIn, PROVIDER_NAMES, voiceProvider } from "@/shared/src/index.ts";
+import type { VoiceGroupId, VoiceListing, VoiceName, VoiceProvider } from "@/shared/src/index.ts";
 
-const CURRENT_MARK = "current";
-const DESCRIPTION_SEPARATOR = " · ";
-
-export interface LanguageChoice {
+/** A row of one of the picker's lists; the description, dimmed behind the label, marks the one in use. */
+interface Choice {
   readonly label: string;
-  readonly group: VoiceGroupId;
-  /** Whose voices they are, dimmed behind the language: "Google", "current · Microsoft". */
-  readonly description: string;
-  /** What the list of its voices is titled by: "English (United States) · Microsoft". */
-  readonly heading: string;
-}
-
-export interface VoiceChoice {
-  readonly label: string;
-  readonly voice: VoiceName;
   readonly description?: string;
 }
 
-/** The two lists the voice picker shows: languages first (the current voice's on top), then that language's voices. */
-export function voiceChoices(listing: VoiceListing) {
+export interface ProviderChoice extends Choice {
+  readonly provider: VoiceProvider;
+}
+
+export interface LanguageChoice extends Choice {
+  readonly group: VoiceGroupId;
+}
+
+export interface VoiceChoice extends Choice {
+  readonly voice: VoiceName;
+}
+
+/** The lists the voice picker shows one after another: the companies, one company's languages, one language's voices. */
+export function voiceChoices({ listing, current }: { listing: VoiceListing; current: VoiceName }) {
   const catalog = createVoiceCatalog(listing);
+  const currentGroup = catalog.groupOf(current);
+
+  function marked(isCurrent: boolean) {
+    return isCurrent ? { description: translate("voice_in_use") } : {};
+  }
+
   return {
-    groupOf: (voice: VoiceName) => catalog.groupOf(voice),
-    languages(current: VoiceName) {
-      const currentGroup = catalog.groupOf(current);
-      const items = catalog.languages.map(
-        ({ id, label, provider }) =>
-          ({
-            label,
-            group: id,
-            description: [...(id === currentGroup ? [CURRENT_MARK] : []), PROVIDER_NAMES[provider]].join(
-              DESCRIPTION_SEPARATOR
-            ),
-            heading: [label, PROVIDER_NAMES[provider]].join(DESCRIPTION_SEPARATOR)
-          }) satisfies LanguageChoice
-      );
+    providers: () =>
+      catalog.companies.map(({ provider, label }) => {
+        const isSignInNeeded = listing.unavailable.includes(provider) && needsSignIn(provider);
+        return {
+          label,
+          provider,
+          ...(isSignInNeeded
+            ? { description: translate("voices_signed_out", PROVIDER_NAMES[provider]) }
+            : marked(provider === voiceProvider(current)))
+        } satisfies ProviderChoice;
+      }),
+    /** The language in use on top. */
+    languages(provider: VoiceProvider) {
+      const items = catalog.languages
+        .filter(language => language.provider === provider)
+        .map(
+          ({ id, label }) =>
+            ({
+              label,
+              group: id,
+              ...marked(id === currentGroup)
+            }) satisfies LanguageChoice
+        );
       return [
         ...items.filter(item => item.group === currentGroup),
         ...items.filter(item => item.group !== currentGroup)
       ];
     },
-    voicesIn: (group: VoiceGroupId, current: VoiceName) =>
+    voicesIn: (group: VoiceGroupId) =>
       catalog.voicesIn(group).map(
         ({ label, name }) =>
           ({
             label,
             voice: name,
-            description: [...(name === current ? [CURRENT_MARK] : []), name].join(DESCRIPTION_SEPARATOR)
+            ...marked(name === current)
           }) satisfies VoiceChoice
       )
   };

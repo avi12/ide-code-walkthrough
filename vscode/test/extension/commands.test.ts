@@ -124,9 +124,10 @@ describe("commands", () => {
     expect(await context.secrets.get(secretNameOf("anthropic-api"))).toBeUndefined();
   });
 
-  it("chooseVoice picks a language, then a voice, and saves the voice", async () => {
+  it("chooseVoice picks a provider, a language, then a voice, and saves the voice", async () => {
     activated({ narration: fakeNarration() });
     fake.quickPickAnswers.push(
+      items => items[0],
       items =>
         items.find(
           item =>
@@ -139,7 +140,7 @@ describe("commands", () => {
     );
     await run("chooseVoice");
     expect(fake.config.get("narration.voice")).toBe("fr-FR-DeniseNeural");
-    const [languagePick, voicePick] = fake.recorded.quickPicks;
+    const [, languagePick, voicePick] = fake.recorded.quickPicks;
     expect(
       languagePick?.items.map(item =>
         fieldOf({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { brand } from "@/shared/src/brand.ts";
-import type { Voice, VoiceGender, VoiceGroupId, VoiceName } from "@/shared/src/index.ts";
+import type { Voice, VoiceGender, VoiceGroupId, VoiceListing, VoiceName } from "@/shared/src/index.ts";
 
 import { voiceChoices } from "./voice-choice.ts";
 
@@ -37,36 +37,52 @@ const voices = [
 ];
 const aria = brand<VoiceName>("en-US-AriaNeural");
 
+function choicesOf(unavailable: VoiceListing["unavailable"] = []) {
+  return voiceChoices({
+    listing: {
+      voices,
+      unavailable
+    },
+    current: aria
+  });
+}
+
 describe("voice choices", () => {
-  const choices = voiceChoices({
-    voices,
-    unavailable: []
+  it("offers every provider, saying which is in use and which needs a sign-in", () => {
+    expect(choicesOf(["google"]).providers()).toEqual([
+      {
+        label: "Microsoft",
+        provider: "microsoft",
+        description: "in use"
+      },
+      {
+        label: "Google",
+        provider: "google",
+        description: "Sign in to Google to use its voices"
+      },
+      {
+        label: "Claude",
+        provider: "claude"
+      }
+    ]);
   });
 
-  it("lists the current voice's language first, marked, the rest by name", () => {
-    const languages = choices.languages(aria);
+  it("lists only that provider's languages, the one in use first and marked", () => {
+    expect(choicesOf().languages("google")).toEqual([]);
+    const languages = choicesOf().languages("microsoft");
     expect(languages.map(language => language.group)).toEqual([
       "microsoft/en-US",
       "microsoft/fr-FR",
       "microsoft/he-IL"
     ]);
-    expect(languages[0]).toMatchObject({
-      label: "English (United States)",
-      description: "current · Microsoft",
-      heading: "English (United States) · Microsoft"
-    });
-    expect(languages[1]?.description).toBe("Microsoft");
+    expect(languages.map(language => language.description)).toEqual(["in use", undefined, undefined]);
   });
 
-  it("lists a language's voices by name with gender, marking the current one", () => {
-    const listed = choices.voicesIn(brand<VoiceGroupId>("microsoft/en-US"), aria);
-    expect(listed.map(item => item.label)).toEqual(["Andrew Multilingual · Male", "Aria · Female"]);
-    expect(listed[1]?.description).toBe("current · en-US-AriaNeural");
-    expect(listed[0]?.description).toBe("en-US-AndrewMultilingualNeural");
-  });
-
-  it("knows no language for a voice the service did not list", () => {
-    expect(choices.groupOf(brand<VoiceName>("xx-YY-NobodyNeural"))).toBeUndefined();
-    expect(choices.languages(brand<VoiceName>("xx-YY-NobodyNeural"))[0]?.description).toBe("Microsoft");
+  it("lists a language's voices by name with gender, marking the one in use", () => {
+    const listed = choicesOf().voicesIn(brand<VoiceGroupId>("microsoft/en-US"));
+    expect(listed.map(({ label, description }) => [label, description])).toEqual([
+      ["Andrew Multilingual · Male", undefined],
+      ["Aria · Female", "in use"]
+    ]);
   });
 });

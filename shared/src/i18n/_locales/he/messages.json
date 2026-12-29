@@ -352,18 +352,34 @@
     "message": "זכר",
     "description": "Behind a voice's name: how it sounds"
   },
+  "voice_provider_title": {
+    "message": "קול ההקראה: ספק"
+  },
+  "voice_in_use": {
+    "message": "בשימוש"
+  },
   "voice_language_title": {
-    "message": "קול קריינות (1 מתוך 2): שפה"
+    "message": "קול ההקראה: $PROVIDER$, שפה",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
   },
   "voice_language_placeholder": {
     "message": "הקלידו כדי לחפש שפה"
   },
   "voice_voice_title": {
-    "message": "קול קריינות (2 מתוך 2): $LANGUAGE$",
+    "message": "קול ההקראה: $PROVIDER$, $LANGUAGE$",
     "placeholders": {
-      "language": {
+      "provider": {
         "content": "$1",
-        "example": "language"
+        "example": "Google"
+      },
+      "language": {
+        "content": "$2",
+        "example": "English (United States)"
       }
     }
   },

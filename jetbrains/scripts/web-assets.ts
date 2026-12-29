@@ -19,7 +19,8 @@ export const PUBLIC_FOLDER = repositoryPath("jetbrains/public");
 export const ASSET_SOURCES = [
   "jetbrains/src/view/art/icon-art.ts",
   "jetbrains/src/view/art/provider-art.ts",
-  "shared/src/page/effort-icons.ts"
+  "shared/src/page/effort-icons.ts",
+  "shared/src/page/provider-logos.ts"
 ].map(repositoryPath);
 
 const CODICON_SOURCES = `${dirname(createRequire(import.meta.url).resolve("@vscode/codicons/package.json"))}/src/icons`;
