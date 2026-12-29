@@ -3,13 +3,12 @@ import type { Brand } from "@/shared/src/brand.ts";
 import { DEFAULT_LOCALE, getLocale, languageOf, translate } from "@/shared/src/i18n/index.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
-import { ANY_LANGUAGE, DEFAULT_VOICE, VoiceAccent, VoiceGender } from "./types.ts";
+import { ANY_LANGUAGE, DEFAULT_VOICE, DESCRIPTION_SEPARATOR, VoiceAccent, VoiceGender } from "./types.ts";
 import type { Voice, VoiceListing } from "./types.ts";
 import { PROVIDER_NAMES, voiceProvider, voiceProviderSchema } from "./voice-provider.ts";
 import type { VoiceProvider } from "./voice-provider.ts";
 
 const LOCALE_SEPARATOR = "-";
-const LABEL_SEPARATOR = " · ";
 
 /** One company's voices of one language: what is picked first, so that picking it can never change the company. */
 export type VoiceGroupId = Brand<string, "VoiceGroupId">;
@@ -107,7 +106,7 @@ function accentLabel({ accent }: Voice) {
 }
 
 function joinParts(parts: readonly (string | undefined)[]) {
-  return parts.filter(part => part !== undefined).join(LABEL_SEPARATOR);
+  return parts.filter(part => part !== undefined).join(DESCRIPTION_SEPARATOR);
 }
 
 /** Who speaks and how it sounds: "Aria · Female", "Orbit · Male · Energetic · Deeper voice". */
