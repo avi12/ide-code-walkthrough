@@ -22,6 +22,14 @@ export function createAutoRegeneration(ports: AutoRegenerationPorts) {
     timer = undefined;
   }
 
+  function runOrReschedule() {
+    if (ports.isBusy()) {
+      schedule();
+    } else if (isDue()) {
+      ports.regenerate();
+    }
+  }
+
   function schedule() {
     dispose();
 
@@ -29,25 +37,14 @@ export function createAutoRegeneration(ports: AutoRegenerationPorts) {
       return;
     }
 
-    timer = setTimeout(() => {
-      if (ports.isBusy()) {
-        schedule();
-      } else if (isDue()) {
-        ports.regenerate();
-      }
-    }, SETTLE_MS);
+    timer = setTimeout(runOrReschedule, SETTLE_MS);
   }
 
   return {
     /** The user moved the switch. Turning it on asks for what is already stale now, with no settling to wait for. */
     switched() {
       dispose();
-
-      if (ports.isBusy()) {
-        schedule();
-      } else if (isDue()) {
-        ports.regenerate();
-      }
+      runOrReschedule();
     },
     /** Something became stale: look again after the code settles. */
     schedule,
