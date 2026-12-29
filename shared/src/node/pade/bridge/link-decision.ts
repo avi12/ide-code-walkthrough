@@ -1,8 +1,7 @@
+import { HOUR_MS } from "@/shared/src/node/files/json-file.ts";
 import { activeOf } from "@/shared/src/node/pade/records/records.ts";
 import type { BridgeCandidate, DetectionFacts, PadeLink, PadeSessionRecord } from "@/shared/src/node/pade/types.ts";
 import { PadeLinkKind } from "@/shared/src/node/pade/types.ts";
-
-const HOUR_MS = 3_600_000;
 
 /** PADE keeps a session's model-state file this long; past it nobody resumes the conversation. */
 export const RECORD_RETENTION_MS = 14 * 24 * HOUR_MS;

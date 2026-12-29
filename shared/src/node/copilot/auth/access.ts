@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { brand } from "@/shared/src/brand.ts";
+import { HOUR_MS } from "@/shared/src/node/files/json-file.ts";
 
 /** A Microsoft account access token. Never logged, shown or put in an error message. */
 export const accessTokenSchema = z.string().brand<"AccessToken">();
@@ -88,8 +89,6 @@ export function createCachedTokenSource({
 
 /** A token cache made by `createCachedTokenSource`. */
 export type CachedTokenSource = ReturnType<typeof createCachedTokenSource>;
-
-const HOUR_MS = 3_600_000;
 
 /** Remembers that the free daily allowance is spent, so no message is sent until it resets. */
 export function createAllowanceGate({
