@@ -35,8 +35,10 @@ const listedVoiceSchema = z.object({
 const answerSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal(AnswerKind.ANSWERED),
-    /** The voice set in the account, which every text is read in. */
-    voice: listedVoiceSchema.optional().catch(undefined),
+    /** Every voice the account offers; one is used by switching the account to it. */
+    voices: z.array(listedVoiceSchema),
+    /** The voice the account reads in now, after any switch. */
+    selected: z.string(),
     /** The text as mp3, in base64; absent when none was given. */
     audio: z.string().optional()
   }),
@@ -48,8 +50,12 @@ const answerSchema = z.discriminatedUnion("kind", [
 ]);
 export type ChatGptAnswer = z.infer<typeof answerSchema>;
 
-/** Runs in the page: which voice the account is set to, and `text` read in it. Nothing in the account is changed. */
-function askScript(text: string | undefined) {
+/**
+ * Runs in the page: the account's voices, and `text` read in `voice`. The service has no per-text voice, so a picked
+ * voice is set in the account first, and only when it is another one; that switch changes the voice across all of
+ * ChatGPT, which is why the listener chose it here.
+ */
+function askScript({ text, voice }: { text: string | undefined; voice: string | undefined }) {
   return `(async () => {
     const signal = AbortSignal.timeout(${ANSWER_TIMEOUT_MS});
     const failed = response => response.status === 401
@@ -64,19 +70,22 @@ function askScript(text: string | undefined) {
         ...options, signal, headers: { ...options?.headers, Authorization: "Bearer " + token }
       });
       const text = ${JSON.stringify(text ?? null)};
-      const [listed, spoken] = await Promise.all([
-        ask("/settings/voices"),
-        text === null ? undefined : ask("/read-aloud/synthesize?format=mp3", {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text })
-        })
-      ]);
-      const needed = spoken ?? listed;
-      if (!needed.ok) return failed(needed);
-      const list = listed.ok ? await listed.json() : undefined;
-      const voice = list?.voices?.find(candidate => candidate.voice === list.selected);
+      const wanted = ${JSON.stringify(voice ?? null)};
+      const listed = await ask("/settings/voices");
+      if (!listed.ok) return failed(listed);
+      const list = await listed.json();
+      if (wanted !== null && wanted !== list.selected) {
+        const set = await ask("/settings/account_user_setting?feature=voice_name&value=" + encodeURIComponent(wanted), { method: "PATCH" });
+        if (!set.ok) return failed(set);
+      }
+      const spoken = text === null ? undefined : await ask("/read-aloud/synthesize?format=mp3", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text })
+      });
+      if (spoken && !spoken.ok) return failed(spoken);
       return {
         kind: "${AnswerKind.ANSWERED}",
-        voice: voice && { voice: voice.voice, name: voice.name, description: voice.description, accent: voice.accent },
+        voices: (list.voices ?? []).map(listedVoice => ({ voice: listedVoice.voice, name: listedVoice.name, description: listedVoice.description, accent: listedVoice.accent })),
+        selected: wanted === null ? list.selected : wanted,
         audio: spoken && await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(",") + 1));
@@ -90,8 +99,16 @@ function askScript(text: string | undefined) {
   })()`;
 }
 
-/** Asks for the account's voice and, with a `text`, for that text read in it. */
-export async function askChatGpt({ devtools, text }: { devtools: Devtools; text?: string | undefined }) {
+/** Asks for the account's voices and, with a `text`, for that text read in `voice` (switching the account to it). */
+export async function askChatGpt({
+  devtools,
+  text,
+  voice
+}: {
+  devtools: Devtools;
+  text?: string | undefined;
+  voice?: string | undefined;
+}) {
   const tab = await openTab({
     devtools,
     url: PLAIN_PAGE_URL,
@@ -106,5 +123,12 @@ export async function askChatGpt({ devtools, text }: { devtools: Devtools; text?
 
     await sleep(STEP_MS);
   }
-  return answerSchema.parse(await tab.evaluate(askScript(text)));
+  return answerSchema.parse(
+    await tab.evaluate(
+      askScript({
+        text,
+        voice
+      })
+    )
+  );
 }

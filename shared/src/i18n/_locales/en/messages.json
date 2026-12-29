@@ -1004,7 +1004,7 @@
     }
   },
   "jb_voice_account_note": {
-    "message": "The text read aloud is sent to $COMPANY$, which reads in the voice set in your ChatGPT account. To change it, pick another in ChatGPT's settings.",
+    "message": "The text read aloud is sent to $COMPANY$. Picking a voice here sets it for your whole ChatGPT account, so ChatGPT reads in that voice everywhere you use it.",
     "placeholders": {
       "company": {
         "content": "$1",
@@ -1403,6 +1403,14 @@
     "message": "ChatGPT's voice failed: $REASON$",
     "placeholders": {
       "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "narration_chatgpt_unknown_voice": {
+    "message": "ChatGPT has no voice named $VOICE$. Pick another in the settings.",
+    "placeholders": {
+      "voice": {
         "content": "$1"
       }
     }

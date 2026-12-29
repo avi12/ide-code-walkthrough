@@ -999,7 +999,7 @@
     }
   },
   "jb_voice_account_note": {
-    "message": "Le texte lu est envoyé à $COMPANY$, qui lit avec la voix réglée dans votre compte ChatGPT. Pour en changer, choisissez-en une autre dans les réglages de ChatGPT.",
+    "message": "Le texte lu est envoyé à $COMPANY$. Choisir une voix ici la définit pour tout votre compte ChatGPT, qui lira alors avec cette voix partout où vous l'utilisez.",
     "placeholders": {
       "company": {
         "content": "$1",
@@ -1393,6 +1393,14 @@
     "message": "La voix de ChatGPT a échoué : $REASON$",
     "placeholders": {
       "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "narration_chatgpt_unknown_voice": {
+    "message": "ChatGPT n'a pas de voix nommée $VOICE$. Choisissez-en une autre dans les réglages.",
+    "placeholders": {
+      "voice": {
         "content": "$1"
       }
     }

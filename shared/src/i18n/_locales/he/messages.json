@@ -993,7 +993,7 @@
     }
   },
   "jb_voice_account_note": {
-    "message": "הטקסט המוקרא נשלח אל $COMPANY$, שמקריאה בקול שמוגדר בחשבון ChatGPT שלכם. כדי להחליף אותו, בחרו קול אחר בהגדרות של ChatGPT.",
+    "message": "הטקסט המוקרא נשלח אל $COMPANY$. בחירת קול כאן מגדירה אותו לכל חשבון ChatGPT שלכם, כך ש-ChatGPT יקריא בקול הזה בכל מקום שבו תשתמשו בו.",
     "placeholders": {
       "company": {
         "content": "$1",
@@ -1387,6 +1387,14 @@
     "message": "הקול של ChatGPT נכשל: $REASON$",
     "placeholders": {
       "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "narration_chatgpt_unknown_voice": {
+    "message": "ל-ChatGPT אין קול בשם $VOICE$. בחרו קול אחר בהגדרות.",
+    "placeholders": {
+      "voice": {
         "content": "$1"
       }
     }

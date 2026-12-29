@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { decodeWav } from "@/shared/src/audio/index.ts";
 import { TONE_MP3_BASE64 } from "@/shared/src/audio/tone-fixture.ts";
+import { brand } from "@/shared/src/brand.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
 import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 import { createChatGptClient } from "./client.ts";
 import type { ChatGptAnswer } from "./page.ts";
-import { accountVoices } from "./voices.ts";
+import { chatGptVoicesFrom } from "./voices.ts";
 
 const COVE = {
   voice: "cove",
@@ -37,43 +39,73 @@ function clientWith({ answer, voices }: { answer: ChatGptAnswer | undefined; voi
   });
 }
 
-const SIGNED_IN = accountVoices({
+const SIGNED_IN = chatGptVoicesFrom({
   kind: "answered",
-  voice: COVE
+  voices: [COVE, SOL],
+  selected: "cove"
 });
 
-describe("ChatGPT's voice", () => {
-  it("is the one set in the account, in ChatGPT's own words", () => {
+describe("ChatGPT's voices", () => {
+  it("lists all the account's voices, in ChatGPT's own words", () => {
     expect(SIGNED_IN).toEqual([
       {
         serverId: "cove",
-        shortName: "chatgpt-account",
+        shortName: "chatgpt-cove",
         displayName: "Cove",
         locale: "mul",
         description: "Composed and direct · American"
+      },
+      {
+        serverId: "glimmer",
+        shortName: "chatgpt-glimmer",
+        displayName: "Sol",
+        locale: "mul"
       }
     ]);
-    expect(accountVoices({ kind: "answered" })).toMatchObject([{ displayName: "ChatGPT" }]);
   });
 
-  it("reads a text, and is named anew when another voice was set in ChatGPT", async () => {
-    const voices = storeWith(SIGNED_IN);
-    const outcome = await clientWith({
-      voices,
-      answer: {
-        kind: "answered",
-        voice: SOL,
-        audio: TONE_MP3_BASE64
+  it("reads a text in the picked voice, telling the page to switch the account to it", async () => {
+    const asked: {
+      text: string;
+      voice: string;
+    }[] = [];
+    const outcome = await createChatGptClient({
+      voices: storeWith(SIGNED_IN),
+      ask(request) {
+        asked.push(request);
+        return Promise.resolve({
+          kind: "answered",
+          voices: [COVE, SOL],
+          selected: "glimmer",
+          audio: TONE_MP3_BASE64
+        });
       }
-    }).synthesize({ text: "Hello there" });
-    expect(outcome.kind === "spoken" && outcome.words.map(word => word.text)).toEqual(["Hello", "there"]);
-    expect(outcome.kind === "spoken" && decodeWav(outcome.audio).channels).toBe(1);
-    expect(await voices.load()).toMatchObject([
+    }).synthesize({
+      text: "Hello there",
+      voice: brand<VoiceName>("chatgpt-glimmer")
+    });
+    expect(asked).toEqual([
       {
-        shortName: "chatgpt-account",
-        displayName: "Sol"
+        text: "Hello there",
+        voice: "glimmer"
       }
     ]);
+    expect(outcome.kind === "spoken" && outcome.words.map(word => word.text)).toEqual(["Hello", "there"]);
+    expect(outcome.kind === "spoken" && decodeWav(outcome.audio).channels).toBe(1);
+  });
+
+  it("refuses a voice that is not one of ChatGPT's", async () => {
+    const outcome = await clientWith({
+      voices: storeWith(SIGNED_IN),
+      answer: undefined
+    }).synthesize({
+      text: "Hello",
+      voice: brand<VoiceName>("chatgpt-nope")
+    });
+    expect(outcome).toMatchObject({
+      kind: "refused",
+      reason: expect.stringContaining("chatgpt-nope")
+    });
   });
 
   it("says to sign in before and after a sign-in is there, and why a text failed", async () => {
@@ -81,19 +113,28 @@ describe("ChatGPT's voice", () => {
       kind: "failed",
       reason: "Sign in to OpenAI to use its voices"
     };
+    const picked = brand<VoiceName>("chatgpt-cove");
     const neverSignedIn = clientWith({
       voices: storeWith(undefined),
       answer: undefined
     });
     expect(await neverSignedIn.voiceList()).toEqual(signedOut);
-    expect(await neverSignedIn.synthesize({ text: "Hello" })).toEqual(signedOut);
+    expect(
+      await neverSignedIn.synthesize({
+        text: "Hello",
+        voice: picked
+      })
+    ).toEqual(signedOut);
     expect(
       await clientWith({
         voices: storeWith(SIGNED_IN),
         answer: {
           kind: "signedOut"
         }
-      }).synthesize({ text: "Hello" })
+      }).synthesize({
+        text: "Hello",
+        voice: picked
+      })
     ).toEqual(signedOut);
     expect(
       await clientWith({
@@ -102,7 +143,10 @@ describe("ChatGPT's voice", () => {
           kind: "failed",
           reason: "status 429"
         }
-      }).synthesize({ text: "Hello" })
+      }).synthesize({
+        text: "Hello",
+        voice: picked
+      })
     ).toMatchObject({ reason: expect.stringContaining("status 429") });
   });
 });
