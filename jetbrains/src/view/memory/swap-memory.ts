@@ -1,4 +1,4 @@
-import type { VoiceCatalog, VoiceProvider } from "@ide-code-walkthrough/shared";
+import type { VoiceListing, VoiceProvider } from "@ide-code-walkthrough/shared";
 import type { StepView } from "@ide-code-walkthrough/shared/protocol";
 
 import type { AgentEntry, FormValues, ProviderIcons, SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
@@ -56,7 +56,8 @@ export interface ShownSettings {
   readonly form: SettingsForm | undefined;
   readonly values: FormValues | undefined;
   readonly agents: readonly AgentEntry[];
-  readonly catalog: VoiceCatalog | undefined;
+  /** The list itself, not the catalog made of it: that has functions, which would be the ones from before the swap. */
+  readonly listing: VoiceListing | undefined;
   readonly providerIcons: ProviderIcons | undefined;
 }
 export const shownSettings = createSwapMemory<ShownSettings>();

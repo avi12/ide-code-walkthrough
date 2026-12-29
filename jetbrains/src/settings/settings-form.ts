@@ -3,7 +3,6 @@ import {
   apiProviderById,
   buildSubtitleSpans,
   BUILT_IN_AGENT_IDS,
-  createVoiceCatalog,
   isAcpAgentId,
   KEY_PROVIDERS,
   SynthesisKind
@@ -380,10 +379,8 @@ export function createSettingsForm({
         })
       });
     },
-    /** The narration voices by language and company, and by name. */
-    async voiceCatalog() {
-      return createVoiceCatalog(await voices());
-    },
+    /** The narration voices, and the companies that could not list theirs. */
+    voices,
     /** Signs in to a company whose voices speak only for a signed-in listener. */
     signIn: signInToVoices,
     /** `text` said aloud in the chosen voice at the chosen speed. */

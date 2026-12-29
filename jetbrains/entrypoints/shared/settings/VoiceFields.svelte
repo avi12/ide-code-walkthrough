@@ -15,7 +15,7 @@
   // Whose voice, as Edge+ asks it in Edge: a provider with its logo, then that provider's voices alone. Any provider
   // can be picked; a signed-out one asks for its sign-in and nothing else, and the voice in use stays until it has one.
   // A provider with voices in many languages has too many to scroll through, so its fields are typed in
-  const { form, voice, catalog, providerIcons, onpick, reloadCatalog, children }: {
+  const { form, voice: saved, catalog, providerIcons, onpick, reloadCatalog, children }: {
     form: SettingsForm;
     /** The saved one. */
     voice: VoiceName;
@@ -40,6 +40,7 @@
   /** The voice each provider was last left on, so going to another and back loses nothing. */
   let lastVoices = $state.raw<Partial<Record<VoiceProvider, VoiceName>>>({});
 
+  const voice = $derived(catalog.voiceInUse(saved));
   const providerInUse = $derived(voiceProvider(voice));
   const provider = $derived(browsed ?? providerInUse);
   const company = $derived(catalog.companies.find(candidate => candidate.provider === provider));

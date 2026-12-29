@@ -11,6 +11,7 @@
   import { onDestroy } from "svelte";
   import { followIdeLanguage } from "@/jetbrains/src/ide/language.ts";
   import { shownSettings } from "@/jetbrains/src/view/memory/swap-memory.ts";
+  import { createVoiceCatalog } from "@ide-code-walkthrough/shared";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { CheckBox, Label, Panel } from "intellij-svelte/components";
   import { CONFIG_KEYS } from "#core";
@@ -31,7 +32,8 @@
   let form = $state.raw(left?.form);
   let values = $state.raw(left?.values);
   let agents = $state.raw(left?.agents ?? []);
-  let catalog = $state.raw(left?.catalog);
+  let listing = $state.raw(left?.listing);
+  const catalog = $derived(listing && createVoiceCatalog(listing));
   let providerIcons = $state.raw(left?.providerIcons);
   // A hot swap makes this page anew: the next one goes on from what is on screen, not from an empty page
   onDestroy(() => {
@@ -41,7 +43,7 @@
         form,
         values,
         agents,
-        catalog,
+        listing,
         providerIcons
       }
     });
@@ -98,7 +100,7 @@
   }
 
   async function reloadCatalog() {
-    catalog = await form?.voiceCatalog();
+    listing = await form?.voices();
   }
 </script>
 
