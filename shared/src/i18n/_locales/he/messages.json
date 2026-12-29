@@ -1431,6 +1431,9 @@
   "voices_robot_check": {
     "message": "האתר מבקש לוודא שלא רובוט פונה אליו, ו-Code Walkthrough לא יכול לענות על כך במקומכם"
   },
+  "voices_site_silent": {
+    "message": "האתר לא השיב"
+  },
   "voices_sign_in_nobody": {
     "message": "אף אחד לא היה מחובר כשהחלון נסגר"
   },

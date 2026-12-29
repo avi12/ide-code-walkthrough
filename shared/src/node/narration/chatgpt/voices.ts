@@ -1,6 +1,6 @@
 import { ANY_LANGUAGE, DESCRIPTION_SEPARATOR } from "@/shared/src/narration/speech/types.ts";
 import { VOICE_PREFIXES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import { signInInBrowser } from "@/shared/src/node/narration/browser-sign-in.ts";
+import { signInInBrowser } from "@/shared/src/node/narration/browser-sign-in/browser-sign-in.ts";
 import { serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 

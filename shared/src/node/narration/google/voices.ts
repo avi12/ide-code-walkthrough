@@ -2,7 +2,7 @@ import { decodeMp3 } from "@/shared/src/audio/decode-mp3.ts";
 import { getLocale } from "@/shared/src/i18n/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { ACCENT_TEXT, accentOf } from "@/shared/src/node/narration/accent/accent.ts";
-import { signInInBrowser } from "@/shared/src/node/narration/browser-sign-in.ts";
+import { signInInBrowser } from "@/shared/src/node/narration/browser-sign-in/browser-sign-in.ts";
 import { ChunkOutcomeKind } from "@/shared/src/node/narration/voice-client.ts";
 import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";

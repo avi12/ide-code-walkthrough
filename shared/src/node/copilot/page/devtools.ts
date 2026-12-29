@@ -1,19 +1,14 @@
 import { spawn } from "node:child_process";
-import type { ChildProcess } from "node:child_process";
-import { once } from "node:events";
 import { Readable, Writable } from "node:stream";
-import { setTimeout as sleep } from "node:timers/promises";
 
 import { z } from "zod";
 
 // A browser this process starts and drives over the DevTools protocol's pipe, so no port is opened.
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
-import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
 
 /** Ends each message on the pipe. */
 const MESSAGE_END = "\0";
 const CLOSE_TIMEOUT_MS = 5_000;
-const DONE_CHECK_MS = 500;
 const GONE = "The browser closed";
 
 const messageSchema = z.object({
@@ -176,58 +171,4 @@ export function openBrowserWindow({ browser, args }: BrowserLaunch) {
   });
   child.on("error", () => {});
   child.unref();
-}
-
-/** Asks a browser to close its windows as the user would, which lets it save its cookies; a kill would lose them. */
-function askToClose({ pid, kill }: { pid: number | undefined; kill: ChildProcess["kill"] }) {
-  if (process.platform !== NodePlatform.WINDOWS) {
-    kill("SIGTERM");
-    return;
-  }
-
-  // Windows has no such signal: without /F, taskkill sends this one process's windows the message their X sends
-  spawn("taskkill", ["/PID", String(pid)], {
-    stdio: "ignore",
-    windowsHide: true
-  }).on("error", () => {});
-}
-
-/**
- * Such a window, waited for: resolves once it is closed, by the user or, as soon as `isDone` says so, by itself. When
- * `signal` aborts it is ended at once.
- */
-export async function browserWindowClosed({
-  browser,
-  args,
-  isDone,
-  signal
-}: BrowserLaunch & {
-  isDone: () => Promise<boolean>;
-  signal: AbortSignal;
-}) {
-  const child = spawn(browser, [...args], {
-    stdio: "ignore",
-    signal
-  });
-  const closed = new AbortController();
-  async function closeWhenDone() {
-    while (!(await isDone())) {
-      await sleep(DONE_CHECK_MS, undefined, { signal: closed.signal });
-    }
-
-    if (!closed.signal.aborted) {
-      askToClose({
-        pid: child.pid,
-        kill: child.kill.bind(child)
-      });
-    }
-  }
-
-  // Ends with an abort when the user closes the window first
-  closeWhenDone().catch(() => {});
-  try {
-    await once(child, "exit");
-  } finally {
-    closed.abort();
-  }
 }
