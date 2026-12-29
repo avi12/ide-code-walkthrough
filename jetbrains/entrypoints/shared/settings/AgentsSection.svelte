@@ -1,12 +1,13 @@
 <script lang="ts">
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
-  import { Button, Label, Link, Panel, Reveal, ScrollPane, SearchField, TextField } from "intellij-svelte/components";
+  import { Button, Label, Link, Panel, Reveal, SearchField, TextField } from "intellij-svelte/components";
   import { open } from "intellij-svelte/web-apis";
   import { AgentKind } from "#core";
   import type { AgentEntry, FormValues, SettingsForm, VerifyResult } from "#core";
 
   import AgentRow from "@/jetbrains/entrypoints/shared/settings/AgentRow.svelte";
+  import LazyRows from "@/jetbrains/entrypoints/shared/settings/LazyRows.svelte";
   import SectionHeader from "@/jetbrains/entrypoints/shared/settings/SectionHeader.svelte";
 
   // The agents there are, as the IDE's AI Assistant lists them: the command line tools first, then the providers,
@@ -28,9 +29,14 @@
   let toolQuery = $state("");
   let providerQuery = $state("");
 
-  /** Whether the entry's name holds the query; a row that stops matching folds away rather than vanishing. */
-  function matches({ entry, query }: { entry: AgentEntry; query: string }) {
-    return entry.name.toLowerCase().includes(query.trim().toLowerCase());
+  /** Whether an entry's name holds the query; a row that stops matching folds away rather than vanishing. */
+  function matcherOf(query: string) {
+    const wanted = query.trim().toLowerCase();
+    return wanted === "" ? undefined : (entry: AgentEntry) => entry.name.toLowerCase().includes(wanted);
+  }
+
+  function keyOf(entry: AgentEntry) {
+    return entry.agent;
   }
 
   // A row keeps the place it first had while the page is open, so adding or removing an agent never moves it (or
@@ -183,18 +189,16 @@
       class="agent-search" label={translate("jb_search_agents")}
       placeholder={translate("jb_search_agents")} bind:value={toolQuery} />
   </Panel>
-  <ScrollPane class="agent-list" horizontalScrollBarPolicy="never">
-    <Panel class="agent-rows">
-      {#each tools as entry (entry.agent)}
-        <AgentRow {entry} isShown={matches({ entry, query: toolQuery })}>
-          {@const toolButton = toolAction(entry)}
-          {#if toolButton !== undefined}
-            <Button icon={toolButton.icon} onclick={toolButton.run} tooltip={toolButton.tooltip}>{toolButton.title}</Button>
-          {/if}
-        </AgentRow>
-      {/each}
-    </Panel>
-  </ScrollPane>
+  <LazyRows hasMatch={matcherOf(toolQuery)} items={tools} {keyOf}>
+    {#snippet row(entry, isShown)}
+      <AgentRow {entry} {isShown}>
+        {@const toolButton = toolAction(entry)}
+        {#if toolButton !== undefined}
+          <Button icon={toolButton.icon} onclick={toolButton.run} tooltip={toolButton.tooltip}>{toolButton.title}</Button>
+        {/if}
+      </AgentRow>
+    {/snippet}
+  </LazyRows>
 </Panel>
 
 <SectionHeader>{translate("jb_providers")}</SectionHeader>
@@ -205,61 +209,59 @@
       class="agent-search" label={translate("jb_search_providers")}
       placeholder={translate("jb_search_providers")} bind:value={providerQuery} />
   </Panel>
-  <ScrollPane class="agent-list" horizontalScrollBarPolicy="never">
-    <Panel class="agent-rows">
-      {#each providers as entry (entry.agent)}
-        {@const action = actionOf(entry)}
-        <AgentRow {entry} isShown={matches({ entry, query: providerQuery })}>
-          <Button icon={action.icon} onclick={action.run}>{action.title}</Button>
-        </AgentRow>
-        <Reveal isOpen={openAgent === entry.agent && matches({ entry, query: providerQuery })}>
-          <Panel class="agent-fields">
-            {#if entry.setupPage !== undefined}
-              <Link icon={IdeIcon.EXTERNAL} onclick={() => open(entry.setupPage ?? "")} tooltip={entry.setupPage}>
-                {#if entry.hasKeyField}
-                  {translate("api_key_get")}{:else}{translate("api_server_get")}{/if}
-              </Link>
-            {/if}
-            {#if entry.hasKeyField}
-              <Panel class="row">
-                <Label class="name">{translate("jb_api_key")}:</Label>
-                <TextField
-                  class="field"
-                  isPassword
-                  label={translate("jb_api_key")}
-                  onsubmit={() => saveApiKey(entry)}
-                  bind:value={apiKey}
-                />
-                <Button icon={IdeIcon.SAVE} onclick={() => saveApiKey(entry)}>{translate("jb_save")}</Button>
-              </Panel>
-            {/if}
-            {#if entry.fallbackBaseUrl !== undefined}
-              <Panel class="row">
-                <Label class="name">{translate("jb_base_url")}:</Label>
-                <TextField
-                  class="field"
-                  label={translate("jb_base_url")}
-                  oninput={({ value }) => onbaseurl({ agent: entry.agent, address: value })}
-                  placeholder={entry.fallbackBaseUrl}
-                  value={baseUrls[entry.agent] ?? ""}
-                />
-              </Panel>
-            {/if}
-            {@const check = checks[entry.agent]}
+  <LazyRows hasMatch={matcherOf(providerQuery)} items={providers} {keyOf}>
+    {#snippet row(entry, isShown)}
+      {@const action = actionOf(entry)}
+      <AgentRow {entry} {isShown}>
+        <Button icon={action.icon} onclick={action.run}>{action.title}</Button>
+      </AgentRow>
+      <Reveal isOpen={openAgent === entry.agent && isShown}>
+        <Panel class="agent-fields">
+          {#if entry.setupPage !== undefined}
+            <Link icon={IdeIcon.EXTERNAL} onclick={() => open(entry.setupPage ?? "")} tooltip={entry.setupPage}>
+              {#if entry.hasKeyField}
+                {translate("api_key_get")}{:else}{translate("api_server_get")}{/if}
+            </Link>
+          {/if}
+          {#if entry.hasKeyField}
             <Panel class="row">
-              <Button icon={IdeIcon.VERIFY} isEnabled={check !== "pending"} onclick={() => verify(entry)}>{translate("jb_verify")}</Button>
-              {#if entry.hasKeyField && entry.isReady}
-                <Button icon={IdeIcon.CANCEL} onclick={() => disconnect(entry)}>{translate("jb_disconnect")}</Button>
-              {/if}
-              {#if check === "pending"}
-                <Label class="agent-status">{translate("jb_verifying")}</Label>
-              {:else if check !== undefined}
-                <Label class={["agent-status", check.isOk ? "verified" : "failed"]}>{check.message}</Label>
-              {/if}
+              <Label class="name">{translate("jb_api_key")}:</Label>
+              <TextField
+                class="field"
+                isPassword
+                label={translate("jb_api_key")}
+                onsubmit={() => saveApiKey(entry)}
+                bind:value={apiKey}
+              />
+              <Button icon={IdeIcon.SAVE} onclick={() => saveApiKey(entry)}>{translate("jb_save")}</Button>
             </Panel>
+          {/if}
+          {#if entry.fallbackBaseUrl !== undefined}
+            <Panel class="row">
+              <Label class="name">{translate("jb_base_url")}:</Label>
+              <TextField
+                class="field"
+                label={translate("jb_base_url")}
+                oninput={({ value }) => onbaseurl({ agent: entry.agent, address: value })}
+                placeholder={entry.fallbackBaseUrl}
+                value={baseUrls[entry.agent] ?? ""}
+              />
+            </Panel>
+          {/if}
+          {@const check = checks[entry.agent]}
+          <Panel class="row">
+            <Button icon={IdeIcon.VERIFY} isEnabled={check !== "pending"} onclick={() => verify(entry)}>{translate("jb_verify")}</Button>
+            {#if entry.hasKeyField && entry.isReady}
+              <Button icon={IdeIcon.CANCEL} onclick={() => disconnect(entry)}>{translate("jb_disconnect")}</Button>
+            {/if}
+            {#if check === "pending"}
+              <Label class="agent-status">{translate("jb_verifying")}</Label>
+            {:else if check !== undefined}
+              <Label class={["agent-status", check.isOk ? "verified" : "failed"]}>{check.message}</Label>
+            {/if}
           </Panel>
-        </Reveal>
-      {/each}
-    </Panel>
-  </ScrollPane>
+        </Panel>
+      </Reveal>
+    {/snippet}
+  </LazyRows>
 </Panel>
