@@ -9,7 +9,7 @@ import { translate } from "@/shared/src/i18n/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { createSiteSession } from "@/shared/src/node/narration/site-session.ts";
 import type { SiteSession } from "@/shared/src/node/narration/site-session.ts";
-import { converse } from "@/shared/src/node/narration/speech-socket.ts";
+import { converse, NORMAL_CLOSE_CODE } from "@/shared/src/node/narration/speech-socket.ts";
 import type { OpenSocket } from "@/shared/src/node/narration/speech-socket.ts";
 import { ChunkOutcomeKind, failedAttempt } from "@/shared/src/node/narration/voice-client.ts";
 
@@ -255,7 +255,12 @@ async function speakOnce({
         const isComplete = serverMessageSchema.safeParse(parseJson(data)).data?.type === SPEECH_COMPLETE;
         if (!isComplete) {
           message = data;
+          return;
         }
+
+        // The service would hold the socket for five more seconds, with nothing left to send
+        closeCode = NORMAL_CLOSE_CODE;
+        end();
       },
       onBinary(data) {
         packets.push(data);

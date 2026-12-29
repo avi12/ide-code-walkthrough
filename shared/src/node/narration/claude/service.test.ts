@@ -118,7 +118,6 @@ describe("asking Claude over HTTPS", () => {
       handlers.onOpen();
       handlers.onBinary(new Uint8Array([1]));
       handlers.onText(JSON.stringify({ type: "SpeechComplete" }));
-      handlers.onClose(1000);
     });
     expect(
       await askClaude({

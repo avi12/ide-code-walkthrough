@@ -5,6 +5,7 @@ import { decodeOpusPackets } from "@/shared/src/audio/decode-opus.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { sanitizeText } from "@/shared/src/narration/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import { NORMAL_CLOSE_CODE } from "@/shared/src/node/narration/speech-socket.ts";
 import { spokenWav } from "@/shared/src/node/narration/spoken-wav.ts";
 import { failedAttempt, refusedOutcome, signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
 import type { ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
@@ -17,8 +18,7 @@ import { askClaude, ClaudeAnswerKind } from "./service.ts";
 import type { ClaudeAnswer, ClaudeRequest } from "./service.ts";
 import { claudeVoices } from "./voices.ts";
 
-/** The close code that ends a clip, and the one with which the service refuses a request it will not take. */
-const NORMAL_CLOSE_CODE = 1000;
+/** The close code with which the service refuses a request it will not take. */
 const REFUSED_REQUEST_CLOSE_CODE = 1003;
 const MAX_SERVER_MESSAGE_LENGTH = 200;
 
