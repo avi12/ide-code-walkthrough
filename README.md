@@ -82,7 +82,7 @@ cd vscode && bun run dev               # VS Code
 ## Build
 
 ```
-bun run build:renderer                                   # native helpers (diagram renderer, speech-to-text)
+bun run build:renderer                                   # native helpers (diagram renderer, clip player, speech-to-text)
 bun run --filter code-walkthrough-jetbrains package      # JetBrains plugin (.zip)
 bun run --filter code-walkthrough-vscode package         # VS Code extension (.vsix)
 ```

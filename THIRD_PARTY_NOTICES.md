@@ -23,10 +23,10 @@ The icons by Microsoft in `@vscode/codicons` are © Microsoft Corporation, licen
 
 ## Native helpers (Rust)
 
-The diagram renderer (`shared/native`) and speech to text (`shared/speech`) are built from crates whose licenses `cargo deny check` limits to: Apache-2.0 (with or without the LLVM exception), MIT,
+The diagram renderer (`shared/native`), the clip player (`shared/playback`) and speech to text (`shared/speech`) are built from crates whose licenses `cargo deny check` limits to: Apache-2.0 (with or without the LLVM exception), MIT,
 BSD-2-Clause, BSD-3-Clause, ISC, Zlib, Unicode-3.0, CC0-1.0, MPL-2.0, BSL-1.0 and CDLA-Permissive-2.0. The main ones:
 [mermaid-rs-renderer](https://crates.io/crates/mermaid-rs-renderer), [candle](https://github.com/huggingface/candle)
-(Apache-2.0 or MIT), [cpal](https://github.com/RustAudio/cpal) (Apache-2.0), [tokenizers](https://github.com/huggingface/tokenizers)
+(Apache-2.0 or MIT), [cpal](https://github.com/RustAudio/cpal) (Apache-2.0), [hound](https://github.com/ruuda/hound) (Apache-2.0), [tokenizers](https://github.com/huggingface/tokenizers)
 (Apache-2.0), [rustls](https://github.com/rustls/rustls) (Apache-2.0, ISC or MIT) and [serde](https://serde.rs)
 (Apache-2.0 or MIT)
 

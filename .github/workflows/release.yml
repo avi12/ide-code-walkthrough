@@ -57,6 +57,7 @@ jobs:
         with:
           workspaces: |
             ide-code-walkthrough/shared/native
+            ide-code-walkthrough/shared/playback
             ide-code-walkthrough/shared/speech
       - name: Cache the JetBrains IDE intellij-svelte builds against
         uses: actions/cache@v5
