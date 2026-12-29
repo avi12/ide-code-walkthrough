@@ -74,7 +74,6 @@
     send,
     onFailure: reportClipFailure
   });
-  const listen = answers.listen.bind(answers);
   onDestroy(() => answers.dispose());
 
   $effect(() => {
@@ -93,8 +92,8 @@
       showVoiceTyping(next) {
         voiceTyping = next;
       },
-      showAnswerNarration: answers.showNarration.bind(answers),
-      showAnswerNarrationFailed: answers.showFailure.bind(answers)
+      showAnswerNarration: narration => answers.showNarration(narration),
+      showAnswerNarrationFailed: failure => answers.showFailure(failure)
     });
     // The native parts ask for their state themselves, so they show even where the IDE's browser cannot run
     queueMicrotask(() => send({ type: WalkthroughMessage.READY }));
@@ -118,7 +117,13 @@
           <Markdown {send} source={translate(EMPTY_CHAT_TEXT)} />
         {/if}
         {#each view.turns as turn (turn.id)}
-          <Turn answer={answers.states.find(answer => answer.turn === turn.id)} {listen} {send} {turn} {view} />
+          <Turn
+            answer={answers.states.find(answer => answer.turn === turn.id)}
+            listen={id => answers.listen(id)}
+            {send}
+            {turn}
+            {view}
+          />
         {/each}
         <Activity {send} {view} />
       </Panel>
