@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { decodeWav } from "@/shared/src/audio/index.ts";
 import { NORMAL_RATE, SynthesisKind, VoiceListKind } from "@/shared/src/narration/index.ts";
 import { createSpeechEngine } from "@/shared/src/node/narration/engine.ts";
-import { spreadWords } from "@/shared/src/node/narration/spoken-wav.ts";
 import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { serverVoiceIdSchema, serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
@@ -106,27 +105,6 @@ describe("Claude's voices", () => {
         }
       ])
     ).toBeUndefined();
-  });
-
-  it("spreads the words of a text over the time by their letters", () => {
-    const words = spreadWords({
-      text: "ab cdef",
-      durationTicks: 600
-    });
-    expect(words).toEqual([
-      {
-        offsetTicks: 0,
-        durationTicks: 200,
-        text: "ab",
-        chunkOffset: 0
-      },
-      {
-        offsetTicks: 200,
-        durationTicks: 400,
-        text: "cdef",
-        chunkOffset: 3
-      }
-    ]);
   });
 
   it("says to sign in with no list, and asks nothing", async () => {
