@@ -46,19 +46,17 @@ const START = {
 };
 
 function claude({
-  organizations = [CHATTING],
+  cookies = {},
   socketPath = () => new Response("", { status: 400 })
 }: {
-  organizations?: readonly object[];
+  cookies?: Readonly<Record<string, string>>;
   socketPath?: () => Response;
 } = {}) {
   return fakeSession({
-    cookies: {
-      lastActiveOrg: "org-2"
-    },
+    cookies,
     answer({ path }) {
       if (path === "/api/organizations") {
-        return Response.json(organizations);
+        return Response.json([CHATTING]);
       }
 
       return path.startsWith("/api/ws/") ? socketPath() : Response.json(START);
@@ -111,14 +109,10 @@ describe("asking Claude over HTTPS", () => {
   });
 
   it("gathers a clip from the socket, for the organization in use", async () => {
-    const { session } = claude({
-      organizations: [
-        CHATTING,
-        {
-          uuid: "org-2",
-          capabilities: ["chat"]
-        }
-      ]
+    const { session, asked } = claude({
+      cookies: {
+        lastActiveOrg: "org-2"
+      }
     });
     const { openSocket, urls } = socketThat(handlers => {
       handlers.onOpen();
@@ -139,6 +133,7 @@ describe("asking Claude over HTTPS", () => {
     });
     expect(urls[0]?.protocol).toBe("wss:");
     expect(urls[0]?.searchParams.get("organization_uuid")).toBe("org-2");
+    expect(asked).toEqual([]);
   });
 
   it("asks again without naming a backend the service does not know", async () => {
@@ -151,7 +146,7 @@ describe("asking Claude over HTTPS", () => {
     expect(urls.map(url => url.searchParams.has("speech_backend"))).toEqual([true, false]);
   });
 
-  it("says when a turned-down socket is a check for robots, and stays signed in", async () => {
+  it("says when a turned-down socket is a check for robots, and offers to sign in again", async () => {
     const { session } = claude({
       socketPath: () =>
         new Response("", {
@@ -169,11 +164,29 @@ describe("asking Claude over HTTPS", () => {
         openSocket
       })
     ).toEqual({ kind: ClaudeAnswerKind.CHALLENGED });
+    expect(await session.isSignedIn()).toBe(false);
+  });
+
+  it("keeps a sign-in when only the request was refused", async () => {
+    const { session } = fakeSession({ answer: () => new Response("{}", { status: 403 }) });
+    expect(
+      await askClaude({
+        session,
+        request: {
+          kind: "voices"
+        }
+      })
+    ).toEqual({
+      kind: ClaudeAnswerKind.FAILED,
+      reason: "status 403"
+    });
     expect(await session.isSignedIn()).toBe(true);
   });
 
   it("drops a sign-in claude.ai no longer takes", async () => {
-    const { session } = fakeSession({ answer: () => new Response("{}", { status: 403 }) });
+    const { session } = fakeSession({
+      answer: () => new Response('{"error_code":"account_session_invalid"}', { status: 403 })
+    });
     expect(
       await askClaude({
         session,

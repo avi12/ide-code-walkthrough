@@ -1,5 +1,6 @@
 import { translate } from "@/shared/src/i18n/index.ts";
 import { VOICE_PREFIXES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import type { SiteSession } from "@/shared/src/node/narration/site-session.ts";
 import { genderOf, serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import type { ServerVoice, ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
@@ -55,9 +56,11 @@ export function readClaudeVoices(answer: ClaudeAnswer) {
   }
 }
 
-export async function fetchClaudeVoices() {
+/** The account's voices. claude.ai lists them only to a browser, so in practice that is while signing in. */
+export async function fetchClaudeVoices(session: SiteSession = claudeSession) {
   return readClaudeVoices(
     await askClaude({
+      session,
       request: {
         kind: "voices"
       }
@@ -69,5 +72,5 @@ export async function fetchClaudeVoices() {
 export const claudeVoices = createVoiceListStore({
   provider: VoiceProvider.CLAUDE,
   isSignedIn: claudeSession.isSignedIn,
-  fetch: fetchClaudeVoices
+  fetch: () => fetchClaudeVoices()
 });

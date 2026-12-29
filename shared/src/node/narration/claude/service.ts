@@ -23,6 +23,8 @@ const ORGANIZATION_COOKIE = "lastActiveOrg";
 /** What the setting that holds the voices is called in the hashed list of the app's settings. */
 const VOICES_SETTING = "3144359428";
 const SPEECH_COMPLETE = "SpeechComplete";
+/** What an answer to a sign-in that has ended says. */
+const ENDED_SESSION = "account_session_invalid";
 const SILENCE_MS = 30_000;
 /** The service does not know the backend it was told to use. */
 const UNKNOWN_BACKEND_CLOSE_CODE = 4421;
@@ -115,47 +117,57 @@ export const claudeSession = createSiteSession({
   origin: CLAUDE_ORIGIN
 });
 
-/** The organization that chats; with several, only the site's own cookie says which is in use, and none is guessed. */
-async function findOrganization(session: SiteSession) {
-  const response = await session.request({ path: ORGANIZATIONS_PATH });
+/** Why claude.ai did not do what it was asked; undefined when it did. */
+async function refusalOf({ session, response }: { session: SiteSession; response: Response | undefined }) {
   if (response === undefined) {
     return { kind: ClaudeAnswerKind.SIGNED_OUT } satisfies ClaudeAnswer;
+  }
+
+  if (response.ok) {
+    return undefined;
   }
 
   if (isRobotCheck(response)) {
     return { kind: ClaudeAnswerKind.CHALLENGED } satisfies ClaudeAnswer;
   }
 
-  const isSignedOut = response.status === HttpStatus.UNAUTHORIZED || response.status === HttpStatus.FORBIDDEN;
+  const isSignedOut = response.status === HttpStatus.UNAUTHORIZED || (await response.text()).includes(ENDED_SESSION);
   if (isSignedOut) {
     // The sign-in is no longer good: without it, the settings offer to sign in again
     await session.forget();
     return { kind: ClaudeAnswerKind.SIGNED_OUT } satisfies ClaudeAnswer;
   }
 
-  if (!response.ok) {
-    return {
-      kind: ClaudeAnswerKind.FAILED,
-      reason: `status ${response.status}`
-    } satisfies ClaudeAnswer;
+  return {
+    kind: ClaudeAnswerKind.FAILED,
+    reason: `status ${response.status}`
+  } satisfies ClaudeAnswer;
+}
+
+/** The organization in use, by the site's own cookie; without one, the only one that chats, and none is guessed. */
+async function findOrganization(session: SiteSession) {
+  const active = await session.cookie(ORGANIZATION_COOKIE);
+  if (active !== undefined) {
+    return active;
   }
 
-  const organizations = organizationsSchema.parse(await response.json());
+  const response = await session.request({ path: ORGANIZATIONS_PATH });
+  const refusal = await refusalOf({
+    session,
+    response
+  });
+  if (refusal !== undefined) {
+    return refusal;
+  }
+
+  const organizations = organizationsSchema.parse(await response?.json());
   const chatting = organizations.filter(({ capabilities }) => capabilities.includes(CHAT_CAPABILITY));
   const [first] = chatting;
   if (first === undefined) {
     return { kind: ClaudeAnswerKind.REFUSED } satisfies ClaudeAnswer;
   }
 
-  if (chatting.length === 1) {
-    return first.uuid;
-  }
-
-  const active = await session.cookie(ORGANIZATION_COOKIE);
-  return (
-    chatting.find(({ uuid }) => uuid === active)?.uuid ??
-    ({ kind: ClaudeAnswerKind.SEVERAL_ORGANIZATIONS } satisfies ClaudeAnswer)
-  );
+  return chatting.length === 1 ? first.uuid : ({ kind: ClaudeAnswerKind.SEVERAL_ORGANIZATIONS } satisfies ClaudeAnswer);
 }
 
 /** The voices in what claude.ai tells its apps as they start. */
@@ -173,25 +185,14 @@ async function listVoices({ session, organization }: { session: SiteSession; org
     ["include_system_prompts", "false"]
   ]);
   const response = await session.request({ path: `/edge-api/bootstrap/${organization}/app_start?${query}` });
-  if (response === undefined) {
-    return { kind: ClaudeAnswerKind.SIGNED_OUT } satisfies ClaudeAnswer;
-  }
-
-  if (isRobotCheck(response)) {
-    return { kind: ClaudeAnswerKind.CHALLENGED } satisfies ClaudeAnswer;
-  }
-
-  return (
-    response.ok
-      ? {
-          kind: ClaudeAnswerKind.VOICES,
-          languages: languagesIn(await response.json())
-        }
-      : {
-          kind: ClaudeAnswerKind.FAILED,
-          reason: `app_start ${response.status}`
-        }
-  ) satisfies ClaudeAnswer;
+  const refusal = await refusalOf({
+    session,
+    response
+  });
+  return (refusal ?? {
+    kind: ClaudeAnswerKind.VOICES,
+    languages: languagesIn(await response?.json())
+  }) satisfies ClaudeAnswer;
 }
 
 interface Speech {
@@ -275,9 +276,20 @@ async function speakOnce({
   }
 
   // A socket that is turned down does not say why, and the same address asked plainly does
-  const turnedDown = failure.isDropped ? await session.request({ path: target }) : undefined;
-  if (turnedDown !== undefined && isRobotCheck(turnedDown)) {
-    return { kind: ClaudeAnswerKind.CHALLENGED } satisfies ClaudeAnswer;
+  const refusal = failure.isDropped
+    ? await refusalOf({
+        session,
+        response: await session.request({ path: target })
+      })
+    : undefined;
+  if (refusal?.kind === ClaudeAnswerKind.CHALLENGED) {
+    // The socket takes a good sign-in and meets any other with this check, so a new one is what may help
+    await session.forget();
+  }
+
+  const isExplained = refusal !== undefined && refusal.kind !== ClaudeAnswerKind.FAILED;
+  if (isExplained) {
+    return refusal;
   }
 
   return {

@@ -12,6 +12,7 @@ export async function signInToClaude(signal?: AbortSignal) {
       signedInUrl: SIGNED_IN_URL,
       session: claudeSession,
       read: fetchClaudeVoices,
+      isReadInBrowser: true,
       signal
     })
   );
