@@ -5,8 +5,7 @@ local.properties
 dist/
 vscode/out/
 vscode/assets/native/
-shared/native/target/
-shared/speech/target/
+shared/*/target/
 vscode/*.vsix
 vscode/CHANGELOG.md
 .claude/worktrees/
