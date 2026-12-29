@@ -4,12 +4,13 @@
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { ICON_FOLDER } from "@/jetbrains/src/view/art/icon-art.ts";
   import { providerIconFile } from "@/jetbrains/src/view/art/provider-art.ts";
-  import { Button, ComboBox, Label, Panel, Reveal } from "intellij-svelte/components";
+  import { Button, ComboBox, Label, Panel, Reveal, TextField } from "intellij-svelte/components";
   import { runtime } from "intellij-svelte/web-apis";
   import type { SettingsForm, VoiceCatalog } from "#core";
 
   // Whose voice, as Edge+ asks it in Edge: a provider with its logo, then that provider's voices alone. Any provider
-  // can be picked; one with no voices yet says how to get them, and the voice in use stays until it has one
+  // can be picked; one with no voices yet says how to get them, and the voice in use stays until it has one.
+  // A provider with voices in many languages has too many to scroll through, so its fields are typed in
   const { form, voice, catalog, onpick, reloadCatalog }: {
     form: SettingsForm;
     /** The saved one. */
@@ -65,6 +66,8 @@
       ]
       : listedVoices
   );
+
+  const voiceInUse = $derived(voices.find(choice => choice.name === voice)?.item.text ?? "");
 
   interface SignInFailure {
     readonly company: VoiceProvider;
@@ -124,6 +127,13 @@
     onpick(picked);
   }
 
+  /** Text that is no voice picks nothing: the field goes back to the one in use by itself. */
+  function pickListed(choice: (typeof voices)[number] | undefined) {
+    if (choice !== undefined) {
+      pickVoice(choice.name);
+    }
+  }
+
   function pickProvider(picked: VoiceProvider) {
     if (picked === providerInUse) {
       browsed = undefined;
@@ -173,32 +183,39 @@
   <Reveal isOpen={hasLanguageField}>
     <Panel class="row language">
       <Label class="name">{translate("jb_language")}:</Label>
-      <ComboBox
+      <TextField
         class="field"
-        isSearchable
-        items={languages.map(language => language.label)}
         label={translate("jb_language")}
-        onchange={({ selectedIndex }) => pickLanguage(languages[selectedIndex])}
-        selectedIndex={languages.findIndex(language => language.id === group)}
+        onsubmit={({ value }) => pickLanguage(languages.find(language => language.label === value))}
+        placeholder={translate("voice_language_placeholder")}
+        suggestions={languages.map(language => language.label)}
+        value={languages.find(language => language.id === group)?.label ?? ""}
       />
     </Panel>
   </Reveal>
   <Panel class="row">
     <Label class="name">{translate("jb_voice")}:</Label>
-    <ComboBox
-      class="field"
-      isCutOffValueInTooltip
-      isEnabled={voices.length > 0}
-      items={voices.length > 0 ? voices.map(choice => choice.item) : [emptyHint]}
-      label={translate("jb_voice")}
-      onchange={({ selectedIndex }) => {
-        const picked = voices[selectedIndex];
-        if (picked !== undefined) {
-          pickVoice(picked.name);
-        }
-      }}
-      selectedIndex={voices.length > 0 ? voices.findIndex(choice => choice.name === voice) : 0}
-    />
+    {#if hasLanguageField}
+      <TextField
+        class="field"
+        label={translate("jb_voice")}
+        onsubmit={({ value }) => pickListed(voices.find(choice => choice.item.text === value))}
+        placeholder={translate("voice_voice_placeholder")}
+        suggestions={voices.map(choice => choice.item.text)}
+        tooltip={voiceInUse}
+        value={voiceInUse}
+      />
+    {:else}
+      <ComboBox
+        class="field"
+        isCutOffValueInTooltip
+        isEnabled={voices.length > 0}
+        items={voices.length > 0 ? voices.map(choice => choice.item) : [emptyHint]}
+        label={translate("jb_voice")}
+        onchange={({ selectedIndex }) => pickListed(voices[selectedIndex])}
+        selectedIndex={voices.length > 0 ? voices.findIndex(choice => choice.name === voice) : 0}
+      />
+    {/if}
   </Panel>
   {#if canSignIn}
     <Panel class="row sign-in">
