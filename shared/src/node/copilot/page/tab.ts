@@ -71,6 +71,15 @@ export async function openTab({
   });
   return {
     send,
-    evaluate
+    evaluate,
+    /** Closes this page, so a reused browser is not left holding one per read. */
+    async close() {
+      await devtools.send({
+        method: "Target.closeTarget",
+        params: {
+          targetId
+        }
+      });
+    }
   };
 }

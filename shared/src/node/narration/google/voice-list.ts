@@ -117,21 +117,25 @@ export async function readGoogleVoices({ devtools, locale }: { devtools: Devtool
     devtools,
     url: GEMINI_URL
   });
-  const script = listScript(listsFor(locale));
-  const deadline = Date.now() + READ_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    await sleep(STEP_MS);
-    // A page still on its way somewhere drops the script, which is then run again
-    const { data: answers } = pageAnswerSchema.safeParse(await tab.evaluate(script).catch(() => {}));
-    if (answers === SIGNED_OUT) {
-      return undefined;
+  try {
+    const script = listScript(listsFor(locale));
+    const deadline = Date.now() + READ_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      await sleep(STEP_MS);
+      // A page still on its way somewhere drops the script, which is then run again
+      const { data: answers } = pageAnswerSchema.safeParse(await tab.evaluate(script).catch(() => {}));
+      if (answers === SIGNED_OUT) {
+        return undefined;
+      }
+
+      const voices = mergeLists(answers ?? []);
+      if (voices !== undefined) {
+        return voices;
+      }
     }
 
-    const voices = mergeLists(answers ?? []);
-    if (voices !== undefined) {
-      return voices;
-    }
+    throw new Error("Gemini's page gave no list of voices");
+  } finally {
+    await tab.close();
   }
-
-  throw new Error("Gemini's page gave no list of voices");
 }

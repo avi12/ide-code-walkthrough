@@ -52,18 +52,55 @@ function signInBrowser() {
   return browser;
 }
 
-/** Runs `read` in a browser nobody sees, on the profile the sign-ins are kept in. */
+/** How long the unseen browser is kept ready after a read, before it is closed, so a burst of reads shares one. */
+const IDLE_CLOSE_MS = 60_000;
+
+/** The one unseen browser, kept alive between reads: a play reuses it instead of starting a browser each time. */
+let openBrowser: Devtools | undefined;
+let idleClose: ReturnType<typeof setTimeout> | undefined;
+
+function stopIdleClose() {
+  if (idleClose !== undefined) {
+    clearTimeout(idleClose);
+    idleClose = undefined;
+  }
+}
+
+/** Closes the kept browser now; the next read starts a fresh one, so cookies a sign-in saved are picked up. */
+async function closeOpenBrowser() {
+  stopIdleClose();
+  const closing = openBrowser;
+  openBrowser = undefined;
+  // Closed through the browser, which lets it save the cookies the next one starts from
+  await closing?.close();
+}
+
+function keepReady() {
+  stopIdleClose();
+  idleClose = setTimeout(() => {
+    inTurn(closeOpenBrowser).catch(() => undefined);
+  }, IDLE_CLOSE_MS);
+  idleClose.unref();
+}
+
+/** Runs `read` in a browser nobody sees, on the profile the sign-ins are kept in; the browser is reused across reads. */
 export function readSignedIn<Result>(read: ReadSignedIn<Result>) {
   return inTurn(async () => {
-    const devtools = launchDevtools({
+    stopIdleClose();
+    openBrowser ??= launchDevtools({
       browser: signInBrowser(),
       args: [...SIGN_IN_ARGS, ...UNSEEN_ARGS, "about:blank"]
     });
     try {
-      return await read(devtools);
+      return await read(openBrowser);
+    } catch (error) {
+      // The browser may be why it failed (closed or died), so the next read starts a fresh one
+      await closeOpenBrowser();
+      throw error;
     } finally {
-      // Closed through the browser, which lets it save the cookies the next one starts from
-      await devtools.close();
+      if (openBrowser !== undefined) {
+        keepReady();
+      }
     }
   });
 }
@@ -87,6 +124,8 @@ export async function signInInBrowser<Result>({
 }) {
   const giveUp = AbortSignal.timeout(GIVE_UP_MS);
   await inTurn(async () => {
+    // Free the profile for the sign-in window, and drop the kept reader so the read after picks up the new cookies
+    await closeOpenBrowser();
     await forgetVisits(SIGN_IN_PROFILE);
     await browserWindowClosed({
       browser: signInBrowser(),
@@ -109,10 +148,14 @@ export async function signInInBrowser<Result>({
 
 /** Signs out of every service's browser at once: the profile, and so Google's cookies in it, is deleted. */
 export function forgetSignIns() {
-  return rm(SIGN_IN_PROFILE, {
-    recursive: true,
-    force: true,
-    maxRetries: DELETE_RETRIES,
-    retryDelay: DELETE_DELAY_MS
+  return inTurn(async () => {
+    // The kept browser holds the profile open, so close it before the files are deleted
+    await closeOpenBrowser();
+    return rm(SIGN_IN_PROFILE, {
+      recursive: true,
+      force: true,
+      maxRetries: DELETE_RETRIES,
+      retryDelay: DELETE_DELAY_MS
+    });
   });
 }

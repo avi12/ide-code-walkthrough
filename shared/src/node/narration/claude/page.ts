@@ -146,13 +146,17 @@ export async function askClaude({ devtools, request }: { devtools: Devtools; req
     devtools,
     url: PLAIN_PAGE_URL
   });
-  const deadline = Date.now() + OPEN_TIMEOUT_MS;
-  while ((await tab.evaluate("location.host").catch(() => {})) !== CLAUDE_HOST) {
-    if (Date.now() > deadline) {
-      throw new Error(`${CLAUDE_HOST} did not open`);
-    }
+  try {
+    const deadline = Date.now() + OPEN_TIMEOUT_MS;
+    while ((await tab.evaluate("location.host").catch(() => {})) !== CLAUDE_HOST) {
+      if (Date.now() > deadline) {
+        throw new Error(`${CLAUDE_HOST} did not open`);
+      }
 
-    await sleep(STEP_MS);
+      await sleep(STEP_MS);
+    }
+    return answerSchema.parse(await tab.evaluate(askScript(request)));
+  } finally {
+    await tab.close();
   }
-  return answerSchema.parse(await tab.evaluate(askScript(request)));
 }

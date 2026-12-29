@@ -115,20 +115,24 @@ export async function askChatGpt({
     // The site checks for robots, and a check is to be met as what this is, never worked around
     isOpenlyHeadless: true
   });
-  const deadline = Date.now() + OPEN_TIMEOUT_MS;
-  while ((await tab.evaluate("location.host").catch(() => {})) !== CHATGPT_HOST) {
-    if (Date.now() > deadline) {
-      throw new Error(`${CHATGPT_HOST} did not open`);
-    }
+  try {
+    const deadline = Date.now() + OPEN_TIMEOUT_MS;
+    while ((await tab.evaluate("location.host").catch(() => {})) !== CHATGPT_HOST) {
+      if (Date.now() > deadline) {
+        throw new Error(`${CHATGPT_HOST} did not open`);
+      }
 
-    await sleep(STEP_MS);
+      await sleep(STEP_MS);
+    }
+    return answerSchema.parse(
+      await tab.evaluate(
+        askScript({
+          text,
+          voice
+        })
+      )
+    );
+  } finally {
+    await tab.close();
   }
-  return answerSchema.parse(
-    await tab.evaluate(
-      askScript({
-        text,
-        voice
-      })
-    )
-  );
 }
