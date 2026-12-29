@@ -5,6 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { z } from "zod";
 
+import { translate } from "@/shared/src/i18n/index.ts";
 import type { Devtools } from "@/shared/src/node/copilot/page/devtools.ts";
 import { openTab } from "@/shared/src/node/copilot/page/tab.ts";
 
@@ -53,7 +54,7 @@ function askScript(text: string | undefined) {
     const signal = AbortSignal.timeout(${ANSWER_TIMEOUT_MS});
     const failed = response => response.status === 401
       ? { kind: "${AnswerKind.SIGNED_OUT}" }
-      : { kind: "${AnswerKind.FAILED}", reason: response.headers.has("cf-mitigated") ? "robot check" : "status " + response.status };
+      : { kind: "${AnswerKind.FAILED}", reason: response.headers.has("cf-mitigated") ? ${JSON.stringify(translate("voices_robot_check"))} : "status " + response.status };
     try {
       const session = await fetch("/api/auth/session", { cache: "no-store", signal });
       if (!session.ok) return failed(session);

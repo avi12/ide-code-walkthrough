@@ -1423,6 +1423,9 @@
   "voices_sign_in_no_browser": {
     "message": "il faut Microsoft Edge, Google Chrome, Chromium ou Brave"
   },
+  "voices_robot_check": {
+    "message": "le site veut vérifier que ce n’est pas un robot qui demande, et Code Walkthrough ne peut pas y répondre à votre place"
+  },
   "voices_sign_in_nobody": {
     "message": "personne n'était connecté à la fermeture de la fenêtre"
   },

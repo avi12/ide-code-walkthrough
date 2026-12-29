@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { HttpMethod, HttpOutcomeKind, HttpStatus, send } from "@/shared/src/agent/api/transports/http.ts";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
+import { translate } from "@/shared/src/i18n/index.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
 
 import { CHAT_CAPABILITY, LAST_ORGANIZATION_COOKIE, ORGANIZATIONS_URL } from "./constants.ts";
@@ -50,7 +51,10 @@ export function chooseOrganization({
   return chatting.find(({ uuid }) => cookies.includes(`${LAST_ORGANIZATION_COOKIE}=${uuid}`))?.uuid;
 }
 
-/** What claude.ai answers this session at `url`; undefined when it answers anything but that. */
+/**
+ * What claude.ai answers this session at `url`; undefined when it answers anything but that. A check for robots is told
+ * as one, since a signed-in listener would otherwise be told to sign in: it is never answered or worked around.
+ */
 export async function fetchSignedIn({ url, session }: { url: string; session: BrowserSession }) {
   const outcome = await send({
     url,
@@ -59,6 +63,11 @@ export async function fetchSignedIn({ url, session }: { url: string; session: Br
     timeoutMs: LOOKUP_TIMEOUT_MS,
     retry: RETRY_POLICIES.request
   });
+  const isRobotCheck = outcome.kind === HttpOutcomeKind.RESPONSE && outcome.isRobotCheck;
+  if (isRobotCheck) {
+    throw new Error(translate("voices_robot_check"));
+  }
+
   const isAnswered = outcome.kind === HttpOutcomeKind.RESPONSE && outcome.status === HttpStatus.OK;
   return isAnswered ? outcome.body : undefined;
 }

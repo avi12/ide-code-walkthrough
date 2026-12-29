@@ -35,6 +35,8 @@ export type HttpOutcome =
       readonly status: number;
       readonly body: string;
       readonly retryAfterMs?: number;
+      /** The site answered with a check for robots in place of what was asked. */
+      readonly isRobotCheck: boolean;
     }
   | { readonly kind: typeof HttpOutcomeKind.TIMEOUT }
   | { readonly kind: typeof HttpOutcomeKind.CANCELLED }
@@ -119,6 +121,8 @@ async function exchange(spec: HttpRequestSpec) {
       kind: HttpOutcomeKind.RESPONSE,
       status: response.status,
       body: await response.text(),
+      // https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/
+      isRobotCheck: response.headers.get("cf-mitigated") === "challenge",
       ...(pause === undefined ? {} : { retryAfterMs: pause })
     } satisfies HttpOutcome;
   } catch (error) {

@@ -1434,6 +1434,10 @@
     "message": "it needs Microsoft Edge, Google Chrome, Chromium or Brave",
     "description": "The reason at the end of voices_sign_in_failed"
   },
+  "voices_robot_check": {
+    "message": "the site wants to check that no robot is asking, and Code Walkthrough can't answer that for you",
+    "description": "The reason at the end of voices_sign_in_failed and narration_chatgpt_failed"
+  },
   "voices_sign_in_nobody": {
     "message": "nobody was signed in when the window closed",
     "description": "The reason at the end of voices_sign_in_failed"

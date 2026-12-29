@@ -1417,6 +1417,9 @@
   "voices_sign_in_no_browser": {
     "message": "נדרש Microsoft Edge, Google Chrome, Chromium או Brave"
   },
+  "voices_robot_check": {
+    "message": "האתר מבקש לוודא שלא רובוט פונה אליו, ו-Code Walkthrough לא יכול לענות על כך במקומכם"
+  },
   "voices_sign_in_nobody": {
     "message": "אף אחד לא היה מחובר כשהחלון נסגר"
   },

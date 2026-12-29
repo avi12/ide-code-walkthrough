@@ -152,7 +152,13 @@ export function createClaudeClient({
 } = {}) {
   async function synthesize({ text, voice, signal }: Omit<ChunkRequest, "rate">) {
     const session = await store.load();
-    const organization = session === undefined ? undefined : await findOrganization(session);
+    let organization: string | undefined;
+    try {
+      organization = session === undefined ? undefined : await findOrganization(session);
+    } catch (error) {
+      return failedAttempt({ reason: translate("narration_claude_failed", errorText(error)) }).outcome;
+    }
+
     if (session === undefined || organization === undefined) {
       return failedAttempt({ reason: signedOutReason(VoiceProvider.CLAUDE) }).outcome;
     }
