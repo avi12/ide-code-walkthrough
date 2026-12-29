@@ -8,11 +8,13 @@
 </script>
 
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { followIdeLanguage } from "@/jetbrains/src/ide/language.ts";
+  import { shownSettings } from "@/jetbrains/src/view/memory/swap-memory.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { CheckBox, Label, Panel } from "intellij-svelte/components";
   import { CONFIG_KEYS } from "#core";
-  import type { AgentEntry, FormValues, SaveSetting, SettingsForm, VoiceCatalog } from "#core";
+  import type { SaveSetting, SettingsForm } from "#core";
 
   import AgentsSection from "@/jetbrains/entrypoints/shared/settings/AgentsSection.svelte";
   import NarrationSection from "@/jetbrains/entrypoints/shared/settings/NarrationSection.svelte";
@@ -22,11 +24,28 @@
 
   followIdeLanguage();
 
+  const PAGE = "settings";
+
   // Each is replaced whole, never changed in place
-  let form = $state.raw<SettingsForm>();
-  let values = $state.raw<FormValues>();
-  let agents = $state.raw<readonly AgentEntry[]>([]);
-  let catalog = $state.raw<VoiceCatalog>();
+  const left = shownSettings.take(PAGE);
+  let form = $state.raw(left?.form);
+  let values = $state.raw(left?.values);
+  let agents = $state.raw(left?.agents ?? []);
+  let catalog = $state.raw(left?.catalog);
+  let providerIcons = $state.raw(left?.providerIcons);
+  // A hot swap makes this page anew: the next one goes on from what is on screen, not from an empty page
+  onDestroy(() => {
+    shownSettings.keep({
+      name: PAGE,
+      value: {
+        form,
+        values,
+        agents,
+        catalog,
+        providerIcons
+      }
+    });
+  });
 
   async function load(settings: SettingsForm) {
     form = settings;
@@ -75,7 +94,7 @@
   }
 
   async function reloadAgents() {
-    agents = (await form?.agents()) ?? [];
+    [agents = [], providerIcons] = await Promise.all([form?.agents(), form?.providerIcons()]);
   }
 
   async function reloadCatalog() {
@@ -86,7 +105,7 @@
 <Panel class="form">
   {#if form && values}
     <AgentsSection {agents} baseUrls={values.baseUrls} {form} onbaseurl={chooseBaseUrl} onkeyschange={reloadAgents} />
-    <NarrationSection {catalog} {form} {reloadCatalog} {save} {values} />
+    <NarrationSection {catalog} {form} {providerIcons} {reloadCatalog} {save} {values} />
     <VoiceSection {save} {values} />
 
     <Panel class="apart">
@@ -250,6 +269,12 @@
     margin-left: 121px;
   }
 
+  .form :global(.playback) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
   /* The language folds away with the space under it, so the rows around it keep one distance */
   .form :global(.voice-fields) {
     display: flex;
@@ -258,10 +283,6 @@
 
   .form :global(.voice-fields .language) {
     padding-bottom: 6px;
-  }
-
-  .form :global(.voice-fields .sign-in) {
-    padding-top: 6px;
   }
 
   .form :global(.voice-fields .help) {

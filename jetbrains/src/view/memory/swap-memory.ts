@@ -1,4 +1,7 @@
+import type { VoiceCatalog, VoiceProvider } from "@ide-code-walkthrough/shared";
 import type { StepView } from "@ide-code-walkthrough/shared/protocol";
+
+import type { AgentEntry, FormValues, ProviderIcons, SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 
 /** How long after a component went away its successor still counts as the same one */
 const SWAPPED_WITHIN_MS = 2000;
@@ -47,3 +50,15 @@ export const leftRuns = {
 export const openPopups = createSwapMemory<boolean>();
 /** The step the card showed, so a new card is not blank while it asks the host again */
 export const shownSteps = createSwapMemory<StepView | undefined>();
+
+/** What the Settings page shows, which a new page starts from while it reads everything again. */
+export interface ShownSettings {
+  readonly form: SettingsForm | undefined;
+  readonly values: FormValues | undefined;
+  readonly agents: readonly AgentEntry[];
+  readonly catalog: VoiceCatalog | undefined;
+  readonly providerIcons: ProviderIcons | undefined;
+}
+export const shownSettings = createSwapMemory<ShownSettings>();
+/** The voices' company picked on the Settings page while it has no voice to use */
+export const browsedProviders = createSwapMemory<VoiceProvider | undefined>();

@@ -6,7 +6,7 @@
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { CheckBox, Label, Panel, Reveal, Slider, TextField } from "intellij-svelte/components";
   import { CONFIG_KEYS, PreviewKind } from "#core";
-  import type { FormValues, Preview, SaveSetting, SettingsForm, VoiceCatalog } from "#core";
+  import type { FormValues, Preview, ProviderIcons, SaveSetting, SettingsForm, VoiceCatalog } from "#core";
 
   import IconButton from "@/jetbrains/entrypoints/shared/common/IconButton.svelte";
   import PreviewPlayer from "@/jetbrains/entrypoints/shared/common/PreviewPlayer.svelte";
@@ -14,10 +14,11 @@
   import VoiceFields from "@/jetbrains/entrypoints/shared/settings/VoiceFields.svelte";
 
   // Reading the steps aloud: whether, in which voice, how fast, and a sample to hear it by
-  const { form, values, catalog, save, reloadCatalog }: {
+  const { form, values, catalog, providerIcons, save, reloadCatalog }: {
     form: SettingsForm;
     values: FormValues;
     catalog: VoiceCatalog | undefined;
+    providerIcons: ProviderIcons | undefined;
     save: SaveSetting;
     /** Lists the voices again, for a company that has just been signed in to. */
     reloadCatalog: () => Promise<void>;
@@ -96,6 +97,51 @@
   }
 </script>
 
+{#snippet playback()}
+  <Panel class="playback">
+    <Panel class="row">
+      <Label class="name">{translate("jb_speed")}:</Label>
+      <Slider
+        class="field"
+        label={translate("jb_speed")}
+        max={MAX_RATE_PERCENT}
+        min={MIN_RATE_PERCENT}
+        oninput={({ value }) => saveAndReplay({ key: CONFIG_KEYS.NARRATION_RATE, value })}
+        step={RATE_STEP_PERCENT}
+        value={values.narrationRate}
+      />
+      <Label class="help">{speedLabel(values.narrationRate)}</Label>
+    </Panel>
+    <Panel class="row">
+      <Label class="name">{translate("jb_preview_text")}:</Label>
+      <TextField class="field" label={translate("jb_preview_text")} onsubmit={playSample} bind:value={sample} />
+      <!-- Rewind, then play: the clip's own once it is made from this text, otherwise rewind is grayed and play makes one -->
+      {#if preview?.kind === PreviewKind.READY && previewed === sample}
+        <PreviewPlayer
+          audio={preview.audio}
+          onprogress={onProgress}
+          onrewind={startCharacter === 0 ? undefined : () => playFrom(0)}
+        />
+      {:else}
+        <IconButton
+          icon={IdeIcon.RESTART}
+          isEnabled={false}
+          onclick={() => undefined}
+          tooltip={translate(TOOLTIPS.FROM_START)}
+        />
+        <IconButton icon={IdeIcon.PLAY} onclick={playSample} tooltip={translate("jb_play_preview")} />
+      {/if}
+    </Panel>
+    <Reveal isOpen={preview !== undefined && preview.kind !== PreviewKind.READY}>
+      <Panel class="row">
+        {#if preview !== undefined && preview.kind !== PreviewKind.READY}
+          <Label class="help">{preview.message}</Label>
+        {/if}
+      </Panel>
+    </Reveal>
+  </Panel>
+{/snippet}
+
 <SectionHeader>{translate("jb_narration")}</SectionHeader>
 <Panel class="indented">
   <CheckBox
@@ -114,48 +160,11 @@
     </CheckBox>
   </Panel>
   {#if catalog}
-    <VoiceFields {catalog} {form} onpick={pickVoice} {reloadCatalog} voice={values.narrationVoice} />
+    <VoiceFields {catalog} {form} onpick={pickVoice} {providerIcons} {reloadCatalog} voice={values.narrationVoice}>
+      {@render playback()}
+    </VoiceFields>
   {:else}
     <Label class="help">{translate("jb_voices_loading")}</Label>
+    {@render playback()}
   {/if}
-  <Panel class="row">
-    <Label class="name">{translate("jb_speed")}:</Label>
-    <Slider
-      class="field"
-      label={translate("jb_speed")}
-      max={MAX_RATE_PERCENT}
-      min={MIN_RATE_PERCENT}
-      oninput={({ value }) => saveAndReplay({ key: CONFIG_KEYS.NARRATION_RATE, value })}
-      step={RATE_STEP_PERCENT}
-      value={values.narrationRate}
-    />
-    <Label class="help">{speedLabel(values.narrationRate)}</Label>
-  </Panel>
-  <Panel class="row">
-    <Label class="name">{translate("jb_preview_text")}:</Label>
-    <TextField class="field" label={translate("jb_preview_text")} onsubmit={playSample} bind:value={sample} />
-    <!-- Rewind, then play: the clip's own once it is made from this text, otherwise rewind is grayed and play makes one -->
-    {#if preview?.kind === PreviewKind.READY && previewed === sample}
-      <PreviewPlayer
-        audio={preview.audio}
-        onprogress={onProgress}
-        onrewind={startCharacter === 0 ? undefined : () => playFrom(0)}
-      />
-    {:else}
-      <IconButton
-        icon={IdeIcon.RESTART}
-        isEnabled={false}
-        onclick={() => undefined}
-        tooltip={translate(TOOLTIPS.FROM_START)}
-      />
-      <IconButton icon={IdeIcon.PLAY} onclick={playSample} tooltip={translate("jb_play_preview")} />
-    {/if}
-  </Panel>
-  <Reveal isOpen={preview !== undefined && preview.kind !== PreviewKind.READY}>
-    <Panel class="row">
-      {#if preview !== undefined && preview.kind !== PreviewKind.READY}
-        <Label class="help">{preview.message}</Label>
-      {/if}
-    </Panel>
-  </Reveal>
 </Panel>
