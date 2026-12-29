@@ -273,12 +273,28 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+    padding-top: 6px;
   }
 
   /* The language folds away with the space under it, so the rows around it keep one distance */
-  .form :global(.voice-fields) {
+  .form :global(.voice-fields),
+  .form :global(.voice-block) {
     display: flex;
     flex-direction: column;
+  }
+
+  /* Two blocks change places here: the one that goes is out of sight before their edges meet */
+  .form :global(.voice-fields reveal) {
+    transition:
+      height 200ms ease-out,
+      opacity 200ms ease-out;
+  }
+
+  .form :global(.voice-fields .leaving) {
+    opacity: 0;
+    transition:
+      height 200ms ease-out,
+      opacity 90ms ease-out;
   }
 
   .form :global(.voice-fields .language) {
@@ -292,7 +308,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .form :global(reveal) {
+    .form :global(reveal),
+    .form :global(.voice-fields reveal),
+    .form :global(.voice-fields .leaving) {
       transition: none;
     }
   }

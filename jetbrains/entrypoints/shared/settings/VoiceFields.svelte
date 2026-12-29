@@ -80,7 +80,17 @@
       : listedVoices
   );
 
-  const voiceInUse = $derived(voices.find(choice => choice.name === voice)?.item.text ?? "");
+  interface SignInBlock {
+    readonly company: VoiceProvider;
+    readonly note: string;
+  }
+
+  interface VoiceBlock {
+    readonly languages: typeof languages;
+    readonly hasLanguageField: boolean;
+    readonly choices: typeof voices;
+    readonly note: string;
+  }
 
   interface SignInFailure {
     readonly company: VoiceProvider;
@@ -116,63 +126,69 @@
   const isMissing = $derived(catalog.unavailable.includes(provider));
   const canSignIn = $derived(isMissing && needsSignIn(provider));
 
-  // A row that slides away keeps what it showed: the provider picked meanwhile has nothing to put in it
-  let lastSignInOffer: VoiceProvider = VoiceProvider.CLAUDE;
-  const signInOffer = $derived.by(() => {
-    if (canSignIn) {
-      lastSignInOffer = provider;
-    }
-
-    return lastSignInOffer;
-  });
-
-  const hasVoiceField = $derived(!canSignIn && voices.length > 0);
-  interface VoiceField {
-    readonly choices: typeof voices;
-    readonly isTyped: boolean;
-  }
-
-  let lastVoiceField: VoiceField = {
-    choices: [],
-    isTyped: false
+  // The sign-in and all there is about the voice change places as two whole blocks. The one that slides away keeps what
+  // it showed: the provider picked meanwhile has nothing to put in it
+  let lastSignIn: SignInBlock = {
+    company: VoiceProvider.CLAUDE,
+    note: ""
   };
-  const voiceField = $derived.by(() => {
-    if (hasVoiceField) {
-      lastVoiceField = {
-        choices: voices,
-        isTyped: hasLanguageField
+  const signInBlock = $derived.by(() => {
+    if (canSignIn) {
+      lastSignIn = {
+        company: provider,
+        note: signInNote(provider)
       };
     }
 
-    return lastVoiceField;
+    return lastSignIn;
   });
+
+  let lastVoice: VoiceBlock = {
+    languages: [],
+    hasLanguageField: false,
+    choices: [],
+    note: ""
+  };
+  const voiceBlock = $derived.by(() => {
+    if (!canSignIn) {
+      lastVoice = {
+        languages,
+        hasLanguageField,
+        choices: voices,
+        note: voiceNote(provider)
+      };
+    }
+
+    return lastVoice;
+  });
+
+  const voiceInUse = $derived(voiceBlock.choices.find(choice => choice.name === voice)?.item.text ?? "");
 
   function iconOf(company: VoiceProvider) {
     const iconSrc = providerIcons?.get(company);
     return iconSrc === undefined ? {} : { iconSrc };
   }
 
-  /** The one line under the voices: how the sign-in goes, why there are none, or where the text is sent. */
-  const note = $derived.by(() => {
-    if (signingIn === provider) {
+  /** How the sign-in goes, or what it is. */
+  function signInNote(company: VoiceProvider) {
+    if (signingIn === company) {
       return translate("voices_sign_in_waiting");
     }
 
-    if (signInFailure?.company === provider) {
-      return signInFailure.message;
-    }
+    return signInFailure?.company === company
+      ? signInFailure.message
+      : translate("voices_sign_in_note", PROVIDER_NAMES[company]);
+  }
 
-    if (canSignIn) {
-      return translate("voices_sign_in_note", PROVIDER_NAMES[provider]);
-    }
-
+  /** Where the text is sent, or why there is no voice to send it to. */
+  function voiceNote(company: VoiceProvider) {
     if (isMissing) {
-      return translate("voices_unavailable", PROVIDER_NAMES[provider]);
+      return translate("voices_unavailable", PROVIDER_NAMES[company]);
     }
 
-    const isAccountVoice = provider === VoiceProvider.CHATGPT;
-    return translate(isAccountVoice ? "jb_voice_account_note" : "jb_voice_company_note", PROVIDER_NAMES[provider]);
-  });
+    const isAccountVoice = company === VoiceProvider.CHATGPT;
+    return translate(isAccountVoice ? "jb_voice_account_note" : "jb_voice_company_note", PROVIDER_NAMES[company]);
+  }
 
   function pickVoice(picked: VoiceName) {
     browsed = undefined;
@@ -232,54 +248,59 @@
   />
 </Panel>
 <Panel class="voice-fields">
-  <Reveal isOpen={hasLanguageField}>
-    <Panel class="row language">
-      <Label class="name">{translate("jb_language")}:</Label>
-      <TextField
-        class="field"
-        label={translate("jb_language")}
-        onsubmit={({ value }) => pickLanguage(languages.find(language => language.label === value))}
-        placeholder={translate("voice_language_placeholder")}
-        suggestions={languages.map(language => language.label)}
-        value={languages.find(language => language.id === group)?.label ?? ""}
-      />
+  <Reveal class={canSignIn ? "" : "leaving"} isOpen={canSignIn}>
+    <Panel class="voice-block">
+      <Panel class="row">
+        <Label class="name" />
+        <Button isEnabled={signingIn === undefined} onclick={() => signIn(signInBlock.company)}>
+          {translate("voices_sign_in", PROVIDER_NAMES[signInBlock.company])}
+        </Button>
+      </Panel>
+      <HtmlPane class="help beside-name" html={textHtml(signInBlock.note)} />
     </Panel>
   </Reveal>
-  <Reveal isOpen={canSignIn}>
-    <Panel class="row">
-      <Label class="name" />
-      <Button isEnabled={signingIn === undefined} onclick={() => signIn(signInOffer)}>
-        {translate("voices_sign_in", PROVIDER_NAMES[signInOffer])}
-      </Button>
-    </Panel>
-  </Reveal>
-  <Reveal isOpen={hasVoiceField}>
-    <Panel class="row">
-      <Label class="name">{translate("jb_voice")}:</Label>
-      {#if voiceField.isTyped}
-        <TextField
-          class="field"
-          label={translate("jb_voice")}
-          onsubmit={({ value }) => pickListed(voiceField.choices.find(choice => choice.item.text === value))}
-          placeholder={translate("voice_voice_placeholder")}
-          suggestions={voiceField.choices.map(choice => choice.item.text)}
-          tooltip={voiceInUse}
-          value={voiceInUse}
-        />
-      {:else}
-        <ComboBox
-          class="field"
-          isCutOffValueInTooltip
-          items={voiceField.choices.map(choice => choice.item)}
-          label={translate("jb_voice")}
-          onchange={({ selectedIndex }) => pickListed(voiceField.choices[selectedIndex])}
-          selectedIndex={voiceField.choices.findIndex(choice => choice.name === voice)}
-        />
+  <Reveal class={canSignIn ? "leaving" : ""} isOpen={!canSignIn}>
+    <Panel class="voice-block">
+      <Reveal isOpen={voiceBlock.hasLanguageField}>
+        <Panel class="row language">
+          <Label class="name">{translate("jb_language")}:</Label>
+          <TextField
+            class="field"
+            label={translate("jb_language")}
+            onsubmit={({ value }) => pickLanguage(voiceBlock.languages.find(language => language.label === value))}
+            placeholder={translate("voice_language_placeholder")}
+            suggestions={voiceBlock.languages.map(language => language.label)}
+            value={voiceBlock.languages.find(language => language.id === group)?.label ?? ""}
+          />
+        </Panel>
+      </Reveal>
+      {#if voiceBlock.choices.length > 0}
+        <Panel class="row">
+          <Label class="name">{translate("jb_voice")}:</Label>
+          {#if voiceBlock.hasLanguageField}
+            <TextField
+              class="field"
+              label={translate("jb_voice")}
+              onsubmit={({ value }) => pickListed(voiceBlock.choices.find(choice => choice.item.text === value))}
+              placeholder={translate("voice_voice_placeholder")}
+              suggestions={voiceBlock.choices.map(choice => choice.item.text)}
+              tooltip={voiceInUse}
+              value={voiceInUse}
+            />
+          {:else}
+            <ComboBox
+              class="field"
+              isCutOffValueInTooltip
+              items={voiceBlock.choices.map(choice => choice.item)}
+              label={translate("jb_voice")}
+              onchange={({ selectedIndex }) => pickListed(voiceBlock.choices[selectedIndex])}
+              selectedIndex={voiceBlock.choices.findIndex(choice => choice.name === voice)}
+            />
+          {/if}
+        </Panel>
       {/if}
+      <HtmlPane class="help beside-name" html={textHtml(voiceBlock.note)} />
+      {@render children()}
     </Panel>
   </Reveal>
-  <HtmlPane class="help beside-name" html={textHtml(note)} />
 </Panel>
-<Reveal isOpen={!canSignIn}>
-  {@render children()}
-</Reveal>
