@@ -95,7 +95,9 @@ export const voiceSchema = z.object({
   /** How it sounds, in the company's own words: "Energetic · Deeper voice". */
   description: z.string().optional(),
   /** Heard, where the company has no words for the voice. */
-  accent: voiceAccentSchema.optional()
+  accent: voiceAccentSchema.optional(),
+  /** Set on the one the listener's account reads in now, at a company that keeps one voice for the whole account. */
+  isAccountVoice: z.boolean().optional()
 });
 export type Voice = z.infer<typeof voiceSchema>;
 

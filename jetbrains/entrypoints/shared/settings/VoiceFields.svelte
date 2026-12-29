@@ -37,7 +37,7 @@
       value: browsed
     });
   });
-  /** The voice each provider was last left on, so going to another and back loses nothing. */
+  /** The voice saved when each provider was last left, so going to another and back loses nothing. */
   let lastVoices = $state.raw<Partial<Record<VoiceProvider, VoiceName>>>({});
 
   const voice = $derived(catalog.voiceInUse(saved));
@@ -229,7 +229,7 @@
       return;
     }
 
-    const wanted = lastVoices[picked] ?? catalog.firstVoiceOf(picked);
+    const wanted = lastVoices[picked] ?? catalog.startingNameOf(picked);
     if (wanted === undefined) {
       browsed = picked;
       return;
@@ -237,7 +237,7 @@
 
     lastVoices = {
       ...lastVoices,
-      [providerInUse]: voice
+      [providerInUse]: saved
     };
     pickVoice(wanted);
   }

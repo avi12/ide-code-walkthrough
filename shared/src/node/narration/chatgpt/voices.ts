@@ -12,8 +12,9 @@ import type { ChatGptAnswer } from "./service.ts";
  * the account, so picking one of these later switches the account to it (see the client); there is no per-text voice.
  */
 export function chatGptVoicesFrom({
-  voices
-}: Pick<Extract<ChatGptAnswer, { kind: typeof AnswerKind.ANSWERED }>, "voices">) {
+  voices,
+  accountVoice
+}: Pick<Extract<ChatGptAnswer, { kind: typeof AnswerKind.ANSWERED }>, "voices" | "accountVoice">) {
   const listed = voices.map(voice => {
     const description = [voice.description, voice.accent].filter(Boolean).join(DESCRIPTION_SEPARATOR);
     return serverVoiceSchema.parse({
@@ -21,7 +22,8 @@ export function chatGptVoicesFrom({
       shortName: `${VOICE_PREFIXES.chatgpt}${voice.voice}`,
       displayName: voice.name,
       locale: ANY_LANGUAGE,
-      ...(description === "" ? {} : { description })
+      ...(description === "" ? {} : { description }),
+      ...(voice.voice === accountVoice ? { isAccountVoice: true } : {})
     });
   });
   return listed.length === 0 ? undefined : listed;

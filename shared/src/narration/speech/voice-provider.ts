@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 
 /** Whose voice it is, and so the company the narrated text is sent to. */
@@ -26,6 +27,12 @@ export const VOICE_PREFIXES = {
   [VoiceProvider.CLAUDE]: "claude-",
   [VoiceProvider.CHATGPT]: "chatgpt-"
 } as const satisfies Partial<Record<VoiceProvider, string>>;
+/**
+ * Saved when OpenAI is picked but none of its voices: a text is then read in whichever the ChatGPT account has. OpenAI
+ * lists no voice of this name, and only one it lists is ever set in the account.
+ */
+export const ACCOUNT_VOICE = brand<VoiceName>(`${VOICE_PREFIXES.chatgpt}account`);
+
 const PREFIXED_PROVIDERS = [VoiceProvider.GOOGLE, VoiceProvider.CLAUDE, VoiceProvider.CHATGPT] as const;
 
 /** A voice travels by its name alone (the settings, the messages), so the name is what says whose it is. */

@@ -46,6 +46,8 @@ export type ChatGptAnswer =
       readonly kind: typeof AnswerKind.ANSWERED;
       /** Every voice the account offers; one is used by switching the account to it. */
       readonly voices: readonly z.infer<typeof listedVoiceSchema>[];
+      /** The one the account reads in, now that this was asked. */
+      readonly accountVoice: ServerVoiceId;
       /** The text as mp3; absent when none was given. */
       readonly audio?: Uint8Array;
     }
@@ -58,6 +60,7 @@ export type ChatGptAnswer =
 export interface ChatGptRequest {
   /** Absent when only the voices are wanted. */
   readonly text?: string;
+  /** The voice to set in the account first; absent to leave the account as it is. */
   readonly voice?: ServerVoiceId;
 }
 
@@ -116,11 +119,11 @@ async function askAccepted({ session, text, voice }: ChatGptRequest & { session:
     }
   });
   const { selected, voices } = voiceListSchema.parse(await list.json());
-  const isAnotherVoice = voice !== undefined && voice !== selected;
-  if (isAnotherVoice) {
+  const accountVoice = voice ?? selected;
+  if (accountVoice !== selected) {
     const query = new URLSearchParams({
       feature: "voice_name",
-      value: voice
+      value: accountVoice
     });
     await accepted({
       session,
@@ -135,7 +138,8 @@ async function askAccepted({ session, text, voice }: ChatGptRequest & { session:
   if (text === undefined) {
     return {
       kind: AnswerKind.ANSWERED,
-      voices
+      voices,
+      accountVoice
     } satisfies ChatGptAnswer;
   }
 
@@ -154,12 +158,13 @@ async function askAccepted({ session, text, voice }: ChatGptRequest & { session:
   return {
     kind: AnswerKind.ANSWERED,
     voices,
+    accountVoice,
     audio: new Uint8Array(await speech.arrayBuffer())
   } satisfies ChatGptAnswer;
 }
 
 /**
- * The account's voices, and `text` read in `voice`. The service has no per-text voice, so a picked voice is set in the
+ * The account's voices, and `text` read in `voice` or, without one, in the voice the account has. The service has no per-text voice, so a picked voice is set in the
  * account first, and only when it is another one; that switch changes the voice across all of ChatGPT, which is why the
  * listener chose it here.
  */

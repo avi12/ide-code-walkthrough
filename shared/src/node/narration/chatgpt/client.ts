@@ -12,15 +12,15 @@ import { errorText } from "@/shared/src/text.ts";
 
 import { AnswerKind, askChatGpt } from "./service.ts";
 import type { ChatGptAnswer } from "./service.ts";
-import { chatGptVoices } from "./voices.ts";
+import { chatGptVoices, chatGptVoicesFrom } from "./voices.ts";
 
 /** As the site cuts its own texts. */
 const MAX_REQUEST_LENGTH = 4096;
 
-/** A text and the account voice id it is to be read in. */
+/** A text, and the voice to set in the account to read it in; absent to read it in the one the account has. */
 interface SpeakRequest {
   readonly text: string;
-  readonly voice: ServerVoiceId;
+  readonly voice?: ServerVoiceId;
 }
 
 function failed(reason: string) {
@@ -36,6 +36,16 @@ export function createChatGptClient({
   /** The seam tests fake. */
   ask?: (request: SpeakRequest) => Promise<ChatGptAnswer>;
 } = {}) {
+  /** The pickers show the account's voice from the kept list, and it may have been changed since: here, or in ChatGPT. */
+  async function keepAccountVoice(answer: Parameters<typeof chatGptVoicesFrom>[0]) {
+    const kept = await voices.load();
+    const known = kept?.find(({ isAccountVoice = false }) => isAccountVoice)?.serverId;
+    const changed = known === answer.accountVoice ? undefined : chatGptVoicesFrom(answer);
+    if (changed !== undefined) {
+      await voices.keep(changed);
+    }
+  }
+
   async function synthesize({ text, voice }: Pick<ChunkRequest, "text" | "voice">) {
     const spoken = await spokenVoice({
       voices,
@@ -46,10 +56,12 @@ export function createChatGptClient({
     }
 
     const spokenText = sanitizeText(text);
+    // Setting a voice changes all of ChatGPT, so only the one the listener picked is set, never one that stands in for it
+    const isPicked = spoken.shortName === voice;
     try {
       const answer = await ask({
         text: spokenText,
-        voice: spoken.serverId
+        ...(isPicked ? { voice: spoken.serverId } : {})
       });
       if (answer.kind === AnswerKind.FAILED) {
         return failed(answer.reason);
@@ -59,6 +71,9 @@ export function createChatGptClient({
         return failedAttempt({ reason: signedOutReason(VoiceProvider.CHATGPT) }).outcome;
       }
 
+      await keepAccountVoice(answer).catch((error: unknown) =>
+        console.warn("ChatGPT's voices could not be kept", error)
+      );
       return spokenWav({
         clip: await decodeMp3(answer.audio ?? new Uint8Array()),
         text: spokenText

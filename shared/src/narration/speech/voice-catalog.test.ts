@@ -8,7 +8,7 @@ import { DEFAULT_VOICE } from "./types.ts";
 import type { Voice, VoiceGender } from "./types.ts";
 import { createVoiceCatalog, personName } from "./voice-catalog.ts";
 import type { VoiceGroupId } from "./voice-catalog.ts";
-import { voiceProvider } from "./voice-provider.ts";
+import { ACCOUNT_VOICE, voiceProvider } from "./voice-provider.ts";
 
 function name(value: string) {
   return brand<VoiceName>(value);
@@ -130,6 +130,31 @@ describe("VoiceCatalog", () => {
       unavailable: []
     });
     expect(several.firstVoiceOf("claude")).toBe("claude-airy");
+  });
+
+  it("starts OpenAI with the account's own voice, under a name that does not set one", () => {
+    const openAi = createVoiceCatalog({
+      voices: [
+        {
+          shortName: name("chatgpt-fathom"),
+          displayName: "Arbor",
+          locale: "mul"
+        },
+        {
+          shortName: name("chatgpt-juniper"),
+          displayName: "Juniper",
+          locale: "mul",
+          isAccountVoice: true
+        }
+      ],
+      unavailable: []
+    });
+    expect(openAi.firstVoiceOf("chatgpt")).toBe("chatgpt-juniper");
+    expect(openAi.startingNameOf("chatgpt")).toBe(ACCOUNT_VOICE);
+    expect(openAi.voiceInUse(ACCOUNT_VOICE)).toBe("chatgpt-juniper");
+    expect(openAi.voiceInUse(name("chatgpt-fathom"))).toBe("chatgpt-fathom");
+    expect(catalog.startingNameOf("chatgpt")).toBeUndefined();
+    expect(catalog.startingNameOf("google")).toBe(catalog.firstVoiceOf("google"));
   });
 
   it("puts the company's first voice in the place of one it lists no more", () => {

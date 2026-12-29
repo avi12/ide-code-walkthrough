@@ -5,7 +5,7 @@ import type { VoiceName } from "@/shared/src/model.ts";
 
 import { ANY_LANGUAGE, DEFAULT_VOICE, DESCRIPTION_SEPARATOR, VoiceAccent, VoiceGender } from "./types.ts";
 import type { Voice, VoiceListing } from "./types.ts";
-import { PROVIDER_NAMES, voiceProvider, voiceProviderSchema } from "./voice-provider.ts";
+import { ACCOUNT_VOICE, PROVIDER_NAMES, voiceProvider, voiceProviderSchema } from "./voice-provider.ts";
 import type { VoiceProvider } from "./voice-provider.ts";
 
 const LOCALE_SEPARATOR = "-";
@@ -130,8 +130,10 @@ export interface VoiceCatalog {
   voicesIn(group: VoiceGroupId): readonly VoiceItem[];
   /** The group `name` belongs to; undefined for a voice that is not listed. */
   groupOf(name: VoiceName): VoiceGroupId | undefined;
-  /** The voice a company starts with when it is picked: the default one if it is its own, otherwise its first in the listener's language. */
+  /** The voice a company starts with: the default one if it is its own, the account's where it has one, otherwise its first in the listener's language. */
   firstVoiceOf(provider: VoiceProvider): VoiceName | undefined;
+  /** What to save when only the company is picked: the voice it starts with, but for OpenAI the name that leaves the account's voice alone. */
+  startingNameOf(provider: VoiceProvider): VoiceName | undefined;
   /** The voice heard for a saved `name`: itself or, once its company lists it no more, the one that company starts with. */
   voiceInUse(name: VoiceName): VoiceName;
 }
@@ -195,12 +197,25 @@ export function createVoiceCatalog({ voices, unavailable }: VoiceListing) {
       return DEFAULT_VOICE;
     }
 
+    const accountVoice = voices.find(
+      ({ shortName, isAccountVoice = false }) => isAccountVoice && voiceProvider(shortName) === provider
+    );
+    if (accountVoice !== undefined) {
+      return accountVoice.shortName;
+    }
+
     const own = languages.filter(item => item.provider === provider);
     function speaking(language: string) {
       return own.find(({ locale }) => languageOf(locale) === language);
     }
     const language = speaking(languageOf(getLocale())) ?? speaking(DEFAULT_LOCALE) ?? own[0];
     return language === undefined ? undefined : voicesIn(language.id)[0]?.name;
+  }
+
+  function startingNameOf(provider: VoiceProvider) {
+    const first = firstVoiceOf(provider);
+    const isAccountFollowed = first !== undefined && provider === voiceProvider(ACCOUNT_VOICE);
+    return isAccountFollowed ? ACCOUNT_VOICE : first;
   }
 
   return {
@@ -210,6 +225,7 @@ export function createVoiceCatalog({ voices, unavailable }: VoiceListing) {
     voicesIn,
     groupOf,
     firstVoiceOf,
+    startingNameOf,
     // A company whose list could not be had offers no other voice, so the saved one stays
     voiceInUse: name => (groupOf(name) === undefined ? firstVoiceOf(voiceProvider(name)) : undefined) ?? name
   } satisfies VoiceCatalog;

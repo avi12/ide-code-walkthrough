@@ -52,7 +52,8 @@ describe("asking ChatGPT over HTTPS", () => {
     const { session, asked } = chatGpt();
     expect(await askChatGpt({ session })).toEqual({
       kind: AnswerKind.ANSWERED,
-      voices: VOICES.voices
+      voices: VOICES.voices,
+      accountVoice: "cove"
     });
     expect(namesOf(asked)).toEqual(["GET /api/auth/session", "GET /backend-api/settings/voices"]);
     expect(asked[1]?.headers).toEqual({ Authorization: "Bearer key" });
@@ -76,7 +77,16 @@ describe("asking ChatGPT over HTTPS", () => {
       "PATCH /backend-api/settings/account_user_setting?feature=voice_name&value=glimmer",
       "POST /backend-api/read-aloud/synthesize?format=mp3"
     ]);
-    expect(answer).toMatchObject({ audio: new TextEncoder().encode("mp3") });
+    expect(answer).toMatchObject({
+      accountVoice: "glimmer",
+      audio: new TextEncoder().encode("mp3")
+    });
+    const unnamed = chatGpt();
+    await askChatGpt({
+      session: unnamed.session,
+      text: "Hi"
+    });
+    expect(namesOf(unnamed.asked).some(name => name.startsWith("PATCH"))).toBe(false);
   });
 
   it("drops a sign-in that is no longer good, and keeps it when only the request failed", async () => {

@@ -4,6 +4,7 @@ import { base64ToBytes, decodeWav } from "@/shared/src/audio/index.ts";
 import { TONE_MP3_BASE64 } from "@/shared/src/audio/tone-fixture.ts";
 import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
+import { ACCOUNT_VOICE } from "@/shared/src/narration/index.ts";
 import { serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
@@ -40,7 +41,10 @@ function clientWith({ answer, voices }: { answer?: ChatGptAnswer; voices: Return
   });
 }
 
-const SIGNED_IN = chatGptVoicesFrom({ voices: [COVE, SOL] });
+const SIGNED_IN = chatGptVoicesFrom({
+  voices: [COVE, SOL],
+  accountVoice: COVE.voice
+});
 
 describe("ChatGPT's voices", () => {
   it("lists all the account's voices, in ChatGPT's own words", () => {
@@ -50,7 +54,8 @@ describe("ChatGPT's voices", () => {
         shortName: "chatgpt-cove",
         displayName: "Cove",
         locale: "mul",
-        description: "Composed and direct · American"
+        description: "Composed and direct · American",
+        isAccountVoice: true
       },
       {
         serverId: "glimmer",
@@ -64,7 +69,7 @@ describe("ChatGPT's voices", () => {
   it("reads a text in the picked voice, telling the service to switch the account to it", async () => {
     const asked: {
       text: string;
-      voice: string;
+      voice?: string;
     }[] = [];
     const outcome = await createChatGptClient({
       voices: storeWith(SIGNED_IN),
@@ -73,6 +78,7 @@ describe("ChatGPT's voices", () => {
         return Promise.resolve({
           kind: "answered",
           voices: [COVE, SOL],
+          accountVoice: SOL.voice,
           audio: base64ToBytes(TONE_MP3_BASE64)
         });
       }
@@ -88,6 +94,33 @@ describe("ChatGPT's voices", () => {
     ]);
     expect(outcome.kind === "spoken" && outcome.words.map(word => word.text)).toEqual(["Hello", "there"]);
     expect(outcome.kind === "spoken" && decodeWav(outcome.audio).channels).toBe(1);
+  });
+
+  it("never sets a voice the listener did not pick, and shows the one the account has", async () => {
+    for (const saved of [ACCOUNT_VOICE, brand<VoiceName>("chatgpt-gone")]) {
+      const voices = storeWith(SIGNED_IN);
+      const asked: object[] = [];
+      await createChatGptClient({
+        voices,
+        ask(request) {
+          asked.push(request);
+          return Promise.resolve({
+            kind: "answered",
+            voices: [COVE, SOL],
+            accountVoice: SOL.voice,
+            audio: base64ToBytes(TONE_MP3_BASE64)
+          });
+        }
+      }).synthesize({
+        text: "Hello",
+        voice: saved
+      });
+      expect(asked).toEqual([{ text: "Hello" }]);
+      const kept = await voices.load();
+      expect(kept?.filter(({ isAccountVoice }) => isAccountVoice).map(({ displayName }) => displayName)).toEqual([
+        "Sol"
+      ]);
+    }
   });
 
   it("says to sign in before and after a sign-in is there, and why a text failed", async () => {
