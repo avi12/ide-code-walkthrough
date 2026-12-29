@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { IS_WINDOWS } from "@/shared/src/host/os-audio/system/platform.ts";
+
 // Windows seals data to the signed-in user with DPAPI, so a copied file is no use on another account or machine. Run
 // through PowerShell: the text goes in on stdin and the result comes out on stdout, so none of it reaches a command line
 // https://learn.microsoft.com/dotnet/api/system.security.cryptography.protecteddata
@@ -20,7 +22,7 @@ $bytes = [Security.Cryptography.ProtectedData]::Unprotect($sealed, $null, 'Curre
 `;
 
 function runPowerShell({ script, input }: { script: string; input: string }) {
-  if (process.platform !== "win32") {
+  if (!IS_WINDOWS) {
     throw new Error("Keeping a sign-in safe needs Windows (DPAPI); on another system there is no store for it yet");
   }
 

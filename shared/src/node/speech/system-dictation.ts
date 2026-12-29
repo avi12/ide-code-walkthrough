@@ -3,6 +3,8 @@
 // uses our speech engine instead.
 import { execFile } from "node:child_process";
 
+import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
+
 export const DictationOutcomeKind = {
   STARTED: "started",
   FAILED: "failed"
@@ -32,7 +34,7 @@ const MAC_SCRIPT = `tell application "System Events" to tell (first application 
 /** The program that opens the system's voice typing; undefined where the system has none. */
 export function systemDictationCommand(platform: NodeJS.Platform) {
   switch (platform) {
-    case "win32":
+    case NodePlatform.WINDOWS:
       return {
         file: "powershell.exe",
         args: [
@@ -42,7 +44,7 @@ export function systemDictationCommand(platform: NodeJS.Platform) {
           Buffer.from(WINDOWS_SCRIPT, "utf16le").toString("base64")
         ]
       };
-    case "darwin":
+    case NodePlatform.MAC_OS:
       return {
         file: "osascript",
         args: ["-e", MAC_SCRIPT]
