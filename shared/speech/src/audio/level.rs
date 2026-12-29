@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use crate::audio::numbers::{to_f32, to_f64, to_usize};
+use pcm::{to_f32, to_f64, to_usize};
 
 /// The quietest level the meter shows, in dB below full scale; it reads 0 there and 1 at 0 dB.
 const METER_FLOOR_DB: f32 = 60.0;

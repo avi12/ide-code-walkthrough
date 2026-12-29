@@ -3,7 +3,7 @@
 
 use std::f64::consts::PI;
 
-use crate::audio::numbers::{to_f32, to_f64, to_usize};
+use crate::numbers::{to_f32, to_f64, to_usize};
 
 /// Zero crossings of the sinc on each side of the centre: the filter's steepness.
 const ZERO_CROSSINGS: f64 = 8.0;
@@ -70,7 +70,7 @@ impl Polyphase {
 }
 
 /// `input` at `from_rate` as `to_rate`; mono samples in, mono samples out.
-pub(crate) fn resample(input: &[f32], from_rate: u32, to_rate: u32) -> Vec<f32> {
+pub fn resample(input: &[f32], from_rate: u32, to_rate: u32) -> Vec<f32> {
     if from_rate == to_rate || input.is_empty() || from_rate == 0 || to_rate == 0 {
         return input.to_vec();
     }

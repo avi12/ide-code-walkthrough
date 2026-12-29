@@ -5,8 +5,8 @@
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample, Stream, StreamConfig};
 
-use crate::audio::numbers::{to_f32, to_f64};
 use crate::protocol::ErrorKind;
+use pcm::{to_f32, to_f64};
 
 /// Seconds of audio the ring holds before the engine drains it; it drains ten times a second.
 const RING_SECONDS: usize = 2;

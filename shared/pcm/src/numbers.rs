@@ -4,17 +4,17 @@
 use num_traits::ToPrimitive;
 
 /// `value` as `f64`; every integer the crate counts fits.
-pub(crate) fn to_f64<T: ToPrimitive + Copy>(value: T) -> f64 {
+pub fn to_f64<T: ToPrimitive + Copy>(value: T) -> f64 {
     value.to_f64().unwrap_or(0.0)
 }
 
 /// `value` as `f32`, rounded to the nearest one.
-pub(crate) fn to_f32<T: ToPrimitive + Copy>(value: T) -> f32 {
+pub fn to_f32<T: ToPrimitive + Copy>(value: T) -> f32 {
     value.to_f32().unwrap_or(0.0)
 }
 
 /// `value` as an index or count: truncated toward zero, negatives and NaN as 0.
-pub(crate) fn to_usize<T: ToPrimitive + Copy>(value: T) -> usize {
+pub fn to_usize<T: ToPrimitive + Copy>(value: T) -> usize {
     value.to_usize().unwrap_or(0)
 }
 

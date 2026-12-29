@@ -8,11 +8,11 @@ use std::thread;
 use std::time::Duration;
 
 use crate::audio::level::{level_of, Gate, Verdict};
-use crate::audio::resample::resample;
 use crate::capture::{self, CaptureError, Recording};
 use crate::model;
 use crate::protocol::{emit, Command, ErrorKind, Event};
 use crate::whisper::transcriber::{Transcriber, Transcript};
+use pcm::resample;
 
 /// How often a recording is drained, measured and its level told.
 const TICK: Duration = Duration::from_millis(100);

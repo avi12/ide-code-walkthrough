@@ -11,9 +11,9 @@ use candle_transformers::models::whisper::{
 use candle_transformers::quantized_var_builder::VarBuilder;
 use tokenizers::Tokenizer;
 
-use crate::audio::numbers::{to_f64, to_usize};
 use crate::model::{CONFIG, TOKENIZER, WEIGHTS};
 use crate::whisper::mel::mel_filters;
+use pcm::{to_f64, to_usize};
 
 /// A window whose first token says "no speech" this surely, and whose text is unlikely, is dropped.
 const NO_SPEECH_LIKELY: f64 = 0.6;

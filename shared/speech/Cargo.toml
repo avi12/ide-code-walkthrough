@@ -11,7 +11,7 @@ candle-core = "=0.11.1"
 candle-nn = "=0.11.1"
 candle-transformers = "=0.11.1"
 cpal = "=0.18.2"
-num-traits = "=0.2.19"
+pcm = { path = "../pcm" }
 rtrb = "=0.4.1"
 # ring, not ureq's default aws-lc-rs: aws-lc needs CMake to build
 rustls = { version = "=0.23.49", default-features = false, features = ["ring", "std", "tls12"] }

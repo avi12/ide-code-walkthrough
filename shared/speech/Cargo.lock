@@ -1300,6 +1300,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
+name = "pcm"
+version = "0.1.0"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1744,7 +1751,7 @@ dependencies = [
  "candle-nn",
  "candle-transformers",
  "cpal",
- "num-traits",
+ "pcm",
  "rtrb",
  "rustls",
  "serde",

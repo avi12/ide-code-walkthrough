@@ -1,7 +1,7 @@
 //! Whisper's mel filter bank, computed rather than shipped: librosa's `mel(sr=16000, n_fft=400,
 //! n_mels=N)` with the Slaney scale and area normalisation, which `OpenAI`'s `mel_filters.npz` holds.
 
-use crate::audio::numbers::{to_f32, to_f64};
+use pcm::{to_f32, to_f64};
 
 /// Below 1 kHz the Slaney scale is linear: this many Hz per mel.
 const LINEAR_HZ_PER_MEL: f64 = 200.0 / 3.0;
