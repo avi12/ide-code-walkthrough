@@ -34,7 +34,7 @@ interface Minted {
   readonly at: number;
 }
 
-/** Reuses a token for `lifetimeMs`, so a run's messages pay for the PowerShell helper once; `invalidate` drops it. */
+/** Reuses a token for `lifetimeMs`, so a run's messages ask Microsoft's server once; `invalidate` drops it. */
 export function createCachedTokenSource({
   source,
   lifetimeMs,

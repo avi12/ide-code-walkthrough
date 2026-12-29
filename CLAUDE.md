@@ -36,7 +36,7 @@ The chat's mic button uses the system's own voice typing where there is one: Win
 
 # Microsoft Copilot sign-in
 
-Both IDEs get the token the same way: the Rust crate `shared/msal` (a Node addon over `msalruntime.dll`, off the JS thread, house lint config with `unsafe` allowed for the FFI), loaded by `shared/src/node/copilot/auth/msal-addon.ts` from a content-named copy so a rebuild never meets a locked file. `bun shared/scripts/build-renderer.ts <folder>` builds and ships it beside the diagram renderer (Windows only).
+Every IDE and OS gets the token the same way, from Microsoft's own sign-in server (OAuth code with PKCE, no Microsoft library or DLL): `shared/src/node/copilot/auth/web-token-source.ts`. The code comes from a hidden browser on the profile copilot.com is signed in to (`authorization-code.ts`), once; after that the refresh token is used, sealed by `shared/src/node/files/sealed-store.ts`. With nobody signed in, the message goes to copilot.com's page, which opens the sign-in window.
 
 # Reinstall after changes
 

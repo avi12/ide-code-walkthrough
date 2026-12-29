@@ -39,7 +39,7 @@ The Visual Studio extension has no dev server yet
 | `bun run build:vscode`    | The VS Code extension builds                        |
 | `bun run lint`            | Formatting and lint rules; `bun run lint:fix` fixes |
 
-A change to a Rust crate (`shared/native`, `shared/speech`, `shared/msal`) also passes
+A change to a Rust crate (`shared/native`, `shared/speech`) also passes
 `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` and `cargo test` in that crate
 
 ## Rules

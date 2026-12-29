@@ -6,7 +6,6 @@ dist/
 vscode/out/
 vscode/assets/native/
 shared/native/target/
-shared/msal/target/
 shared/speech/target/
 vscode/*.vsix
 vscode/CHANGELOG.md

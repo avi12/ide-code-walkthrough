@@ -23,8 +23,7 @@ The icons by Microsoft in `@vscode/codicons` are © Microsoft Corporation, licen
 
 ## Native helpers (Rust)
 
-The diagram renderer (`shared/native`), speech to text (`shared/speech`) and Copilot sign-in (`shared/msal`) are built
-from crates whose licenses `cargo deny check` limits to: Apache-2.0 (with or without the LLVM exception), MIT,
+The diagram renderer (`shared/native`) and speech to text (`shared/speech`) are built from crates whose licenses `cargo deny check` limits to: Apache-2.0 (with or without the LLVM exception), MIT,
 BSD-2-Clause, BSD-3-Clause, ISC, Zlib, Unicode-3.0, CC0-1.0, MPL-2.0, BSL-1.0 and CDLA-Permissive-2.0. The main ones:
 [mermaid-rs-renderer](https://crates.io/crates/mermaid-rs-renderer), [candle](https://github.com/huggingface/candle)
 (Apache-2.0 or MIT), [cpal](https://github.com/RustAudio/cpal) (Apache-2.0), [tokenizers](https://github.com/huggingface/tokenizers)
@@ -36,9 +35,7 @@ BSD-2-Clause, BSD-3-Clause, ISC, Zlib, Unicode-3.0, CC0-1.0, MPL-2.0, BSL-1.0 an
 - **Whisper small** ([openai/whisper-small](https://huggingface.co/openai/whisper-small), Apache-2.0; its 8-bit
   conversion [oxide-lab/whisper-small-GGUF](https://huggingface.co/oxide-lab/whisper-small-GGUF)): downloaded on first
   use, on Linux only, at pinned revisions checked by SHA-256
-- **msalruntime.dll** (Microsoft): Microsoft's sign-in library, loaded from the copy Git for Windows installs; Code
-  Walkthrough does not ship it
-- **Microsoft Edge's Read Aloud voices**, **Google Gemini's voices** and **Claude's voices**: synthesized by the online service of the voice's
+- **Microsoft Edge's Read Aloud voices**, **Google Gemini's voices**, **Claude's voices** and **ChatGPT's voice**: synthesized by the online service of the voice's
   company while you listen; no voice data and no key is shipped. See [Narration](README.md#narration)
 - **Coding agents** (Claude Code, Codex, GitHub Copilot, OpenCode and other ACP agents): run from your own install,
   under their own terms

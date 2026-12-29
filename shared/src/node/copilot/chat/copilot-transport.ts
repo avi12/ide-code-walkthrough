@@ -28,7 +28,7 @@ function shortLocalTime(epochMilliseconds: number) {
 
 export interface CopilotTransportOptions {
   readonly chat: HubChat;
-  /** Asks on copilot.com itself: where there is no token (any OS but Windows) or the hub refuses it. */
+  /** Asks on copilot.com itself: where there is no token (nobody signed in yet) or the hub refuses it. */
   readonly page: PageChat;
   readonly tokens: CachedTokenSource;
   readonly allowance: AllowanceGate;
@@ -158,7 +158,7 @@ async function askCopilot({
   });
 }
 
-/** Sends one message: straight to the hub with the Windows account's token where there is one, else on the page. */
+/** Sends one message: straight to the hub with the account's token where there is one, else on the page. */
 export function createCopilotTransport(options: CopilotTransportOptions) {
   return {
     ask: ({ prompt, signal }) =>

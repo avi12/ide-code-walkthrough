@@ -86,7 +86,7 @@ export const RECORD_END = "\u001E";
 /** Sent wrapped in literal quotes in the url, bare in the `chat` call. */
 const SOURCE = "edgeweb";
 
-/** The nested app copilot.com brokers, and the scope its chat hub takes, for the Windows MSAL helper. */
+/** The nested app copilot.com brokers, and the scope its chat hub takes. */
 export const COPILOT_CLIENT_ID = "c0ab8ce9-e9a0-42e7-b064-33d422df41f1";
 export const COPILOT_SCOPE = "https://substrate.office.com/sydney/v2/.default";
 

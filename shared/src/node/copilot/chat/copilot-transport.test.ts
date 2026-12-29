@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import type { TokenResult } from "@/shared/src/node/copilot/auth/access.ts";
 import { accessToken, createAllowanceGate, createCachedTokenSource } from "@/shared/src/node/copilot/auth/access.ts";
-import { createMsalRuntimeTokenSource, msalRuntimePath } from "@/shared/src/node/copilot/auth/msal-token-source.ts";
 import type { HubOutcome } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
 
 import type { HubChat } from "./copilot-transport.ts";
@@ -200,12 +199,12 @@ describe("the Microsoft Copilot transport", () => {
     expect(paged).toEqual(["hi"]);
   });
 
-  it("asks on the page where there is no token, as off Windows", async () => {
+  it("asks on the page where there is no token", async () => {
     const { transport, used } = setup({
       outcomes: [],
       tokenResult: {
         kind: "unavailable",
-        reason: "Signing in with MSAL needs Windows"
+        reason: "nobody is signed in"
       }
     });
     expect(
@@ -228,56 +227,5 @@ describe("the Microsoft Copilot transport", () => {
       type: "failed",
       message: "Cancelled"
     });
-  });
-});
-
-describe("the MSAL helper", () => {
-  it("hands the addon's token over, and its reason when it has none", async () => {
-    function source(acquireToken: () => Promise<string>) {
-      return createMsalRuntimeTokenSource({
-        clientId: "client",
-        scope: "scope",
-        addonFile: "msal-token.node",
-        platform: "win32",
-        environment: {
-          PADE_MSALRUNTIME: "C:/x/msalruntime.dll"
-        },
-        load: () => ({ acquireToken })
-      });
-    }
-    const { signal } = new AbortController();
-
-    expect(await source(() => Promise.resolve("tok")).acquire(signal)).toEqual({
-      kind: "acquired",
-      token: "tok"
-    });
-    expect(await source(() => Promise.reject(new Error("no token"))).acquire(signal)).toEqual({
-      kind: "unavailable",
-      reason: "no token"
-    });
-  });
-
-  it("finds the dll from the environment variable, else Git for Windows", () => {
-    expect(
-      msalRuntimePath({
-        environment: {
-          PADE_MSALRUNTIME: "C:\\x\\msalruntime.dll"
-        }
-      })
-    ).toBe("C:\\x\\msalruntime.dll");
-    const found = msalRuntimePath({
-      environment: {
-        ProgramFiles: "C:\\Program Files",
-        LOCALAPPDATA: "C:\\Users\\a\\AppData\\Local"
-      },
-      exists: file => file.startsWith("C:\\Users")
-    });
-    expect(found).toBe("C:\\Users\\a\\AppData\\Local\\Programs\\Git\\mingw64\\bin\\msalruntime.dll");
-    expect(
-      msalRuntimePath({
-        environment: {},
-        exists: () => false
-      })
-    ).toBeUndefined();
   });
 });

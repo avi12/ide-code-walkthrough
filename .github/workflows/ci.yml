@@ -40,7 +40,6 @@ jobs:
           workspaces: |
             ide-code-walkthrough/shared/native
             ide-code-walkthrough/shared/speech
-            ide-code-walkthrough/shared/msal
       - name: Cache the JetBrains IDE intellij-svelte builds against
         uses: actions/cache@v5
         with:
@@ -63,7 +62,7 @@ jobs:
         shell: bash
         working-directory: ide-code-walkthrough/shared
         run: |
-          for crate in native speech msal; do
+          for crate in native speech; do
             (cd "$crate" && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked)
           done
       - run: bun run --filter code-walkthrough-vscode package

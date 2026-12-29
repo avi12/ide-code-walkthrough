@@ -1,5 +1,3 @@
-import path from "node:path";
-
 import { acpNameOf, BuiltInAgentId, isEditorAgentId } from "@/shared/src/agent-contract.ts";
 import type { AcpAgentId } from "@/shared/src/agent-contract.ts";
 import { createEditorModelBackend } from "@/shared/src/agent/editor-models/editor-model-backend.ts";
@@ -20,7 +18,6 @@ import {
   createAcpAgents,
   createAgentRegistry,
   createMicrosoftCopilotBackend,
-  MSAL_ADDON_FILE,
   newMicrosoftCopilotState
 } from "@/shared/src/node/index.ts";
 import { sharedLocalModels } from "@/shared/src/node/models/local-models.ts";
@@ -43,22 +40,18 @@ export function createAgentSources({
   settings,
   apiKeys,
   registry,
-  nativeFolder,
   isAcpFromIde = false
 }: {
   files: ProjectFiles | undefined;
   settings: () => WalkthroughSettings;
   apiKeys: ApiKeys;
   registry: AgentRegistry | undefined;
-  nativeFolder: string | undefined;
   /** The IDE's own ACP agents only; see `HostPorts.isAcpFromIde`. */
   isAcpFromIde?: boolean;
 }) {
   const editorMemory = createConversationMemory();
   const verified = createVerifiedProviders();
-  const copilotState = newMicrosoftCopilotState({
-    addonFile: nativeFolder === undefined ? undefined : path.join(nativeFolder, MSAL_ADDON_FILE)
-  });
+  const copilotState = newMicrosoftCopilotState();
 
   const tools =
     files &&

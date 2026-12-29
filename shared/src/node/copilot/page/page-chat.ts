@@ -1,21 +1,19 @@
 import operatingSystem from "node:os";
-import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { z } from "zod";
 
 // One message asked on the real copilot.com page, in a hidden browser with a profile of its own, as PADE does in a
 // hidden web view. The page passes the service's bot check; the reply is read off its chat hub socket.
-import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
 import type { HubOutcome } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
 import { hubFailure, HubFrameKind, hubFrames, HubOutcomeKind } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
-import { createTurns } from "@/shared/src/node/turns.ts";
 
 import { findCopilotBrowser } from "./browser.ts";
 import { launchDevtools, openBrowserWindow } from "./devtools.ts";
 import type { BrowserLaunch, Devtools, DevtoolsEvent } from "./devtools.ts";
 import { PageState, PRESS_SEND, READ_PAGE_STATE } from "./page-script.ts";
-import { HEADLESS_ARGS, openTab, PROFILE_ARGS } from "./tab.ts";
+import { copilotProfileArgs, inCopilotProfile } from "./profile.ts";
+import { HEADLESS_ARGS, openTab } from "./tab.ts";
 
 const CHAT_PAGE = "https://copilot.com/chat";
 const CHAT_HUB_PATH = "/m365Copilot/Chathub/";
@@ -24,8 +22,6 @@ const CHAT_TIMEOUT_MS = 60_000;
 const STEP_MS = 500;
 /** A signed-in page passes through the sign-in host on its way, so only a page that stays signed out counts. */
 const SIGNED_OUT_STEPS = 20;
-/** Lets Edge sign the page in with the account Windows uses. */
-const WINDOWS_SIGN_IN_ARG = "--enable-features=msSingleSignOnOSForPrimaryAccountIsShared";
 
 export const NEEDS_BROWSER = "Microsoft Copilot needs Microsoft Edge, Google Chrome, Chromium or Brave installed";
 export const NEEDS_SIGN_IN =
@@ -176,8 +172,6 @@ export function createPageChat({
   timeoutMs = CHAT_TIMEOUT_MS,
   stepMs = STEP_MS
 }: PageChatOptions = {}) {
-  const inTurn = createTurns();
-
   async function ask({ prompt, signal }: Parameters<PageChat>[0]) {
     if (signal.aborted) {
       return { kind: HubOutcomeKind.CANCELLED } satisfies HubOutcome;
@@ -195,11 +189,10 @@ export function createPageChat({
       return hubFailure(NEEDS_BROWSER);
     }
 
-    const profileArgs = [
-      `--user-data-dir=${path.join(home, ".ide-code-walkthrough", "copilot-browser")}`,
-      ...PROFILE_ARGS,
-      ...(platform === NodePlatform.WINDOWS ? [WINDOWS_SIGN_IN_ARG] : [])
-    ];
+    const profileArgs = copilotProfileArgs({
+      home,
+      platform
+    });
     let outcome: Awaited<ReturnType<typeof askOnTab>>;
     try {
       const devtools = launch({
@@ -233,5 +226,5 @@ export function createPageChat({
     return hubFailure(NEEDS_SIGN_IN);
   }
 
-  return (request => inTurn(() => ask(request))) satisfies PageChat;
+  return (request => inCopilotProfile(() => ask(request))) satisfies PageChat;
 }

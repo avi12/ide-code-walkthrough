@@ -4,8 +4,7 @@ import { createConversationMemory } from "@/shared/src/agent/run/conversation-me
 import type { ConversationMemory } from "@/shared/src/agent/run/conversation-memory.ts";
 import { createAllowanceGate, createCachedTokenSource } from "@/shared/src/node/copilot/auth/access.ts";
 import type { AccessTokenSource, AllowanceGate, CachedTokenSource } from "@/shared/src/node/copilot/auth/access.ts";
-import { createMsalRuntimeTokenSource } from "@/shared/src/node/copilot/auth/msal-token-source.ts";
-import { COPILOT_CLIENT_ID, COPILOT_SCOPE } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
+import { createWebTokenSource } from "@/shared/src/node/copilot/auth/web-token-source.ts";
 import { chatOnHub } from "@/shared/src/node/copilot/hub/hub-socket.ts";
 import { createPageChat } from "@/shared/src/node/copilot/page/page-chat.ts";
 import type { PageChat } from "@/shared/src/node/copilot/page/page-chat.ts";
@@ -24,15 +23,9 @@ export interface MicrosoftCopilotState {
 }
 
 export function newMicrosoftCopilotState({
-  addonFile,
   page = createPageChat(),
-  source = createMsalRuntimeTokenSource({
-    clientId: COPILOT_CLIENT_ID,
-    scope: COPILOT_SCOPE,
-    addonFile
-  })
+  source = createWebTokenSource()
 }: {
-  addonFile?: string | undefined;
   source?: AccessTokenSource;
   page?: PageChat;
 } = {}) {
@@ -56,7 +49,7 @@ export interface MicrosoftCopilotDependencies {
 /**
  * Microsoft Copilot (copilot.com, the consumer chat; not GitHub Copilot) as an agent: it cannot read the project, so
  * the text tool agent runs the read-only tools for it, and each message goes to copilot.com as a personal Microsoft
- * account: straight to its chat hub where Windows can sign in silently, else on its page in a hidden browser. The
+ * account: straight to its chat hub once the account is signed in, else on its page in a hidden browser. The
  * anonymous guest chat no longer answers text, so there is no signed-out route.
  */
 export function createMicrosoftCopilotBackend(dependencies: MicrosoftCopilotDependencies) {

@@ -14,8 +14,7 @@ const MAX_CHUNK_LENGTH = 3000;
 const MP3_BITS_PER_SECOND = 48_000;
 
 /**
- * The Microsoft Edge Read Aloud client, anonymous (Edge's trusted client key and Sec-MS-GEC). The Kotlin plugin's
- * MSAL sign-in fallback is not ported: it needs Windows, a PowerShell helper and `msalruntime.dll`, and no Read
+ * The Microsoft Edge Read Aloud client, anonymous (Edge's trusted client key and Sec-MS-GEC): no Read
  * Aloud scope is known to accept an account token.
  */
 export function createEdgeClient({

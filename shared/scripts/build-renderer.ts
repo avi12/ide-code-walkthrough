@@ -2,8 +2,6 @@ import { spawnSync } from "node:child_process";
 import { copyFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { IS_WINDOWS } from "@/shared/src/host/os-audio/system/platform.ts";
-import { MSAL_ADDON_FILE } from "@/shared/src/node/copilot/auth/msal-addon.ts";
 import { rendererFileName } from "@/shared/src/node/diagram/renderer-process.ts";
 import { speechFileName } from "@/shared/src/node/speech/speech-process.ts";
 
@@ -38,10 +36,7 @@ function buildRenderer() {
   });
 }
 
-/**
- * Builds the renderer, the speech engine of voice typing and, on Windows, the sign-in addon (`msalruntime` runs nowhere
- * else), and copies them into a folder the host ships, which it creates.
- */
+/** Builds the renderer and the speech engine of voice typing, and copies them into a folder the host ships, which it creates. */
 export async function installRenderer(folder: string) {
   const renderer = buildRenderer();
   await mkdir(folder, { recursive: true });
@@ -54,16 +49,6 @@ export async function installRenderer(folder: string) {
     }),
     `${folder}/${speechFile}`
   );
-
-  if (IS_WINDOWS) {
-    await copyFile(
-      buildCrate({
-        crate: "msal",
-        file: "msal_token.dll"
-      }),
-      `${folder}/${MSAL_ADDON_FILE}`
-    );
-  }
 }
 
 // `bun shared/scripts/build-renderer.ts <folder>` installs it; with no folder it only builds it
