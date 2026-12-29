@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { translate } from "@ide-code-walkthrough/shared/i18n";
+  import { directionOfText, translate } from "@ide-code-walkthrough/shared/i18n";
   import { TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
   import { MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE } from "@ide-code-walkthrough/shared";
   import type { VoiceName } from "@ide-code-walkthrough/shared";
@@ -114,7 +114,13 @@
     </Panel>
     <Panel class="row">
       <Label class="name">{translate("jb_preview_text")}:</Label>
-      <TextField class="field" label={translate("jb_preview_text")} onsubmit={playSample} bind:value={sample} />
+      <TextField
+        style={`direction: ${directionOfText(sample)}`}
+        class="field"
+        label={translate("jb_preview_text")}
+        onsubmit={playSample}
+        bind:value={sample}
+      />
       <!-- Rewind, then play: the clip's own once it is made from this text, otherwise rewind is grayed and play makes one -->
       {#if preview?.kind === PreviewKind.READY && previewed === sample}
         <PreviewPlayer

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Key } from "@/vscode/utils/page/keys.ts";
   import { TextArea } from "vscode-svelte/components";
+  import { directionOfText } from "@ide-code-walkthrough/shared/i18n";
   import { isSendKey } from "@ide-code-walkthrough/shared/page/text.ts";
 
   interface Props {
@@ -17,6 +18,7 @@
 
 <!-- Enter sends, Shift+Enter starts a new line; the box grows with its text through CSS `field-sizing` -->
 <TextArea
+  style={`direction: ${directionOfText(value)}`}
   class="field"
   autoGrow
   hideLabel

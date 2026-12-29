@@ -4,7 +4,7 @@
   import type { Icons } from "@/jetbrains/src/view/art/icons.ts";
   import { rememberTextBox } from "@/jetbrains/src/view/memory/text-box-memory.svelte.ts";
   import { TEXT_BOX, type UiMemory } from "@/jetbrains/src/view/memory/ui-memory.ts";
-  import { translate } from "@ide-code-walkthrough/shared/i18n";
+  import { directionOfText, translate } from "@ide-code-walkthrough/shared/i18n";
   import { Button, Label, Panel, ProgressBar, Spinner, TextArea } from "intellij-svelte/components";
   import type { IconedProps } from "intellij-svelte/components";
   import { ChoiceScope, PadeStatus, VoiceTypingState, WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
@@ -99,6 +99,7 @@
   {/if}
   <TextArea
     bind:this={area}
+    style={`direction: ${directionOfText(prompt)}`}
     class="prompt"
     label={translate(ACCESSIBLE_NAMES.QUESTION)}
     onsubmit={submit}
