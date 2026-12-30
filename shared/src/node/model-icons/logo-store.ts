@@ -2,10 +2,11 @@
 import { z } from "zod";
 
 import { createGuard } from "@/shared/src/guard.ts";
+import { NotFoundError } from "@/shared/src/node/download.ts";
 import { readJson, writeJson } from "@/shared/src/node/files/json-file.ts";
 import { DAY_MS } from "@/shared/src/time.ts";
 
-import { fetchText, GENERIC_LOGO_URL, NotFoundError, SIZE_LIMITS, svgDataUrl } from "./sources.ts";
+import { fetchText, GENERIC_LOGO_URL, SIZE_LIMITS, svgDataUrl } from "./sources.ts";
 
 /** How long a download that failed is left alone. */
 export const RETRY_MS = 600_000;

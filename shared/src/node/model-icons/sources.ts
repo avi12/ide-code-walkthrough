@@ -2,7 +2,7 @@
 import { z } from "zod";
 
 import { createGuard } from "@/shared/src/guard.ts";
-import { readChunks } from "@/shared/src/node/web-stream.ts";
+import { download } from "@/shared/src/node/download.ts";
 
 const MODELS_DEV = "https://models.dev";
 
@@ -46,36 +46,8 @@ export const SIZE_LIMITS = {
   logo: MEBIBYTE / 16
 } as const;
 
-const FETCH_TIMEOUT_MS = 30_000;
-const NOT_FOUND = 404;
-
-/** The source says it has nothing at that address, unlike a download that failed and may work later. */
-export class NotFoundError extends Error {}
-
-export async function fetchText({ url, limit }: { url: string; limit: number }) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-  if (response.status === NOT_FOUND) {
-    throw new NotFoundError(`${url} is not there`);
-  }
-
-  const isRefused = !response.ok || Number(response.headers.get("content-length") ?? 0) > limit;
-  if (isRefused || response.body === null) {
-    throw new Error(`${url} answered ${response.status}, or more than ${limit} bytes`);
-  }
-
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for await (const chunk of readChunks(response.body)) {
-    size += chunk.byteLength;
-
-    if (size > limit) {
-      throw new Error(`${url} is over ${limit} bytes`);
-    }
-
-    chunks.push(chunk);
-  }
-
-  return Buffer.concat(chunks).toString("utf8");
+export async function fetchText(source: Parameters<typeof download>[0]) {
+  return (await download(source)).toString("utf8");
 }
 
 const catalogModel = z.object({
