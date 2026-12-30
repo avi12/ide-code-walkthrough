@@ -1,19 +1,37 @@
 <script lang="ts">
   import { Key } from "@/vscode/utils/page/keys.ts";
   import { onMount, tick } from "svelte";
-  import { type ChatView, type VoiceTypingView, WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
+  import { WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
   import { insertAtSelection, VOICE_TYPING_AT_REST } from "@ide-code-walkthrough/shared/chat";
   import { HAS_VS_CODE, onMessage, sendMessage, stopEach } from "@/vscode/utils/page/host.ts";
+  import { keepTyping, keptChat } from "@/vscode/webview/kept.ts";
   import Messages from "@/vscode/webview/chat/conversation/Messages.svelte";
   import StepBar from "@/vscode/webview/chat/step/StepBar.svelte";
   import StepCard from "@/vscode/webview/chat/step/StepCard.svelte";
   import ChatComposer from "@/vscode/webview/chat/composer/ChatComposer.svelte";
 
+  // An edit under the development server makes this component anew, and it must not start from an empty page
+  const kept = keptChat();
   // Replaced whole by each message of the host, never changed in place
-  let view = $state.raw<ChatView>();
-  let prompt = $state("");
+  let view = $state.raw(kept.view);
+  let prompt = $state(kept.prompt);
   let promptElement = $state<HTMLTextAreaElement>();
-  let voiceTyping = $state.raw<VoiceTypingView>(VOICE_TYPING_AT_REST);
+  let voiceTyping = $state.raw(kept.voiceTyping ?? VOICE_TYPING_AT_REST);
+
+  $effect(() => {
+    Object.assign(kept, {
+      view,
+      prompt,
+      voiceTyping
+    });
+  });
+  $effect(() =>
+    promptElement &&
+      keepTyping({
+        key: "prompt",
+        field: promptElement
+      })
+  );
 
   /** Puts what voice typing heard where the caret is, replacing the selection, and leaves the caret after it. */
   async function insertPrompt(text: string) {

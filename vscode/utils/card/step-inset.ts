@@ -2,7 +2,7 @@
 // It scrolls with those lines and is not sticky: VS Code cannot move an inset, so holding it on screen rebuilds it.
 import { webviewStepSurface } from "@ide-code-walkthrough/shared/host/webview";
 import type { StepSurface } from "@ide-code-walkthrough/shared/host/webview";
-import { STEP_CLIP, WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
+import { STEP_CLIP, stepKeySchema, WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
 import type {
   ClipStateView,
   NarrationView,
@@ -11,8 +11,10 @@ import type {
   WebviewMessage
 } from "@ide-code-walkthrough/shared/protocol";
 import * as vscode from "vscode";
+import { swapMemory } from "vscode-svelte/entrypoints";
 import { InsetPlacement, showPageInset } from "vscode-svelte/inset";
 import type { ShownInset } from "vscode-svelte/inset";
+import { z } from "zod";
 
 import { FIRST_INSET_LINES, insetLines } from "@/vscode/utils/card/inset-lines.ts";
 import { pageWiring } from "@/vscode/utils/chat/page-wiring.ts";
@@ -20,6 +22,18 @@ import { STEP_PAGE } from "@/vscode/utils/ids.ts";
 import { askNoHost } from "@/vscode/utils/native/pickers.ts";
 import type { Send } from "@/vscode/utils/native/pickers.ts";
 import type { StepPlace } from "@/vscode/utils/native/step-thread.ts";
+
+/** The height the card of a step asked for, once its page has measured itself. */
+const fittedSchema = z.object({
+  key: stepKeySchema,
+  lines: z.number()
+});
+
+/**
+ * Where that height waits while a hot swap replaces the code: the inset on screen is only given to a version that asks
+ * for one as high, and another would load the page anew.
+ */
+const fittedSwap = swapMemory("codeWalkthrough.cardHeight");
 
 interface StepInsetOptions {
   readonly extensionUri: vscode.Uri;
@@ -49,17 +63,13 @@ export class StepInset implements StepSurface, vscode.Disposable {
   #step: StepView | undefined;
   #place: StepPlace | undefined;
   #watcher: vscode.Disposable | undefined;
-  /** The height the card of a step asked for, once its page has measured itself. */
-  #fitted:
-    | {
-        key: StepView["key"];
-        lines: number;
-      }
-    | undefined;
+  #fitted = fittedSchema.safeParse(fittedSwap.take()).data;
   /** What a page made anew for another height is told, so that the narration goes on. */
   #narration: NarrationView | undefined;
   #clip: ClipStateView | undefined;
   #isNarrationOwed = false;
+  /** The page has its narration, and asked to play it after the version that had the sound was swapped out. */
+  #isSoundOwed = false;
 
   constructor(options: StepInsetOptions) {
     this.#options = options;
@@ -76,6 +86,7 @@ export class StepInset implements StepSurface, vscode.Disposable {
       this.#narration = undefined;
       this.#clip = undefined;
       this.#isNarrationOwed = false;
+      this.#isSoundOwed = false;
     }
 
     this.#step = view;
@@ -86,6 +97,16 @@ export class StepInset implements StepSurface, vscode.Disposable {
   showNarration(view: NarrationView) {
     this.#narration = view;
     this.#clip = undefined;
+
+    if (this.#isSoundOwed) {
+      this.#isSoundOwed = false;
+      this.#send({
+        type: WalkthroughMessage.CLIP_PLAY,
+        clip: STEP_CLIP
+      });
+      return;
+    }
+
     this.#page.showNarration(view);
   }
 
@@ -114,6 +135,7 @@ export class StepInset implements StepSurface, vscode.Disposable {
   dispose() {
     // A step still being opened when a hot swap ends this version must not put a card up
     this.#isDisposed = true;
+    fittedSwap.keep(this.#fitted);
     this.#watcher?.dispose();
     this.close();
   }
@@ -136,6 +158,19 @@ export class StepInset implements StepSurface, vscode.Disposable {
     if (message.type === WalkthroughMessage.CARD_HEIGHT) {
       this.#fit(message.pixels);
       return;
+    }
+
+    const isSoundGone = message.type === WalkthroughMessage.CLIP_PLAY && this.#narration === undefined;
+    if (isSoundGone) {
+      this.#isSoundOwed = true;
+      this.#send({ type: WalkthroughMessage.NARRATE });
+      return;
+    }
+
+    if (message.type === WalkthroughMessage.CLIP_STOP) {
+      // The page let go of its narration, so none is owed to the one after it
+      this.#narration = undefined;
+      this.#clip = undefined;
     }
 
     if (message.type !== WalkthroughMessage.READY) {

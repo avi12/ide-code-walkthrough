@@ -1,6 +1,8 @@
-import { mountPage } from "@/vscode/utils/page/mount-page.ts";
+import { mount } from "svelte";
+
 import App from "@/vscode/webview/chat/App.svelte";
+import { pageRoot } from "@/vscode/webview/page-root.svelte.ts";
 
 import "@/vscode/assets/base.css";
 
-mountPage(App);
+mount(App, { target: pageRoot() });

@@ -11,6 +11,7 @@
   import { replyDrafts, takeLegacyDraft } from "@/vscode/utils/page/reply-draft.ts";
   import EffortPicker from "@/vscode/webview/chat/composer/EffortPicker.svelte";
   import ModelPicker from "@/vscode/webview/chat/composer/ModelPicker.svelte";
+  import { keepTyping } from "@/vscode/webview/kept.ts";
   import { CHANGE_NOTE, REPLY_COPY, REPLY_MODE, type ReplyMode } from "@ide-code-walkthrough/shared/chat";
 
   const { step }: { step: StepView } = $props();
@@ -20,6 +21,13 @@
     return replyDrafts.text(step.draft);
   });
   let element = $state<HTMLTextAreaElement>();
+  $effect(() =>
+    element &&
+      keepTyping({
+        key: "reply",
+        field: element
+      })
+  );
   let chosen = $state<ReplyMode>(REPLY_MODE.ASK);
   // Without a PADE session there is nothing to choose
   const mode = $derived(step.canRequestChange ? chosen : REPLY_MODE.ASK);

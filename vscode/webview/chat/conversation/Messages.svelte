@@ -3,6 +3,7 @@
   import type { ChatView } from "@ide-code-walkthrough/shared/protocol";
   import BusyPanel from "@/vscode/webview/chat/conversation/BusyPanel.svelte";
   import TurnItem from "@/vscode/webview/chat/conversation/TurnItem.svelte";
+  import { keptScroll } from "@/vscode/webview/kept.ts";
   import { ACCESSIBLE_NAMES, EMPTY_CHAT_TEXT } from "@ide-code-walkthrough/shared/chat";
 
   const { view }: { view: ChatView } = $props();
@@ -10,7 +11,7 @@
 </script>
 
 <!-- column-reverse keeps the newest content in view as it streams in, with no scroll arithmetic -->
-<main>
+<main {@attach keptScroll("messages")}>
   <!-- A log is said as messages are added; the answer streaming in is not said word by word, only the status above it -->
   <div class="stack" aria-label={translate(ACCESSIBLE_NAMES.MESSAGES)} aria-relevant="additions" role="log">
     {#if isEmpty}

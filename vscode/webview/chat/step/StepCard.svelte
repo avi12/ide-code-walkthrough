@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Key } from "@/vscode/utils/page/keys.ts";
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { stepPosition } from "@ide-code-walkthrough/shared/chat";
-  import { WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
+  import { type StepView, WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
   import AreaChip from "@/vscode/components/AreaChip.svelte";
   import Diagram from "@/vscode/components/Diagram.svelte";
   import Markdown from "@/vscode/components/Markdown.svelte";
@@ -17,7 +17,9 @@
 
   let reply = $state<ReturnType<typeof ReplyBox>>();
 
-  const { onshown, onheight }: {
+  const { shown, onshown, onheight }: {
+    /** The step a card made anew by an edit goes on with, as the one before it showed it. */
+    shown?: StepView | undefined;
     onshown?: () => void;
     /** Told how tall the card is with nothing scrolled, whenever that changes. */
     onheight?: (pixels: number) => void;
@@ -48,9 +50,14 @@
 
   // The extension host plays the narration; the page asks it to and follows what it reports
   const clipHost = createRemoteClipHost({ send });
-  const session = new StepSession({
-    send,
-    clipHost
+  const session = untrack(() => {
+    const started = new StepSession({
+      send,
+      clipHost,
+      shownKey: shown?.key
+    });
+    started.step = shown;
+    return started;
   });
   const { player } = session;
   const step = $derived(session.step);

@@ -75,6 +75,6 @@ describe("components", () => {
   });
 
   it("sets the page's dir from the locale", () => {
-    expect(read(path.join(ROOT, "utils/page/mount-page.ts"))).toContain("document.documentElement.dir");
+    expect(read(path.join(ROOT, "webview/page-root.svelte.ts"))).toContain("document.documentElement.dir");
   });
 });

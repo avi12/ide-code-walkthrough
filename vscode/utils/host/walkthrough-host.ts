@@ -7,6 +7,7 @@ import { createOsAudio } from "@ide-code-walkthrough/shared/host/os-audio";
 import { clipStateTo } from "@ide-code-walkthrough/shared/host/webview";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import type { AgentRegistry, NarrationService } from "@ide-code-walkthrough/shared/node";
+import { STEP_CLIP } from "@ide-code-walkthrough/shared/protocol";
 import { currentStep, SWAP_NAME } from "@ide-code-walkthrough/shared/session";
 import { CONFIG_KEYS, CONFIG_SECTION } from "@ide-code-walkthrough/shared/settings";
 import * as vscode from "vscode";
@@ -202,10 +203,20 @@ export function createWalkthroughHost({
     dispose() {
       // Before anything is torn down: a hot swap disposes this version, then starts the next
       swapMemory(SWAP_NAME).keep(core.handOver());
+      // The sound goes with this version while the pages stay, so they must not go on following it
+      clipStateTo({
+        chat,
+        step: card
+      })({
+        clip: STEP_CLIP,
+        isPlaying: false,
+        isEnded: true,
+        positionMs: 0
+      });
+      chat.dispose();
       core.dispose();
       presenter?.dispose();
       card.dispose();
-      chat.dispose();
       configWatch.dispose();
     }
   };

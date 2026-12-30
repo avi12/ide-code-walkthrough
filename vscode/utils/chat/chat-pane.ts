@@ -40,6 +40,7 @@ export class ChatPane implements ChatSurface, vscode.WebviewViewProvider, vscode
   #registration: vscode.Disposable | undefined;
   #view: vscode.WebviewView | undefined;
   #state: ChatView | undefined;
+  #isDisposed = false;
 
   constructor(extensionUri: vscode.Uri) {
     this.#extensionUri = extensionUri;
@@ -75,6 +76,10 @@ export class ChatPane implements ChatSurface, vscode.WebviewViewProvider, vscode
   }
 
   showState(state: ChatView) {
+    if (this.#isDisposed) {
+      return;
+    }
+
     this.#state = state;
     setContext({
       [ContextKey.BUSY]: state.isBusy,
@@ -121,6 +126,9 @@ export class ChatPane implements ChatSurface, vscode.WebviewViewProvider, vscode
   }
 
   dispose() {
+    // A hot swap keeps the page for the next version: it stays as it is, whatever this one still says as it stops
+    this.#isDisposed = true;
+    this.#view = undefined;
     this.#registration?.dispose();
   }
 

@@ -2,15 +2,28 @@
   import { WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
   import { onMount } from "svelte";
   import { removePreview } from "vscode-svelte/page";
-  import { sendMessage } from "@/vscode/utils/page/host.ts";
+  import { onMessage, sendMessage } from "@/vscode/utils/page/host.ts";
   import StepCard from "@/vscode/webview/chat/step/StepCard.svelte";
+  import { keptStep } from "@/vscode/webview/kept.ts";
+
+  const kept = keptStep();
 
   // The card listens from its own mount, which comes first: only then can the step be asked for
-  onMount(() => sendMessage(WalkthroughMessage.READY));
+  onMount(() => {
+    const stopKeeping = onMessage(WalkthroughMessage.STEP, ({ data }) => {
+      kept.view = data;
+    });
+    sendMessage(WalkthroughMessage.READY);
+    return stopKeeping;
+  });
 </script>
 
 <main>
-  <StepCard onheight={(pixels: number) => sendMessage(WalkthroughMessage.CARD_HEIGHT, { pixels })} onshown={removePreview} />
+  <StepCard
+    onheight={(pixels: number) => sendMessage(WalkthroughMessage.CARD_HEIGHT, { pixels })}
+    onshown={removePreview}
+    shown={kept.view}
+  />
 </main>
 
 <style>
