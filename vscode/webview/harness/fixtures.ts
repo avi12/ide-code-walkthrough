@@ -17,7 +17,7 @@ import {
 import { brand } from "@/shared/src/brand.ts";
 import { modelId } from "@/shared/src/walkthrough/model/brands.ts";
 
-function model({ agent, agentName, name = "" }: { agent: string; agentName: string; name?: string }) {
+function model({ agent, agentName, name }: { agent: string; agentName: string; name: string }) {
   return {
     agent: agentId(agent),
     agentName,
@@ -25,6 +25,38 @@ function model({ agent, agentName, name = "" }: { agent: string; agentName: stri
     modelName: name
   } satisfies ModelOption;
 }
+
+/** Each agent with its models; the blank one leaves the choice to the agent. */
+const AGENT_MODELS = [
+  {
+    agent: "claude",
+    agentName: "Claude",
+    names: ["", "claude-opus-4-8", "claude-sonnet-4-6", "claude-haiku-4-5"]
+  },
+  {
+    agent: "codex",
+    agentName: "Codex",
+    names: ["", "gpt-5-codex"]
+  },
+  {
+    agent: "gemini",
+    agentName: "Gemini",
+    names: ["", "gemini-2.5-flash"]
+  },
+  {
+    agent: "ollama",
+    agentName: "Ollama",
+    names: ["llama3"]
+  }
+];
+
+const EFFORT_LABELS = {
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  xhigh: "Extra high",
+  max: "Max"
+};
 
 const MERMAID =
   "flowchart LR\n  A[Webview] -->|postMessage| B[Host]\n  B --> C{Agent}\n  C -->|stream| B\n  B -->|state| A";
@@ -99,75 +131,21 @@ export const chatView: ChatView = {
       agentName: "Claude",
       name: "claude-sonnet-4-6"
     }),
-    options: [
-      model({
-        agent: "claude",
-        agentName: "Claude"
-      }),
-      model({
-        agent: "claude",
-        agentName: "Claude",
-        name: "claude-opus-4-8"
-      }),
-      model({
-        agent: "claude",
-        agentName: "Claude",
-        name: "claude-sonnet-4-6"
-      }),
-      model({
-        agent: "claude",
-        agentName: "Claude",
-        name: "claude-haiku-4-5"
-      }),
-      model({
-        agent: "codex",
-        agentName: "Codex"
-      }),
-      model({
-        agent: "codex",
-        agentName: "Codex",
-        name: "gpt-5-codex"
-      }),
-      model({
-        agent: "gemini",
-        agentName: "Gemini"
-      }),
-      model({
-        agent: "gemini",
-        agentName: "Gemini",
-        name: "gemini-2.5-flash"
-      }),
-      model({
-        agent: "ollama",
-        agentName: "Ollama",
-        name: "llama3"
-      })
-    ]
+    options: AGENT_MODELS.flatMap(({ names, ...agent }) =>
+      names.map(name =>
+        model({
+          ...agent,
+          name
+        })
+      )
+    )
   },
   effort: {
     current: effortId("high"),
-    levels: [
-      {
-        id: effortId("low"),
-        label: "Low"
-      },
-      {
-        id: effortId("medium"),
-        label: "Medium"
-      },
-      {
-        id: effortId("high"),
-        label: "High"
-      },
-      {
-        id: effortId("xhigh"),
-        label: "Extra high"
-      },
-      {
-        id: effortId("max"),
-        label: "Max"
-      }
-    ]
+    levels: Object.entries(EFFORT_LABELS).map(([id, label]) => ({
+      id: effortId(id),
+      label
+    }))
   },
   recents: [
     {
