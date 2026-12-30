@@ -115,8 +115,8 @@
 />
 
 {#snippet optionIcon({ value }: Option)}
-  {@const option = optionOf(value)}
-  {@const action = actionOf(value)}
+  {const option = $derived(optionOf(value))}
+  {const action = $derived(actionOf(value))}
   {#if action}
     <ButtonIcon name={action.icon} />
   {:else if option}

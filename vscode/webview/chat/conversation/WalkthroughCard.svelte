@@ -80,7 +80,7 @@
 {#snippet steps(start: number, end: number)}
   <ol start={start + 1}>
     {#each walkthrough.steps.slice(start, end) as step, offset (start + offset)}
-      {@const index = start + offset}
+      {const index = $derived(start + offset)}
       <li class="row">
         <button
           class="step"

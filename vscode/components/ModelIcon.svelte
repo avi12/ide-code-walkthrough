@@ -10,9 +10,9 @@
 
 <span class="icon" aria-hidden="true">
   {#if logo}
-    <span style:mask-image={`url("${logo}")`} class="logo" class:is-badged={badge}></span>
+    <span style:mask-image={`url("${logo}")`} class={["logo", { "is-badged": badge }]}></span>
   {:else}
-    <svg class="placeholder" class:is-badged={badge} viewBox="0 0 16 16">
+    <svg class={["placeholder", { "is-badged": badge }]} viewBox="0 0 16 16">
       <path d="M8 2l5.2 3v6L8 14l-5.2-3V5z" />
     </svg>
   {/if}

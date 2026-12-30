@@ -37,7 +37,7 @@
     {:else if item.kind === BlockKind.QUOTE}
       <blockquote>{@render blocks(item.children)}</blockquote>
     {:else if item.kind === BlockKind.TABLE}
-      {@const head = byColumn(item.head)}
+      {const head = $derived(byColumn(item.head))}
       <Table columns={Object.keys(head).map(key => ({ key, label: "" }))} rows={item.rows.map(byColumn)}>
         {#snippet heading(column: Column)}
           <Inlines items={head[column.key] ?? []} />

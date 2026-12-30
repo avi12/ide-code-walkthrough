@@ -14,7 +14,7 @@
     {#if span.word < 0}
       {span.text}
     {:else}
-      <span class="word" class:current={span.word === currentWord} class:spoken={span.word < currentWord}>{span.text}</span>
+      <span class={["word", { current: span.word === currentWord, spoken: span.word < currentWord }]}>{span.text}</span>
     {/if}
   {/each}
 </div>
