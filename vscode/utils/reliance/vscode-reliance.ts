@@ -98,10 +98,9 @@ export function workspaceFileChanges() {
           onChange(file);
         }
       });
-      const disposables: readonly vscode.Disposable[] = [...watchers, saves];
       return {
         dispose() {
-          for (const disposable of disposables) {
+          for (const disposable of [...watchers, saves]) {
             disposable.dispose();
           }
         }

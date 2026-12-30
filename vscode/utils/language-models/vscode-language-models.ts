@@ -1,6 +1,5 @@
 // VS Code's language models, the ones its Chat panel offers. Listing asks no consent; the first question does.
-import { errorText } from "@ide-code-walkthrough/shared";
-import { chatPicker, ChatReplyType, editorVendorNames, modelId } from "@ide-code-walkthrough/shared";
+import { chatPicker, ChatReplyType, editorVendorNames, errorText, modelId } from "@ide-code-walkthrough/shared";
 import type { ChatTransport, EditorModel, EditorModelSource } from "@ide-code-walkthrough/shared";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import * as vscode from "vscode";
@@ -49,7 +48,7 @@ function transportOf(model: vscode.LanguageModelChat) {
 }
 
 /** The models VS Code's Chat picker shows, in its order. `globalStorage` is this extension's, which finds VS Code's. */
-export function vscodeLanguageModels(globalStorage: vscode.Uri | undefined) {
+export function vscodeLanguageModels(globalStorage: vscode.Uri) {
   return {
     async models() {
       const found = await vscode.lm.selectChatModels();

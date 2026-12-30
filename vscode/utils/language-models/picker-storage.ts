@@ -11,7 +11,7 @@ function savedValues(file: string) {
   const database = new sqlite.DatabaseSync(file, { readOnly: true });
   try {
     const query = database.prepare("SELECT value FROM ItemTable WHERE key = ?");
-    return new Map(
+    return new Map<string, string>(
       Object.values(CHAT_PICKER_KEYS).flatMap(key => {
         const value = optionalTextSchema.parse(query.get(key)?.["value"]);
         return value !== undefined ? [[key, value] as const] : [];
@@ -26,17 +26,11 @@ function savedValues(file: string) {
  * The picker's values as VS Code last saved them; none where they cannot be read, which leaves every model shown.
  * The database sits beside every extension's global storage folder.
  */
-export function readPickerStorage(globalStorage: vscode.Uri | undefined) {
-  const none: ReadonlyMap<string, string> = new Map();
-  if (globalStorage === undefined) {
-    return none;
-  }
-
+export function readPickerStorage(globalStorage: vscode.Uri) {
   try {
-    const saved: ReadonlyMap<string, string> = savedValues(path.join(globalStorage.fsPath, "..", DATABASE));
-    return saved;
+    return savedValues(path.join(globalStorage.fsPath, "..", DATABASE));
   } catch (error) {
     console.warn("Could not read what VS Code's model picker shows:", error);
-    return none;
+    return new Map<string, string>();
   }
 }

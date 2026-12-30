@@ -43,13 +43,6 @@ export function stopEach(stops: readonly (() => void)[]) {
   };
 }
 
-/** Asks the host to draw a diagram and open it in the IDE's own editor, not in this page. */
-export function openDiagram(source: string) {
-  sendMessage(WalkthroughMessage.OPEN_DIAGRAM, {
-    source
-  });
-}
-
 /**
  * Opens a web link: VS Code answers `env.openExternal` itself and refuses every other kind, while the other hosts of
  * this page take it as a message.

@@ -1,15 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { VsCodeCommand } from "@/vscode/utils/ids.ts";
 import {
   CHAT_VIEW_ID,
   ChatPlace,
   hideLegacyViews,
   LEGACY_VIEW_IDS,
-  MOVE_VIEWS_COMMAND,
   NATIVE_CONTAINER_ID,
   type PlacementPorts,
   restoreChat
 } from "@/vscode/utils/native/chat-placement.ts";
+
+const MOVE_VIEWS_COMMAND = VsCodeCommand.MOVE_VIEWS;
 
 interface FakeOptions {
   commands?: string[];
@@ -37,21 +39,20 @@ function fakePorts({ commands = [MOVE_VIEWS_COMMAND], kept }: FakeOptions = {}) 
 describe("giving the Chat view back", () => {
   it("moves it to VS Code's own container when an earlier version took it, once", async () => {
     const fake = fakePorts({ kept: ChatPlace.OURS });
-    expect(await restoreChat(fake.ports)).toBe(true);
+    await restoreChat(fake.ports);
     expect(fake.execute).toHaveBeenCalledWith(MOVE_VIEWS_COMMAND, {
       viewIds: [CHAT_VIEW_ID],
       destinationId: NATIVE_CONTAINER_ID
     });
     expect(fake.kept()).toBe(ChatPlace.NATIVE);
-    expect(await restoreChat(fake.ports)).toBe(false);
+    await restoreChat(fake.ports);
+    expect(fake.execute).toHaveBeenCalledOnce();
   });
 
-  it("leaves a Chat view it never took", async () => {
-    for (const kept of [ChatPlace.NATIVE, undefined]) {
-      const fake = fakePorts({ kept });
-      expect(await restoreChat(fake.ports)).toBe(false);
-      expect(fake.execute).not.toHaveBeenCalled();
-    }
+  it.each([ChatPlace.NATIVE, undefined])("leaves a Chat view it never took (%s)", async kept => {
+    const fake = fakePorts({ kept });
+    await restoreChat(fake.ports);
+    expect(fake.execute).not.toHaveBeenCalled();
   });
 
   it("tries again later when VS Code has no command to move views", async () => {
@@ -59,7 +60,8 @@ describe("giving the Chat view back", () => {
       commands: [],
       kept: ChatPlace.OURS
     });
-    expect(await restoreChat(fake.ports)).toBe(false);
+    await restoreChat(fake.ports);
+    expect(fake.execute).not.toHaveBeenCalled();
     expect(fake.kept()).toBe(ChatPlace.OURS);
   });
 });
@@ -69,7 +71,7 @@ describe("hiding the earlier tree views", () => {
 
   it("runs VS Code's remove-view command for each view an earlier manifest lists", async () => {
     const fake = fakePorts({ commands: removeCommands });
-    expect(await hideLegacyViews(fake.ports)).toBe(true);
+    await hideLegacyViews(fake.ports);
     for (const command of removeCommands) {
       expect(fake.execute).toHaveBeenCalledWith(command);
     }
@@ -77,7 +79,7 @@ describe("hiding the earlier tree views", () => {
 
   it("does nothing once the manifest no longer lists them", async () => {
     const fake = fakePorts({ commands: [MOVE_VIEWS_COMMAND] });
-    expect(await hideLegacyViews(fake.ports)).toBe(false);
+    await hideLegacyViews(fake.ports);
     expect(fake.execute).not.toHaveBeenCalled();
   });
 });
