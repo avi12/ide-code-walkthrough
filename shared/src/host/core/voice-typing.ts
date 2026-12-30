@@ -4,6 +4,7 @@
 import path from "node:path";
 
 import { VOICE_TYPING_AT_REST } from "@/shared/src/chat/voice.ts";
+import type { HostPorts } from "@/shared/src/host/host-ports.ts";
 import type { ChatSurface } from "@/shared/src/host/webview/surfaces.ts";
 import type { MessageKey } from "@/shared/src/i18n/index.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
@@ -51,10 +52,7 @@ export interface SpeechSetup {
 
 export interface VoiceTypingPorts {
   readonly chat: Pick<ChatSurface, "showVoiceTyping" | "insertPrompt">;
-  readonly notifier: {
-    info(message: string): void;
-    warn(message: string): void;
-  };
+  readonly notifier: Pick<HostPorts["notifier"], "info" | "warn">;
 }
 
 /** Voice typing over the speech engine: the mic button's state, the engine's events and the transcript. */

@@ -82,7 +82,8 @@ public sealed class JsonLineConnection(TextReader reader, TextWriter writer, IPr
       return;
     }
 
-    await DispatchRequestAsync(id, method, parameters).ConfigureAwait(false);
+    // Not waited for: an answer may take a person, and the lines after it must not
+    _ = DispatchRequestAsync(id, method, parameters);
   }
 
   private async Task DispatchNotificationAsync(string method, JObject parameters) {

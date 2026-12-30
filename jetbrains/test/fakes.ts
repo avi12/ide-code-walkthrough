@@ -148,7 +148,8 @@ export function fakePorts({ backend, values }: { backend: AgentBackend; values: 
     files: undefined,
     notifier: {
       info: message => informed.push(message),
-      warn: message => informed.push(message)
+      warn: message => informed.push(message),
+      offer: ({ message }) => informed.push(message)
     },
     openExternal: () => Promise.resolve(),
     onContext: state => contexts.push(state),

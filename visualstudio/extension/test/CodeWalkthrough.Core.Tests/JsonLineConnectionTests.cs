@@ -10,15 +10,19 @@ public sealed class JsonLineConnectionTests {
   private sealed class RecordingHandler : IProtocolHandler {
     public List<(string Method, JObject Parameters)> Notifications { get; } = [];
 
+    /// <summary>The answer to <c>offer</c>, once the user gives it.</summary>
+    public TaskCompletionSource<JToken?> Offer { get; } = new();
+
     public Task HandleNotificationAsync(string method, JObject parameters) {
       Notifications.Add((method, parameters));
       return Task.CompletedTask;
     }
 
-    public Task<JToken?> HandleRequestAsync(string method, JObject parameters) =>
-        method == ECHO_METHOD
-            ? Task.FromResult<JToken?>(parameters)
-            : throw new UnknownMethodException(method);
+    public Task<JToken?> HandleRequestAsync(string method, JObject parameters) => method switch {
+      ECHO_METHOD => Task.FromResult<JToken?>(parameters),
+      MethodNames.OFFER => Offer.Task,
+      _ => throw new UnknownMethodException(method)
+    };
   }
 
   private static (JsonLineConnection Connection, StringWriter Output, RecordingHandler Handler, List<string> Log) Create(
@@ -74,6 +78,18 @@ public sealed class JsonLineConnectionTests {
     var answer = Assert.Single(Lines(output));
     Assert.Equal(7, answer.Value<int>(ProtocolFields.ID));
     Assert.Equal("x", answer[ProtocolFields.RESULT]![ParameterNames.VALUE]!.Value<string>());
+  }
+
+  [Fact]
+  public async Task LinesAfterARequestThatWaitsForTheUserAreStillRead() {
+    var (connection, output, handler, _) = Create();
+    await connection.ReceiveLineAsync("""{"id":1,"method":"offer","params":{}}""");
+    await connection.ReceiveLineAsync("""{"method":"editor/clear","params":{}}""");
+    Assert.Single(handler.Notifications);
+    Assert.Empty(output.ToString());
+    handler.Offer.SetResult(true);
+    Assert.True(SpinWait.SpinUntil(() => Lines(output).Any(), TimeSpan.FromSeconds(5)));
+    Assert.True(Assert.Single(Lines(output)).Value<bool>(ProtocolFields.RESULT));
   }
 
   [Fact]

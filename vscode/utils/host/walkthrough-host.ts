@@ -93,6 +93,12 @@ function vscodePorts({
       },
       warn(message) {
         void vscode.window.showWarningMessage(message);
+      },
+      async offer({ message, action, run }) {
+        const pressed = await vscode.window.showWarningMessage(message, action);
+        if (pressed === action) {
+          run();
+        }
       }
     },
     hints: {

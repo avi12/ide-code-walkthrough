@@ -23,6 +23,7 @@ public static class MethodNames {
   public const string CONTEXT = "context";
   public const string NOTIFY = "notify";
   public const string OPEN_EXTERNAL = "openExternal";
+  public const string OFFER = "offer";
   public const string SECRETS_GET = "secrets/get";
   public const string SECRETS_STORE = "secrets/store";
   public const string SECRETS_DELETE = "secrets/delete";

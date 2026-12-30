@@ -39,6 +39,7 @@ export const OUTGOING_NOTIFICATIONS = {
 
 /** Host to extension requests. */
 export const OUTGOING_REQUESTS = {
+  OFFER: "offer",
   SECRETS_GET: "secrets/get",
   SECRETS_STORE: "secrets/store",
   SECRETS_DELETE: "secrets/delete"

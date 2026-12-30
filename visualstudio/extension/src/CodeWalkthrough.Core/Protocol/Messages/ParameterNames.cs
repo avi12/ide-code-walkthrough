@@ -23,6 +23,7 @@ public static class ParameterNames {
   public const string CAN_PREVIOUS = "canPrevious";
   public const string IS_EDITOR_SHOWN = "isEditorShown";
   public const string LEVEL = "level";
+  public const string ACTION = "action";
   public const string URL = "url";
   public const string VALUE = "value";
   public const string ID = "id";

@@ -39,10 +39,16 @@ internal sealed class HostMessageRouter(HostRouterServices services) : IProtocol
             case MethodNames.SECRETS_DELETE:
                 services.Secrets.Delete(name);
                 return Task.FromResult<JToken?>(null);
+            case MethodNames.OFFER:
+                return OfferAsync(parameters);
             default:
                 throw new UnknownMethodException(method);
         }
     }
+
+    private async Task<JToken?> OfferAsync(JObject parameters) => new JValue(await services.Notifier.OfferAsync(
+        parameters.Value<string>(ParameterNames.MESSAGE) ?? string.Empty,
+        parameters.Value<string>(ParameterNames.ACTION) ?? string.Empty));
 
     private async Task PostToPageAsync(JObject parameters)
     {

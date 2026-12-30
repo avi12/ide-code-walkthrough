@@ -16,6 +16,15 @@ export interface ContextState {
   readonly isEditorShown: boolean;
 }
 
+/** A notice with one button, for what is done only when the user asks for it. */
+export interface NoticeOffer {
+  readonly message: string;
+  /** What the button says. */
+  readonly action: string;
+  /** Runs once the button is pressed. */
+  readonly run: () => void;
+}
+
 /** The editor's side of a walkthrough: the lit lines of the step on screen. */
 export interface HostPresenter {
   readonly isEnabled: boolean;
@@ -61,6 +70,7 @@ export interface HostPorts {
   readonly notifier: {
     info(message: string): void;
     warn(message: string): void;
+    offer(offer: NoticeOffer): void;
   };
   /** How this IDE words what it tells the user. */
   readonly hints: {

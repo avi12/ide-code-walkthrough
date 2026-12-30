@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 
-import type { HostPorts } from "@ide-code-walkthrough/shared/host";
+import type { HostPorts, NoticeOffer } from "@ide-code-walkthrough/shared/host";
 import { createOsAudio } from "@ide-code-walkthrough/shared/host/os-audio";
 import type { SecretVault } from "@ide-code-walkthrough/shared/host/secrets";
 import { clipStateTo, webviewChatSurface, webviewStepSurface } from "@ide-code-walkthrough/shared/host/webview";
@@ -76,6 +76,23 @@ function notifyAt({ channel, level }: { channel: RpcChannel; level: NotifyLevel 
       }
     });
   };
+}
+
+/** Answered once the button is pressed or the notice closed; a channel that closes first answers no. */
+async function offerThrough({ channel, offer }: { channel: RpcChannel; offer: NoticeOffer }) {
+  const { message, action, run } = offer;
+  const isTaken = await channel
+    .request({
+      method: OUTGOING_REQUESTS.OFFER,
+      params: {
+        message,
+        action
+      }
+    })
+    .catch(() => false);
+  if (isTaken === true) {
+    run();
+  }
 }
 
 /** The presenter, or none when no solution is open and there is no code to light. */
@@ -169,7 +186,12 @@ export function visualStudioPorts({
         channel,
         level: "info"
       }),
-      warn
+      warn,
+      offer: offer =>
+        offerThrough({
+          channel,
+          offer
+        })
     },
     // Visual Studio's own wording for the narration hint
     hints: {
