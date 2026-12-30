@@ -1,6 +1,7 @@
 //! The speech model's files: fetched on first use into the folder the host names, each checked
 //! against its pinned size and SHA-256. Nothing else in the crate touches the network.
 
+use std::fmt::Display;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -9,7 +10,7 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-use crate::protocol::ErrorKind;
+use crate::protocol::{ErrorKind, Failure};
 
 /// One file the model needs, at a pinned revision.
 pub(crate) struct ModelFile {
@@ -53,20 +54,8 @@ const CHUNK_BYTES: usize = 64 * 1024;
 /// Progress is told at most once per this many bytes, and once at the end.
 const PROGRESS_STEP: u64 = 2 * 1024 * 1024;
 
-/// Why the model is not on disk.
-#[derive(Debug)]
-pub(crate) struct ModelError {
-    pub(crate) kind: ErrorKind,
-    pub(crate) message: String,
-}
-
-impl ModelError {
-    fn download(file: &ModelFile, error: impl std::fmt::Display) -> Self {
-        Self {
-            kind: ErrorKind::DownloadFailed,
-            message: format!("{}: {error}", file.name),
-        }
-    }
+fn not_downloaded(what: impl Display, error: impl Display) -> Failure {
+    Failure::new(ErrorKind::DownloadFailed, format_args!("{what}: {error}"))
 }
 
 /// The model's folder under `root`.
@@ -77,11 +66,6 @@ pub(crate) fn model_folder(root: &Path) -> PathBuf {
 /// A file counts as there once its size matches: its checksum was checked when it was written.
 fn is_present(folder: &Path, file: &ModelFile) -> bool {
     fs::metadata(folder.join(file.name)).is_ok_and(|meta| meta.len() == file.size)
-}
-
-/// Whether every file is there, so `ensure` would not touch the network.
-pub(crate) fn is_ready(folder: &Path) -> bool {
-    FILES.iter().all(|file| is_present(folder, file))
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -105,9 +89,7 @@ fn copy_hashing(
     let mut total = 0_u64;
     loop {
         let read = source.read(&mut buffer)?;
-        let Some(chunk) = buffer.get(..read) else {
-            break;
-        };
+        let chunk = buffer.get(..read).unwrap_or_default();
         if chunk.is_empty() {
             break;
         }
@@ -142,53 +124,46 @@ fn download(
     folder: &Path,
     file: &ModelFile,
     on_bytes: &mut impl FnMut(u64),
-) -> Result<(), ModelError> {
+) -> Result<(), Failure> {
     let partial = folder.join(format!("{}.part", file.name));
     let response = agent
         .get(file.url)
         .call()
-        .map_err(|error| ModelError::download(file, error))?;
+        .map_err(|error| not_downloaded(file.name, error))?;
     let mut body = response.into_body().into_reader();
-    let mut target = File::create(&partial).map_err(|error| ModelError::download(file, error))?;
+    let mut target = File::create(&partial).map_err(|error| not_downloaded(file.name, error))?;
     let copied = copy_hashing(&mut body, &mut target, on_bytes);
     drop(target);
-    let (size, sha256) = match copied {
-        Ok(result) => result,
-        Err(error) => {
-            let _removed = fs::remove_file(&partial);
-            return Err(ModelError::download(file, error));
-        }
+    let checked = match copied {
+        Ok((size, sha256)) if size == file.size && sha256 == file.sha256 => Ok(()),
+        Ok((size, sha256)) => Err(Failure::new(
+            ErrorKind::ModelCorrupt,
+            format_args!("{}: got {size} bytes with SHA-256 {sha256}", file.name),
+        )),
+        Err(error) => Err(not_downloaded(file.name, error)),
     };
-    if size != file.size || sha256 != file.sha256 {
+    if checked.is_err() {
         let _removed = fs::remove_file(&partial);
-        return Err(ModelError {
-            kind: ErrorKind::ModelCorrupt,
-            message: format!("{}: got {size} bytes with SHA-256 {sha256}", file.name),
-        });
+        return checked;
     }
-    fs::rename(&partial, folder.join(file.name)).map_err(|error| ModelError::download(file, error))
+    fs::rename(&partial, folder.join(file.name)).map_err(|error| not_downloaded(file.name, error))
 }
 
 /// Makes sure every file is in `folder`, downloading the missing ones; `progress(received, total)`
 /// hears the bytes across all files, the ones already there counted as received.
-pub(crate) fn ensure(folder: &Path, mut progress: impl FnMut(u64, u64)) -> Result<(), ModelError> {
-    if is_ready(folder) {
+pub(crate) fn ensure(folder: &Path, mut progress: impl FnMut(u64, u64)) -> Result<(), Failure> {
+    let (present, missing): (Vec<_>, Vec<_>) =
+        FILES.into_iter().partition(|file| is_present(folder, file));
+    if missing.is_empty() {
         return Ok(());
     }
-    fs::create_dir_all(folder).map_err(|error| ModelError {
-        kind: ErrorKind::DownloadFailed,
-        message: format!("{}: {error}", folder.display()),
-    })?;
+    fs::create_dir_all(folder).map_err(|error| not_downloaded(folder.display(), error))?;
     let total: u64 = FILES.iter().map(|file| file.size).sum();
-    let mut received: u64 = FILES
-        .iter()
-        .filter(|file| is_present(folder, file))
-        .map(|file| file.size)
-        .sum();
+    let mut received: u64 = present.iter().map(|file| file.size).sum();
     let mut told = received;
     progress(received, total);
     let agent = agent();
-    for file in FILES.into_iter().filter(|file| !is_present(folder, file)) {
+    for file in missing {
         download(&agent, folder, file, &mut |bytes| {
             received += bytes;
             if received - told >= PROGRESS_STEP {
@@ -232,9 +207,9 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_without_the_files_is_not_ready() {
+    fn a_folder_without_the_files_has_none_present() {
         let folder = std::env::temp_dir().join("speech-to-text-test-missing");
-        assert!(!is_ready(&folder));
+        assert!(!FILES.iter().any(|file| is_present(&folder, file)));
     }
 
     #[test]

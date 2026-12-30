@@ -4,9 +4,9 @@
 //! into the folder on first use; nothing else touches the network. The process lives as long as
 //! its stdin.
 
-mod audio;
 mod capture;
 mod engine;
+mod level;
 mod model;
 mod protocol;
 mod whisper;
@@ -18,7 +18,7 @@ use std::sync::mpsc::{self, Sender};
 use std::thread;
 
 use engine::Message;
-use protocol::{emit, parse_command, ErrorKind, Event};
+use protocol::{emit, parse_command, Event};
 
 const MODEL_DIR_FLAG: &str = "--model-dir";
 
@@ -38,18 +38,13 @@ fn read_commands(sender: &Sender<Message>) {
         if line.trim().is_empty() {
             continue;
         }
-        let message = match parse_command(&line) {
-            Ok(command) => Message::Command(command),
-            Err(message) => {
-                emit(&Event::Error {
-                    kind: ErrorKind::BadCommand,
-                    message,
-                });
-                continue;
+        match parse_command(&line) {
+            Ok(command) => {
+                if sender.send(Message::Command(command)).is_err() {
+                    return;
+                }
             }
-        };
-        if sender.send(message).is_err() {
-            return;
+            Err(failure) => emit(&Event::Error(failure)),
         }
     }
     let _sent = sender.send(Message::Closed);

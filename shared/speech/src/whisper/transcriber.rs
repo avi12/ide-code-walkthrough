@@ -1,6 +1,7 @@
 //! Whisper on the CPU through candle: 16 kHz mono in, text out. Greedy decoding without
 //! timestamps, 30-second windows, the language detected (among the host's candidates) per window.
 
+use std::error::Error;
 use std::path::Path;
 
 use candle_core::{Device, IndexOp, Tensor, D};
@@ -19,12 +20,8 @@ use pcm::{to_f64, to_usize};
 const NO_SPEECH_LIKELY: f64 = 0.6;
 const UNLIKELY_TEXT: f64 = -1.0;
 
-/// What went wrong, in words for a log.
-pub(crate) type Failure = String;
-
-fn failed(error: impl std::fmt::Display) -> Failure {
-    error.to_string()
-}
+/// Whatever went wrong in the model, the tokenizer or a file; its words are for a log.
+pub(crate) type ModelError = Box<dyn Error + Send + Sync>;
 
 /// The text of a recording.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,14 +49,14 @@ struct Tokens {
     languages: Vec<Language>,
 }
 
-fn token(tokenizer: &Tokenizer, text: &str) -> Result<u32, Failure> {
+fn token(tokenizer: &Tokenizer, text: &str) -> Result<u32, ModelError> {
     tokenizer
         .token_to_id(text)
-        .ok_or_else(|| format!("the vocabulary has no {text}"))
+        .ok_or_else(|| format!("the vocabulary has no {text}").into())
 }
 
 impl Tokens {
-    fn read(tokenizer: &Tokenizer) -> Result<Self, Failure> {
+    fn read(tokenizer: &Tokenizer) -> Result<Self, ModelError> {
         let start = token(tokenizer, whisper::SOT_TOKEN)?;
         let translate = token(tokenizer, whisper::TRANSLATE_TOKEN)?;
         let no_speech = whisper::NO_SPEECH_TOKENS
@@ -99,6 +96,12 @@ impl Tokens {
     }
 }
 
+/// How likely `token` is to come next, from the scores of every token.
+fn probability(logits: &Tensor, token: u32) -> candle_core::Result<f64> {
+    let likelihood = softmax(logits, 0)?.i(to_usize(token))?.to_scalar::<f32>()?;
+    Ok(f64::from(likelihood))
+}
+
 /// The decoded text of one window, with what tells speech from noise.
 struct Decoded {
     tokens: Vec<u32>,
@@ -120,15 +123,13 @@ pub(crate) struct Transcriber {
 
 impl Transcriber {
     /// Loads the model from the folder `model::ensure` filled.
-    pub(crate) fn load(folder: &Path) -> Result<Self, Failure> {
+    pub(crate) fn load(folder: &Path) -> Result<Self, ModelError> {
         let device = Device::Cpu;
-        let config: Config =
-            serde_json::from_slice(&std::fs::read(folder.join(CONFIG.name)).map_err(failed)?)
-                .map_err(failed)?;
-        let tokenizer = Tokenizer::from_file(folder.join(TOKENIZER.name)).map_err(failed)?;
+        let config: Config = serde_json::from_slice(&std::fs::read(folder.join(CONFIG.name))?)?;
+        let tokenizer = Tokenizer::from_file(folder.join(TOKENIZER.name))?;
         let tokens = Tokens::read(&tokenizer)?;
-        let weights = VarBuilder::from_gguf(folder.join(WEIGHTS.name), &device).map_err(failed)?;
-        let model = Whisper::load(&weights, config.clone()).map_err(failed)?;
+        let weights = VarBuilder::from_gguf(folder.join(WEIGHTS.name), &device)?;
+        let model = Whisper::load(&weights, config.clone())?;
         let suppress: Vec<f32> = (0..config.vocab_size)
             .map(|index| {
                 let id = u32::try_from(index).unwrap_or(u32::MAX);
@@ -139,7 +140,7 @@ impl Transcriber {
                 }
             })
             .collect();
-        let suppress = Tensor::new(suppress.as_slice(), &device).map_err(failed)?;
+        let suppress = Tensor::new(suppress.as_slice(), &device)?;
         let filters = mel_filters(whisper::SAMPLE_RATE, whisper::N_FFT, config.num_mel_bins);
         Ok(Self {
             model,
@@ -157,11 +158,11 @@ impl Transcriber {
         &mut self,
         samples: &[f32],
         languages: &[String],
-    ) -> Result<Transcript, Failure> {
+    ) -> Result<Transcript, ModelError> {
         let mel = audio::pcm_to_mel(&self.config, samples, &self.filters);
         let mel_bins = self.config.num_mel_bins;
         let frames = mel.len() / mel_bins;
-        let mel = Tensor::from_vec(mel, (1, mel_bins, frames), &self.device).map_err(failed)?;
+        let mel = Tensor::from_vec(mel, (1, mel_bins, frames), &self.device)?;
         let content_frames = samples.len() / whisper::HOP_LENGTH;
         let candidates = self.tokens.candidates(languages);
 
@@ -170,9 +171,9 @@ impl Transcriber {
         let mut seek = 0;
         while seek < content_frames {
             let size = whisper::N_FRAMES.min(frames - seek);
-            let window = mel.narrow(2, seek, size).map_err(failed)?;
+            let window = mel.narrow(2, seek, size)?;
             seek += whisper::N_FRAMES;
-            let features = self.model.encoder.forward(&window, true).map_err(failed)?;
+            let features = self.model.encoder.forward(&window, true)?;
             let spoken = self.detect(&features, &candidates)?;
             let decoded = self.decode(&features, spoken.token)?;
             if decoded.no_speech > NO_SPEECH_LIKELY
@@ -180,10 +181,7 @@ impl Transcriber {
             {
                 continue;
             }
-            let piece = self
-                .tokenizer
-                .decode(&decoded.tokens, true)
-                .map_err(failed)?;
+            let piece = self.tokenizer.decode(&decoded.tokens, true)?;
             let piece = piece.trim();
             if piece.is_empty() {
                 continue;
@@ -198,36 +196,28 @@ impl Transcriber {
     }
 
     /// The likeliest of `candidates` for a window.
-    fn detect(&mut self, features: &Tensor, candidates: &[Language]) -> Result<Language, Failure> {
-        let fallback = || candidates.first().cloned().ok_or("no languages");
-        if candidates.len() < 2 {
-            return fallback().map_err(failed);
+    fn detect(
+        &mut self,
+        features: &Tensor,
+        candidates: &[Language],
+    ) -> Result<Language, ModelError> {
+        let mut best = 0;
+        if candidates.len() > 1 {
+            let start = Tensor::new(&[[self.tokens.start]], &self.device)?;
+            let hidden = self.model.decoder.forward(&start, features, true)?;
+            let logits = self.model.decoder.final_linear(&hidden.i(..1)?)?;
+            let ids: Vec<u32> = candidates.iter().map(|language| language.token).collect();
+            let ids = Tensor::new(ids.as_slice(), &self.device)?;
+            let scores = logits.i(0)?.i(0)?.index_select(&ids, 0)?;
+            best = scores.argmax(D::Minus1)?.to_scalar::<u32>()?;
         }
-        let start = Tensor::new(&[[self.tokens.start]], &self.device).map_err(failed)?;
-        let hidden = self
-            .model
-            .decoder
-            .forward(&start, features, true)
-            .map_err(failed)?;
-        let logits = self
-            .model
-            .decoder
-            .final_linear(&hidden.i(..1).map_err(failed)?)
-            .and_then(|logits| logits.i(0)?.i(0))
-            .map_err(failed)?;
-        let ids: Vec<u32> = candidates.iter().map(|language| language.token).collect();
-        let ids = Tensor::new(ids.as_slice(), &self.device).map_err(failed)?;
-        let best = logits
-            .index_select(&ids, 0)
-            .and_then(|scores| scores.argmax(D::Minus1)?.to_scalar::<u32>())
-            .map_err(failed)?;
         candidates
             .get(to_usize(best))
             .cloned()
-            .map_or_else(|| fallback().map_err(failed), Ok)
+            .ok_or_else(|| "no languages".into())
     }
 
-    fn decode(&mut self, features: &Tensor, language: u32) -> Result<Decoded, Failure> {
+    fn decode(&mut self, features: &Tensor, language: u32) -> Result<Decoded, ModelError> {
         let prompt = [
             self.tokens.start,
             language,
@@ -239,47 +229,21 @@ impl Transcriber {
         let mut no_speech = 0.0;
         let mut log_probability = 0.0;
         for step in 0..longest {
-            let input = Tensor::new(tokens.as_slice(), &self.device)
-                .and_then(|input| input.unsqueeze(0))
-                .map_err(failed)?;
-            let hidden = self
-                .model
-                .decoder
-                .forward(&input, features, step == 0)
-                .map_err(failed)?;
+            let input = Tensor::new(tokens.as_slice(), &self.device)?.unsqueeze(0)?;
+            let hidden = self.model.decoder.forward(&input, features, step == 0)?;
             if step == 0 {
-                let first = self
-                    .model
-                    .decoder
-                    .final_linear(&hidden.i(..1).map_err(failed)?)
-                    .and_then(|logits| logits.i(0)?.i(0))
-                    .and_then(|logits| softmax(&logits, 0))
-                    .and_then(|probabilities| {
-                        probabilities
-                            .i(to_usize(self.tokens.no_speech))?
-                            .to_scalar::<f32>()
-                    })
-                    .map_err(failed)?;
-                no_speech = f64::from(first);
+                let logits = self.model.decoder.final_linear(&hidden.i(..1)?)?;
+                no_speech = probability(&logits.i(0)?.i(0)?, self.tokens.no_speech)?;
             }
-            let (_, length, _) = hidden.dims3().map_err(failed)?;
-            let logits = self
-                .model
-                .decoder
-                .final_linear(&hidden.i((..1, length - 1..)).map_err(failed)?)
-                .and_then(|logits| logits.i(0)?.i(0)?.broadcast_add(&self.suppress))
-                .map_err(failed)?;
-            let next = logits
-                .argmax(D::Minus1)
-                .and_then(|best| best.to_scalar::<u32>())
-                .map_err(failed)?;
+            let (_, length, _) = hidden.dims3()?;
+            let last = hidden.i((..1, length - 1..))?;
+            let logits = self.model.decoder.final_linear(&last)?;
+            let logits = logits.i(0)?.i(0)?.broadcast_add(&self.suppress)?;
+            let next = logits.argmax(D::Minus1)?.to_scalar::<u32>()?;
             if next == self.tokens.end || tokens.len() >= self.config.max_target_positions {
                 break;
             }
-            let probability = softmax(&logits, D::Minus1)
-                .and_then(|probabilities| probabilities.i(to_usize(next))?.to_scalar::<f32>())
-                .map_err(failed)?;
-            log_probability += f64::from(probability).ln();
+            log_probability += probability(&logits, next)?.ln();
             tokens.push(next);
         }
         let text_tokens = tokens.split_off(prompt.len());

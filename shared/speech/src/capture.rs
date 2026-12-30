@@ -5,29 +5,20 @@
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample, Stream, StreamConfig};
 
-use crate::protocol::ErrorKind;
+use crate::protocol::{ErrorKind, Failure};
 use pcm::{to_f32, to_f64};
 
 /// Seconds of audio the ring holds before the engine drains it; it drains ten times a second.
 const RING_SECONDS: usize = 2;
 
 /// Why the microphone could not be opened, or why it stopped.
-#[derive(Debug, Clone)]
-pub(crate) struct CaptureError {
-    pub(crate) kind: ErrorKind,
-    pub(crate) message: String,
-}
-
-fn capture_error(error: &cpal::Error) -> CaptureError {
+fn failure(error: &cpal::Error) -> Failure {
     let kind = match error.kind() {
         cpal::ErrorKind::PermissionDenied => ErrorKind::MicrophoneBlocked,
         cpal::ErrorKind::DeviceNotAvailable => ErrorKind::NoMicrophone,
         _ => ErrorKind::MicrophoneFailed,
     };
-    CaptureError {
-        kind,
-        message: error.to_string(),
-    }
+    Failure::new(kind, error)
 }
 
 /// Whether a stream error ends the recording: a glitch, a rerouted default device or a refused
@@ -88,21 +79,20 @@ fn build<T, F>(
     device: &cpal::Device,
     config: StreamConfig,
     mut ring: rtrb::Producer<f32>,
-    on_fault: F,
+    mut on_fault: F,
 ) -> Result<Stream, cpal::Error>
 where
     T: SizedSample,
     f32: FromSample<T>,
-    F: FnMut(CaptureError) + Send + 'static,
+    F: FnMut(Failure) + Send + 'static,
 {
-    let mut on_fault = on_fault;
     let channels = usize::from(config.channels);
     device.build_input_stream::<T, _, _>(
         config,
         move |data: &[T], _: &cpal::InputCallbackInfo| push_mono(data, channels, &mut ring),
         move |error| {
             if is_fatal(error.kind()) {
-                on_fault(capture_error(&error));
+                on_fault(failure(&error));
             }
         },
         None,
@@ -110,17 +100,14 @@ where
 }
 
 /// Opens the default input device and starts recording; `on_fault` hears a failure while it runs.
-pub(crate) fn open(
-    on_fault: impl FnMut(CaptureError) + Send + 'static,
-) -> Result<Recording, CaptureError> {
+pub(crate) fn open(on_fault: impl FnMut(Failure) + Send + 'static) -> Result<Recording, Failure> {
     let host = cpal::default_host();
-    let device = host.default_input_device().ok_or_else(|| CaptureError {
-        kind: ErrorKind::NoMicrophone,
-        message: "the system has no input device".to_owned(),
-    })?;
+    let device = host
+        .default_input_device()
+        .ok_or_else(|| Failure::new(ErrorKind::NoMicrophone, "the system has no input device"))?;
     let supported = device
         .default_input_config()
-        .map_err(|error| capture_error(&error))?;
+        .map_err(|error| failure(&error))?;
     let format = supported.sample_format();
     let config = supported.config();
     let rate = config.sample_rate;
@@ -136,14 +123,14 @@ pub(crate) fn open(
         SampleFormat::U16 => build::<u16, _>(&device, config, producer, on_fault),
         SampleFormat::U32 => build::<u32, _>(&device, config, producer, on_fault),
         other => {
-            return Err(CaptureError {
-                kind: ErrorKind::MicrophoneFailed,
-                message: format!("the microphone's sample format {other} is not supported"),
-            })
+            return Err(Failure::new(
+                ErrorKind::MicrophoneFailed,
+                format_args!("the microphone's sample format {other} is not supported"),
+            ))
         }
     }
-    .map_err(|error| capture_error(&error))?;
-    stream.play().map_err(|error| capture_error(&error))?;
+    .map_err(|error| failure(&error))?;
+    stream.play().map_err(|error| failure(&error))?;
     Ok(Recording {
         _stream: stream,
         samples: consumer,

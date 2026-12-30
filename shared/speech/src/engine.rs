@@ -7,10 +7,10 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::Duration;
 
-use crate::audio::level::{level_of, Gate, Verdict};
-use crate::capture::{self, CaptureError, Recording};
+use crate::capture::{self, Recording};
+use crate::level::{level_of, Gate, Verdict};
 use crate::model;
-use crate::protocol::{emit, Command, ErrorKind, Event};
+use crate::protocol::{emit, Command, ErrorKind, Event, Failure};
 use crate::whisper::transcriber::{Transcriber, Transcript};
 use pcm::resample;
 
@@ -22,9 +22,6 @@ const MODEL_RATE: u32 = 16_000;
 /// A transcription, told apart from the ones a `cancel` dropped.
 type JobId = u64;
 
-/// A failure with its kind, for an `error` event.
-type Failure = (ErrorKind, String);
-
 /// What reaches the engine's thread.
 pub(crate) enum Message {
     /// A line from the host.
@@ -32,7 +29,7 @@ pub(crate) enum Message {
     /// The host closed stdin: time to go.
     Closed,
     /// The microphone failed while recording.
-    Fault(CaptureError),
+    Fault(Failure),
     /// The model is loaded, or why it is not.
     Prepared(Result<(), Failure>),
     /// A transcription finished.
@@ -62,10 +59,9 @@ fn prepare(folder: &Path, loaded: &mut Option<Transcriber>) -> Result<(), Failur
             received_bytes,
             total_bytes,
         });
-    })
-    .map_err(|error| (error.kind, error.message))?;
+    })?;
     let transcriber =
-        Transcriber::load(folder).map_err(|message| (ErrorKind::ModelFailed, message))?;
+        Transcriber::load(folder).map_err(|error| Failure::new(ErrorKind::ModelFailed, error))?;
     *loaded = Some(transcriber);
     Ok(())
 }
@@ -83,13 +79,11 @@ fn run_worker(folder: &Path, jobs: &Receiver<Job>, replies: &Sender<Message>) {
             } => {
                 let result = loaded
                     .as_mut()
-                    .ok_or_else(|| (ErrorKind::ModelFailed, "the model is not loaded".to_owned()))
+                    .ok_or_else(|| "the model is not loaded".into())
                     .and_then(|transcriber| {
-                        let samples = resample(&samples, rate, MODEL_RATE);
-                        transcriber
-                            .transcribe(&samples, &languages)
-                            .map_err(|message| (ErrorKind::ModelFailed, message))
-                    });
+                        transcriber.transcribe(&resample(&samples, rate, MODEL_RATE), &languages)
+                    })
+                    .map_err(|error| Failure::new(ErrorKind::ModelFailed, error));
                 Message::Transcribed { id, result }
             }
         };
@@ -118,10 +112,6 @@ struct Engine {
     prepared: bool,
 }
 
-fn error(kind: ErrorKind, message: String) {
-    emit(&Event::Error { kind, message });
-}
-
 impl Engine {
     fn start(&mut self, languages: Vec<String>) {
         if self.listening.is_some() {
@@ -132,7 +122,7 @@ impl Engine {
             let _sent = faults.send(Message::Fault(fault));
         }) {
             Ok(recording) => recording,
-            Err(fault) => return error(fault.kind, fault.message),
+            Err(fault) => return emit(&Event::Error(fault)),
         };
         self.listening = Some(Listening {
             gate: Gate::new(recording.rate()),
@@ -184,14 +174,13 @@ impl Engine {
         });
         match verdict {
             Verdict::Continue => {}
-            Verdict::PauseAfterSpeech | Verdict::NothingSaid | Verdict::TooLong => self.stop(),
+            Verdict::Over => self.stop(),
             Verdict::Blocked => {
                 self.listening = None;
-                error(
+                emit(&Event::Error(Failure::new(
                     ErrorKind::MicrophoneBlocked,
-                    "the microphone delivers only silence; the system may block access to it"
-                        .to_owned(),
-                );
+                    "the microphone delivers only silence; the system may block access to it",
+                )));
             }
         }
     }
@@ -208,26 +197,24 @@ impl Engine {
             Message::Closed => return false,
             Message::Fault(fault) => {
                 if self.listening.take().is_some() {
-                    error(fault.kind, fault.message);
+                    emit(&Event::Error(fault));
                 }
             }
             Message::Prepared(Ok(())) => self.prepared = true,
-            Message::Prepared(Err((kind, message))) => {
+            Message::Prepared(Err(failure)) => {
                 self.listening = None;
                 self.pending = None;
-                error(kind, message);
+                emit(&Event::Error(failure));
             }
             Message::Transcribed { id, result } => {
                 if self.pending != Some(id) {
                     return true;
                 }
                 self.pending = None;
-                match result {
-                    Ok(Transcript { text, language }) => {
-                        emit(&Event::Transcript { text, language });
-                    }
-                    Err((kind, message)) => error(kind, message),
-                }
+                emit(&match result {
+                    Ok(Transcript { text, language }) => Event::Transcript { text, language },
+                    Err(failure) => Event::Error(failure),
+                });
             }
         }
         true
@@ -250,23 +237,15 @@ pub(crate) fn run(model_root: &Path, sender: Sender<Message>, messages: &Receive
         prepared: false,
     };
     loop {
-        let message = if engine.listening.is_some() {
-            match messages.recv_timeout(TICK) {
-                Ok(message) => message,
-                Err(RecvTimeoutError::Timeout) => {
-                    engine.tick();
-                    continue;
+        let is_listening = engine.listening.is_some();
+        match messages.recv_timeout(if is_listening { TICK } else { Duration::MAX }) {
+            Ok(message) => {
+                if !engine.handle(message) {
+                    return;
                 }
-                Err(RecvTimeoutError::Disconnected) => return,
             }
-        } else {
-            let Ok(message) = messages.recv() else {
-                return;
-            };
-            message
-        };
-        if !engine.handle(message) {
-            return;
+            Err(RecvTimeoutError::Timeout) => engine.tick(),
+            Err(RecvTimeoutError::Disconnected) => return,
         }
     }
 }

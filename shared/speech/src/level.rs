@@ -38,12 +38,8 @@ pub(crate) fn level_of(samples: &[f32]) -> f32 {
 pub(crate) enum Verdict {
     /// Keep recording.
     Continue,
-    /// Speech came and then a long pause: transcribe.
-    PauseAfterSpeech,
-    /// Nothing was said for a long time: end with an empty transcript.
-    NothingSaid,
-    /// The recording reached its longest: transcribe.
-    TooLong,
+    /// A long pause came after speech, nothing was said for a long time, or it reached its longest.
+    Over,
     /// The microphone delivers only zeros: access is blocked.
     Blocked,
 }
@@ -98,14 +94,13 @@ impl Gate {
         if !self.heard_sound && self.heard >= self.blocked_check {
             return Verdict::Blocked;
         }
-        if self.heard >= self.longest {
-            return Verdict::TooLong;
-        }
-        if self.heard_speech && self.quiet >= self.pause_after_speech {
-            return Verdict::PauseAfterSpeech;
-        }
-        if !self.heard_speech && self.heard >= self.nothing_said {
-            return Verdict::NothingSaid;
+        let is_quiet = if self.heard_speech {
+            self.quiet >= self.pause_after_speech
+        } else {
+            self.heard >= self.nothing_said
+        };
+        if is_quiet || self.heard >= self.longest {
+            return Verdict::Over;
         }
         Verdict::Continue
     }
@@ -147,7 +142,7 @@ mod tests {
         assert_eq!(feed(&mut gate, 0.2, 10), Verdict::Continue);
         assert!(gate.heard_speech());
         assert_eq!(feed(&mut gate, 0.001, 24), Verdict::Continue);
-        assert_eq!(feed(&mut gate, 0.001, 1), Verdict::PauseAfterSpeech);
+        assert_eq!(feed(&mut gate, 0.001, 1), Verdict::Over);
     }
 
     #[test]
@@ -163,7 +158,7 @@ mod tests {
     fn nothing_said_ends_the_recording_with_no_speech() {
         let mut gate = Gate::new(RATE);
         assert_eq!(feed(&mut gate, 0.001, 119), Verdict::Continue);
-        assert_eq!(feed(&mut gate, 0.001, 1), Verdict::NothingSaid);
+        assert_eq!(feed(&mut gate, 0.001, 1), Verdict::Over);
         assert!(!gate.heard_speech());
     }
 
@@ -178,6 +173,6 @@ mod tests {
     fn talking_on_ends_at_the_limit() {
         let mut gate = Gate::new(RATE);
         assert_eq!(feed(&mut gate, 0.2, 2_999), Verdict::Continue);
-        assert_eq!(feed(&mut gate, 0.2, 1), Verdict::TooLong);
+        assert_eq!(feed(&mut gate, 0.2, 1), Verdict::Over);
     }
 }

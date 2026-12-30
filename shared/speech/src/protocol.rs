@@ -1,6 +1,7 @@
 //! The wire: one JSON command per stdin line, one JSON event per stdout line. The TypeScript twin of
 //! these shapes is `shared/src/node/speech/protocol.ts`; change both together.
 
+use std::fmt::Display;
 use std::io::{self, Write};
 
 use serde::{Deserialize, Serialize};
@@ -42,6 +43,23 @@ pub(crate) enum ErrorKind {
     BadCommand,
 }
 
+/// Something that failed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct Failure {
+    pub(crate) kind: ErrorKind,
+    /// What happened, for a log.
+    pub(crate) message: String,
+}
+
+impl Failure {
+    pub(crate) fn new(kind: ErrorKind, message: impl Display) -> Self {
+        Self {
+            kind,
+            message: message.to_string(),
+        }
+    }
+}
+
 /// What the binary tells the host.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
@@ -64,12 +82,12 @@ pub(crate) enum Event {
         language: Option<String>,
     },
     /// Something failed; the recording or transcription it belonged to is over.
-    Error { kind: ErrorKind, message: String },
+    Error(Failure),
 }
 
-/// Reads one stdin line as a command; the error is for a log.
-pub(crate) fn parse_command(line: &str) -> Result<Command, String> {
-    serde_json::from_str(line.trim()).map_err(|error| error.to_string())
+/// Reads one stdin line as a command.
+pub(crate) fn parse_command(line: &str) -> Result<Command, Failure> {
+    serde_json::from_str(line.trim()).map_err(|error| Failure::new(ErrorKind::BadCommand, error))
 }
 
 /// Writes one event as a line on stdout; any thread may call it, a line is never interleaved.
@@ -121,10 +139,7 @@ mod tests {
             serde_json::to_string(&progress).unwrap(),
             r#"{"type":"modelProgress","receivedBytes":5,"totalBytes":10}"#
         );
-        let error = Event::Error {
-            kind: ErrorKind::MicrophoneBlocked,
-            message: "no".to_owned(),
-        };
+        let error = Event::Error(Failure::new(ErrorKind::MicrophoneBlocked, "no"));
         assert_eq!(
             serde_json::to_string(&error).unwrap(),
             r#"{"type":"error","kind":"microphoneBlocked","message":"no"}"#
