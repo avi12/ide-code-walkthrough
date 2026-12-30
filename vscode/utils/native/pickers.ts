@@ -1,6 +1,7 @@
 // The model and effort choices in VS Code's quick pick, for the extension host.
 import { effortMenuLevels, isSameOption, modelOptionLabel, PICKER_COPY } from "@ide-code-walkthrough/shared/chat";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
+import type { MessageKey } from "@ide-code-walkthrough/shared/i18n";
 import { WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
 import type {
   ChoiceScope,
@@ -16,6 +17,14 @@ export type Send = (message: WebviewMessage) => void;
 
 /** What a surface sends before the host it reports to is built: nothing can have been asked yet. */
 export function askNoHost() {}
+
+/** A button that opens a page. Made as it is shown: the language is known only once the extension runs. */
+export function linkButton(tooltip: MessageKey) {
+  return {
+    iconPath: new vscode.ThemeIcon("link-external"),
+    tooltip: translate(tooltip)
+  } satisfies vscode.QuickInputButton;
+}
 
 function currentNote(isCurrent: boolean) {
   return isCurrent ? { description: translate(PICKER_COPY.CURRENT) } : {};

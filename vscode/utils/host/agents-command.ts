@@ -15,6 +15,8 @@ import {
 import type { RegistryAgent } from "@ide-code-walkthrough/shared/node";
 import * as vscode from "vscode";
 
+import { linkButton } from "@/vscode/utils/native/pickers.ts";
+
 const REGISTRY_CACHE_FILE = "acp-registry.json";
 
 const AgentAction = {
@@ -40,11 +42,6 @@ interface AgentCommandPorts {
   readonly context: vscode.ExtensionContext;
   readonly refresh: () => Promise<unknown>;
 }
-
-const WEBSITE_BUTTON = {
-  iconPath: new vscode.ThemeIcon("link-external"),
-  tooltip: translate("agent_website")
-} satisfies vscode.QuickInputButton;
 
 function landingOf(agent: RegistryAgent) {
   return agent.website ?? agent.repository ?? undefined;
@@ -114,7 +111,7 @@ async function picks(context: vscode.ExtensionContext) {
         label: agent.name,
         description: agent.version,
         detail: agent.description ?? "",
-        buttons: landingOf(agent) === undefined ? [] : [WEBSITE_BUTTON]
+        buttons: landingOf(agent) === undefined ? [] : [linkButton("agent_website")]
       }))
     ] satisfies AgentPick[];
   } catch (error) {

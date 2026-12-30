@@ -19,6 +19,7 @@ import type { HostOptions, WalkthroughHost } from "@/vscode/utils/host/walkthrou
 import { Command, VsCodeCommand } from "@/vscode/utils/ids.ts";
 import { chatPlaceSchema, hideLegacyViews, restoreChat } from "@/vscode/utils/native/chat-placement.ts";
 import type { PlacementPorts } from "@/vscode/utils/native/chat-placement.ts";
+import { linkButton } from "@/vscode/utils/native/pickers.ts";
 
 /** The manifest's id of this extension, as the settings search filters by it. */
 const SETTINGS_FILTER = "@ext:Avi.code-walkthrough-vscode";
@@ -46,11 +47,6 @@ async function pickProvider(placeHolder: string) {
   return picked?.provider;
 }
 
-const KEY_PAGE_BUTTON = {
-  iconPath: new vscode.ThemeIcon("link-external"),
-  tooltip: translate("api_key_get")
-} satisfies vscode.QuickInputButton;
-
 /**
  * Asks for the provider's key, with a button to the page that makes one, and checks it before it is kept: a key the
  * provider refuses is shown why, and Enter again keeps it anyway.
@@ -60,7 +56,7 @@ async function askVerifiedKey({ provider, verify }: { provider: ApiProvider; ver
   input.prompt = translate("api_key_prompt", provider.displayName);
   input.password = true;
   input.ignoreFocusOut = true;
-  input.buttons = provider.setupPage === undefined ? [] : [KEY_PAGE_BUTTON];
+  input.buttons = provider.setupPage === undefined ? [] : [linkButton("api_key_get")];
   let refused: string | undefined;
   const key = await new Promise<string | undefined>(resolve => {
     input.onDidTriggerButton(() => {
