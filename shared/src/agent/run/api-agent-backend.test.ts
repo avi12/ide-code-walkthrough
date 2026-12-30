@@ -97,7 +97,7 @@ describe("efforts and models", () => {
     expect(effortById("nope")).toBeUndefined();
   });
 
-  it("suggests fixed models, and discovered ones only for local or custom servers", () => {
+  it("suggests a server's own models only for local or custom servers", () => {
     const listed = [brand<ModelId>("found")];
     function suggested({ agent, discovered }: { agent: ApiProviderId; discovered: ModelId[] | undefined }) {
       return modelSuggestions({
@@ -108,16 +108,10 @@ describe("efforts and models", () => {
     }
     expect(
       suggested({
-        agent: "anthropic-api",
-        discovered: listed
-      })
-    ).toHaveLength(3);
-    expect(
-      suggested({
         agent: "openai-api",
         discovered: listed
       })
-    ).toHaveLength(2);
+    ).toEqual([]);
     expect(
       suggested({
         agent: "ollama",

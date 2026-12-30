@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { API_PROVIDERS } from "@/shared/src/agent/api/api-types.ts";
-import { modelName, modelSuggestions } from "@/shared/src/agent/models/model-catalog.ts";
+import { modelName } from "@/shared/src/agent/models/model-catalog.ts";
 import { brand } from "@/shared/src/brand.ts";
 import type { ModelId } from "@/shared/src/model.ts";
 
@@ -52,23 +52,16 @@ describe("the name shown for a model", () => {
     expect(names).toEqual(["Model Two", "Maker Model 2", "Maker Model 2"]);
   });
 
-  it("is never the id of a model a hosted API offers or answers with", () => {
-    const offered = API_PROVIDERS.flatMap(provider => [
-      ...modelSuggestions({
-        agent: provider.id,
-        local: () => [],
-        discovered: () => undefined
-      }),
-      ...(provider.defaultModel === undefined ? [] : [provider.defaultModel])
-    ]);
-    const shownAsId = offered.filter(
+  it("is never the id of the model a hosted API answers with", () => {
+    const defaults = API_PROVIDERS.flatMap(({ defaultModel }) => defaultModel ?? []);
+    const shownAsId = defaults.filter(
       id =>
         modelName({
           model: id,
           listed: []
         }) === String(id)
     );
-    expect(offered.length).toBeGreaterThan(0);
+    expect(defaults.length).toBeGreaterThan(0);
     expect(shownAsId).toEqual([]);
   });
 });

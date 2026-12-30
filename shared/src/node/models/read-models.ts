@@ -17,6 +17,7 @@ import { defaultModelOf } from "./default-model.ts";
 import type { DefaultModel } from "./default-model.ts";
 import { parseAgyModels, parseClaudeCatalog, parseCodexCache, parseOpencodeModels } from "./parse-models.ts";
 import { parseJsonModelSetting, parseTomlModelSetting } from "./parse-settings.ts";
+import { createPublishedModels } from "./published-models.ts";
 import { readSessionModel } from "./session-model.ts";
 
 const LISTING_TIMEOUT_MS = 15_000;
@@ -29,6 +30,8 @@ export interface ModelSources {
   readonly opencodeOutput: () => Promise<string>;
   /** What `agy models` prints. */
   readonly agyOutput?: () => Promise<string>;
+  /** The models of an agent that is a hosted API; none for any other. */
+  readonly publishedModels?: (agent: AgentId) => Promise<readonly ListedModel[]>;
   /** The model an agent says a new session of it is on; absent means none is asked. */
   readonly sessionModel?: (agent: AgentId) => Promise<DefaultModel | undefined>;
 }
@@ -71,6 +74,7 @@ export const MACHINE_SOURCES: ModelSources = {
       name: "agy",
       args: ["models"]
     }),
+  publishedModels: createPublishedModels(),
   sessionModel: readSessionModel
 };
 
@@ -132,7 +136,7 @@ async function readListed({ agent, sources }: { agent: AgentId; sources: ModelSo
       return parseAgyModels((await sources.agyOutput?.()) ?? "");
 
     default:
-      return [] satisfies ListedModel[];
+      return (await sources.publishedModels?.(agent)) ?? ([] satisfies readonly ListedModel[]);
   }
 }
 

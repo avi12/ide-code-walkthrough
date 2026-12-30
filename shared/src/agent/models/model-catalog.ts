@@ -3,7 +3,6 @@ import { BuiltInAgentId } from "@/shared/src/agent-contract.ts";
 import type { ApiProvider } from "@/shared/src/agent/api/api-types.ts";
 import { apiProviderById } from "@/shared/src/agent/api/api-types.ts";
 import type { ModelId } from "@/shared/src/model.ts";
-import { modelId } from "@/shared/src/walkthrough/index.ts";
 
 import { findListed } from "./effort-variants.ts";
 import { readableModelName } from "./readable-name.ts";
@@ -23,19 +22,6 @@ export interface ListedModel {
 
 /** What a tool's local data lists, newest first, as last read; never waits. */
 type LocalModelList = (agent: AgentId) => readonly ListedModel[];
-
-/** Hosted APIs with no discovery; the CLIs' models come from their own local data. */
-const SUGGESTIONS: Readonly<Partial<Record<AgentId, readonly string[]>>> = {
-  "anthropic-api": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
-  "openai-api": ["gpt-5", "gpt-5-mini"],
-  "gemini-api": ["gemini-2.5-pro", "gemini-2.5-flash"],
-  "meta-api": ["Llama-4-Maverick-17B-128E-Instruct-FP8", "Llama-3.3-70B-Instruct"],
-  "xai-api": ["grok-4", "grok-code-fast-1"],
-  "mistral-api": ["mistral-large-latest", "codestral-latest"],
-  "deepseek-api": ["deepseek-chat", "deepseek-reasoner"],
-  "groq-api": ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"],
-  "openrouter-api": ["anthropic/claude-sonnet-4.5", "openai/gpt-5"]
-};
 
 /** The models a server lists, as last looked up (the host wires this to `ModelDiscovery`); never waits. */
 type DiscoveredModels = (provider: ApiProvider) => readonly ModelId[] | undefined;
@@ -59,14 +45,9 @@ export function modelSuggestions({
     return listed.map(model => model.id);
   }
 
-  const fixed = (SUGGESTIONS[agent] ?? []).flatMap(name => modelId(name) ?? []);
   const provider = apiProviderById(agent);
-  const isUndiscoverable = provider === undefined || !isDiscoverable(provider);
-  if (isUndiscoverable) {
-    return fixed;
-  }
-
-  return (discovered(provider) ?? fixed) satisfies readonly ModelId[];
+  const isAsked = provider !== undefined && isDiscoverable(provider);
+  return (isAsked ? discovered(provider) : undefined) ?? ([] satisfies readonly ModelId[]);
 }
 
 /**
