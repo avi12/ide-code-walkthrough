@@ -21,11 +21,11 @@ type Download =
 
 async function attemptDownload({ url, signal }: { url: string; signal: AbortSignal | undefined }) {
   const controller = new AbortController();
-  // A caller's stop ends the download at once, and is not tried again
-  signal?.addEventListener("abort", () => controller.abort(), { once: true });
   let idle = setTimeout(() => controller.abort(), IDLE_TIMEOUT_MS);
   try {
-    const response = await fetch(url, { signal: controller.signal });
+    const response = await fetch(url, {
+      signal: signal === undefined ? controller.signal : AbortSignal.any([signal, controller.signal])
+    });
     if (!response.ok || response.body === null) {
       const isPassing = isRetryableStatus({
         status: response.status,
@@ -49,6 +49,7 @@ async function attemptDownload({ url, signal }: { url: string; signal: AbortSign
       bytes: Buffer.concat(chunks)
     } satisfies Download;
   } catch {
+    // A caller's stop is not tried again
     if (signal?.aborted === true) {
       return {
         isDone: false,
@@ -84,7 +85,8 @@ export async function downloadBytes({
         signal
       }),
     judge: result => (result.isDone ? undefined : result.retry),
-    policy
+    policy,
+    signal
   });
   if (!download.isDone) {
     throw new Error(download.reason);

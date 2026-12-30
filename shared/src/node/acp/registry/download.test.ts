@@ -25,6 +25,19 @@ describe("downloadBytes", () => {
     expect(bytes.toString()).toBe("ab");
   });
 
+  it("stops for a caller who had already stopped", async () => {
+    vi.stubGlobal("fetch", (_url: string, { signal }: { signal: AbortSignal }) =>
+      signal.aborted ? Promise.reject(new Error("aborted")) : Promise.resolve(new Response("ab"))
+    );
+    await expect(
+      downloadBytes({
+        url: "https://example.test/a.zip",
+        policy: FAST,
+        signal: AbortSignal.abort()
+      })
+    ).rejects.toThrow("cancelled");
+  });
+
   it("does not ask again for what is not there", async () => {
     const fetched = vi.fn(() => Promise.resolve(new Response("", { status: 404 })));
     vi.stubGlobal("fetch", fetched);
