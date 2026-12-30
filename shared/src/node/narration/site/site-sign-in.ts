@@ -67,15 +67,16 @@ async function takeOver<Result>({ session, read, isReadInBrowser = false }: Sign
     });
     return await session.adopt({
       cookies: cookiesReplySchema.parse(reply).cookies,
-      read: async () =>
-        read(
-          isReadInBrowser
-            ? await pageSession({
+      read,
+      ...(isReadInBrowser
+        ? {
+            openAsker: () =>
+              pageSession({
                 session,
                 tab
               })
-            : session
-        )
+          }
+        : {})
     });
   } finally {
     await devtools.close();

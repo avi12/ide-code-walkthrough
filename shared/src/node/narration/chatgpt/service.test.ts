@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { fakeSession } from "@/shared/src/testing/fake-session.ts";
 
-import { AnswerKind, askChatGpt } from "./service.ts";
+import { AnswerKind, askChatGpt, readChatGptAccount } from "./service.ts";
 
 const VOICES = {
   selected: "cove",
@@ -46,6 +46,51 @@ function chatGpt({
 function namesOf(asked: ReturnType<typeof chatGpt>["asked"]) {
   return asked.map(({ method = "GET", path }) => `${method} ${path}`);
 }
+
+describe("whose ChatGPT account it is", () => {
+  const user = {
+    email: "ada@example.com",
+    name: "Ada Vale"
+  };
+  const picture = "https://pictures.example/ada.png";
+
+  it("is said by the sign-in, with the picture of the account's profile", async () => {
+    const { session, asked } = fakeSession({
+      answer: ({ path }) =>
+        Response.json(
+          path.startsWith("/api/auth/session")
+            ? {
+                accessToken: "key",
+                user
+              }
+            : { picture }
+        )
+    });
+    expect(await readChatGptAccount(session)).toEqual({
+      ...user,
+      picture
+    });
+    expect(asked[1]).toMatchObject({
+      path: "/backend-api/me",
+      headers: {
+        Authorization: "Bearer key"
+      }
+    });
+  });
+
+  it("does without the picture when the profile is not given", async () => {
+    const { session } = fakeSession({
+      answer: ({ path }) =>
+        path.startsWith("/api/auth/session")
+          ? Response.json({
+              accessToken: "key",
+              user
+            })
+          : new Response("", { status: 403 })
+    });
+    expect(await readChatGptAccount(session)).toEqual(user);
+  });
+});
 
 describe("asking ChatGPT over HTTPS", () => {
   it("lists the named voices with the key of the sign-in, and changes nothing", async () => {

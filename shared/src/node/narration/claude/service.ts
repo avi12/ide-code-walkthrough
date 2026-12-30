@@ -8,6 +8,7 @@ import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { languageTagSchema } from "@/shared/src/narration/speech/types.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import { siteAccountSchema } from "@/shared/src/node/narration/site/account/site-account.ts";
 import { createSiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 import type { SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 import { converse, NORMAL_CLOSE_CODE } from "@/shared/src/node/narration/speech-socket.ts";
@@ -40,6 +41,7 @@ const ABNORMAL_CLOSE_CODE = 1006;
 
 export const ClaudeAnswerKind = {
   VOICES: "voices",
+  ACCOUNT: "account",
   SPOKEN: "spoken",
   SIGNED_OUT: "signedOut",
   /** The site asked for a check that no robot is calling, which is never answered or worked around. */
@@ -88,6 +90,19 @@ const settingSchema = z.object({
   defaultValue: z.unknown()
 });
 const startSchema = z.object({ org_growthbook: z.object({ features: z.record(z.string(), z.unknown()) }) });
+const startedAccountSchema = z.object({
+  account: z
+    .object({
+      email_address: z.unknown(),
+      full_name: z.unknown()
+    })
+    .transform(({ email_address: email, full_name: name }) =>
+      siteAccountSchema.parse({
+        email,
+        name
+      })
+    )
+});
 const serverMessageSchema = z.object({ type: z.string() });
 
 /** Why a signed-in listener did not get what was asked for. */
@@ -145,7 +160,8 @@ export function refusalReason(refusal: ClaudeRefusal) {
 /** The one sign-in of this process. */
 export const claudeSession = createSiteSession({
   provider: VoiceProvider.CLAUDE,
-  origin: CLAUDE_ORIGIN
+  origin: CLAUDE_ORIGIN,
+  readAccount: readClaudeAccount
 });
 
 /** Why claude.ai did not do what it was asked; undefined when it did. */
@@ -209,8 +225,8 @@ function languagesIn(start: unknown) {
   return voicesSettingSchema.safeParse(forced ?? setting?.defaultValue).data?.speech_input.supported_languages ?? [];
 }
 
-/** Asks claude.ai for the voices of the signed-in account. */
-export async function askClaudeForVoices(session: SiteSession) {
+/** Asks claude.ai for what it tells its apps as they start, and answers what `read` finds in that. */
+async function askForStart<Answer>({ session, read }: { session: SiteSession; read: (start: unknown) => Answer }) {
   const organization = await findOrganization(session);
   if (typeof organization !== "string") {
     return organization;
@@ -226,10 +242,31 @@ export async function askClaudeForVoices(session: SiteSession) {
     session,
     response
   });
-  return (refusal ?? {
-    kind: ClaudeAnswerKind.VOICES,
-    languages: languagesIn(await response?.json())
-  }) satisfies ClaudeVoices;
+  return refusal ?? read(await response?.json());
+}
+
+/** Asks claude.ai for the voices of the signed-in account. */
+export function askClaudeForVoices(session: SiteSession) {
+  return askForStart({
+    session,
+    read: start =>
+      ({
+        kind: ClaudeAnswerKind.VOICES,
+        languages: languagesIn(start)
+      }) satisfies ClaudeVoices
+  });
+}
+
+/** Who is signed in, without a picture: claude.ai has none. It says so only to a browser, as with the voices. */
+export async function readClaudeAccount(session: SiteSession) {
+  const answer = await askForStart({
+    session,
+    read: start => ({
+      kind: ClaudeAnswerKind.ACCOUNT,
+      account: startedAccountSchema.safeParse(start).data?.account
+    })
+  });
+  return answer.kind === ClaudeAnswerKind.ACCOUNT ? answer.account : undefined;
 }
 
 interface Speech extends SpeechRequest {

@@ -10,10 +10,11 @@ export function fakeSession({
 }) {
   const asked: SiteRequest[] = [];
   let isSignedIn = true;
-  const session = {
+  const session: SiteSession = {
     origin: "https://site.example",
     isSignedIn: () => Promise.resolve(isSignedIn),
-    adopt: ({ read }) => read(),
+    adopt: ({ read }) => read(session),
+    account: () => Promise.resolve(undefined),
     forget() {
       isSignedIn = false;
       return Promise.resolve();
@@ -24,7 +25,7 @@ export function fakeSession({
       asked.push(request);
       return Promise.resolve(isSignedIn ? answer(request) : undefined);
     }
-  } satisfies SiteSession;
+  };
   return {
     session,
     asked

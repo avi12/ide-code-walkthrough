@@ -4,7 +4,7 @@ import type { OpenSocket, SocketHandlers, SpeechSocket } from "@/shared/src/node
 import { serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { fakeSession } from "@/shared/src/testing/fake-session.ts";
 
-import { askClaudeForVoices, askClaudeToSpeak, ClaudeAnswerKind } from "./service.ts";
+import { askClaudeForVoices, askClaudeToSpeak, ClaudeAnswerKind, readClaudeAccount } from "./service.ts";
 
 const ORGANIZATION = "3f0c2b9e-6a51-4c1d-9b7e-2d8f5a604c13";
 const ACTIVE_ORGANIZATION = "b81d4fae-7dec-41d0-a765-00a0c91e6bf6";
@@ -17,6 +17,10 @@ const CHATTING = {
   capabilities: ["chat"]
 };
 const START = {
+  account: {
+    email_address: "ada@example.com",
+    full_name: "Ada Vale"
+  },
   org_growthbook: {
     features: {
       "3144359428": {
@@ -91,6 +95,23 @@ function socketThat(act: (handlers: SocketHandlers) => void) {
 }
 
 describe("asking Claude over HTTPS", () => {
+  it("reads whose account it is from there too, and answers nobody to a check for robots", async () => {
+    expect(await readClaudeAccount(claude().session)).toEqual({
+      email: "ada@example.com",
+      name: "Ada Vale"
+    });
+    const { session } = fakeSession({
+      answer: () =>
+        new Response("", {
+          status: 403,
+          headers: {
+            "cf-mitigated": "challenge"
+          }
+        })
+    });
+    expect(await readClaudeAccount(session)).toBeUndefined();
+  });
+
   it("reads the voices from what claude.ai tells its apps, without the entries of another shape", async () => {
     const { session } = claude();
     expect(await askClaudeForVoices(session)).toEqual({

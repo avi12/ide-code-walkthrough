@@ -5,6 +5,8 @@ import { z } from "zod";
 import { HttpStatus, isRobotCheck } from "@/shared/src/agent/api/transports/http.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import { siteAccountSchema } from "@/shared/src/node/narration/site/account/site-account.ts";
+import type { SiteAccount } from "@/shared/src/node/narration/site/account/site-account.ts";
 import { createSiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 import type { SiteRequest, SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 import { listOf, serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
@@ -17,6 +19,7 @@ export const CHATGPT_SIGNED_IN_URL = `${CHATGPT_ORIGIN}/api/auth/callback/openai
 
 const ServicePath = {
   SESSION: "/api/auth/session",
+  PROFILE: "/backend-api/me",
   VOICES: "/backend-api/settings/voices",
   SETTING: "/backend-api/settings/account_user_setting",
   SPEECH: "/backend-api/read-aloud/synthesize?format=mp3"
@@ -28,7 +31,10 @@ export const AnswerKind = {
   FAILED: "failed"
 } as const;
 
-const accessSchema = z.object({ accessToken: z.string().min(1) });
+const accessSchema = z.object({
+  accessToken: z.string().min(1),
+  user: siteAccountSchema.optional().catch(undefined)
+});
 const listedVoiceSchema = z.object({
   voice: serverVoiceIdSchema,
   name: z.string().trim().min(1),
@@ -67,7 +73,8 @@ export interface ChatGptRequest {
 /** The one sign-in of this process. */
 export const chatGptSession = createSiteSession({
   provider: VoiceProvider.CHATGPT,
-  origin: CHATGPT_ORIGIN
+  origin: CHATGPT_ORIGIN,
+  readAccount: readChatGptAccount
 });
 
 /** The service did not do what it was asked: how `askChatGpt` answers then. */
@@ -98,19 +105,47 @@ async function accepted({ session, request }: { session: SiteSession; request: S
   return response;
 }
 
-async function askAccepted({ session, text, voice }: ChatGptRequest & { session: SiteSession }) {
-  const access = await accepted({
+/** What the sign-in gives: the key every other request carries, and whose it is. */
+async function access(session: SiteSession) {
+  const response = await accepted({
     session,
     request: {
       path: ServicePath.SESSION
     }
   });
-  const { data: granted } = accessSchema.safeParse(await access.json());
+  const { data: granted } = accessSchema.safeParse(await response.json());
   if (granted === undefined) {
     throw new Refusal({ kind: AnswerKind.SIGNED_OUT });
   }
 
-  const authorization = { Authorization: `Bearer ${granted.accessToken}` };
+  return {
+    authorization: {
+      Authorization: `Bearer ${granted.accessToken}`
+    },
+    user: granted.user
+  };
+}
+
+/** Who is signed in. Only the account's profile has its picture, and without that the name is as good. */
+export async function readChatGptAccount(session: SiteSession) {
+  const { authorization, user } = await access(session);
+  const profile = await accepted({
+    session,
+    request: {
+      path: ServicePath.PROFILE,
+      headers: authorization
+    }
+  })
+    .then(async response => siteAccountSchema.parse(await response.json()))
+    .catch(() => {});
+  return {
+    ...user,
+    picture: profile?.picture
+  } satisfies SiteAccount;
+}
+
+async function askAccepted({ session, text, voice }: ChatGptRequest & { session: SiteSession }) {
+  const { authorization } = await access(session);
   const list = await accepted({
     session,
     request: {
