@@ -6,11 +6,6 @@ import { ANY_LANGUAGE } from "./types.ts";
 import type { Voice } from "./types.ts";
 import { voiceProvider } from "./voice-provider.ts";
 
-function isFluent({ voice, language }: { voice: Voice; language: string }) {
-  const spoken = languageOf(voice.locale);
-  return spoken === ANY_LANGUAGE || spoken === language;
-}
-
 /**
  * Keeps the preferred voice when it already speaks the language, otherwise the closest voice that does: the exact
  * locale first, then the preferred voice's gender. Always one of the same company's, so a text never goes to a company
@@ -26,27 +21,19 @@ export function pickVoice({
   preferredVoice: VoiceName;
 }) {
   const language = languageOf(locale);
-  const exactLocale = likelyLocale(locale).toLowerCase();
+  function isFluent(voice: Voice) {
+    const spoken = languageOf(voice.locale);
+    return spoken === ANY_LANGUAGE || spoken === language;
+  }
   const preferred = voices.find(voice => voice.shortName === preferredVoice);
-  const isPreferredFluent =
-    preferred !== undefined &&
-    isFluent({
-      voice: preferred,
-      language
-    });
+  const isPreferredFluent = preferred !== undefined && isFluent(preferred);
   if (isPreferredFluent) {
     return preferredVoice;
   }
 
   const provider = voiceProvider(preferredVoice);
-  const fluentVoices = voices.filter(
-    voice =>
-      voiceProvider(voice.shortName) === provider &&
-      isFluent({
-        voice,
-        language
-      })
-  );
+  const fluentVoices = voices.filter(voice => voiceProvider(voice.shortName) === provider && isFluent(voice));
+  const exactLocale = likelyLocale(locale).toLowerCase();
   function isExactLocale(voice: Voice) {
     return voice.locale.toLowerCase() === exactLocale;
   }

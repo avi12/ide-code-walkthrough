@@ -75,22 +75,18 @@ export function ssmlMessage({ requestId, ssml, timestamp }: { requestId: string;
   });
 }
 
-function parseHeaders(block: string) {
-  const headers: Record<string, string> = {};
-  for (const line of block.split(LINE_BREAK)) {
-    const iSeparator = line.indexOf(HEADER_SEPARATOR);
-    if (iSeparator > 0) {
-      headers[line.slice(0, iSeparator)] = line.slice(iSeparator + 1).trim();
-    }
-  }
-  return headers;
+/** What a frame is, by its `Path` header. */
+function pathOf(headers: string) {
+  const name = `${HEADER_PATH}${HEADER_SEPARATOR}`;
+  const line = headers.split(LINE_BREAK).find(header => header.startsWith(name));
+  return line?.slice(name.length).trim();
 }
 
 export function parseTextFrame(data: string) {
   const iSeparator = data.indexOf(HEADER_BODY_SEPARATOR);
   const hasBody = iSeparator >= 0;
   return {
-    path: parseHeaders(hasBody ? data.slice(0, iSeparator) : data)[HEADER_PATH],
+    path: pathOf(hasBody ? data.slice(0, iSeparator) : data),
     body: hasBody ? data.slice(iSeparator + HEADER_BODY_SEPARATOR.length) : ""
   };
 }
@@ -111,7 +107,7 @@ export function parseBinaryFrame(data: Uint8Array) {
 
   const header = new TextDecoder().decode(data.subarray(BINARY_HEADER_LENGTH_BYTES, audioStart));
   return {
-    path: parseHeaders(header)[HEADER_PATH],
+    path: pathOf(header),
     audio: data.subarray(audioStart)
   };
 }

@@ -20,7 +20,7 @@ const LOCALE_SEPARATOR = "-";
 /** One company's voices of one language: what is picked first, so that picking it can never change the company. */
 export type VoiceGroupId = Brand<string, "VoiceGroupId">;
 
-export interface LanguageItem {
+interface LanguageItem {
   readonly id: VoiceGroupId;
   readonly provider: VoiceProvider;
   readonly locale: string;
@@ -41,7 +41,7 @@ export interface CompanyItem {
   readonly signInNote: string | undefined;
 }
 
-export interface VoiceItem {
+interface VoiceItem {
   readonly name: VoiceName;
   /** Who speaks and how it sounds; the company is said by what the voice is listed under. */
   readonly label: string;
@@ -60,16 +60,18 @@ function namesIn(locale: string) {
   return names;
 }
 
-function byLabel({ first, second }: { first: { label: string }; second: { label: string } }) {
-  if (first.label === second.label) {
-    return 0;
-  }
+function sortedByLabel<Item extends { readonly label: string }>(items: readonly Item[]) {
+  return items.toSorted((first, second) => {
+    if (first.label === second.label) {
+      return 0;
+    }
 
-  return first.label < second.label ? -1 : 1;
+    return first.label < second.label ? -1 : 1;
+  });
 }
 
 /** "English (United States)" for `en-US`, in the listener's language. */
-export function languageLabel(locale: string) {
+function languageLabel(locale: string) {
   if (locale === ANY_LANGUAGE) {
     return translate("voice_any_language");
   }
@@ -115,18 +117,11 @@ function accentLabel({ accent }: Voice) {
   }
 }
 
-function joinParts(parts: readonly (string | undefined)[]) {
-  return parts.filter(part => part !== undefined).join(DESCRIPTION_SEPARATOR);
-}
-
 /** Who speaks and how it sounds: "Aria · Female", "Orbit · Male · Energetic · Deeper voice". */
 function voiceItemLabel(voice: Voice) {
-  return joinParts([
-    voice.displayName ?? personName(voice.shortName),
-    genderLabel(voice),
-    voice.description,
-    accentLabel(voice)
-  ]);
+  return [voice.displayName ?? personName(voice.shortName), genderLabel(voice), voice.description, accentLabel(voice)]
+    .filter(part => part !== undefined)
+    .join(DESCRIPTION_SEPARATOR);
 }
 
 function signInNote({ label, account }: Pick<CompanyItem, "label" | "account">) {
@@ -172,12 +167,7 @@ export function createVoiceCatalog({ voices, signedIn }: VoiceListing) {
     voice,
     language: languageItem(voice)
   }));
-  const languages = [...new Map(listed.map(({ language }) => [language.id, language])).values()].sort((first, second) =>
-    byLabel({
-      first,
-      second
-    })
-  );
+  const languages = sortedByLabel([...new Map(listed.map(({ language }) => [language.id, language])).values()]);
   const companies = voiceProviderSchema.options.map(provider => {
     const own = languages.filter(language => language.provider === provider);
     const label = PROVIDER_NAMES[provider];
@@ -196,7 +186,7 @@ export function createVoiceCatalog({ voices, signedIn }: VoiceListing) {
   });
 
   function voicesIn(group: VoiceGroupId) {
-    return listed
+    const items = listed
       .filter(({ language }) => language.id === group)
       .map(
         ({ voice }) =>
@@ -204,13 +194,8 @@ export function createVoiceCatalog({ voices, signedIn }: VoiceListing) {
             name: voice.shortName,
             label: voiceItemLabel(voice)
           }) satisfies VoiceItem
-      )
-      .sort((first, second) =>
-        byLabel({
-          first,
-          second
-        })
       );
+    return sortedByLabel(items);
   }
 
   function groupOf(name: VoiceName) {

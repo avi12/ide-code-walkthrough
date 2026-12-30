@@ -12,10 +12,6 @@ export interface SubtitleSpan {
   readonly word: number;
 }
 
-function isWordSpan(span: SubtitleSpan) {
-  return Number.isInteger(span.word) && span.word >= 0;
-}
-
 function locateWord({ text, word, from }: { text: string; word: WordBoundary; from: number }) {
   if (word.text === "") {
     return -1;
@@ -71,14 +67,14 @@ export function buildSubtitleSpans({ text, words }: { text: string; words: reado
 export function sentenceStartWords(spans: readonly SubtitleSpan[]) {
   const words: number[] = [];
   let isSentenceStart = true;
-  for (const span of spans) {
-    if (isWordSpan(span)) {
+  for (const { text, word } of spans) {
+    if (word !== NOT_A_WORD) {
       if (isSentenceStart) {
-        words.push(span.word);
+        words.push(word);
       }
 
-      isSentenceStart = SENTENCE_END.test(span.text.trim());
-    } else if (SENTENCE_BREAK.test(span.text)) {
+      isSentenceStart = SENTENCE_END.test(text.trim());
+    } else if (SENTENCE_BREAK.test(text)) {
       isSentenceStart = true;
     }
   }
@@ -87,19 +83,7 @@ export function sentenceStartWords(spans: readonly SubtitleSpan[]) {
 
 /** The last word whose start is at or before the time, or -1 before the first word. */
 export function wordIndexAt({ starts, milliseconds }: { starts: readonly number[]; milliseconds: number }) {
-  let low = 0;
-  let high = starts.length - 1;
-  let found = -1;
-  while (low <= high) {
-    const middle = (low + high) >> 1;
-    if ((starts[middle] ?? Infinity) <= milliseconds) {
-      found = middle;
-      low = middle + 1;
-    } else {
-      high = middle - 1;
-    }
-  }
-  return found;
+  return starts.findLastIndex(start => start <= milliseconds);
 }
 
 /** What a page needs to light one sentence at a time: where each sentence starts, as a word and as a time. */

@@ -9,21 +9,24 @@ export const MILLISECONDS_PER_SECOND = 1000;
 const TICKS_PER_MILLISECOND = 10_000;
 export const TICKS_PER_SECOND = TICKS_PER_MILLISECOND * MILLISECONDS_PER_SECOND;
 
-/** Puts every word of the chunks on the joined timeline and in the original text; `chunkStarts` says when each chunk begins. */
-function placeWords({
+/** Joins the chunks' audio into one clip and puts every word on the joined timeline and in the original text. */
+export function assembleClip({
   text,
   chunks,
-  chunkStarts
+  bitsPerSecond
 }: {
   text: string;
   chunks: readonly SpokenChunk[];
-  chunkStarts: readonly number[];
+  /** The audio's constant bit rate, so a byte count is a duration. */
+  bitsPerSecond: number;
 }) {
   // Boundaries spell words as they were sent, with straightened quotes: same length, so indexes carry over
   const spokenText = sanitizeText(text);
+  const audio = new Uint8Array(chunks.reduce((length, spoken) => length + spoken.audio.byteLength, 0));
   const words: WordBoundary[] = [];
-  for (const [index, spoken] of chunks.entries()) {
-    const chunkStart = chunkStarts[index] ?? 0;
+  let position = 0;
+  for (const spoken of chunks) {
+    const chunkStart = Math.floor((position * BITS_PER_BYTE * MILLISECONDS_PER_SECOND) / bitsPerSecond);
     const locate = createWordLocator({
       text: spokenText,
       start: spoken.chunk.start
@@ -41,40 +44,13 @@ function placeWords({
         textOffset
       });
     }
-  }
-  return words;
-}
 
-/** Joins the chunks' audio into one clip and puts every word on the joined timeline and in the original text. */
-export function assembleClip({
-  text,
-  chunks,
-  bitsPerSecond
-}: {
-  text: string;
-  chunks: readonly SpokenChunk[];
-  /** The audio's constant bit rate, so a byte count is a duration. */
-  bitsPerSecond: number;
-}) {
-  const chunkStarts: number[] = [];
-  let audioLength = 0;
-  for (const spoken of chunks) {
-    chunkStarts.push(Math.floor((audioLength * BITS_PER_BYTE * MILLISECONDS_PER_SECOND) / bitsPerSecond));
-    audioLength += spoken.audio.byteLength;
-  }
-  const audio = new Uint8Array(audioLength);
-  let position = 0;
-  for (const spoken of chunks) {
     audio.set(spoken.audio, position);
     position += spoken.audio.byteLength;
   }
   return {
     mimeType: AudioFormat.MP3,
     audio,
-    words: placeWords({
-      text,
-      chunks,
-      chunkStarts
-    })
+    words
   } satisfies NarrationClip;
 }

@@ -13,19 +13,8 @@ const XML_UNESCAPES: Readonly<Record<string, string>> = Object.fromEntries(
 );
 const XML_ENTITIES = /&(?:lt|gt|amp|quot|apos);/g;
 
-const STRAIGHT_QUOTES: Readonly<Record<string, string>> = {
-  "‘": "'",
-  "’": "'",
-  "‛": "'",
-  "‚": "'",
-  "′": "'",
-  "“": '"',
-  "”": '"',
-  "„": '"',
-  "‟": '"',
-  "″": '"'
-};
-const TYPOGRAPHIC_QUOTES = /[‘’‛‚′“”„‟″]/g;
+const TYPOGRAPHIC_SINGLE_QUOTES = /[‘’‛‚′]/g;
+const TYPOGRAPHIC_DOUBLE_QUOTES = /[“”„‟″]/g;
 const LAST_CONTROL_BELOW_TAB = 0x08;
 const FIRST_CONTROL_AFTER_CARRIAGE_RETURN = 0x0e;
 const LAST_CONTROL = 0x1f;
@@ -44,7 +33,8 @@ export function sanitizeText(text: string) {
   return [...text]
     .map(character => (isNonWhitespaceControl(character) ? " " : character))
     .join("")
-    .replace(TYPOGRAPHIC_QUOTES, quote => STRAIGHT_QUOTES[quote] ?? quote);
+    .replace(TYPOGRAPHIC_SINGLE_QUOTES, "'")
+    .replace(TYPOGRAPHIC_DOUBLE_QUOTES, '"');
 }
 
 export function escapeXml(text: string) {

@@ -33,11 +33,11 @@ export const VOICE_PREFIXES = {
  */
 export const ACCOUNT_VOICE = brand<VoiceName>(`${VOICE_PREFIXES.chatgpt}account`);
 
-const PREFIXED_PROVIDERS = [VoiceProvider.GOOGLE, VoiceProvider.CLAUDE, VoiceProvider.CHATGPT] as const;
-
 /** A voice travels by its name alone (the settings, the messages), so the name is what says whose it is. */
 export function voiceProvider(name: VoiceName) {
-  const prefixed = PREFIXED_PROVIDERS.find(provider => name.startsWith(VOICE_PREFIXES[provider]));
+  const prefixed = voiceProviderSchema.options.find(
+    provider => provider !== VoiceProvider.MICROSOFT && name.startsWith(VOICE_PREFIXES[provider])
+  );
   return (prefixed ?? VoiceProvider.MICROSOFT) satisfies VoiceProvider;
 }
 
@@ -51,8 +51,7 @@ export const AccountState = {
   REQUIRED: "required",
   SIGNED_IN: "signedIn"
 } as const;
-export const accountStateSchema = z.enum(AccountState);
-export type AccountState = z.infer<typeof accountStateSchema>;
+export type AccountState = (typeof AccountState)[keyof typeof AccountState];
 
 /** What an account is to each company's voices while nobody is signed in to it. */
 export const SIGNED_OUT_STATES = {

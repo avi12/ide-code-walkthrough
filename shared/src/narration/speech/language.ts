@@ -41,18 +41,11 @@ function scriptsOf(locale: string) {
   return script === undefined ? [] : (MIXED_SCRIPTS[script] ?? [script]);
 }
 
-function countMatching({ characters, pattern }: { characters: readonly string[]; pattern: RegExp }) {
-  return characters.filter(character => pattern.test(character)).length;
-}
-
 /** Whether most letters are of another script than Latin, which too many languages share to guess one from. */
 export function isMostlyNonLatin(text: string) {
   const letters = [...text].filter(character => LETTER.test(character));
-  const latinLetters = countMatching({
-    characters: letters,
-    pattern: LATIN_LETTER
-  });
-  return letters.length - latinLetters > latinLetters;
+  const latinLetters = letters.filter(character => LATIN_LETTER.test(character));
+  return letters.length - latinLetters.length > latinLetters.length;
 }
 
 /**
@@ -61,34 +54,25 @@ export function isMostlyNonLatin(text: string) {
  */
 export function languageOfScript({ text, locales }: { text: string; locales: readonly string[] }) {
   const characters = [...text];
-  const spoken = new Map<
-    string,
-    {
-      characters: number;
-      readonly locale: string;
+  /** How many characters are in the script of each language. */
+  const counts = new Map<string, number>();
+  const scripts = new Set(locales.flatMap(scriptsOf));
+  scripts.delete(LATIN);
+  for (const script of scripts) {
+    const pattern = new RegExp(`\\p{Script=${script}}`, "u");
+    const count = characters.filter(character => pattern.test(character)).length;
+    if (count === 0) {
+      continue;
     }
-  >();
-  for (const script of new Set(locales.flatMap(scriptsOf))) {
-    const count =
-      script === LATIN
-        ? 0
-        : countMatching({
-            characters,
-            pattern: new RegExp(`\\p{Script=${script}}`, "u")
-          });
-    if (count > 0) {
-      const likeliest = languageOf(likely(`und-${script}`)?.language ?? "");
-      const locale =
-        locales.find(candidate => languageOf(candidate) === likeliest) ??
-        locales.find(candidate => scriptsOf(candidate).includes(script)) ??
-        likeliest;
-      const language = languageOf(locale);
-      spoken.set(language, {
-        characters: (spoken.get(language)?.characters ?? 0) + count,
-        locale
-      });
-    }
+
+    const likeliest = languageOf(likely(`und-${script}`)?.language ?? "");
+    const locale =
+      locales.find(candidate => languageOf(candidate) === likeliest) ??
+      locales.find(candidate => scriptsOf(candidate).includes(script)) ??
+      likeliest;
+    const language = languageOf(locale);
+    counts.set(language, (counts.get(language) ?? 0) + count);
   }
-  const [best] = [...spoken].toSorted(([, first], [, second]) => second.characters - first.characters);
+  const [best] = [...counts].toSorted(([, first], [, second]) => second - first);
   return best?.[0];
 }
