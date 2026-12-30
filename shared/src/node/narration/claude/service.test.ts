@@ -4,13 +4,11 @@ import type { OpenSocket, SocketHandlers, SpeechSocket } from "@/shared/src/node
 import { serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { fakeSession } from "@/shared/src/testing/fake-session.ts";
 
-import { askClaude, ClaudeAnswerKind, ClaudeRequestKind } from "./service.ts";
-import type { ClaudeRequest } from "./service.ts";
+import { askClaudeForVoices, askClaudeToSpeak, ClaudeAnswerKind } from "./service.ts";
 
 const ORGANIZATION = "3f0c2b9e-6a51-4c1d-9b7e-2d8f5a604c13";
 const ACTIVE_ORGANIZATION = "b81d4fae-7dec-41d0-a765-00a0c91e6bf6";
-const speakRequest: ClaudeRequest = {
-  kind: ClaudeRequestKind.SPEAK,
+const speech = {
   voice: serverVoiceIdSchema.parse("airy"),
   text: "Hello"
 };
@@ -95,14 +93,7 @@ function socketThat(act: (handlers: SocketHandlers) => void) {
 describe("asking Claude over HTTPS", () => {
   it("reads the voices from what claude.ai tells its apps, without the entries of another shape", async () => {
     const { session } = claude();
-    expect(
-      await askClaude({
-        session,
-        request: {
-          kind: "voices"
-        }
-      })
-    ).toEqual({
+    expect(await askClaudeForVoices(session)).toEqual({
       kind: ClaudeAnswerKind.VOICES,
       languages: [
         {
@@ -131,9 +122,9 @@ describe("asking Claude over HTTPS", () => {
       handlers.onText(JSON.stringify({ type: "SpeechComplete" }));
     });
     expect(
-      await askClaude({
+      await askClaudeToSpeak({
+        ...speech,
         session,
-        request: speakRequest,
         openSocket
       })
     ).toEqual({
@@ -152,12 +143,7 @@ describe("asking Claude over HTTPS", () => {
         lastActiveOrg: "../settings"
       }
     });
-    await askClaude({
-      session,
-      request: {
-        kind: ClaudeRequestKind.VOICES
-      }
-    });
+    await askClaudeForVoices(session);
     expect(asked.map(({ path }) => path.split("?")[0])).toEqual([
       "/api/organizations",
       `/edge-api/bootstrap/${ORGANIZATION}/app_start`
@@ -166,9 +152,9 @@ describe("asking Claude over HTTPS", () => {
 
   it("asks again without naming a backend the service does not know", async () => {
     const { openSocket, urls } = socketThat(handlers => handlers.onClose(4421));
-    await askClaude({
+    await askClaudeToSpeak({
+      ...speech,
       session: claude().session,
-      request: speakRequest,
       openSocket
     });
     expect(urls.map(url => url.searchParams.has("speech_backend"))).toEqual([true, false]);
@@ -186,9 +172,9 @@ describe("asking Claude over HTTPS", () => {
     });
     const { openSocket } = socketThat(handlers => handlers.onError());
     expect(
-      await askClaude({
+      await askClaudeToSpeak({
+        ...speech,
         session,
-        request: speakRequest,
         openSocket
       })
     ).toEqual({ kind: ClaudeAnswerKind.CHALLENGED });
@@ -197,14 +183,7 @@ describe("asking Claude over HTTPS", () => {
 
   it("keeps a sign-in when only the request was refused", async () => {
     const { session } = fakeSession({ answer: () => new Response("{}", { status: 403 }) });
-    expect(
-      await askClaude({
-        session,
-        request: {
-          kind: "voices"
-        }
-      })
-    ).toEqual({
+    expect(await askClaudeForVoices(session)).toEqual({
       kind: ClaudeAnswerKind.FAILED,
       reason: "status 403"
     });
@@ -216,9 +195,9 @@ describe("asking Claude over HTTPS", () => {
       answer: () => new Response('{"error_code":"account_session_invalid"}', { status: 403 })
     });
     expect(
-      await askClaude({
-        session,
-        request: speakRequest
+      await askClaudeToSpeak({
+        ...speech,
+        session
       })
     ).toEqual({ kind: ClaudeAnswerKind.SIGNED_OUT });
     expect(await session.isSignedIn()).toBe(false);

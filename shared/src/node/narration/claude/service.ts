@@ -12,11 +12,15 @@ import { createSiteSession } from "@/shared/src/node/narration/site/site-session
 import type { SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 import { converse, NORMAL_CLOSE_CODE } from "@/shared/src/node/narration/speech-socket.ts";
 import type { OpenSocket } from "@/shared/src/node/narration/speech-socket.ts";
-import { ChunkOutcomeKind, failedAttempt } from "@/shared/src/node/narration/voice-client.ts";
+import { failedAttempt } from "@/shared/src/node/narration/voice-client.ts";
 import { listOf, serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import type { ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
-import { CLAUDE_ORIGIN } from "./constants.ts";
+// Read from claude.ai's own page while it spoke a reply (research/claude.md in avi/reverse-engineer-edge-tts)
+const CLAUDE_ORIGIN = "https://claude.ai";
+export const CLAUDE_SIGN_IN_URL = `${CLAUDE_ORIGIN}/login`;
+/** The new chat claude.ai opens once somebody is signed in. */
+export const CLAUDE_SIGNED_IN_URL = `${CLAUDE_ORIGIN}/new`;
 
 const ORGANIZATIONS_PATH = "/api/organizations";
 const SPEECH_PATH = "/api/ws/text_to_speech/text_stream";
@@ -33,11 +37,6 @@ const SILENCE_MS = 30_000;
 const UNKNOWN_BACKEND_CLOSE_CODE = 4421;
 /** What a socket that was turned down, or broke, reports. */
 const ABNORMAL_CLOSE_CODE = 1006;
-
-export const ClaudeRequestKind = {
-  VOICES: "voices",
-  SPEAK: "speak"
-} as const;
 
 export const ClaudeAnswerKind = {
   VOICES: "voices",
@@ -89,22 +88,10 @@ const settingSchema = z.object({
 const startSchema = z.object({ org_growthbook: z.object({ features: z.record(z.string(), z.unknown()) }) });
 const serverMessageSchema = z.object({ type: z.string() });
 
-export type ClaudeAnswer =
-  | {
-      readonly kind: typeof ClaudeAnswerKind.VOICES;
-      readonly languages: readonly ListedLanguage[];
-    }
-  | {
-      readonly kind: typeof ClaudeAnswerKind.SPOKEN;
-      /** The Opus packets of the clip; empty when the service gave no sound. */
-      readonly packets: Uint8Array[];
-      readonly closeCode: number;
-      /** A text frame that is not the one saying the clip is complete: the service refused the text. */
-      readonly message?: string;
-    }
+/** Why a signed-in listener did not get what was asked for. */
+type ClaudeRefusal =
   | {
       readonly kind:
-        | typeof ClaudeAnswerKind.SIGNED_OUT
         | typeof ClaudeAnswerKind.CHALLENGED
         | typeof ClaudeAnswerKind.SEVERAL_ORGANIZATIONS
         | typeof ClaudeAnswerKind.REFUSED;
@@ -113,15 +100,44 @@ export type ClaudeAnswer =
       readonly kind: typeof ClaudeAnswerKind.FAILED;
       readonly reason: string;
     };
+type Unanswered = { readonly kind: typeof ClaudeAnswerKind.SIGNED_OUT } | ClaudeRefusal;
 
-/** Which voices the account is offered, or one text read in one of them. */
-export type ClaudeRequest =
-  | { readonly kind: typeof ClaudeRequestKind.VOICES }
+type ClaudeVoices =
   | {
-      readonly kind: typeof ClaudeRequestKind.SPEAK;
-      readonly voice: ServerVoiceId;
-      readonly text: string;
-    };
+      readonly kind: typeof ClaudeAnswerKind.VOICES;
+      readonly languages: readonly ListedLanguage[];
+    }
+  | Unanswered;
+
+export type ClaudeSpeech =
+  | {
+      readonly kind: typeof ClaudeAnswerKind.SPOKEN;
+      /** The Opus packets of the clip; empty when the service gave no sound. */
+      readonly packets: Uint8Array[];
+      readonly closeCode: number;
+      /** A text frame that is not the one saying the clip is complete: the service refused the text. */
+      readonly message?: string;
+    }
+  | Unanswered;
+
+export interface SpeechRequest {
+  readonly voice: ServerVoiceId;
+  readonly text: string;
+}
+
+/** The refusal in words for the listener. */
+export function refusalReason(refusal: ClaudeRefusal) {
+  switch (refusal.kind) {
+    case ClaudeAnswerKind.CHALLENGED:
+      return translate("voices_robot_check");
+    case ClaudeAnswerKind.SEVERAL_ORGANIZATIONS:
+      return translate("narration_claude_several_organizations");
+    case ClaudeAnswerKind.REFUSED:
+      return translate("narration_claude_no_chat");
+    case ClaudeAnswerKind.FAILED:
+      return refusal.reason;
+  }
+}
 
 /** The one sign-in of this process. */
 export const claudeSession = createSiteSession({
@@ -132,7 +148,7 @@ export const claudeSession = createSiteSession({
 /** Why claude.ai did not do what it was asked; undefined when it did. */
 async function refusalOf({ session, response }: { session: SiteSession; response: Response | undefined }) {
   if (response === undefined) {
-    return { kind: ClaudeAnswerKind.SIGNED_OUT } satisfies ClaudeAnswer;
+    return { kind: ClaudeAnswerKind.SIGNED_OUT } satisfies Unanswered;
   }
 
   if (response.ok) {
@@ -140,20 +156,20 @@ async function refusalOf({ session, response }: { session: SiteSession; response
   }
 
   if (isRobotCheck(response)) {
-    return { kind: ClaudeAnswerKind.CHALLENGED } satisfies ClaudeAnswer;
+    return { kind: ClaudeAnswerKind.CHALLENGED } satisfies Unanswered;
   }
 
   const isSignedOut = response.status === HttpStatus.UNAUTHORIZED || (await response.text()).includes(ENDED_SESSION);
   if (isSignedOut) {
     // The sign-in is no longer good: without it, the settings offer to sign in again
     await session.forget();
-    return { kind: ClaudeAnswerKind.SIGNED_OUT } satisfies ClaudeAnswer;
+    return { kind: ClaudeAnswerKind.SIGNED_OUT } satisfies Unanswered;
   }
 
   return {
     kind: ClaudeAnswerKind.FAILED,
     reason: `status ${response.status}`
-  } satisfies ClaudeAnswer;
+  } satisfies Unanswered;
 }
 
 /** The organization in use, by the site's own cookie; without one, the only one that chats, and none is guessed. */
@@ -176,10 +192,10 @@ async function findOrganization(session: SiteSession) {
   const chatting = organizations.filter(({ capabilities }) => capabilities.includes(CHAT_CAPABILITY));
   const [first] = chatting;
   if (first === undefined) {
-    return { kind: ClaudeAnswerKind.REFUSED } satisfies ClaudeAnswer;
+    return { kind: ClaudeAnswerKind.REFUSED } satisfies Unanswered;
   }
 
-  return chatting.length === 1 ? first.uuid : ({ kind: ClaudeAnswerKind.SEVERAL_ORGANIZATIONS } satisfies ClaudeAnswer);
+  return chatting.length === 1 ? first.uuid : ({ kind: ClaudeAnswerKind.SEVERAL_ORGANIZATIONS } satisfies Unanswered);
 }
 
 /** The voices in what claude.ai tells its apps as they start. */
@@ -190,7 +206,13 @@ function languagesIn(start: unknown) {
   return voicesSettingSchema.safeParse(forced ?? setting?.defaultValue).data?.speech_input.supported_languages ?? [];
 }
 
-async function listVoices({ session, organization }: { session: SiteSession; organization: OrganizationId }) {
+/** Asks claude.ai for the voices of the signed-in account. */
+export async function askClaudeForVoices(session: SiteSession) {
+  const organization = await findOrganization(session);
+  if (typeof organization !== "string") {
+    return organization;
+  }
+
   const query = new URLSearchParams([
     ["statsig_hashing_algorithm", "djb2"],
     ["growthbook_format", "sdk"],
@@ -204,14 +226,12 @@ async function listVoices({ session, organization }: { session: SiteSession; org
   return (refusal ?? {
     kind: ClaudeAnswerKind.VOICES,
     languages: languagesIn(await response?.json())
-  }) satisfies ClaudeAnswer;
+  }) satisfies ClaudeVoices;
 }
 
-interface Speech {
+interface Speech extends SpeechRequest {
   readonly session: SiteSession;
   readonly organization: OrganizationId;
-  readonly voice: ServerVoiceId;
-  readonly text: string;
   readonly openSocket: OpenSocket | undefined;
 }
 
@@ -222,11 +242,11 @@ async function speakOnce({
   voice,
   text,
   openSocket,
-  isBackendNamed
-}: Speech & { isBackendNamed: boolean }) {
+  isBackendNamed = true
+}: Speech & { isBackendNamed?: boolean }) {
   const headers = await session.headers();
   if (headers === undefined) {
-    return { kind: ClaudeAnswerKind.SIGNED_OUT } satisfies ClaudeAnswer;
+    return { kind: ClaudeAnswerKind.SIGNED_OUT } satisfies ClaudeSpeech;
   }
 
   const query = new URLSearchParams([
@@ -251,10 +271,8 @@ async function speakOnce({
     headers,
     openSocket,
     silenceMs: SILENCE_MS,
-    isSilenceWatchedThroughout: true,
     silent: failedAttempt({ reason: translate("narration_claude_silent") }),
     unreachable: translate("narration_claude_closed", ABNORMAL_CLOSE_CODE),
-    cancelled: translate("narration_claude_silent"),
     createConversation: end => ({
       requests: () => [
         JSON.stringify({
@@ -289,7 +307,7 @@ async function speakOnce({
       packets,
       closeCode,
       ...(message === undefined ? {} : { message })
-    } satisfies ClaudeAnswer;
+    } satisfies ClaudeSpeech;
   }
 
   // A socket that is turned down does not say why, and the same address asked plainly does
@@ -311,15 +329,32 @@ async function speakOnce({
 
   return {
     kind: ClaudeAnswerKind.FAILED,
-    reason: failure.outcome.kind === ChunkOutcomeKind.SPOKEN ? "" : failure.outcome.reason
-  } satisfies ClaudeAnswer;
+    reason: failure.outcome.reason
+  } satisfies ClaudeSpeech;
 }
 
-async function speak(speech: Speech) {
-  const answer = await speakOnce({
-    ...speech,
-    isBackendNamed: true
-  });
+/** Asks claude.ai to read one text in one of the voices of the signed-in account. */
+export async function askClaudeToSpeak({
+  session = claudeSession,
+  openSocket,
+  ...request
+}: SpeechRequest & {
+  session?: SiteSession;
+  /** The seam tests fake. */
+  openSocket?: OpenSocket;
+}) {
+  const organization = await findOrganization(session);
+  if (typeof organization !== "string") {
+    return organization;
+  }
+
+  const speech = {
+    ...request,
+    session,
+    organization,
+    openSocket
+  } satisfies Speech;
+  const answer = await speakOnce(speech);
   // The site asks again without naming the backend when the service does not know the one it named
   const isBackendUnknown =
     answer.kind === ClaudeAnswerKind.SPOKEN &&
@@ -331,34 +366,4 @@ async function speak(speech: Speech) {
         isBackendNamed: false
       })
     : answer;
-}
-
-/** Asks claude.ai for the voices of the signed-in account, or for one text read in one of them. */
-export async function askClaude({
-  request,
-  session = claudeSession,
-  openSocket
-}: {
-  request: ClaudeRequest;
-  session?: SiteSession;
-  /** The seam tests fake. */
-  openSocket?: OpenSocket;
-}) {
-  const organization = await findOrganization(session);
-  if (typeof organization !== "string") {
-    return organization;
-  }
-
-  return request.kind === ClaudeRequestKind.VOICES
-    ? listVoices({
-        session,
-        organization
-      })
-    : speak({
-        session,
-        organization,
-        voice: request.voice,
-        text: request.text,
-        openSocket
-      });
 }
