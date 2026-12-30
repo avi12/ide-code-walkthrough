@@ -1,12 +1,10 @@
-import { z } from "zod";
-
 import { brand } from "@/shared/src/brand.ts";
+import type { Brand } from "@/shared/src/brand.ts";
 import type { NetworkLoss } from "@/shared/src/net/network-failure.ts";
 import { HOUR_MS } from "@/shared/src/node/files/json-file.ts";
 
 /** A Microsoft account access token. Never logged, shown or put in an error message. */
-export const accessTokenSchema = z.string().brand<"AccessToken">();
-export type AccessToken = z.infer<typeof accessTokenSchema>;
+export type AccessToken = Brand<string, "AccessToken">;
 
 export function accessToken(value: string) {
   return brand<AccessToken>(value);
@@ -36,11 +34,6 @@ export interface AccessTokenSource {
   acquire(signal: AbortSignal): Promise<TokenResult>;
 }
 
-interface Minted {
-  readonly token: AccessToken;
-  readonly at: number;
-}
-
 /** Reuses a token for `lifetimeMs`, so a run's messages ask Microsoft's server once; `invalidate` drops it. */
 export function createCachedTokenSource({
   source,
@@ -51,17 +44,22 @@ export function createCachedTokenSource({
   lifetimeMs: number;
   now?: () => number;
 }) {
-  let minted: Minted | undefined;
+  let minted:
+    | {
+        readonly result: TokenResult;
+        readonly startedAt: number;
+      }
+    | undefined;
   let pending: Promise<TokenResult> | undefined;
 
-  async function mint({ signal, at }: { signal: AbortSignal; at: number }) {
+  async function mint({ signal, startedAt }: { signal: AbortSignal; startedAt: number }) {
     try {
       const result = await source.acquire(signal);
       minted =
         result.kind === TokenResultKind.ACQUIRED
           ? {
-              token: result.token,
-              at
+              result,
+              startedAt
             }
           : undefined;
       return result;
@@ -72,18 +70,16 @@ export function createCachedTokenSource({
 
   return {
     async acquire(signal: AbortSignal) {
-      const nowMs = now();
-      const isMintedTokenValid = minted !== undefined && nowMs - minted.at < lifetimeMs;
-      if (minted !== undefined && isMintedTokenValid) {
-        return {
-          kind: TokenResultKind.ACQUIRED,
-          token: minted.token
-        } satisfies TokenResult;
+      const startedAt = now();
+      const kept = minted;
+      const isFresh = kept !== undefined && startedAt - kept.startedAt < lifetimeMs;
+      if (isFresh) {
+        return kept.result;
       }
 
       pending ??= mint({
         signal,
-        at: nowMs
+        startedAt
       });
       return pending;
     },
@@ -97,13 +93,7 @@ export function createCachedTokenSource({
 export type CachedTokenSource = ReturnType<typeof createCachedTokenSource>;
 
 /** Remembers that the free daily allowance is spent, so no message is sent until it resets. */
-export function createAllowanceGate({
-  fallbackPauseMs = HOUR_MS,
-  now = Date.now
-}: {
-  fallbackPauseMs?: number;
-  now?: () => number;
-} = {}) {
+export function createAllowanceGate(now: () => number = Date.now) {
   let spentUntilMs: number | undefined;
   return {
     /** When the allowance resets (epoch milliseconds), while it is spent; undefined when messages may be sent. */
@@ -112,9 +102,9 @@ export function createAllowanceGate({
       const isBlocked = until !== undefined && now() < until;
       return isBlocked ? until : undefined;
     },
-    /** `resetAt` undefined (the hub did not say) parks it for the fallback pause. */
+    /** `resetAt` undefined (the hub did not say) parks it for an hour. */
     spend(resetAt: number | undefined) {
-      spentUntilMs = resetAt ?? now() + fallbackPauseMs;
+      spentUntilMs = resetAt ?? now() + HOUR_MS;
     }
   };
 }

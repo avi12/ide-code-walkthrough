@@ -85,10 +85,7 @@ describe("CachedTokenSource", () => {
 describe("AllowanceGate", () => {
   it("blocks until the reset, then falls back to a pause when the hub names none", () => {
     let now = Date.parse("2026-11-10T10:00:00Z");
-    const gate = createAllowanceGate({
-      fallbackPauseMs: HOUR,
-      now: () => now
-    });
+    const gate = createAllowanceGate(() => now);
     expect(gate.spentUntil()).toBeUndefined();
     const reset = now + 14 * HOUR;
     gate.spend(reset);

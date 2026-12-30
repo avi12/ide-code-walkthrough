@@ -29,13 +29,7 @@ function setup({
     used.push(token);
     prompts.push(prompt);
     const next = queue.shift();
-    return Promise.resolve(
-      next ??
-        ({
-          kind: "failed",
-          reason: "no more outcomes"
-        } as const)
-    );
+    return next === undefined ? Promise.reject(new Error("no more outcomes")) : Promise.resolve(next);
   }
   const tokens = createCachedTokenSource({
     source: {
@@ -54,10 +48,7 @@ function setup({
     lifetimeMs: 1_000_000,
     now: () => NOW
   });
-  const allowance = createAllowanceGate({
-    fallbackPauseMs: 3_600_000,
-    now: () => NOW
-  });
+  const allowance = createAllowanceGate(() => NOW);
   const transport = createCopilotTransport({
     chat,
     onSignedOut() {
@@ -68,11 +59,14 @@ function setup({
     formatTime: milliseconds => new Date(milliseconds).toISOString()
   });
   return {
-    transport,
+    ask: (prompt = "hi") =>
+      transport.ask({
+        prompt,
+        signal
+      }),
     allowance,
     used,
     prompts,
-    mints: () => mints,
     signedOut: () => signedOut
   };
 }
@@ -86,13 +80,8 @@ const answered: HubOutcome = {
 
 describe("the Microsoft Copilot transport", () => {
   it("answers and carries the conversation", async () => {
-    const { transport } = setup({ outcomes: [answered] });
-    expect(
-      await transport.ask({
-        prompt: "hi",
-        signal
-      })
-    ).toEqual({
+    const { ask } = setup({ outcomes: [answered] });
+    expect(await ask()).toEqual({
       type: "answered",
       text: "ok",
       conversation: undefined
@@ -100,7 +89,7 @@ describe("the Microsoft Copilot transport", () => {
   });
 
   it("parks the gate when the last free message was used", async () => {
-    const { transport, allowance } = setup({
+    const { ask, allowance } = setup({
       outcomes: [
         {
           ...answered,
@@ -108,16 +97,13 @@ describe("the Microsoft Copilot transport", () => {
         }
       ]
     });
-    await transport.ask({
-      prompt: "hi",
-      signal
-    });
+    await ask();
     expect(allowance.spentUntil()).toBe(NOW + 3_600_000);
   });
 
   it("sends nothing while the allowance is spent, and says when it resets", async () => {
     const reset = Date.parse("2026-11-11T00:00:00Z");
-    const { transport, prompts } = setup({
+    const { ask, prompts } = setup({
       outcomes: [
         {
           kind: "allowance-spent",
@@ -126,29 +112,18 @@ describe("the Microsoft Copilot transport", () => {
         answered
       ]
     });
-    const first = await transport.ask({
-      prompt: "hi",
-      signal
-    });
+    const first = await ask();
     expect(first).toEqual({
       type: "failed",
       message: "Microsoft Copilot's free daily allowance is used up until 2026-11-11T00:00:00.000Z."
     });
-    await transport.ask({
-      prompt: "again",
-      signal
-    });
+    await ask("again");
     expect(prompts).toEqual(["hi"]);
   });
 
   it("retries once with a fresh token when the hub refuses it", async () => {
-    const { transport, used } = setup({ outcomes: [{ kind: "token-refused" }, answered] });
-    expect(
-      await transport.ask({
-        prompt: "hi",
-        signal
-      })
-    ).toMatchObject({ type: "answered" });
+    const { ask, used } = setup({ outcomes: [{ kind: "token-refused" }, answered] });
+    expect(await ask()).toMatchObject({ type: "answered" });
     expect(used).toEqual(["t1", "t2"]);
   });
 
@@ -158,12 +133,8 @@ describe("the Microsoft Copilot transport", () => {
       reason: "closed",
       network: "unsent"
     };
-    const request = {
-      prompt: "q",
-      signal: new AbortController().signal
-    };
     const first = setup({ outcomes: [unsent, answered] });
-    expect(await first.transport.ask(request)).toMatchObject({ type: "answered" });
+    expect(await first.ask()).toMatchObject({ type: "answered" });
     expect(first.used).toHaveLength(2);
 
     const second = setup({
@@ -175,7 +146,7 @@ describe("the Microsoft Copilot transport", () => {
         answered
       ]
     });
-    expect(await second.transport.ask(request)).toMatchObject({
+    expect(await second.ask()).toMatchObject({
       type: "failed",
       network: "dropped"
     });
@@ -183,29 +154,19 @@ describe("the Microsoft Copilot transport", () => {
   });
 
   it("gives up after a second refusal", async () => {
-    const { transport, used } = setup({ outcomes: [{ kind: "token-refused" }, { kind: "token-refused" }] });
-    expect(
-      await transport.ask({
-        prompt: "hi",
-        signal
-      })
-    ).toMatchObject({ type: "failed" });
+    const { ask, used } = setup({ outcomes: [{ kind: "token-refused" }, { kind: "token-refused" }] });
+    expect(await ask()).toMatchObject({ type: "failed" });
     expect(used).toEqual(["t1", "t2"]);
   });
 
   it("sends nothing while nobody is signed in, and tells the host", async () => {
-    const { transport, used, signedOut } = setup({
+    const { ask, used, signedOut } = setup({
       outcomes: [],
       tokenResult: {
         kind: "signedOut"
       }
     });
-    expect(
-      await transport.ask({
-        prompt: "hi",
-        signal
-      })
-    ).toMatchObject({
+    expect(await ask()).toMatchObject({
       type: "failed",
       message: expect.stringContaining("Sign in")
     });
@@ -214,19 +175,14 @@ describe("the Microsoft Copilot transport", () => {
   });
 
   it("says why there is no token for a signed-in account", async () => {
-    const { transport, signedOut } = setup({
+    const { ask, signedOut } = setup({
       outcomes: [],
       tokenResult: {
         kind: "unavailable",
         reason: "the server is busy"
       }
     });
-    expect(
-      await transport.ask({
-        prompt: "hi",
-        signal
-      })
-    ).toEqual({
+    expect(await ask()).toEqual({
       type: "failed",
       message: "the server is busy"
     });
@@ -234,13 +190,8 @@ describe("the Microsoft Copilot transport", () => {
   });
 
   it("reports a cancelled run", async () => {
-    const { transport } = setup({ outcomes: [{ kind: "cancelled" }] });
-    expect(
-      await transport.ask({
-        prompt: "hi",
-        signal
-      })
-    ).toEqual({
+    const { ask } = setup({ outcomes: [{ kind: "cancelled" }] });
+    expect(await ask()).toEqual({
       type: "failed",
       message: "Cancelled"
     });

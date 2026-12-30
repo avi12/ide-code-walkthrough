@@ -26,7 +26,7 @@ export interface HubSocketHandlers {
   onClose(code: number, reason: string): void;
 }
 
-export interface HubSocket {
+interface HubSocket {
   send(text: string): void;
   close(): void;
 }
@@ -41,7 +41,7 @@ export interface HubTimings {
   readonly pingIntervalMs: number;
 }
 
-export const DEFAULT_HUB_TIMINGS: HubTimings = {
+const DEFAULT_HUB_TIMINGS: HubTimings = {
   timeoutMs: 30_000,
   answerTimeoutMs: 240_000,
   pingIntervalMs: 10_000
@@ -50,7 +50,7 @@ export const DEFAULT_HUB_TIMINGS: HubTimings = {
 const NORMAL_CLOSURE_CODE = 1000;
 
 /** Node's global (undici) WebSocket, which alone takes the headers the hub insists on. */
-export function openNodeHubSocket({ url, handlers }: Parameters<OpenHubSocket>[0]) {
+function openNodeHubSocket({ url, handlers }: Parameters<OpenHubSocket>[0]) {
   const socket = openNodeWebSocket({
     url,
     headers: {
@@ -93,13 +93,14 @@ export function chatOnHub({
   timings?: HubTimings;
 }) {
   return new Promise<HubOutcome>(resolve => {
+    if (signal.aborted) {
+      resolve({ kind: HubOutcomeKind.CANCELLED });
+      return;
+    }
+
     const ids = newCallIds();
-    const timers: {
-      handshake?: ReturnType<typeof setTimeout>;
-      answer?: ReturnType<typeof setTimeout>;
-      ping?: ReturnType<typeof setInterval>;
-    } = {};
-    const link: { socket: HubSocket | undefined } = { socket: undefined };
+    let answerTimer: ReturnType<typeof setTimeout> | undefined;
+    let pingTimer: ReturnType<typeof setInterval> | undefined;
     let isOpen = false;
     let isCallSent = false;
     let isFinished = false;
@@ -110,12 +111,12 @@ export function chatOnHub({
       }
 
       isFinished = true;
-      clearTimeout(timers.handshake);
-      clearTimeout(timers.answer);
-      clearInterval(timers.ping);
+      clearTimeout(handshakeTimer);
+      clearTimeout(answerTimer);
+      clearInterval(pingTimer);
       signal.removeEventListener("abort", onAbort);
       try {
-        link.socket?.close();
+        socket.close();
       } catch {
         // already closed
       }
@@ -146,39 +147,37 @@ export function chatOnHub({
 
     /** Gives up on an answer after that long without a word of it, so a long answer survives. */
     function awaitAnswer() {
-      clearTimeout(timers.answer);
-      timers.answer = setTimeout(
+      clearTimeout(answerTimer);
+      answerTimer = setTimeout(
         () => finish(hubFailure(translate("error_timed_out", MICROSOFT_COPILOT_NAME))),
         timings.answerTimeoutMs
       );
     }
 
     function startCall() {
-      if (timers.ping !== undefined) {
+      if (isCallSent) {
         return;
       }
 
-      clearTimeout(timers.handshake);
+      clearTimeout(handshakeTimer);
       isCallSent = true;
-      link.socket?.send(
+      socket.send(
         chatCall({
           ids,
           prompt
         })
       );
       awaitAnswer();
-      timers.ping = setInterval(() => link.socket?.send(PING), timings.pingIntervalMs);
-    }
-
-    if (signal.aborted) {
-      onAbort();
-      return;
+      pingTimer = setInterval(() => socket.send(PING), timings.pingIntervalMs);
     }
 
     signal.addEventListener("abort", onAbort);
     const seconds = Math.round(timings.timeoutMs / 1000);
-    timers.handshake = setTimeout(() => lost(`The Copilot hub did not answer within ${seconds} s`), timings.timeoutMs);
-    link.socket = openSocket({
+    const handshakeTimer = setTimeout(
+      () => lost(`The Copilot hub did not answer within ${seconds} s`),
+      timings.timeoutMs
+    );
+    const socket = openSocket({
       url: chatUrl({
         ids,
         token
@@ -186,7 +185,7 @@ export function chatOnHub({
       handlers: {
         onOpen() {
           isOpen = true;
-          link.socket?.send(HANDSHAKE);
+          socket.send(HANDSHAKE);
         },
         onText(data) {
           // The hub's own pings say nothing about the answer

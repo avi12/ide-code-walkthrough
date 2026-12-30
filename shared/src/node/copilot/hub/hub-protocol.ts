@@ -130,7 +130,7 @@ const FIXED_PARAMETERS = {
 } as const satisfies Partial<Record<HubParameter, string>>;
 
 /** The ids one `chat` call carries; `conversation` names the chat it starts in the account's history. */
-export interface CallIds {
+interface CallIds {
   readonly session: string;
   readonly conversation: string;
 }
@@ -166,11 +166,11 @@ function record(json: unknown) {
   return `${JSON.stringify(json)}${RECORD_END}`;
 }
 
-export const HANDSHAKE: string = record({
+export const HANDSHAKE = record({
   protocol: "json",
   version: 1
 });
-export const PING: string = record({ type: TYPE_PING });
+export const PING = record({ type: TYPE_PING });
 
 /** The least the hub accepts: no plugins (so no web search), one new conversation. */
 export function chatCall({ ids, prompt }: { ids: CallIds; prompt: string }) {
@@ -291,10 +291,19 @@ export function outcomeOfResult(result: JsonObject) {
   } satisfies HubOutcome;
 }
 
+const OTHER_FRAME = { kind: HubFrameKind.OTHER } satisfies HubFrame;
+
+function endedFrame(reason: string) {
+  return {
+    kind: HubFrameKind.ENDED,
+    reason
+  } satisfies HubFrame;
+}
+
 function frameOf(text: string) {
   const json = objectOrUndefined(text);
   if (json === undefined) {
-    return { kind: HubFrameKind.OTHER } satisfies HubFrame;
+    return OTHER_FRAME;
   }
 
   if (Object.keys(json).length === 0) {
@@ -309,27 +318,14 @@ function frameOf(text: string) {
         outcome: outcomeOfResult(json)
       } satisfies HubFrame;
     case TYPE_COMPLETION:
-      return {
-        kind: HubFrameKind.ENDED,
-        reason: error ?? "The chat call ended without an answer"
-      } satisfies HubFrame;
+      return endedFrame(error ?? "The chat call ended without an answer");
     case TYPE_CLOSE:
-      return {
-        kind: HubFrameKind.ENDED,
-        reason: error ?? "The hub closed the connection"
-      } satisfies HubFrame;
+      return endedFrame(error ?? "The hub closed the connection");
     case TYPE_UPDATE:
     case TYPE_PING:
-      return { kind: HubFrameKind.OTHER } satisfies HubFrame;
+      return OTHER_FRAME;
     default:
-      return (
-        error === undefined
-          ? { kind: HubFrameKind.OTHER }
-          : {
-              kind: HubFrameKind.ENDED,
-              reason: error
-            }
-      ) satisfies HubFrame;
+      return error === undefined ? OTHER_FRAME : endedFrame(error);
   }
 }
 

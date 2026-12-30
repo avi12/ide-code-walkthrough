@@ -76,13 +76,6 @@ function newVerifier() {
   return randomBytes(VERIFIER_BYTES).toString("base64url");
 }
 
-export interface WebTokenSourceOptions {
-  readonly store?: SealedStore<MicrosoftSignIn>;
-  readonly askCode?: (request: CodeRequest) => Promise<string | undefined>;
-  readonly openWindow?: (request: CodeRequest) => Promise<void>;
-  readonly fetch?: typeof globalThis.fetch;
-}
-
 /**
  * A token for Copilot's chat, from Microsoft's own sign-in server, for the account the user signed in to with `signIn`.
  * Until then nobody is signed in, whomever the computer knows.
@@ -95,7 +88,12 @@ export function createWebTokenSource({
   askCode = askAuthorizationCode,
   openWindow = openSignIn,
   fetch = globalThis.fetch
-}: WebTokenSourceOptions = {}) {
+}: {
+  store?: SealedStore<MicrosoftSignIn>;
+  askCode?: (request: CodeRequest) => Promise<string | undefined>;
+  openWindow?: (request: CodeRequest) => Promise<void>;
+  fetch?: typeof globalThis.fetch;
+} = {}) {
   /** The access token; undefined when the server does not take the grant. */
   async function exchange({ grant, signal }: { grant: Grant; signal: AbortSignal }) {
     const response = await fetch(`${SERVER}/token`, {
