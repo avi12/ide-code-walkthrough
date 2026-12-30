@@ -1,16 +1,17 @@
 // A listener's sign-in at one site, kept so that everything after it is a plain HTTPS request: the cookies the site gave
 // the browser it was signed in with. They go to that site alone, and are never logged, shown or put in an error message.
-import { homedir } from "node:os";
 import path from "node:path";
 
 import { z } from "zod";
 
 import type { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import { appFolder } from "@/shared/src/node/files/app-folder.ts";
 import { DAY_MS } from "@/shared/src/node/files/json-file.ts";
+import { PROTECTED_EXTENSION } from "@/shared/src/node/files/protected-file.ts";
 import { createSealedStore } from "@/shared/src/node/files/sealed-store.ts";
 import type { SealedStore } from "@/shared/src/node/files/sealed-store.ts";
 
-const FOLDER = path.join(homedir(), ".ide-code-walkthrough");
+const FOLDER = appFolder();
 const REQUEST_TIMEOUT_MS = 60_000;
 /** A site renews its cookies with nearly every answer; sealing them that often would only slow the host down. */
 const RESEAL_AFTER_MS = DAY_MS;
@@ -43,11 +44,16 @@ export interface SiteRequest {
 export interface SiteSession {
   readonly origin: string;
   isSignedIn(): Promise<boolean>;
-  /** Takes over the sign-in just made in a browser. */
-  keep(cookies: readonly SiteCookie[]): Promise<void>;
+  /**
+   * Takes over the sign-in just made in a browser, once `read` answered something with it, and answers that. Until then,
+   * and when it answers nothing, whoever was signed in stays so, and what is kept of them is not touched: it may only be
+   * that it cannot be read now.
+   */
+  adopt<Result>(signIn: {
+    cookies: readonly SiteCookie[];
+    read: () => Promise<Result | undefined>;
+  }): Promise<Result | undefined>;
   forget(): Promise<void>;
-  /** What `keep` takes, to put a sign-in back; none when nobody is signed in. */
-  cookies(): Promise<readonly SiteCookie[]>;
   cookie(name: string): Promise<string | undefined>;
   /** What a request to the site carries; undefined when nobody is signed in. */
   headers(): Promise<Record<string, string> | undefined>;
@@ -75,7 +81,7 @@ export function createSiteSession({
   provider,
   origin,
   store = createSealedStore({
-    file: path.join(FOLDER, `${provider}-session.dpapi`),
+    file: path.join(FOLDER, `${provider}-session${PROTECTED_EXTENSION}`),
     schema: keptSessionSchema
   }),
   fetch = globalThis.fetch
@@ -159,18 +165,35 @@ export function createSiteSession({
   return {
     origin,
     isSignedIn: async () => (await load()) !== undefined,
-    async keep(cookies) {
+    async adopt({ cookies, read }) {
       const own = cookies.filter(({ name }) => !BROWSER_CHECK_COOKIES.has(name));
       if (own.length === 0) {
-        await forget();
-        return;
+        return undefined;
       }
 
-      jar = new Map(own.map(({ name, value }) => [name, value]));
-      await seal(jar);
+      const former = {
+        jar: await load(),
+        sealedAt
+      };
+      const taken = new Map(own.map(({ name, value }) => [name, value]));
+      jar = taken;
+      // As if sealed just now, so that no answer to `read` has it sealed before its time
+      sealedAt = Date.now();
+      let isTaken = false;
+      try {
+        const result = await read();
+        isTaken = result !== undefined;
+        return result;
+      } finally {
+        if (isTaken) {
+          jar = taken;
+          await seal(taken);
+        } else {
+          ({ jar, sealedAt } = former);
+        }
+      }
     },
     forget,
-    cookies: async () => listedCookies((await load()) ?? new Map()),
     cookie: async name => (await load())?.get(name),
     headers,
     async request({ path: target, method = "GET", headers: extra, body }) {

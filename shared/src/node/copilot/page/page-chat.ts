@@ -7,6 +7,7 @@ import { z } from "zod";
 // hidden web view. The page passes the service's bot check; the reply is read off its chat hub socket.
 import type { HubOutcome } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
 import { hubFailure, HubFrameKind, hubFrames, HubOutcomeKind } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
+import type { SharedTurns } from "@/shared/src/node/turns/shared-turns.ts";
 
 import { findCopilotBrowser } from "./browser.ts";
 import { launchDevtools, openBrowserWindow } from "./devtools.ts";
@@ -48,6 +49,7 @@ export interface PageChatOptions {
   readonly exists?: (file: string) => boolean;
   readonly launch?: (launch: BrowserLaunch) => Devtools;
   readonly openWindow?: (launch: BrowserLaunch) => void;
+  readonly inTurn?: SharedTurns;
   readonly url?: string;
   readonly timeoutMs?: number;
   readonly stepMs?: number;
@@ -168,6 +170,7 @@ export function createPageChat({
   exists,
   launch = launchDevtools,
   openWindow = openBrowserWindow,
+  inTurn = inCopilotProfile,
   url = CHAT_PAGE,
   timeoutMs = CHAT_TIMEOUT_MS,
   stepMs = STEP_MS
@@ -190,6 +193,7 @@ export function createPageChat({
     }
 
     const profileArgs = copilotProfileArgs({
+      browser,
       home,
       platform
     });
@@ -226,5 +230,9 @@ export function createPageChat({
     return hubFailure(NEEDS_SIGN_IN);
   }
 
-  return (request => inCopilotProfile(() => ask(request))) satisfies PageChat;
+  return (request =>
+    inTurn({
+      run: () => ask(request),
+      signal: request.signal
+    })) satisfies PageChat;
 }

@@ -1,5 +1,4 @@
 import { rm } from "node:fs/promises";
-import { homedir } from "node:os";
 import path from "node:path";
 
 import { z } from "zod";
@@ -11,13 +10,14 @@ import type { VoiceAccent, VoiceListResult } from "@/shared/src/narration/speech
 import { createVoiceCatalog } from "@/shared/src/narration/speech/voice-catalog.ts";
 import { PROVIDER_NAMES } from "@/shared/src/narration/speech/voice-provider.ts";
 import type { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import { appFolder } from "@/shared/src/node/files/app-folder.ts";
 import { DAY_MS, readJson, writeJson } from "@/shared/src/node/files/json-file.ts";
 import { signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
 
 import { serverVoiceSchema } from "./server-voice.ts";
 import type { ServerVoice } from "./server-voice.ts";
 
-const FOLDER = path.join(homedir(), ".ide-code-walkthrough");
+const FOLDER = appFolder();
 /** How long a list is used before its company is asked again. */
 const LIST_LIFETIME_MS = 30 * DAY_MS;
 

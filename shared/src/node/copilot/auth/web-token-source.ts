@@ -2,12 +2,13 @@
 // nothing of the operating system's, so it is the same everywhere
 // https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow
 import { createHash, randomBytes } from "node:crypto";
-import { homedir } from "node:os";
 import path from "node:path";
 
 import { z } from "zod";
 
 import { COPILOT_CLIENT_ID, COPILOT_SCOPE } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
+import { appFolder } from "@/shared/src/node/files/app-folder.ts";
+import { PROTECTED_EXTENSION } from "@/shared/src/node/files/protected-file.ts";
 import { createSealedStore } from "@/shared/src/node/files/sealed-store.ts";
 import type { SealedStore } from "@/shared/src/node/files/sealed-store.ts";
 import { errorText } from "@/shared/src/text.ts";
@@ -25,7 +26,7 @@ const REDIRECT_URL = "https://login.microsoftonline.com/common/oauth2/nativeclie
 const SCOPE = `${COPILOT_SCOPE} offline_access`;
 const VERIFIER_BYTES = 32;
 const TIMEOUT_MS = 30_000;
-const SIGN_IN_FILE = path.join(homedir(), ".ide-code-walkthrough", "microsoft-sign-in.dpapi");
+const SIGN_IN_FILE = path.join(appFolder(), `microsoft-sign-in${PROTECTED_EXTENSION}`);
 
 const signInSchema = z.object({ refreshToken: z.string().min(1) });
 /** What a later token is asked with. Never logged, shown or put in an error message. */

@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { RECORD_END } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
+import type { SharedTurns } from "@/shared/src/node/turns/shared-turns.ts";
 
-import { findCopilotBrowser } from "./browser.ts";
+import { browserFolder, everyBrowserFolder, findCopilotBrowser } from "./browser.ts";
 import type { BrowserLaunch, Devtools, DevtoolsEvent } from "./devtools.ts";
 import { createPageChat, NEEDS_BROWSER, NEEDS_SIGN_IN } from "./page-chat.ts";
 import { PageState, PRESS_SEND } from "./page-script.ts";
 
 const { signal } = new AbortController();
+const inTurn = (({ run }) => run()) satisfies SharedTurns;
 
 const INSTALLS = [
   {
@@ -127,6 +129,7 @@ describe("the Copilot page", () => {
 
       const page = fakePage([PageState.LOADING, PageState.EMPTY, PageState.READY]);
       const ask = createPageChat({
+        inTurn,
         platform,
         environment,
         home: "/home/a",
@@ -148,8 +151,27 @@ describe("the Copilot page", () => {
     });
   }
 
+  it("keeps a snap's profile where the snap may go", () => {
+    const home = "/home/a";
+    const snap = "/home/a/snap/chromium/common/ide-code-walkthrough";
+    expect(
+      browserFolder({
+        browser: "/snap/bin/chromium",
+        home
+      })
+    ).toBe(snap);
+    expect(everyBrowserFolder(home)).toContain(snap);
+    expect(
+      browserFolder({
+        browser: "/usr/bin/google-chrome",
+        home
+      })
+    ).toMatch(/\.ide-code-walkthrough$/);
+  });
+
   it("says what to install when there is no browser", async () => {
     const ask = createPageChat({
+      inTurn,
       platform: "linux",
       environment: {},
       exists: () => false
@@ -168,6 +190,7 @@ describe("the Copilot page", () => {
   it("opens a window to sign in when the page stays signed out", async () => {
     const opened: BrowserLaunch[] = [];
     const ask = createPageChat({
+      inTurn,
       platform: "linux",
       environment: {},
       exists: () => true,

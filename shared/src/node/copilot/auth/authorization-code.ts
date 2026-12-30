@@ -5,7 +5,7 @@ import { findCopilotBrowser } from "@/shared/src/node/copilot/page/browser.ts";
 import { launchDevtools } from "@/shared/src/node/copilot/page/devtools.ts";
 import type { Devtools } from "@/shared/src/node/copilot/page/devtools.ts";
 import { copilotProfileArgs, inCopilotProfile } from "@/shared/src/node/copilot/page/profile.ts";
-import { HEADLESS_ARGS, openTab } from "@/shared/src/node/copilot/page/tab.ts";
+import { BLANK_PAGE, HEADLESS_ARGS, openTab } from "@/shared/src/node/copilot/page/tab.ts";
 
 const TIMEOUT_MS = 20_000;
 const STEP_MS = 200;
@@ -42,7 +42,7 @@ async function codeOnTab({ devtools, request }: { devtools: Devtools; request: C
  * sees; undefined when that is nobody.
  */
 export function askAuthorizationCode(request: CodeRequest) {
-  return inCopilotProfile(async () => {
+  async function ask() {
     const machine = {
       platform: process.platform,
       home: homedir()
@@ -57,7 +57,14 @@ export function askAuthorizationCode(request: CodeRequest) {
 
     const devtools = launchDevtools({
       browser,
-      args: [...HEADLESS_ARGS, ...copilotProfileArgs(machine), "about:blank"]
+      args: [
+        ...HEADLESS_ARGS,
+        ...copilotProfileArgs({
+          ...machine,
+          browser
+        }),
+        BLANK_PAGE
+      ]
     });
     // Also ends a browser that answers nothing: closing it fails whatever still waits for it
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUT_MS)]);
@@ -78,5 +85,10 @@ export function askAuthorizationCode(request: CodeRequest) {
     } finally {
       await devtools.close();
     }
+  }
+
+  return inCopilotProfile({
+    run: ask,
+    signal: request.signal
   });
 }
