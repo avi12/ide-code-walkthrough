@@ -9,7 +9,7 @@ import { serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/ser
 import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 import { createChatGptClient } from "./client.ts";
-import type { ChatGptAnswer } from "./service.ts";
+import type { ChatGptAnswer, ChatGptRequest } from "./service.ts";
 import { chatGptVoicesFrom } from "./voices.ts";
 
 const COVE = {
@@ -67,10 +67,7 @@ describe("ChatGPT's voices", () => {
   });
 
   it("reads a text in the picked voice, telling the service to switch the account to it", async () => {
-    const asked: {
-      text: string;
-      voice?: string;
-    }[] = [];
+    const asked: ChatGptRequest[] = [];
     const outcome = await createChatGptClient({
       voices: storeWith(SIGNED_IN),
       ask(request) {
@@ -132,7 +129,7 @@ describe("ChatGPT's voices", () => {
     const neverSignedIn = clientWith({
       voices: storeWith(undefined)
     });
-    expect(await neverSignedIn.voiceList()).toEqual(signedOut);
+    expect(await neverSignedIn.voiceList()).toBeUndefined();
     expect(
       await neverSignedIn.synthesize({
         text: "Hello",

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { decodeWav } from "@/shared/src/audio/index.ts";
-import { NORMAL_RATE, SynthesisKind, VoiceListKind } from "@/shared/src/narration/index.ts";
+import { NORMAL_RATE, SynthesisKind } from "@/shared/src/narration/index.ts";
 import { createSpeechEngine } from "@/shared/src/node/narration/engine.ts";
 import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { serverVoiceIdSchema, serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
 import { createClaudeClient } from "./client.ts";
 import { ClaudeAnswerKind } from "./service.ts";
-import type { ClaudeAnswer } from "./service.ts";
+import type { ClaudeSpeech } from "./service.ts";
 import { claudeVoicesFrom } from "./voices.ts";
 
 // A packet of silence: Opus's own "empty frame" bytes decode to 20 ms
@@ -22,18 +22,11 @@ const AIRY = serverVoiceSchema.parse({
   gender: "Female"
 });
 
-function storeWith(kept: ServerVoice[] | undefined) {
-  let voices = kept;
-  return {
-    load: () => Promise.resolve(voices),
-    keep(next: ServerVoice[]) {
-      voices = next;
-      return Promise.resolve();
-    }
-  };
+function storeWith(voices: ServerVoice[] | undefined) {
+  return { load: () => Promise.resolve(voices) };
 }
 
-function clientWith({ answer, voices }: { answer?: ClaudeAnswer; voices: ReturnType<typeof storeWith> }) {
+function clientWith({ answer, voices }: { answer?: ClaudeSpeech; voices: ReturnType<typeof storeWith> }) {
   return createClaudeClient({
     voices,
     ask: () => (answer === undefined ? Promise.reject(new Error("nothing was to be asked")) : Promise.resolve(answer))
@@ -42,19 +35,8 @@ function clientWith({ answer, voices }: { answer?: ClaudeAnswer; voices: ReturnT
 
 describe("Claude's voices", () => {
   it("lists nothing while signed out, and its own list once signed in", async () => {
-    expect(
-      (
-        await clientWith({
-          voices: storeWith(undefined)
-        }).voiceList()
-      ).kind
-    ).toBe(VoiceListKind.FAILED);
-    expect(
-      await clientWith({
-        voices: storeWith([AIRY])
-      }).voiceList()
-    ).toEqual({
-      kind: VoiceListKind.VOICES,
+    expect(await clientWith({ voices: storeWith(undefined) }).voiceList()).toBeUndefined();
+    expect(await clientWith({ voices: storeWith([AIRY]) }).voiceList()).toEqual({
       voices: [AIRY],
       isSignedIn: true
     });
@@ -123,7 +105,7 @@ describe("Claude's voices", () => {
       voice: AIRY.shortName,
       rate: NORMAL_RATE
     };
-    async function reasonOf(answer: ClaudeAnswer) {
+    async function reasonOf(answer: ClaudeSpeech) {
       const outcome = await clientWith({
         voices: storeWith([AIRY]),
         answer
@@ -154,11 +136,9 @@ describe("Claude's voices", () => {
       })
     );
     const outcome = await engine.speak({
-      request: {
-        text: "Hello there",
-        voice: AIRY.shortName,
-        rate: NORMAL_RATE
-      }
+      text: "Hello there",
+      voice: AIRY.shortName,
+      rate: NORMAL_RATE
     });
     expect(outcome.kind).toBe(SynthesisKind.SPOKEN);
 
