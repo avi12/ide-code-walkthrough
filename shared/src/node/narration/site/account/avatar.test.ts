@@ -14,7 +14,7 @@ function answering(response: Response) {
 
 function withPicture(picture = PICTURE) {
   return siteAccountSchema.parse({
-    email: "ada@example.com",
+    name: "Ada Vale",
     picture
   });
 }
@@ -27,7 +27,6 @@ describe("an account's round picture", () => {
   it.each([
     [{ name: "Ada Augusta Vale" }, "AV"],
     [{ name: "ada" }, "A"],
-    [{ email: "ada@example.com" }, "A"],
     [{ name: "עדה כהן" }, "עכ"],
     [{ name: "<&>" }, ""]
   ])("shows the initials of %o", (account, initials) => {

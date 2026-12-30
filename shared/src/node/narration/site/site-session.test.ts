@@ -200,10 +200,10 @@ describe("a site session", () => {
 
 describe("whose sign-in a site session holds", () => {
   const ada = {
-    email: "ada@example.com"
+    name: "Ada Vale"
   } satisfies SiteAccount;
   const grace = {
-    email: "grace@example.com"
+    name: "Grace Hall"
   } satisfies SiteAccount;
 
   function signedIn() {
@@ -236,14 +236,14 @@ describe("whose sign-in a site session holds", () => {
         ...signedIn(),
         account: ada
       },
-      readAccount: async asker => ({ email: await asker.cookie("page") })
+      readAccount: async asker => ({ name: (await asker.cookie("page")) ?? "" })
     });
     await session.adopt({
       ...signedInWith(OTHER_TOKEN),
       openAsker: () =>
         Promise.resolve({
           ...session,
-          cookie: () => Promise.resolve(grace.email)
+          cookie: () => Promise.resolve(grace.name)
         })
     });
     expect(await session.account()).toEqual(grace);

@@ -408,10 +408,10 @@
                 {/if}
               </Panel>
               <KeptReveal value={person}>
-                {#snippet children({ label, avatar })}
+                {#snippet children({ name, avatar })}
                   <Panel class="row beside-name">
-                    <SvgImage class="avatar" {label} svg={avatar} />
-                    <Label class="signed-in-as">{translate("voices_signed_in_as", label)}</Label>
+                    <SvgImage class="avatar" label={name} svg={avatar} />
+                    <Label class="signed-in-as">{translate("voices_signed_in_as", name)}</Label>
                   </Panel>
                 {/snippet}
               </KeptReveal>

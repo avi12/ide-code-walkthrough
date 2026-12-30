@@ -1522,9 +1522,9 @@
     "message": "חשבון"
   },
   "voices_signed_in_as": {
-    "message": "מחובר בתור $ACCOUNT$",
+    "message": "מחובר בתור $NAME$",
     "placeholders": {
-      "account": {
+      "name": {
         "content": "$1"
       }
     }

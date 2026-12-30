@@ -48,10 +48,7 @@ function namesOf(asked: ReturnType<typeof chatGpt>["asked"]) {
 }
 
 describe("whose ChatGPT account it is", () => {
-  const user = {
-    email: "ada@example.com",
-    name: "Ada Vale"
-  };
+  const user = { name: "Ada Vale" };
   const picture = "https://pictures.example/ada.png";
 
   it("is said by the sign-in, with the picture of the account's profile", async () => {
@@ -61,7 +58,10 @@ describe("whose ChatGPT account it is", () => {
           path.startsWith("/api/auth/session")
             ? {
                 accessToken: "key",
-                user
+                user: {
+                  ...user,
+                  email: "ada@example.com"
+                }
               }
             : { picture }
         )
@@ -76,6 +76,19 @@ describe("whose ChatGPT account it is", () => {
         Authorization: "Bearer key"
       }
     });
+  });
+
+  it("is nobody's when the account has an address for a name", async () => {
+    const { session } = fakeSession({
+      answer: () =>
+        Response.json({
+          accessToken: "key",
+          user: {
+            name: "ada@example.com"
+          }
+        })
+    });
+    expect(await readChatGptAccount(session)).toBeUndefined();
   });
 
   it("does without the picture when the profile is not given", async () => {

@@ -91,17 +91,7 @@ const settingSchema = z.object({
 });
 const startSchema = z.object({ org_growthbook: z.object({ features: z.record(z.string(), z.unknown()) }) });
 const startedAccountSchema = z.object({
-  account: z
-    .object({
-      email_address: z.unknown(),
-      full_name: z.unknown()
-    })
-    .transform(({ email_address: email, full_name: name }) =>
-      siteAccountSchema.parse({
-        email,
-        name
-      })
-    )
+  account: z.object({ full_name: siteAccountSchema.shape.name }).transform(({ full_name: name }) => ({ name }))
 });
 const serverMessageSchema = z.object({ type: z.string() });
 

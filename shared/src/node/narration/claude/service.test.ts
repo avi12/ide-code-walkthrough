@@ -96,10 +96,7 @@ function socketThat(act: (handlers: SocketHandlers) => void) {
 
 describe("asking Claude over HTTPS", () => {
   it("reads whose account it is from there too, and answers nobody to a check for robots", async () => {
-    expect(await readClaudeAccount(claude().session)).toEqual({
-      email: "ada@example.com",
-      name: "Ada Vale"
-    });
+    expect(await readClaudeAccount(claude().session)).toEqual({ name: "Ada Vale" });
     const { session } = fakeSession({
       answer: () =>
         new Response("", {

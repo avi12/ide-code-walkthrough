@@ -61,7 +61,7 @@ function setUp({
       },
       tellAccount({ onAccount }: Parameters<typeof tellAccount>[0]) {
         onAccount({
-          label: "ada@example.com",
+          name: "Ada Vale",
           avatar: "<svg/>"
         });
         return Promise.resolve();
@@ -171,7 +171,7 @@ describe("the voice picker", () => {
     const [microsoft, google] = fake.recorded.quickPicks[0]?.items ?? [];
     expect(microsoft).not.toHaveProperty("detail");
     expect(google).toMatchObject({
-      detail: translate("voices_signed_in_as", "ada@example.com"),
+      detail: translate("voices_signed_in_as", "Ada Vale"),
       buttons: [{ iconPath: svgUri("<svg/>") }, {}]
     });
   });

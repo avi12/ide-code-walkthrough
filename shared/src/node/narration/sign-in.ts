@@ -10,7 +10,6 @@ import { claudeVoices, fetchClaudeVoices } from "./claude/voices.ts";
 import { GEMINI_URL, GOOGLE_SIGN_IN_URL, googleSession, readGoogleVoices } from "./google/voice-list.ts";
 import { googleVoices } from "./google/voices.ts";
 import { initialsAvatar, pictureAvatar } from "./site/account/avatar.ts";
-import { accountLabel } from "./site/account/site-account.ts";
 import { forgetSignIns, signInInBrowser } from "./site/site-sign-in.ts";
 import type { SignIn, SignInOptions } from "./site/site-sign-in.ts";
 import type { ServerVoice } from "./voice-lists/server-voice.ts";
@@ -47,8 +46,8 @@ export interface SignInRequest extends SignInOptions {
 
 /** Who is signed in to a company, as the settings show it. */
 export interface SignedInAccount {
-  /** The account's address or, where it has none, its name. */
-  readonly label: string;
+  /** The person's own name; the account's address is not shown. */
+  readonly name: string;
   /** Its picture, or its initials, as a round SVG. */
   readonly avatar: string;
 }
@@ -119,21 +118,21 @@ export async function tellAccount({
 }) {
   const session = ACCOUNTS[provider]?.session;
   const account = await session?.account();
-  const label = account && accountLabel(account);
-  if (account === undefined || label === undefined) {
+  if (account === undefined) {
     onAccount(undefined);
     return;
   }
 
+  const { name } = account;
   onAccount({
-    label,
+    name,
     avatar: initialsAvatar(account)
   });
   const avatar = await pictureAvatar(account);
   const isStillTheirs = avatar !== undefined && (await session?.account()) === account;
   if (isStillTheirs) {
     onAccount({
-      label,
+      name,
       avatar
     });
   }

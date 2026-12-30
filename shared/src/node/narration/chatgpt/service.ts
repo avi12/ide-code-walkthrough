@@ -35,6 +35,7 @@ const accessSchema = z.object({
   accessToken: z.string().min(1),
   user: siteAccountSchema.optional().catch(undefined)
 });
+const profileSchema = siteAccountSchema.pick({ picture: true });
 const listedVoiceSchema = z.object({
   voice: serverVoiceIdSchema,
   name: z.string().trim().min(1),
@@ -129,6 +130,10 @@ async function access(session: SiteSession) {
 /** Who is signed in. Only the account's profile has its picture, and without that the name is as good. */
 export async function readChatGptAccount(session: SiteSession) {
   const { authorization, user } = await access(session);
+  if (user === undefined) {
+    return undefined;
+  }
+
   const profile = await accepted({
     session,
     request: {
@@ -136,7 +141,7 @@ export async function readChatGptAccount(session: SiteSession) {
       headers: authorization
     }
   })
-    .then(async response => siteAccountSchema.parse(await response.json()))
+    .then(async response => profileSchema.parse(await response.json()))
     .catch(() => {});
   return {
     ...user,

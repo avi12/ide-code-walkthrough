@@ -33,9 +33,9 @@ function circle(attributes = "") {
   return `<circle cx="${CENTER}" cy="${CENTER}" r="${CENTER}"${attributes}/>`;
 }
 
-/** "AV" for "Ada Vale", and "A" for a name of one word or an address. */
-function initialsOf({ name, email = "" }: SiteAccount) {
-  const words = (name ?? email).split(/\s+/u);
+/** "AV" for "Ada Vale", and "A" for a name of one word. */
+function initialsOf({ name }: SiteAccount) {
+  const words = name.split(/\s+/u);
   const ends = words.length > 1 ? [words[0], words.at(-1)] : words;
   return ends
     .map(word => /[\p{L}\p{N}]/u.exec(word ?? "")?.[0] ?? "")

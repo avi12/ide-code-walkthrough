@@ -12,7 +12,7 @@ import { createSealedStore } from "@/shared/src/node/files/sealed-store.ts";
 import type { SealedStore } from "@/shared/src/node/files/sealed-store.ts";
 import { DAY_MS } from "@/shared/src/time.ts";
 
-import { accountLabel, siteAccountSchema } from "./account/site-account.ts";
+import { siteAccountSchema } from "./account/site-account.ts";
 import type { SiteAccount } from "./account/site-account.ts";
 
 const FOLDER = appFolder();
@@ -37,7 +37,7 @@ export type SiteCookie = z.infer<typeof siteCookieSchema>;
 const keptSessionSchema = z.object({
   sealedAt: z.number(),
   cookies: siteCookiesSchema.min(1),
-  account: siteAccountSchema.optional()
+  account: siteAccountSchema.optional().catch(undefined)
 });
 export type KeptSession = z.infer<typeof keptSessionSchema>;
 
@@ -217,8 +217,7 @@ export function createSiteSession({
       readAccount?.(harmless(asker)).catch(() => {}),
       sleep(ACCOUNT_TIMEOUT_MS, undefined, { ref: false })
     ]);
-    const isKnown = account !== undefined && accountLabel(account) !== undefined;
-    if (isKnown) {
+    if (account !== undefined) {
       signIn.account = account;
     }
   }

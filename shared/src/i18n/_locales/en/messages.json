@@ -1549,10 +1549,10 @@
     "description": "Field name: the account at the voice's company"
   },
   "voices_signed_in_as": {
-    "message": "Signed in as $ACCOUNT$",
-    "description": "Beside the account's picture; the account is an e-mail address, or a name where there is none",
+    "message": "Signed in as $NAME$",
+    "description": "Beside the account's picture; the person's full name, never the e-mail address",
     "placeholders": {
-      "account": {
+      "name": {
         "content": "$1"
       }
     }

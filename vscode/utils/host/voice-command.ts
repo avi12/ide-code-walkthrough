@@ -158,7 +158,7 @@ function providerRow({
   return {
     ...company,
     ...(logo === undefined ? {} : { iconPath: logoIcon(logo) }),
-    ...(person === undefined ? {} : { detail: translate("voices_signed_in_as", person.label) }),
+    ...(person === undefined ? {} : { detail: translate("voices_signed_in_as", person.name) }),
     buttons: accountButtons({
       company,
       person

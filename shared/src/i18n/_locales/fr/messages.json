@@ -1528,9 +1528,9 @@
     "message": "Compte"
   },
   "voices_signed_in_as": {
-    "message": "Connecté en tant que $ACCOUNT$",
+    "message": "Connecté en tant que $NAME$",
     "placeholders": {
-      "account": {
+      "name": {
         "content": "$1"
       }
     }
