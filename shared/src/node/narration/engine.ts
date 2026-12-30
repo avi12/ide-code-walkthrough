@@ -1,13 +1,7 @@
 import { translate } from "@/shared/src/i18n/index.ts";
 import { assembleClip, splitIntoChunks, voiceFor } from "@/shared/src/narration/index.ts";
-import type {
-  NarrationRequest,
-  SpokenChunk,
-  SynthesisOutcome,
-  Voice,
-  VoiceListResult
-} from "@/shared/src/narration/index.ts";
-import { SynthesisKind, VoiceListKind } from "@/shared/src/narration/speech/types.ts";
+import type { NarrationRequest, SpokenChunk, SynthesisOutcome } from "@/shared/src/narration/index.ts";
+import { SynthesisKind } from "@/shared/src/narration/speech/types.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 
 import { assembleWavClip } from "./assemble-wav.ts";
@@ -16,41 +10,29 @@ import { createClaudeClient } from "./claude/client.ts";
 import { clipAtRate } from "./clip-rate.ts";
 import { createEdgeClient } from "./edge/client.ts";
 import { createGoogleClient } from "./google/client.ts";
-import { ChunkOutcomeKind } from "./voice-client.ts";
+import { failedOutcome } from "./voice-client.ts";
 import type { VoiceClient } from "./voice-client.ts";
 
-export interface NarrationEngine {
-  speak({ request, signal }: { request: NarrationRequest; signal?: AbortSignal }): Promise<SynthesisOutcome>;
-  voiceList(): Promise<VoiceListResult>;
-}
-
-function failed(reason: string) {
-  return {
-    kind: SynthesisKind.FAILED,
-    reason
-  } satisfies SynthesisOutcome;
+export interface NarrationEngine extends Pick<VoiceClient, "voiceList"> {
+  speak(request: NarrationRequest): Promise<SynthesisOutcome>;
 }
 
 /** Turns a text into one clip through a company's `client`: cut to its limits, spoken piece by piece, joined. */
 export function createSpeechEngine(client: VoiceClient) {
-  async function voicesOrUndefined() {
-    const result = await client.voiceList();
-    return (result.kind === VoiceListKind.VOICES ? result.voices : undefined) satisfies readonly Voice[] | undefined;
-  }
-
-  async function speak({ request, signal }: { request: NarrationRequest; signal?: AbortSignal }) {
+  async function speak({ text, voice: requested, rate }: NarrationRequest) {
     const chunks = splitIntoChunks({
-      text: request.text,
+      text,
       maxLength: client.maxChunkLength
     });
     if (chunks.length === 0) {
-      return failed(translate("narration_no_text"));
+      return failedOutcome(translate("narration_no_text"));
     }
 
     const voice = await voiceFor({
-      text: request.text,
-      requested: request.voice,
-      voices: voicesOrUndefined
+      text,
+      requested,
+      // Without a list, the requested voice is the one to speak
+      voices: async () => (await client.voiceList().catch(() => undefined))?.voices
     });
     const spoken: SpokenChunk[] = [];
     for (let first = 0; first < chunks.length; first += client.parallelRequests) {
@@ -61,14 +43,13 @@ export function createSpeechEngine(client: VoiceClient) {
           outcome: await client.synthesize({
             text: chunk.text,
             voice,
-            rate: request.rate,
-            ...(signal === undefined ? {} : { signal })
+            rate
           })
         }))
       );
       for (const { chunk, outcome } of answers) {
-        if (outcome.kind !== ChunkOutcomeKind.SPOKEN) {
-          return failed(outcome.reason);
+        if (outcome.kind === SynthesisKind.FAILED) {
+          return outcome;
         }
 
         spoken.push({
@@ -81,16 +62,16 @@ export function createSpeechEngine(client: VoiceClient) {
     const clip =
       client.bitsPerSecond === undefined
         ? assembleWavClip({
-            text: request.text,
+            text,
             chunks: spoken
           })
         : assembleClip({
-            text: request.text,
+            text,
             chunks: spoken,
             bitsPerSecond: client.bitsPerSecond
           });
     if (clip.audio.byteLength === 0) {
-      return failed(translate("narration_no_audio", voice));
+      return failedOutcome(translate("narration_no_audio", voice));
     }
 
     return {
@@ -99,7 +80,7 @@ export function createSpeechEngine(client: VoiceClient) {
         ? clip
         : await clipAtRate({
             clip,
-            rate: request.rate
+            rate
           })
     } satisfies SynthesisOutcome;
   }

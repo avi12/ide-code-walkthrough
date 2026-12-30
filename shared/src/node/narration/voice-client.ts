@@ -1,28 +1,19 @@
 import { translate } from "@/shared/src/i18n/index.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
-import type { RatePercent, SpokenWord, VoiceListResult } from "@/shared/src/narration/index.ts";
+import type { RatePercent, SpokenWord, SynthesisOutcome, Voice } from "@/shared/src/narration/index.ts";
+import { SynthesisKind } from "@/shared/src/narration/speech/types.ts";
 import { PROVIDER_NAMES } from "@/shared/src/narration/speech/voice-provider.ts";
 import type { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { RETRY_POLICIES, withRetry } from "@/shared/src/net/retry.ts";
 
-export const ChunkOutcomeKind = {
-  SPOKEN: "spoken",
-  FAILED: "failed",
-  /** The service will not speak in this voice, and asking again changes nothing. */
-  REFUSED: "refused"
-} as const;
-
 /** What one synthesis request came back with. */
 export type ChunkOutcome =
   | {
-      readonly kind: typeof ChunkOutcomeKind.SPOKEN;
+      readonly kind: typeof SynthesisKind.SPOKEN;
       readonly audio: Uint8Array;
       readonly words: readonly SpokenWord[];
     }
-  | {
-      readonly kind: typeof ChunkOutcomeKind.FAILED | typeof ChunkOutcomeKind.REFUSED;
-      readonly reason: string;
-    };
+  | Extract<SynthesisOutcome, { kind: typeof SynthesisKind.FAILED }>;
 
 export interface ChunkAttempt {
   readonly outcome: ChunkOutcome;
@@ -30,27 +21,28 @@ export interface ChunkAttempt {
   readonly isDropped: boolean;
 }
 
+/** No speech, and why. */
+export function failedOutcome(reason: string) {
+  return {
+    kind: SynthesisKind.FAILED,
+    reason
+  } satisfies ChunkOutcome;
+}
+
 /** An attempt that brought no speech. */
 export function failedAttempt({ reason, isDropped = false }: { reason: string; isDropped?: boolean }) {
   return {
-    outcome: {
-      kind: ChunkOutcomeKind.FAILED,
-      reason
-    },
+    outcome: failedOutcome(reason),
     isDropped
   } satisfies ChunkAttempt;
 }
 
-/** Why a company whose voices need a sign-in has none to speak with. */
-export function signedOutReason(provider: VoiceProvider) {
-  return translate("voices_signed_out", PROVIDER_NAMES[provider]);
-}
+/** What `failedAttempt` answers. */
+export type FailedAttempt = ReturnType<typeof failedAttempt>;
 
-export function refusedOutcome(reason: string) {
-  return {
-    kind: ChunkOutcomeKind.REFUSED,
-    reason
-  } satisfies ChunkOutcome;
+/** What a company whose voices need a sign-in answers somebody without one. */
+export function signedOutOutcome(provider: VoiceProvider) {
+  return failedOutcome(translate("voices_signed_out", PROVIDER_NAMES[provider]));
 }
 
 /** One piece of a text to speak. */
@@ -58,7 +50,13 @@ export interface ChunkRequest {
   readonly text: string;
   readonly voice: VoiceName;
   readonly rate: RatePercent;
-  readonly signal?: AbortSignal;
+}
+
+/** The voices a company offers. */
+export interface VoiceList {
+  readonly voices: readonly Voice[];
+  /** Whether they were listed for the listener's account there. */
+  readonly isSignedIn: boolean;
 }
 
 /** One company's speech service: what differs between them, and nothing else. */
@@ -71,22 +69,16 @@ export interface VoiceClient {
   readonly bitsPerSecond: number | undefined;
   /** Whether the audio comes at the asked speed; when it does not, the finished clip is brought to it. */
   readonly isRateInAudio: boolean;
-  voiceList(): Promise<VoiceListResult>;
+  /** Undefined where nobody is signed in to a company that needs it. */
+  voiceList(): Promise<VoiceList | undefined>;
   synthesize(request: ChunkRequest): Promise<ChunkOutcome>;
 }
 
 /** Speaks one chunk, asking again while the service turns the connection down or it drops. */
-export async function speakWithRetry<Attempt extends ChunkAttempt>({
-  attempt,
-  signal
-}: {
-  attempt: () => Promise<Attempt>;
-  signal?: AbortSignal | undefined;
-}) {
+export function speakWithRetry<Attempt extends ChunkAttempt>(attempt: () => Promise<Attempt>) {
   return withRetry({
     attempt,
     judge: result => (result.isDropped ? {} : undefined),
-    policy: RETRY_POLICIES.speech,
-    signal
+    policy: RETRY_POLICIES.speech
   });
 }

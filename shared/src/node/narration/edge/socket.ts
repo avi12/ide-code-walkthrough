@@ -11,14 +11,10 @@ import {
   ssmlMessage
 } from "@/shared/src/narration/index.ts";
 import type { SpokenWord } from "@/shared/src/narration/index.ts";
+import { SynthesisKind } from "@/shared/src/narration/speech/types.ts";
 import { converse } from "@/shared/src/node/narration/speech-socket.ts";
 import type { OpenSocket } from "@/shared/src/node/narration/speech-socket.ts";
-import {
-  ChunkOutcomeKind,
-  failedAttempt,
-  refusedOutcome,
-  speakWithRetry
-} from "@/shared/src/node/narration/voice-client.ts";
+import { failedAttempt, speakWithRetry } from "@/shared/src/node/narration/voice-client.ts";
 import type { ChunkAttempt, ChunkRequest } from "@/shared/src/node/narration/voice-client.ts";
 
 import { EDGE_USER_AGENT, SEC_MS_GEC_VERSION, secMsGec, SYNTHESIZE_URL, TRUSTED_CLIENT_TOKEN } from "./constants.ts";
@@ -50,14 +46,7 @@ export interface EdgeSeams {
 }
 
 /** One socket per request, as Edge opens it: speech.config, then the SSML, then frames until turn.end. */
-async function attemptChunk({
-  text,
-  voice,
-  rate,
-  openSocket,
-  now = () => new Date(),
-  signal
-}: ChunkRequest & EdgeSeams) {
+async function attemptChunk({ text, voice, rate, openSocket, now = () => new Date() }: ChunkRequest & EdgeSeams) {
   const audioParts: Uint8Array[] = [];
   const words: SpokenWord[] = [];
   const failure = await converse({
@@ -67,15 +56,12 @@ async function attemptChunk({
       "User-Agent": EDGE_USER_AGENT
     },
     openSocket,
-    signal,
     silenceMs: IDLE_TIMEOUT_MILLISECONDS,
-    isSilenceWatchedThroughout: true,
     silent: failedAttempt({
       reason: "The Read Aloud service stopped answering",
       isDropped: true
     }),
     unreachable: "The Read Aloud service refused the connection",
-    cancelled: "The narration was cancelled",
     createConversation: end => ({
       requests: () => [
         configMessage({ timestamp: frameTimestamp(now()) }),
@@ -115,22 +101,21 @@ async function attemptChunk({
       },
       onClose(code) {
         end(
-          code === REFUSED_VOICE_CLOSE_CODE
-            ? {
-                outcome: refusedOutcome(`The Read Aloud service does not speak in voice ${voice}`),
-                isDropped: false
-              }
-            : failedAttempt({
-                reason: `Connection dropped before the audio finished (${code})`,
-                isDropped: true
-              })
+          failedAttempt(
+            code === REFUSED_VOICE_CLOSE_CODE
+              ? { reason: `The Read Aloud service does not speak in voice ${voice}` }
+              : {
+                  reason: `Connection dropped before the audio finished (${code})`,
+                  isDropped: true
+                }
+          )
         );
       }
     })
   });
   return (failure ?? {
     outcome: {
-      kind: ChunkOutcomeKind.SPOKEN,
+      kind: SynthesisKind.SPOKEN,
       audio: new Uint8Array(Buffer.concat(audioParts)),
       words
     },
@@ -140,9 +125,6 @@ async function attemptChunk({
 
 /** Synthesizes one chunk; the gateway answers a share of handshakes with 429, and takes the same request a moment later. */
 export async function synthesizeChunk(request: ChunkRequest & EdgeSeams) {
-  const { outcome } = await speakWithRetry({
-    attempt: () => attemptChunk(request),
-    signal: request.signal
-  });
+  const { outcome } = await speakWithRetry(() => attemptChunk(request));
   return outcome;
 }

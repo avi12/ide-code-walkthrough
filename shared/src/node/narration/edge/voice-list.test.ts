@@ -40,33 +40,28 @@ describe("Microsoft's voices", () => {
       });
     }
     const client = start();
-    expect(await client.voiceList()).toEqual({
-      kind: "failed",
-      reason: expect.stringContaining("503")
-    });
-    expect(await client.voiceList()).toMatchObject({
-      kind: "voices",
-      voices: [{ shortName: "en-US-AriaNeural" }]
-    });
-    expect(await start().voiceList()).toMatchObject({ kind: "voices" });
+    await expect(client.voiceList()).rejects.toThrow("503");
+    const listed = {
+      voices: [{ shortName: "en-US-AriaNeural" }],
+      isSignedIn: false
+    };
+    expect(await client.voiceList()).toMatchObject(listed);
+    expect(await start().voiceList()).toMatchObject(listed);
     expect(fetchVoiceText).toHaveBeenCalledTimes(2);
   });
 
   it("parses the voice list", () => {
     const body = '[{"ShortName":"en-US-AriaNeural","Locale":"en-US","Gender":"Female","FriendlyName":"Aria"},{"x":1}]';
-    expect(parseVoiceList(body)).toEqual({
-      ok: true,
-      value: [
-        {
-          serverId: "en-US-AriaNeural",
-          shortName: "en-US-AriaNeural",
-          locale: "en-US",
-          gender: "Female"
-        }
-      ]
-    });
-    expect(parseVoiceList("{}").ok).toBe(false);
-    expect(parseVoiceList("<html>").ok).toBe(false);
+    expect(parseVoiceList(body)).toEqual([
+      {
+        serverId: "en-US-AriaNeural",
+        shortName: "en-US-AriaNeural",
+        locale: "en-US",
+        gender: "Female"
+      }
+    ]);
+    expect(() => parseVoiceList("{}")).toThrow("not an array");
+    expect(() => parseVoiceList("<html>")).toThrow("not an array");
   });
 
   it("describes a voice by the personalities Microsoft gives it", () => {
@@ -92,20 +87,17 @@ describe("Microsoft's voices", () => {
         }
       ])
     );
-    expect(list.ok && list.value.map(({ description }) => description)).toEqual(["Positive · Confident", undefined]);
+    expect(list.map(({ description }) => description)).toEqual(["Positive · Confident", undefined]);
   });
 
   it("keeps a listed voice whose gender it does not know", () => {
-    expect(parseVoiceList('[{"ShortName":"en-US-AvaNeural","Locale":"en-US","Gender":"Neutral"}]')).toEqual({
-      ok: true,
-      value: [
-        {
-          serverId: "en-US-AvaNeural",
-          shortName: "en-US-AvaNeural",
-          locale: "en-US",
-          gender: undefined
-        }
-      ]
-    });
+    expect(parseVoiceList('[{"ShortName":"en-US-AvaNeural","Locale":"en-US","Gender":"Neutral"}]')).toEqual([
+      {
+        serverId: "en-US-AvaNeural",
+        shortName: "en-US-AvaNeural",
+        locale: "en-US",
+        gender: undefined
+      }
+    ]);
   });
 });

@@ -1,7 +1,7 @@
 import { openNodeWebSocket } from "@/shared/src/node/web-socket.ts";
 
-import type { ChunkAttempt } from "./voice-client.ts";
 import { failedAttempt } from "./voice-client.ts";
+import type { FailedAttempt } from "./voice-client.ts";
 
 export interface SocketHandlers {
   onOpen(): void;
@@ -26,7 +26,7 @@ export type OpenSocket = (connection: {
 export const NORMAL_CLOSE_CODE = 1000;
 
 /** Node's global (undici) WebSocket, which alone takes the headers the services insist on. */
-export function openSpeechSocket({ url, headers, handlers }: Parameters<OpenSocket>[0]) {
+function openSpeechSocket({ url, headers, handlers }: Parameters<OpenSocket>[0]) {
   const socket = openNodeWebSocket({
     url,
     headers
@@ -60,65 +60,40 @@ export function converse({
   url,
   headers,
   openSocket = openSpeechSocket,
-  signal,
   silenceMs,
-  isSilenceWatchedThroughout,
   silent,
   unreachable,
-  cancelled,
   createConversation
 }: {
   url: string;
   headers: Record<string, string>;
   openSocket?: OpenSocket | undefined;
-  signal?: AbortSignal | undefined;
   /** A service that says nothing for this long is given up on. */
   silenceMs: number;
-  /** Whether it is also given up on for falling silent after its first answer. */
-  isSilenceWatchedThroughout: boolean;
-  silent: ChunkAttempt;
-  /** Why it failed when the connection is refused, and when `signal` aborts. */
+  silent: FailedAttempt;
+  /** Why it failed when the connection is refused. */
   unreachable: string;
-  cancelled: string;
   /** `end` closes the socket: without a failure, all was said. */
-  createConversation: (end: (failure?: ChunkAttempt) => void) => Conversation;
+  createConversation: (end: (failure?: FailedAttempt) => void) => Conversation;
 }) {
-  return new Promise<ChunkAttempt | undefined>(resolve => {
+  return new Promise<FailedAttempt | undefined>(resolve => {
     let silence: ReturnType<typeof setTimeout> | undefined;
     let isEnded = false;
 
-    function end(failure?: ChunkAttempt) {
+    function end(failure?: FailedAttempt) {
       if (isEnded) {
         return;
       }
 
       isEnded = true;
       clearTimeout(silence);
-      signal?.removeEventListener("abort", onAbort);
       socket.close();
       resolve(failure);
-    }
-
-    function onAbort() {
-      end(failedAttempt({ reason: cancelled }));
     }
 
     function awaitAnswer() {
       clearTimeout(silence);
       silence = setTimeout(() => end(silent), silenceMs);
-    }
-
-    function heard() {
-      if (isSilenceWatchedThroughout) {
-        awaitAnswer();
-      } else {
-        clearTimeout(silence);
-      }
-    }
-
-    if (signal?.aborted === true) {
-      resolve(failedAttempt({ reason: cancelled }));
-      return;
     }
 
     const conversation = createConversation(end);
@@ -134,11 +109,11 @@ export function converse({
           }
         },
         onText(data) {
-          heard();
+          awaitAnswer();
           conversation.onText(data);
         },
         onBinary(data) {
-          heard();
+          awaitAnswer();
           conversation.onBinary(data);
         },
         onError() {
@@ -152,8 +127,7 @@ export function converse({
         onClose: code => conversation.onClose(code)
       }
     });
-    // Only now: when the socket cannot be made, no timer or listener is left behind to end it
-    signal?.addEventListener("abort", onAbort);
+    // Only now: when the socket cannot be made, no timer is left behind to end it
     awaitAnswer();
   });
 }

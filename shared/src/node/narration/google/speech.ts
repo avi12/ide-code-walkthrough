@@ -1,7 +1,8 @@
 import { translate } from "@/shared/src/i18n/index.ts";
 import { sanitizeText } from "@/shared/src/narration/index.ts";
+import { SynthesisKind } from "@/shared/src/narration/speech/types.ts";
 import { isRetryableStatus } from "@/shared/src/net/network-failure.ts";
-import { ChunkOutcomeKind, failedAttempt, speakWithRetry } from "@/shared/src/node/narration/voice-client.ts";
+import { failedAttempt, failedOutcome, speakWithRetry } from "@/shared/src/node/narration/voice-client.ts";
 import type { ChunkAttempt } from "@/shared/src/node/narration/voice-client.ts";
 import type { ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 // Google's side of the narration: the speech service behind Gemini's Listen button. It is private and can change at
@@ -55,14 +56,12 @@ function createSilenceWatch() {
 interface SpeechRequest {
   readonly text: string;
   readonly voice: ServerVoiceId;
-  readonly signal?: AbortSignal | undefined;
 }
 
 /** One connection per request; it resolves with what came of it and never throws. */
 async function attemptChunk({
   text,
   voice,
-  signal,
   apiKey,
   openChannel
 }: SpeechRequest & {
@@ -82,7 +81,7 @@ async function attemptChunk({
         text: spokenText,
         voice
       }),
-      signal: signal === undefined ? watch.signal : AbortSignal.any([signal, watch.signal]),
+      signal: watch.signal,
       openChannel
     });
     for await (const bytes of responses) {
@@ -105,7 +104,7 @@ async function attemptChunk({
       if (isFinished) {
         return {
           outcome: {
-            kind: ChunkOutcomeKind.SPOKEN,
+            kind: SynthesisKind.SPOKEN,
             audio: new Uint8Array(Buffer.concat(audioParts)),
             words: reader.words()
           },
@@ -118,10 +117,6 @@ async function attemptChunk({
       isDropped: true
     });
   } catch (error) {
-    if (signal?.aborted === true) {
-      return failedAttempt({ reason: translate("narration_google_dropped") });
-    }
-
     if (watch.isSilent()) {
       return {
         ...failedAttempt({
@@ -162,22 +157,19 @@ export function createGoogleSpeech({
 } = {}) {
   const keys = createApiKeySource(fetchPage);
 
-  function speakWith({ apiKey, ...request }: SpeechRequest & { apiKey: GoogleApiKey }) {
-    return speakWithRetry<GoogleAttempt>({
-      attempt: () =>
-        attemptChunk({
-          ...request,
-          apiKey,
-          openChannel
-        }),
-      signal: request.signal
-    });
+  function speakWith(request: SpeechRequest & { apiKey: GoogleApiKey }) {
+    return speakWithRetry<GoogleAttempt>(() =>
+      attemptChunk({
+        ...request,
+        openChannel
+      })
+    );
   }
 
   return async (request: SpeechRequest) => {
     const apiKey = await keys.read();
     if (apiKey === undefined) {
-      return failedAttempt({ reason: translate("narration_google_no_key") }).outcome;
+      return failedOutcome(translate("narration_google_no_key"));
     }
 
     const attempt = await speakWith({

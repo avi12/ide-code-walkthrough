@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import { HttpMethod, HttpOutcomeKind, HttpStatus, send } from "@/shared/src/agent/api/transports/http.ts";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
-import { fail, ok } from "@/shared/src/brand.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { DESCRIPTION_SEPARATOR, languageTagSchema, voiceGenderSchema } from "@/shared/src/narration/speech/types.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
@@ -40,12 +39,14 @@ const listedVoiceSchema = z
     })
   );
 
-/** An entry without a name or a locale is skipped. */
-const voiceListSchema = listOf(listedVoiceSchema);
-
+/** The voices of Microsoft's answer; an entry without a name or a locale is skipped. */
 export function parseVoiceList(body: string) {
-  const list = voiceListSchema.safeParse(parseJson(body));
-  return list.success ? ok(list.data) : fail("The voice list is not an array");
+  const { data } = listOf(listedVoiceSchema).safeParse(parseJson(body));
+  if (data === undefined) {
+    throw new Error("The voice list is not an array");
+  }
+
+  return data;
 }
 
 export type FetchText = (request: { url: string; userAgent: string }) => Promise<{
@@ -80,12 +81,7 @@ async function fetchVoices(fetchVoiceText: FetchText) {
     throw new Error(`status ${response.status}`);
   }
 
-  const parsed = parseVoiceList(response.body);
-  if (!parsed.ok) {
-    throw new Error(parsed.error);
-  }
-
-  return parsed.value;
+  return parseVoiceList(response.body);
 }
 
 /** Microsoft's list, kept like the other companies'. It answers anybody, so the first one needs no sign-in. */

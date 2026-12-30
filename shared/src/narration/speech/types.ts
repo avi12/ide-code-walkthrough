@@ -72,7 +72,7 @@ export const VoiceAccent = {
   AMERICAN: "american",
   UNCLEAR: "unclear"
 } as const;
-export const voiceAccentSchema = z.enum(VoiceAccent);
+const voiceAccentSchema = z.enum(VoiceAccent);
 export type VoiceAccent = z.infer<typeof voiceAccentSchema>;
 
 /** A language as the companies write it: "he", "es-419", "zh-CN-shaanxi". */
@@ -120,22 +120,5 @@ export type SynthesisOutcome =
     }
   | {
       readonly kind: typeof SynthesisKind.FAILED;
-      readonly reason: string;
-    };
-
-export const VoiceListKind = {
-  VOICES: "voices",
-  FAILED: "failed"
-} as const;
-
-export type VoiceListResult =
-  | {
-      readonly kind: typeof VoiceListKind.VOICES;
-      readonly voices: readonly Voice[];
-      /** Whether they were listed for the listener's account there. */
-      readonly isSignedIn: boolean;
-    }
-  | {
-      readonly kind: typeof VoiceListKind.FAILED;
       readonly reason: string;
     };

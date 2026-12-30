@@ -1,9 +1,7 @@
 import { translate } from "@/shared/src/i18n/index.ts";
-import { VoiceListKind } from "@/shared/src/narration/speech/types.ts";
-import type { VoiceListResult } from "@/shared/src/narration/speech/types.ts";
 import { PROVIDER_NAMES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import { failedAttempt } from "@/shared/src/node/narration/voice-client.ts";
-import type { ChunkRequest, VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
+import { failedOutcome } from "@/shared/src/node/narration/voice-client.ts";
+import type { ChunkRequest, VoiceClient, VoiceList } from "@/shared/src/node/narration/voice-client.ts";
 import { spokenVoice } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
@@ -30,25 +28,23 @@ export function createGoogleClient({
   async function listed() {
     const kept = await voices.load();
     return {
-      kind: VoiceListKind.VOICES,
       voices: kept ?? shippedGoogleVoices(),
       isSignedIn: kept !== undefined
-    } satisfies VoiceListResult;
+    } satisfies VoiceList;
   }
 
-  async function synthesize({ text, voice, signal }: Omit<ChunkRequest, "rate">) {
+  async function synthesize({ text, voice }: Omit<ChunkRequest, "rate">) {
     const spoken = spokenVoice({
       voices: (await listed()).voices,
       name: voice
     });
     if (spoken === undefined) {
-      return failedAttempt({ reason: translate("voices_unavailable", PROVIDER_NAMES[VoiceProvider.GOOGLE]) }).outcome;
+      return failedOutcome(translate("voices_unavailable", PROVIDER_NAMES[VoiceProvider.GOOGLE]));
     }
 
     return say({
       text,
-      voice: spoken.serverId,
-      signal
+      voice: spoken.serverId
     });
   }
 

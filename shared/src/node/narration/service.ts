@@ -1,10 +1,11 @@
 import type { NarrationRequest, SynthesisOutcome, VoiceListing, VoiceProvider } from "@/shared/src/narration/index.ts";
-import { SynthesisKind, VoiceListKind } from "@/shared/src/narration/speech/types.ts";
+import { SynthesisKind } from "@/shared/src/narration/speech/types.ts";
 import { voiceProvider, voiceProviderSchema } from "@/shared/src/narration/speech/voice-provider.ts";
 import { errorText } from "@/shared/src/text.ts";
 
 import { createNarrationEngines } from "./engine.ts";
-import type { NarrationEngine, NarrationEngines } from "./engine.ts";
+import type { NarrationEngines } from "./engine.ts";
+import { failedOutcome } from "./voice-client.ts";
 
 const MAX_CACHED_CLIPS = 64;
 
@@ -25,34 +26,15 @@ function cacheKey(request: NarrationRequest) {
   return JSON.stringify([request.text, request.voice, request.rate]);
 }
 
-/** A company whose list cannot be had takes nothing away from the others. */
-async function listVoices({ provider, engine }: { provider: VoiceProvider; engine: NarrationEngine }) {
-  const result = await engine.voiceList().catch(() => undefined);
-  return (
-    result?.kind === VoiceListKind.VOICES
-      ? {
-          voices: result.voices,
-          signedIn: result.isSignedIn ? [provider] : []
-        }
-      : {
-          voices: [],
-          signedIn: []
-        }
-  ) satisfies VoiceListing;
-}
-
 /** Narrates text through the engine of the voice's company, remembering the most recent successful clips. */
 export function createNarrationService(engines: NarrationEngines = createNarrationEngines()) {
   const clips = new Map<string, CachedClip>();
 
   async function synthesize(request: NarrationRequest) {
     try {
-      return await engines[voiceProvider(request.voice)].speak({ request });
+      return await engines[voiceProvider(request.voice)].speak(request);
     } catch (error) {
-      return {
-        kind: SynthesisKind.FAILED,
-        reason: errorText(error)
-      } satisfies SynthesisOutcome;
+      return failedOutcome(errorText(error));
     }
   }
 
@@ -84,17 +66,16 @@ export function createNarrationService(engines: NarrationEngines = createNarrati
   }
 
   async function voices() {
-    const listings = await Promise.all(
-      voiceProviderSchema.options.map(provider =>
-        listVoices({
-          provider,
-          engine: engines[provider]
-        })
-      )
+    const lists = await Promise.all(
+      voiceProviderSchema.options.map(async provider => ({
+        provider,
+        // A company whose list cannot be had takes nothing away from the others
+        list: await engines[provider].voiceList().catch(() => undefined)
+      }))
     );
     return {
-      voices: listings.flatMap(listing => listing.voices),
-      signedIn: listings.flatMap(listing => listing.signedIn)
+      voices: lists.flatMap(({ list }) => list?.voices ?? []),
+      signedIn: lists.filter(({ list }) => list?.isSignedIn).map(({ provider }) => provider)
     } satisfies VoiceListing;
   }
 

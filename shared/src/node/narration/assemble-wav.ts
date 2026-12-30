@@ -20,14 +20,11 @@ export function assembleWavClip({ text, chunks }: { text: string; chunks: readon
   });
   return {
     mimeType: AudioFormat.WAV,
-    audio:
-      audio.byteLength === 0
-        ? audio
-        : encodeWav({
-            pcm: audio,
-            sampleRate,
-            channels
-          }),
+    audio: encodeWav({
+      pcm: audio,
+      sampleRate,
+      channels
+    }),
     words
   } satisfies NarrationClip;
 }

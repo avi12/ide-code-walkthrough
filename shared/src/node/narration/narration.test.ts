@@ -10,7 +10,7 @@ import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 import { secMsGec, TRUSTED_CLIENT_TOKEN } from "./edge/constants.ts";
 import { synthesizeChunk } from "./edge/socket.ts";
 import { createSpeechEngine } from "./engine.ts";
-import type { NarrationEngine } from "./engine.ts";
+import type { NarrationEngine, NarrationEngines } from "./engine.ts";
 import { createNarrationService } from "./service.ts";
 import type { OpenSocket, SocketHandlers, SpeechSocket } from "./speech-socket.ts";
 
@@ -176,21 +176,11 @@ describe("synthesizeChunk", () => {
       ...request,
       openSocket: socket.open
     });
-    expect(outcome.kind).toBe("refused");
-    expect(socket.urls).toHaveLength(1);
-  });
-
-  it("stops when aborted", async () => {
-    const controller = new AbortController();
-    controller.abort();
-    const socket = fakeSocket(() => undefined);
-    const outcome = await synthesizeChunk({
-      ...request,
-      openSocket: socket.open,
-      signal: controller.signal
+    expect(outcome).toMatchObject({
+      kind: "failed",
+      reason: expect.stringContaining("does not speak in voice")
     });
-    expect(outcome.kind).toBe("failed");
-    expect(socket.urls).toHaveLength(0);
+    expect(socket.urls).toHaveLength(1);
   });
 
   it("leaves no timer behind when the socket cannot be made", async () => {
@@ -239,10 +229,8 @@ describe("Edge's engine", () => {
       })
     );
     const outcome = await engine.speak({
-      request: {
-        ...request,
-        text: "Hello"
-      }
+      ...request,
+      text: "Hello"
     });
     expect(outcome.kind).toBe("spoken");
 
@@ -265,17 +253,12 @@ describe("Edge's engine", () => {
         openSocket: fakeSocket(handlers => handlers.onText("Path:turn.end\r\n\r\n{}")).open
       })
     );
-    expect(
-      (
-        await engine.speak({
-          request: {
-            ...request,
-            text: "  "
-          }
-        })
-      ).kind
-    ).toBe("failed");
-    expect((await engine.speak({ request })).kind).toBe("failed");
+    const blank = await engine.speak({
+      ...request,
+      text: "  "
+    });
+    expect(blank.kind).toBe("failed");
+    expect((await engine.speak(request)).kind).toBe("failed");
   });
 });
 
@@ -292,30 +275,30 @@ describe("createNarrationService", () => {
     voiceList: () => Promise.reject(new Error("offline"))
   };
 
+  function serviceWith(engines: Partial<NarrationEngines>) {
+    return createNarrationService({
+      microsoft: untouched,
+      google: untouched,
+      claude: untouched,
+      chatgpt: untouched,
+      ...engines
+    });
+  }
+
   it("sends a text to the company of its voice and to no other", async () => {
     const asked: string[] = [];
     const speaking: NarrationEngine = {
-      speak({ request: { voice } }) {
+      ...untouched,
+      speak({ voice }) {
         asked.push(voice);
         return Promise.resolve({
           kind: "spoken",
           clip
         });
-      },
-      voiceList: untouched.voiceList
+      }
     };
-    const google = createNarrationService({
-      microsoft: untouched,
-      google: speaking,
-      claude: untouched,
-      chatgpt: untouched
-    });
-    const microsoft = createNarrationService({
-      microsoft: speaking,
-      google: untouched,
-      claude: untouched,
-      chatgpt: untouched
-    });
+    const google = serviceWith({ google: speaking });
+    const microsoft = serviceWith({ microsoft: speaking });
     const [orbit] = GOOGLE_VOICES.filter(voice => voice.shortName === "google-Orbit");
     expect(
       await google.narrate({
@@ -328,17 +311,14 @@ describe("createNarrationService", () => {
   });
 
   it("does not try the other company after a failure", async () => {
-    const service = createNarrationService({
-      microsoft: untouched,
-      claude: untouched,
-      chatgpt: untouched,
+    const service = serviceWith({
       google: {
+        ...untouched,
         speak: () =>
           Promise.resolve({
             kind: "failed",
             reason: "silent"
-          }),
-        voiceList: untouched.voiceList
+          })
       }
     });
     const [voice] = GOOGLE_VOICES;
@@ -354,15 +334,11 @@ describe("createNarrationService", () => {
   });
 
   it("lists one company's voices when the other's cannot be had", async () => {
-    const service = createNarrationService({
-      microsoft: untouched,
-      claude: untouched,
-      chatgpt: untouched,
+    const service = serviceWith({
       google: {
         ...untouched,
         voiceList: () =>
           Promise.resolve({
-            kind: "voices",
             voices: GOOGLE_VOICES,
             isSignedIn: true
           })
@@ -392,18 +368,9 @@ describe("createNarrationService", () => {
               }
         );
       },
-      voiceList: () =>
-        Promise.resolve({
-          kind: "failed",
-          reason: "none"
-        })
+      voiceList: () => Promise.resolve(undefined)
     };
-    const service = createNarrationService({
-      microsoft: engine,
-      google: untouched,
-      claude: untouched,
-      chatgpt: untouched
-    });
+    const service = serviceWith({ microsoft: engine });
     expect(await service.narrate(request)).toEqual({
       kind: "failed",
       reason: "boom"
@@ -423,7 +390,7 @@ describe("createNarrationService", () => {
     const asked: string[] = [];
     const speaking: NarrationEngine = {
       ...untouched,
-      speak({ request: { voice } }) {
+      speak({ voice }) {
         asked.push(voice);
         return Promise.resolve({
           kind: "spoken",
@@ -431,10 +398,8 @@ describe("createNarrationService", () => {
         });
       }
     };
-    const service = createNarrationService({
+    const service = serviceWith({
       microsoft: speaking,
-      google: untouched,
-      claude: untouched,
       chatgpt: speaking
     });
     const account = {
@@ -450,15 +415,11 @@ describe("createNarrationService", () => {
   });
 
   it("turns a thrown error into a failure value", async () => {
-    const engine: NarrationEngine = {
-      ...untouched,
-      speak: () => Promise.reject(new Error("offline"))
-    };
-    const service = createNarrationService({
-      microsoft: engine,
-      google: untouched,
-      claude: untouched,
-      chatgpt: untouched
+    const service = serviceWith({
+      microsoft: {
+        ...untouched,
+        speak: () => Promise.reject(new Error("offline"))
+      }
     });
     expect(await service.narrate(request)).toEqual({
       kind: "failed",

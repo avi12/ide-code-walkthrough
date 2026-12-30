@@ -5,14 +5,12 @@ import { z } from "zod";
 
 import { getLocale } from "@/shared/src/i18n/index.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
-import { VoiceListKind } from "@/shared/src/narration/speech/types.ts";
-import type { VoiceAccent, VoiceListResult } from "@/shared/src/narration/speech/types.ts";
+import type { VoiceAccent } from "@/shared/src/narration/speech/types.ts";
 import { createVoiceCatalog } from "@/shared/src/narration/speech/voice-catalog.ts";
 import { PROVIDER_NAMES } from "@/shared/src/narration/speech/voice-provider.ts";
 import type { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { appFolder } from "@/shared/src/node/files/app-folder.ts";
 import { DAY_MS, readJson, writeJson } from "@/shared/src/node/files/json-file.ts";
-import { signedOutReason } from "@/shared/src/node/narration/voice-client.ts";
 
 import { serverVoiceSchema } from "./server-voice.ts";
 import type { ServerVoice } from "./server-voice.ts";
@@ -54,8 +52,8 @@ export function createVoiceListStore({
   provider: VoiceProvider;
   /** For a company that speaks only to a signed-in listener: without a sign-in its list is no use. */
   isSignedIn?: () => Promise<boolean>;
-  /** Asks the company, for descriptions in `locale` if it has them; undefined when nobody is signed in. */
-  fetch: (locale: string) => Promise<ServerVoice[] | undefined>;
+  /** Asks the company, for descriptions in the listener's language if it has them; undefined when nobody is signed in. */
+  fetch: () => Promise<ServerVoice[] | undefined>;
   /** Listens to a voice its company has no words for, once; undefined when it could not be heard now. */
   hearAccent?: (voice: ServerVoice) => Promise<VoiceAccent | undefined>;
   file?: string;
@@ -129,7 +127,7 @@ export function createVoiceListStore({
 
     triedAt = Date.now();
     try {
-      const voices = await fetch(getLocale());
+      const voices = await fetch();
       const isKept = voices !== undefined && (await read()) !== undefined;
       if (isKept) {
         await keep(voices);
@@ -166,20 +164,4 @@ export function spokenVoice({ voices = [], name }: { voices: readonly ServerVoic
     signedIn: []
   }).voiceInUse(name);
   return voices.find(({ shortName }) => shortName === inUse);
-}
-
-/** The kept list of a company that speaks only to a signed-in listener, as its client answers it. */
-export function listResult({ provider, voices }: { provider: VoiceProvider; voices: ServerVoice[] | undefined }) {
-  return (
-    voices === undefined
-      ? {
-          kind: VoiceListKind.FAILED,
-          reason: signedOutReason(provider)
-        }
-      : {
-          kind: VoiceListKind.VOICES,
-          voices,
-          isSignedIn: true
-        }
-  ) satisfies VoiceListResult;
 }

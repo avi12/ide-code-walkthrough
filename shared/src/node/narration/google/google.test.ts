@@ -22,53 +22,22 @@ const orbit = brand<VoiceName>("google-Orbit");
 const audio = new Uint8Array([1, 2, 3]);
 
 function speech(fields: readonly EncodedField[]) {
-  return encodeMessage([
-    {
-      id: TTS_RESPONSE,
-      value: encodeMessage(fields)
-    }
-  ]);
+  return encodeMessage([[TTS_RESPONSE, encodeMessage(fields)]]);
 }
 function sound(bytes: Bytes = audio) {
-  return speech([
-    {
-      id: 1,
-      value: bytes
-    }
-  ]);
+  return speech([[1, bytes]]);
 }
-const endOfData = speech([
-  {
-    id: 2,
-    value: true
-  }
-]);
+const endOfData = speech([[2, true]]);
 
 /** The wire's times are 64-bit floats, which only the server ever sends. */
 function mark({ kind, character, seconds }: { kind: number; character: number; seconds: number }) {
   const secondsTag = 33;
-  const position = encodeMessage([
-    {
-      id: 3,
-      value: character
-    }
-  ]);
+  const position = encodeMessage([[3, character]]);
   const head = encodeMessage([
-    {
-      id: 2,
-      value: position
-    },
-    {
-      id: 3,
-      value: kind
-    }
+    [2, position],
+    [3, kind]
   ]);
-  return speech([
-    {
-      id: 5,
-      value: Uint8Array.from([...head, secondsTag, ...new Uint8Array(new Float64Array([seconds]).buffer)])
-    }
-  ]);
+  return speech([[5, Uint8Array.from([...head, secondsTag, ...new Uint8Array(new Float64Array([seconds]).buffer)])]]);
 }
 function word({ from, to, at }: { from: number; to: number; at: number }) {
   return [
@@ -112,6 +81,18 @@ function silence({ signal }: Parameters<OpenChannel>[0]) {
   });
 }
 
+/** The text a request asks to be spoken, and the voice. */
+function askedIn(url: string) {
+  const messages = new URLSearchParams(new URL(url).searchParams.get("$req") ?? "");
+  const sent = decodeMessage(Uint8Array.from(Buffer.from(messages.get("req1___data__") ?? "", "base64")));
+  const request = decodeMessage(sent.bytes(TTS_REQUEST));
+  const decoder = new TextDecoder();
+  return {
+    text: decoder.decode(request.bytes(1)),
+    voice: decoder.decode(request.bytes(4))
+  };
+}
+
 function pageWith(key: string) {
   return `window.WIZ_global_data = {"SNlM0e":"x","VVlN6d":"${key}"};`;
 }
@@ -142,18 +123,8 @@ describe("protobuf", () => {
   it("reads back what it writes, and what is missing as nothing", () => {
     const message = decodeMessage(
       encodeMessage([
-        {
-          id: TTS_REQUEST,
-          value: "שלום"
-        },
-        {
-          id: 2,
-          value: 300
-        },
-        {
-          id: 3,
-          value: undefined
-        }
+        [TTS_REQUEST, "שלום"],
+        [2, 300]
       ])
     );
     expect(new TextDecoder().decode(message.bytes(TTS_REQUEST))).toBe("שלום");
@@ -163,12 +134,7 @@ describe("protobuf", () => {
   });
 
   it("refuses a message that ends in the middle of a field", () => {
-    const whole = encodeMessage([
-      {
-        id: 1,
-        value: "Hello"
-      }
-    ]);
+    const whole = encodeMessage([[1, "Hello"]]);
     expect(() => decodeMessage(whole.slice(0, 4))).toThrow(RangeError);
   });
 });
@@ -249,21 +215,21 @@ describe("Google's client", () => {
   });
 
   it("asks for the voice by the server's own name, with the page's key", async () => {
-    const urls: URL[] = [];
+    const urls: string[] = [];
     await speak({
       text: "Hello",
       voice: brand<VoiceName>("google-Polaris"),
       openChannel(request) {
-        urls.push(new URL(request.url));
+        urls.push(request.url);
         return answering([sound(), endOfData])();
       }
     });
-    const [url] = urls;
-    expect(url?.searchParams.get("$httpHeaders")).toContain("X-Goog-Api-Key:made-up-key\r\n");
-    const sent = new URLSearchParams(url?.searchParams.get("$req") ?? "").get("req1___data__") ?? "";
-    const request = decodeMessage(decodeMessage(Uint8Array.from(Buffer.from(sent, "base64"))).bytes(TTS_REQUEST));
-    expect(new TextDecoder().decode(request.bytes(4))).toBe("E22");
-    expect(new TextDecoder().decode(request.bytes(1))).toBe("Hello");
+    const [url = ""] = urls;
+    expect(new URL(url).searchParams.get("$httpHeaders")).toContain("X-Goog-Api-Key:made-up-key\r\n");
+    expect(askedIn(url)).toEqual({
+      text: "Hello",
+      voice: "E22"
+    });
   });
 
   it("sends no backtick, behind which the service miscounts, and keeps every place", async () => {
@@ -271,9 +237,7 @@ describe("Google's client", () => {
     const outcome = await speak({
       text: "Use `npm run` now",
       openChannel(request) {
-        const messages = new URLSearchParams(new URL(request.url).searchParams.get("$req") ?? "");
-        const bytes = Uint8Array.from(Buffer.from(messages.get("req1___data__") ?? "", "base64"));
-        sent = new TextDecoder().decode(decodeMessage(decodeMessage(bytes).bytes(TTS_REQUEST)).bytes(1));
+        sent = askedIn(request.url).text;
         return answering([
           sound(),
           ...word({
@@ -301,9 +265,7 @@ describe("Google's client", () => {
     await speak({
       text: '“Hello” she said, צה"ל',
       openChannel(request) {
-        const messages = new URLSearchParams(new URL(request.url).searchParams.get("$req") ?? "");
-        const bytes = Uint8Array.from(Buffer.from(messages.get("req1___data__") ?? "", "base64"));
-        sent = new TextDecoder().decode(decodeMessage(decodeMessage(bytes).bytes(TTS_REQUEST)).bytes(1));
+        sent = askedIn(request.url).text;
         return answering([sound(), endOfData])();
       }
     });
@@ -319,8 +281,8 @@ describe("Google's client", () => {
       fetchPage
     });
     const list = await client.voiceList();
-    expect(list.isSignedIn).toBe(false);
-    expect(list.voices.find(({ shortName }) => shortName === orbit)?.description).toBe("Energetic · Deeper voice");
+    expect(list?.isSignedIn).toBe(false);
+    expect(list?.voices.find(({ shortName }) => shortName === orbit)?.description).toBe("Energetic · Deeper voice");
     expect(
       await client.synthesize({
         text: "Hello",
@@ -330,12 +292,7 @@ describe("Google's client", () => {
   });
 
   it("reports a text the server turns down", async () => {
-    const turnedDown = encodeMessage([
-      {
-        id: 1,
-        value: 2
-      }
-    ]);
+    const turnedDown = encodeMessage([[1, 2]]);
     expect(
       await speak({
         text: "Hello",
@@ -441,21 +398,6 @@ describe("Google's client and time", () => {
     expect((await client.synthesize(request)).kind).toBe("failed");
     expect((await client.synthesize(request)).kind).toBe("spoken");
   });
-
-  it("stops when the listener does", async () => {
-    const listener = new AbortController();
-    const speaking = createGoogleClient({
-      openChannel: silence,
-      fetchPage
-    }).synthesize({
-      text: "Hello",
-      voice: orbit,
-      signal: listener.signal
-    });
-    await vi.advanceTimersByTimeAsync(1);
-    listener.abort();
-    expect((await speaking).kind).toBe("failed");
-  });
 });
 
 describe("Google's engine", () => {
@@ -476,11 +418,9 @@ describe("Google's engine", () => {
   );
   function speakAt(rate: RatePercent) {
     return engine.speak({
-      request: {
-        text: "Hello",
-        voice: orbit,
-        rate
-      }
+      text: "Hello",
+      voice: orbit,
+      rate
     });
   }
 
@@ -518,9 +458,7 @@ describe("Google's engine", () => {
     const long = createSpeechEngine(
       createGoogleClient({
         openChannel(request) {
-          const query = new URLSearchParams(new URL(request.url).searchParams.get("$req") ?? "");
-          const sent = decodeMessage(Uint8Array.from(Buffer.from(query.get("req1___data__") ?? "", "base64")));
-          const text = new TextDecoder().decode(decodeMessage(sent.bytes(TTS_REQUEST)).bytes(1));
+          const { text } = askedIn(request.url);
           lengths.push(text.length);
           const from = text.length - text.trimStart().length;
           return answering([
@@ -538,11 +476,9 @@ describe("Google's engine", () => {
     );
     const text = "One sentence that says something. ".repeat(40).trim();
     const outcome = await long.speak({
-      request: {
-        text,
-        voice: orbit,
-        rate: NORMAL_RATE
-      }
+      text,
+      voice: orbit,
+      rate: NORMAL_RATE
     });
     expect(Math.max(...lengths)).toBeLessThanOrEqual(500);
     expect(lengths.reduce((total, length) => total + length, 0)).toBe(text.length);

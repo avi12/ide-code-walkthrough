@@ -1,8 +1,5 @@
-import type { VoiceListResult } from "@/shared/src/narration/index.ts";
-import { VoiceListKind } from "@/shared/src/narration/speech/types.ts";
 import type { VoiceClient } from "@/shared/src/node/narration/voice-client.ts";
 import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
-import { errorText } from "@/shared/src/text.ts";
 
 import { synthesizeChunk } from "./socket.ts";
 import type { EdgeSeams } from "./socket.ts";
@@ -27,20 +24,10 @@ export function createEdgeClient({
     parallelRequests: 1,
     bitsPerSecond: MP3_BITS_PER_SECOND,
     isRateInAudio: true,
-    async voiceList() {
-      try {
-        return {
-          kind: VoiceListKind.VOICES,
-          voices: (await voices.load()) ?? [],
-          isSignedIn: false
-        } satisfies VoiceListResult;
-      } catch (error) {
-        return {
-          kind: VoiceListKind.FAILED,
-          reason: `Couldn't get the voice list: ${errorText(error)}`
-        } satisfies VoiceListResult;
-      }
-    },
+    voiceList: async () => ({
+      voices: (await voices.load()) ?? [],
+      isSignedIn: false
+    }),
     synthesize: request =>
       synthesizeChunk({
         ...request,
