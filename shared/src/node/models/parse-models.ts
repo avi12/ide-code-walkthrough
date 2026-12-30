@@ -14,8 +14,7 @@ const claudeCatalogSchema = z.object({
         z.object({
           id: optionalNonBlankSchema,
           name: optionalNonBlankSchema,
-          runtime: lenientObject({ family: optionalNonBlankSchema }),
-          section: z.unknown().optional()
+          runtime: lenientObject({ family: optionalNonBlankSchema })
         })
       )
     })
@@ -60,15 +59,15 @@ function listedModel({
   ] satisfies ListedModel[];
 }
 
-/** Claude Code's cached catalog; only its main section is offered, the rest are older models. */
+/** Claude Code's cached catalog. All of it is offered: the older models are in sections of their own, and still answer. */
 export function parseClaudeCatalog(text: string) {
   const root = claudeCatalogSchema.safeParse(parseJson(text)).data;
-  return (root?.catalog?.config?.models ?? []).flatMap(({ id, name, runtime, section }) =>
+  return (root?.catalog?.config?.models ?? []).flatMap(({ id, name, runtime }) =>
     listedModel({
       id,
       name: name === undefined ? undefined : `Claude ${name}`,
       family: runtime?.family,
-      isListed: section === "main"
+      isListed: true
     })
   );
 }

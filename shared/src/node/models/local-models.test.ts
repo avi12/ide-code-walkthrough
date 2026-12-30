@@ -82,7 +82,7 @@ describe("LocalModels", () => {
     const local = localModels({ CLAUDE_CONFIG_DIR: config });
     await local.refresh("claude");
     const listed = local.listed("claude");
-    expect(listed.filter(model => model.isListed).map(model => model.id)).toEqual(["new-id"]);
+    expect(listed.filter(model => model.isListed).map(model => model.id)).toEqual(["new-id", "old-id"]);
     const names = ["opus", "old-id", "unknown"].flatMap(id => modelId(id) ?? []);
     expect(
       names.map(model =>
