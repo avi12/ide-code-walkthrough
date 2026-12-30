@@ -80,6 +80,32 @@ describe("CachedTokenSource", () => {
     await Promise.all([tokens.acquire(signal), tokens.acquire(signal)]);
     expect(calls).toBe(1);
   });
+
+  it("asks again for a message whose token was being asked by one that was stopped", async () => {
+    const tokens = createCachedTokenSource({
+      source: {
+        async acquire(asked) {
+          await Promise.resolve();
+          return asked.aborted
+            ? {
+                kind: "unavailable",
+                reason: "stopped"
+              }
+            : {
+                kind: "acquired",
+                token: accessToken("t")
+              };
+        }
+      },
+      lifetimeMs: HOUR
+    });
+    const stopped = new AbortController();
+    const first = tokens.acquire(stopped.signal);
+    const second = tokens.acquire(signal);
+    stopped.abort();
+    expect(await first).toMatchObject({ kind: "unavailable" });
+    expect(await second).toMatchObject({ kind: "acquired" });
+  });
 });
 
 describe("AllowanceGate", () => {

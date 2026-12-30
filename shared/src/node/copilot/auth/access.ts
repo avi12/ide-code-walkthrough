@@ -50,7 +50,12 @@ export function createCachedTokenSource({
         readonly startedAt: number;
       }
     | undefined;
-  let pending: Promise<TokenResult> | undefined;
+  let pending:
+    | {
+        readonly signal: AbortSignal;
+        readonly result: Promise<TokenResult>;
+      }
+    | undefined;
 
   async function mint({ signal, startedAt }: { signal: AbortSignal; startedAt: number }) {
     try {
@@ -77,11 +82,19 @@ export function createCachedTokenSource({
         return kept.result;
       }
 
-      pending ??= mint({
+      const request = {
         signal,
         startedAt
-      });
-      return pending;
+      };
+      pending ??= {
+        signal,
+        result: mint(request)
+      };
+      const asking = pending;
+      const result = await asking.result;
+      // The message that asked was stopped, and its token with it: this one still wants it
+      const isStoppedByAnother = asking.signal.aborted && !signal.aborted;
+      return isStoppedByAnother ? mint(request) : result;
     },
     invalidate() {
       minted = undefined;
