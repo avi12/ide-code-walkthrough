@@ -1,6 +1,7 @@
 import type { WalkthroughStep } from "@ide-code-walkthrough/shared";
 import { highlightPlan } from "@ide-code-walkthrough/shared/editor";
 import type { HostPresenter } from "@ide-code-walkthrough/shared/host";
+import { translate } from "@ide-code-walkthrough/shared/i18n";
 
 import type { EditorShow } from "@/visualstudio/host/src/rpc/protocol.ts";
 
@@ -52,13 +53,15 @@ export function createEditorPresenter(ports: EditorPorts) {
     }
 
     const count = await ports.lineCountOf(ports.pathOf(step));
-    if (current !== step) {
+    // Another step, or the highlight switched off, while the file was read
+    const isOutdated = current !== step || !isEnabled;
+    if (isOutdated) {
       return;
     }
 
     if (count === undefined) {
       ports.clear();
-      ports.warn(`Walkthrough step file not found: ${step.file}`);
+      ports.warn(translate("step_file_missing", step.file));
       return;
     }
 

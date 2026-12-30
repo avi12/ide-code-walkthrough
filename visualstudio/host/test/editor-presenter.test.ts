@@ -111,6 +111,14 @@ describe("EditorPresenter", () => {
     expect(events).toEqual(["clear", "show"]);
   });
 
+  it("lights nothing when it is switched off while the step's file is read", async () => {
+    const { presenter, events } = presenterWith(FILE_LINE_COUNT);
+    const shown = presenter.show(STEP);
+    await presenter.setEnabled(false);
+    await shown;
+    expect(events).toEqual(["clear"]);
+  });
+
   it("reports a step file that is gone", async () => {
     const { presenter, events } = presenterWith(undefined);
     await presenter.show(STEP);
