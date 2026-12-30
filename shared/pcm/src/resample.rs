@@ -92,20 +92,14 @@ pub fn resample(input: &[f32], from_rate: u32, to_rate: u32) -> Vec<f32> {
             .get(row_start..row_start + filter.taps)
             .unwrap_or_default();
         // The window of inputs around the output; samples before the start or past the end are 0
-        let first = (base + 1).checked_sub(half);
-        let sample = if let Some(first) = first {
-            row.iter()
-                .zip(input.iter().skip(first))
-                .map(|(weight, value)| weight * value)
-                .sum()
-        } else {
-            let missing = half - (base + 1);
-            row.iter()
-                .skip(missing)
-                .zip(input)
-                .map(|(weight, value)| weight * value)
-                .sum()
-        };
+        let first = (base + 1).saturating_sub(half);
+        let missing = half.saturating_sub(base + 1);
+        let sample = row
+            .iter()
+            .skip(missing)
+            .zip(input.iter().skip(first))
+            .map(|(weight, value)| weight * value)
+            .sum();
         output.push(sample);
         phase += step;
         while phase >= phases {

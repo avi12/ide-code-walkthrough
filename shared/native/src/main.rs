@@ -3,7 +3,7 @@
 
 mod palette;
 
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::process::ExitCode;
 
 use mermaid_rs_renderer::{render_with_options, RenderOptions};
@@ -29,25 +29,21 @@ fn draw(request: &str) -> Result<String, String> {
     render_with_options(&request.source, options).map_err(|error| error.to_string())
 }
 
+fn answer() -> Result<(), String> {
+    let request = io::read_to_string(io::stdin())
+        .map_err(|error| format!("cannot read the request: {error}"))?;
+    let svg = draw(&request)?;
+    io::stdout()
+        .write_all(svg.as_bytes())
+        .map_err(|error| format!("cannot write the picture: {error}"))
+}
+
 fn main() -> ExitCode {
-    let mut request = String::new();
-    if let Err(error) = io::stdin().read_to_string(&mut request) {
-        eprintln!("cannot read the request: {error}");
+    if let Err(message) = answer() {
+        eprintln!("{message}");
         return ExitCode::FAILURE;
     }
-    match draw(&request) {
-        Ok(svg) => match io::stdout().write_all(svg.as_bytes()) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("cannot write the picture: {error}");
-                ExitCode::FAILURE
-            }
-        },
-        Err(message) => {
-            eprintln!("{message}");
-            ExitCode::FAILURE
-        }
-    }
+    ExitCode::SUCCESS
 }
 
 #[cfg(test)]
