@@ -6,7 +6,6 @@ import { createCoreHost } from "@ide-code-walkthrough/shared/host";
 import type { HostPorts } from "@ide-code-walkthrough/shared/host";
 import type * as HostModule from "@ide-code-walkthrough/shared/host";
 import type { WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
-import { decodeSwapState, isKeptRun } from "@ide-code-walkthrough/shared/session";
 import { readEditor, readProjectInfo, resolveReferences } from "intellij-svelte/ide";
 import {
   addEventListener,
@@ -41,7 +40,7 @@ import { ideFileChanges, ideReferences } from "@/jetbrains/src/reliance/ide-reli
 import { createSettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 import { createIcons } from "@/jetbrains/src/view/art/icons.ts";
 import { createModelFiles } from "@/jetbrains/src/view/art/model-art.ts";
-import { leftRuns } from "@/jetbrains/src/view/memory/swap-memory.ts";
+import { leftHost } from "@/jetbrains/src/view/memory/swap-memory.ts";
 import { createUiMemory } from "@/jetbrains/src/view/memory/ui-memory.ts";
 import { createGuard } from "@/shared/src/guard.ts";
 import { diskFileHasher } from "@/shared/src/node/files/disk-file-hasher.ts";
@@ -156,19 +155,19 @@ async function start({ stepEmbed, signal }: WalkthroughSetup & { signal: AbortSi
     logoFolder,
     modelFile
   });
-  // What was on screen when the plugin last stopped, and the answer an earlier version of its code was getting
-  bindings.host.restoreOpenChat();
-  const leftRun = leftRuns.take();
-  if (isKeptRun(leftRun)) {
-    bindings.host.session.resumeRun(leftRun);
+  // What an earlier version of the code left, or what was on screen when the plugin last stopped
+  const left = leftHost.take();
+  if (left === undefined) {
+    bindings.host.restoreOpenChat();
+  } else {
+    bindings.host.takeOver(left);
   }
 
   // An edit to the host's own code changes it under the open panel: the next host takes the chat and a running answer
   // over, so nothing on screen starts again
   function swapHost(next: typeof HostModule) {
     const previous = bindings.host;
-    const chatKept = decodeSwapState(previous.session.keptForSwap());
-    const run = previous.session.handOverRun();
+    const handedOver = previous.handOver();
 
     // The old host runs the new code on what the old code built, so it may not manage to stop; the new one starts anyway
     try {
@@ -177,15 +176,7 @@ async function start({ stepEmbed, signal }: WalkthroughSetup & { signal: AbortSi
       console.warn("The previous host did not stop cleanly", error);
     }
     bindings.host = next.createCoreHost({ ports });
-
-    if (chatKept) {
-      bindings.host.restore(chatKept);
-    }
-
-    if (isKeptRun(run)) {
-      bindings.host.session.resumeRun(run);
-    }
-
+    bindings.host.takeOver(handedOver);
     bindings.host.ready();
     for (const listener of swapListeners) {
       listener();
@@ -206,7 +197,7 @@ async function start({ stepEmbed, signal }: WalkthroughSetup & { signal: AbortSi
     memory.flush();
 
     if (isSwapped) {
-      leftRuns.keep(bindings.host.session.handOverRun());
+      leftHost.keep(bindings.host.handOver());
     }
 
     // The card goes even when the host fails to stop, or a swapped-out instance would leave it in the editor

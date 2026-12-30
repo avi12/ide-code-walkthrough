@@ -2,7 +2,6 @@
 import { z } from "zod";
 
 import { brand } from "@/shared/src/brand.ts";
-import { createGuard } from "@/shared/src/guard.ts";
 import { decodeChat, encodeChat, turnId } from "@/shared/src/index.ts";
 import type { ChatId, SessionId } from "@/shared/src/index.ts";
 import type { WalkthroughSession } from "@/shared/src/session/walkthrough-session.ts";
@@ -10,20 +9,18 @@ import { optionalTextSchema } from "@/shared/src/text.ts";
 
 import type { SessionSnapshot } from "./snapshot.ts";
 
-/** Where the chat on screen waits while a hot swap replaces the code. */
+/** Where what the host leaves waits while a hot swap replaces the code. */
 export const SWAP_NAME = "codeWalkthrough.session";
-/** Where a running answer waits meanwhile. */
-export const RUN_SWAP_NAME = "codeWalkthrough.run";
 
 type KeptRun = NonNullable<ReturnType<WalkthroughSession["handOverRun"]>>;
 
-const keptRunSchema = z.object({
+const keptRunShape = z.object({
   run: z.looseObject({}),
   streamingText: z.string()
 });
 
-/** Whether `value` is a running answer an earlier version kept; the rest of it is that version's own. */
-export const isKeptRun = createGuard(z.custom<KeptRun>(value => keptRunSchema.safeParse(value).success));
+/** A running answer an earlier version kept; the rest of it is that version's own. */
+export const keptRunSchema = z.custom<KeptRun>(value => keptRunShape.safeParse(value).success);
 
 const optionalNumberSchema = z.number().optional().catch(undefined);
 

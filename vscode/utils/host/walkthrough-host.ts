@@ -7,13 +7,7 @@ import { createOsAudio } from "@ide-code-walkthrough/shared/host/os-audio";
 import { clipStateTo } from "@ide-code-walkthrough/shared/host/webview";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import type { AgentRegistry, NarrationService } from "@ide-code-walkthrough/shared/node";
-import {
-  currentStep,
-  decodeSwapState,
-  isKeptRun,
-  RUN_SWAP_NAME,
-  SWAP_NAME
-} from "@ide-code-walkthrough/shared/session";
+import { currentStep, SWAP_NAME } from "@ide-code-walkthrough/shared/session";
 import { CONFIG_KEYS, CONFIG_SECTION } from "@ide-code-walkthrough/shared/settings";
 import * as vscode from "vscode";
 import { swapMemory } from "vscode-svelte/entrypoints";
@@ -181,16 +175,7 @@ export function createWalkthroughHost({
     }
   });
   card.connect(core.receive);
-  const earlier = decodeSwapState(swapMemory(SWAP_NAME).take());
-  if (earlier !== undefined) {
-    core.session.takeOver(earlier);
-    // Goes on with the answer the last version of the code was getting, when there was one
-    const kept = swapMemory(RUN_SWAP_NAME).take();
-    if (isKeptRun(kept)) {
-      core.session.resumeRun(kept);
-    }
-  }
-
+  core.takeOver(swapMemory(SWAP_NAME).take());
   chat.connect(core.receive);
   // The comment card has no page to say it has loaded: it gets the state, and PADE is looked for, at once
   core.ready();
@@ -216,8 +201,7 @@ export function createWalkthroughHost({
     },
     dispose() {
       // Before anything is torn down: a hot swap disposes this version, then starts the next
-      swapMemory(SWAP_NAME).keep(core.session.keptForSwap());
-      swapMemory(RUN_SWAP_NAME).keep(core.session.handOverRun());
+      swapMemory(SWAP_NAME).keep(core.handOver());
       core.dispose();
       presenter?.dispose();
       card.dispose();

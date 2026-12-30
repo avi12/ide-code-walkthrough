@@ -1,5 +1,8 @@
+import type { z } from "zod";
+
 import { agentNamesOf, PROVIDER_AGENTS } from "@/shared/src/host/agent-catalog.ts";
 import { isClipCommand } from "@/shared/src/host/audio/host-clip-playback.ts";
+import { handOverSchema } from "@/shared/src/host/core/hand-over.ts";
 import { saveEffortChoice, saveModelChoice } from "@/shared/src/host/core/model-choice.ts";
 import { readAnswerAloud } from "@/shared/src/host/core/read-aloud.ts";
 import { pressMic } from "@/shared/src/host/core/voice-input.ts";
@@ -40,6 +43,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
     });
   }
 
+  /** Shows a chat that was on screen before a swap or a restart, at its step, without playing or taking focus. */
   function restore(chat: SwapState) {
     publisher.quietly(() => {
       session.takeOver(chat);
@@ -208,8 +212,40 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
       parts.steps.close();
       void ports.presenter?.clear();
     },
-    /** Shows a chat that was on screen before a swap or a restart, at its step, without playing or taking focus. */
-    restore,
+    /** What the next version of the code goes on with; an answer still coming is let go of for it. */
+    handOver() {
+      const { agent, offeredAgents } = session.current;
+      return {
+        chat: session.keptForSwap(),
+        run: session.handOverRun(),
+        found: {
+          agent,
+          offeredAgents,
+          pade: parts.pade.known()
+        }
+      } satisfies z.input<typeof handOverSchema>;
+    },
+    /** Goes on where an earlier version of the code left off, showing what it knew until this one has looked itself. */
+    takeOver(left: unknown) {
+      const { chat, run, found } = handOverSchema.safeParse(left).data ?? {};
+      if (found !== undefined) {
+        const { agent, offeredAgents, pade } = found;
+        parts.pade.adopt(pade);
+        parts.store.update(snapshot => ({
+          ...snapshot,
+          agent,
+          offeredAgents
+        }));
+      }
+
+      if (chat !== undefined) {
+        restore(chat);
+      }
+
+      if (run !== undefined) {
+        session.resumeRun(run);
+      }
+    },
     /** Brings back the chat that was open when the host last stopped. */
     restoreOpenChat() {
       const chat = parts.openChat.read();

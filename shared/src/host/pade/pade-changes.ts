@@ -90,6 +90,16 @@ export function createPadeChangeLink(ports: PadeChangePorts) {
     useOwnChoice() {
       isOwnChoice = true;
     },
+    /** What is known of the session, for the next version of the code to start from. */
+    known: () => ({
+      link: current,
+      isOwnChoice
+    }),
+    /** Starts from what an earlier version of the code knew, until the first look. */
+    adopt(known: { readonly link: PadeLink | undefined; readonly isOwnChoice: boolean }) {
+      current = known.link;
+      ({ isOwnChoice } = known);
+    },
     refresh,
     /** Asks the running session to change `step` as `text` says; `record` writes what happened under the step. */
     async request({

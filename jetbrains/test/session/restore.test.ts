@@ -44,6 +44,50 @@ describe("the walkthrough across a restart", () => {
     second.dispose();
   });
 
+  it("goes on after a hot swap with what the last version knew, before it has looked for anything itself", async () => {
+    const fake = fakePorts({
+      backend: fakeBackend({ answer: WALKTHROUGH_ANSWER }),
+      values: {
+        agent: "ollama"
+      }
+    });
+    const first = createCoreHost({ ports: fake.ports });
+    first.ask("How does login work?");
+    await vi.waitFor(() => expect(first.session.current.cursor).toBeDefined());
+    const { turns, cursor, agent, offeredAgents } = first.session.current;
+    const left = first.handOver();
+    first.dispose({ isHandedOver: true });
+
+    const second = createCoreHost({ ports: fake.ports });
+    second.takeOver(left);
+
+    expect(second.session.current).toMatchObject({
+      turns,
+      cursor,
+      agent,
+      offeredAgents
+    });
+    second.dispose();
+  });
+
+  it("starts as usual with nothing left, or with what another version wrote otherwise", () => {
+    const fake = fakePorts({
+      backend: fakeBackend({ answer: "" }),
+      values: {}
+    });
+    const host = createCoreHost({ ports: fake.ports });
+    host.takeOver(undefined);
+    host.takeOver({
+      chat: "another shape",
+      run: 1,
+      found: {
+        offeredAgents: "none"
+      }
+    });
+    expect(host.session.current.turns).toEqual([]);
+    host.dispose();
+  });
+
   it("stays empty after the chat was cleared", async () => {
     const fake = fakePorts({
       backend: fakeBackend({ answer: WALKTHROUGH_ANSWER }),

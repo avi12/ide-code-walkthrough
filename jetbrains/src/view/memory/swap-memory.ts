@@ -32,17 +32,17 @@ function createSwapMemory<Kept>() {
   };
 }
 
-let leftRun: unknown;
+let left: unknown;
 
-/** The answer still coming when the whole plugin is swapped, which the next one goes on with. */
-export const leftRuns = {
-  keep(run: unknown) {
-    leftRun = run;
+/** What the host leaves when the whole plugin is swapped, which the next one goes on with. */
+export const leftHost = {
+  keep(handedOver: unknown) {
+    left = handedOver;
   },
   take() {
-    const run = leftRun;
-    leftRun = undefined;
-    return run;
+    const handedOver = left;
+    left = undefined;
+    return handedOver;
   }
 };
 
