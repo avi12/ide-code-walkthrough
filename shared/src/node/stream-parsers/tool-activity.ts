@@ -1,26 +1,45 @@
 import type { StreamSignal } from "@/shared/src/agent/run/run-transcript.ts";
 import { StreamSignalKind } from "@/shared/src/agent/run/run-transcript.ts";
 import { searchProgress } from "@/shared/src/search-progress.ts";
+import { textOf } from "@/shared/src/text.ts";
 
 import type { JsonObject } from "./json-lines.ts";
-import { stringOf } from "./json-lines.ts";
 
-export const ToolAction = {
+const ToolAction = {
   READ: "read",
   SEARCH: "search",
   LIST: "list",
   RUN: "run"
 } as const;
 
-export type ToolAction = (typeof ToolAction)[keyof typeof ToolAction];
+type ToolAction = (typeof ToolAction)[keyof typeof ToolAction];
 
-/** One CLI's name for a tool: what it does, and the input members that may hold its target, in order. */
-export interface ToolUse {
+/** What a CLI's tool does, and the input members that may hold its target, in order. */
+interface ToolUse {
   readonly action: ToolAction;
   readonly targetNames: readonly string[];
 }
 
+/** One CLI's names for its tools. */
 export type ToolVocabulary = Readonly<Record<string, ToolUse>>;
+
+function toolThat(action: ToolAction) {
+  return (...targetNames: readonly string[]) =>
+    ({
+      action,
+      targetNames
+    }) satisfies ToolUse;
+}
+export const reads = toolThat(ToolAction.READ);
+export const searches = toolThat(ToolAction.SEARCH);
+export const lists = toolThat(ToolAction.LIST);
+export const runs = toolThat(ToolAction.RUN);
+
+interface ToolCall {
+  readonly tool: string;
+  readonly input: JsonObject | undefined;
+  readonly vocabulary: ToolVocabulary;
+}
 
 const MAX_LENGTH = 80;
 
@@ -30,23 +49,6 @@ function normalize(path: string) {
 
 function trimTrailingSlashes(path: string) {
   return path.replace(/\/+$/, "");
-}
-
-function firstString({ input, names }: { input: JsonObject | undefined; names: readonly string[] }) {
-  if (input === undefined) {
-    return undefined;
-  }
-
-  for (const name of names) {
-    const value = stringOf({
-      json: input,
-      name
-    });
-    if (value !== undefined) {
-      return value;
-    }
-  }
-  return undefined;
 }
 
 function shorten(text: string) {
@@ -90,24 +92,13 @@ export function createToolActivity(projectRoot: string) {
     return `Using ${tool}`;
   }
 
-  function describe({
-    tool,
-    input,
-    vocabulary
-  }: {
-    tool: string;
-    input: JsonObject | undefined;
-    vocabulary: ToolVocabulary;
-  }) {
+  function describe({ tool, input, vocabulary }: ToolCall) {
     const use = Object.hasOwn(vocabulary, tool) ? vocabulary[tool] : undefined;
     if (use === undefined) {
       return using(tool);
     }
 
-    const target = firstString({
-      input,
-      names: use.targetNames
-    });
+    const target = use.targetNames.map(name => textOf(input?.[name])).find(value => value !== undefined);
     switch (use.action) {
       case ToolAction.READ:
         return reading(target);
@@ -122,24 +113,12 @@ export function createToolActivity(projectRoot: string) {
 
   return {
     /** The signals for a tool call: it ends the current message and shows a progress line. */
-    toolCall: ({
-      tool,
-      input,
-      vocabulary
-    }: {
-      tool: string;
-      input: JsonObject | undefined;
-      vocabulary: ToolVocabulary;
-    }) =>
+    toolCall: (call: ToolCall) =>
       [
         { kind: StreamSignalKind.BLOCK_END },
         {
           kind: StreamSignalKind.PROGRESS,
-          text: describe({
-            tool,
-            input,
-            vocabulary
-          })
+          text: describe(call)
         }
       ] satisfies readonly StreamSignal[],
     reading,

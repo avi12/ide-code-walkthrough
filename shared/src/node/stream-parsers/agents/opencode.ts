@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import { StreamSignalKind } from "@/shared/src/agent/run/run-transcript.ts";
-import type { StreamSignal } from "@/shared/src/agent/run/run-transcript.ts";
 import {
   lenientObject,
   objectOrUndefined,
@@ -10,30 +9,15 @@ import {
 import { sessionSignal, textSignal } from "@/shared/src/node/stream-parsers/signals.ts";
 import type { StreamParser } from "@/shared/src/node/stream-parsers/stream-parser.ts";
 import type { ToolActivity, ToolVocabulary } from "@/shared/src/node/stream-parsers/tool-activity.ts";
-import { ToolAction } from "@/shared/src/node/stream-parsers/tool-activity.ts";
+import { lists, reads, runs, searches } from "@/shared/src/node/stream-parsers/tool-activity.ts";
 import { optionalTextSchema } from "@/shared/src/text.ts";
 
 const OPENCODE_TOOLS: ToolVocabulary = {
-  read: {
-    action: ToolAction.READ,
-    targetNames: ["filePath"]
-  },
-  grep: {
-    action: ToolAction.SEARCH,
-    targetNames: ["pattern"]
-  },
-  glob: {
-    action: ToolAction.LIST,
-    targetNames: ["pattern"]
-  },
-  list: {
-    action: ToolAction.LIST,
-    targetNames: ["path"]
-  },
-  bash: {
-    action: ToolAction.RUN,
-    targetNames: ["command"]
-  }
+  read: reads("filePath"),
+  grep: searches("pattern"),
+  glob: lists("pattern"),
+  list: lists("path"),
+  bash: runs("command")
 };
 
 const opencodeLineSchema = z.object({
@@ -60,31 +44,36 @@ export function createOpencodeParser(activity: ToolActivity) {
       }
 
       const { part, error } = json;
-      const signals = (() => {
-        switch (json.type) {
-          case "tool_use":
-            return activity.toolCall({
+      const session = sessionSignal(json.sessionID);
+      switch (json.type) {
+        case "tool_use":
+          return [
+            ...session,
+            ...activity.toolCall({
               tool: part?.tool ?? "",
               input: part?.state?.input,
               vocabulary: OPENCODE_TOOLS
-            });
-          case "text":
-            return textSignal({
+            })
+          ];
+        case "text":
+          return [
+            ...session,
+            ...textSignal({
               kind: StreamSignalKind.TEXT_BLOCK,
               text: part?.text
-            });
-          case "error":
-            return [
-              {
-                kind: StreamSignalKind.FAILURE,
-                message: error?.data?.message ?? error?.name ?? "opencode reported an error"
-              }
-            ] satisfies readonly StreamSignal[];
-          default:
-            return [] satisfies readonly StreamSignal[];
-        }
-      })();
-      return [...sessionSignal(json.sessionID), ...signals];
+            })
+          ];
+        case "error":
+          return [
+            ...session,
+            {
+              kind: StreamSignalKind.FAILURE,
+              message: error?.data?.message ?? error?.name ?? "opencode reported an error"
+            }
+          ];
+        default:
+          return session;
+      }
     }
   } satisfies StreamParser;
 }

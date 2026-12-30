@@ -10,30 +10,15 @@ import {
 import { sessionSignal, textSignal, warningOf } from "@/shared/src/node/stream-parsers/signals.ts";
 import type { StreamParser } from "@/shared/src/node/stream-parsers/stream-parser.ts";
 import type { ToolActivity, ToolVocabulary } from "@/shared/src/node/stream-parsers/tool-activity.ts";
-import { ToolAction } from "@/shared/src/node/stream-parsers/tool-activity.ts";
+import { lists, reads, runs, searches } from "@/shared/src/node/stream-parsers/tool-activity.ts";
 import { nonBlank, optionalTextSchema } from "@/shared/src/text.ts";
 
 const COPILOT_TOOLS: ToolVocabulary = {
-  view: {
-    action: ToolAction.READ,
-    targetNames: ["path"]
-  },
-  grep: {
-    action: ToolAction.SEARCH,
-    targetNames: ["pattern"]
-  },
-  glob: {
-    action: ToolAction.LIST,
-    targetNames: ["pattern"]
-  },
-  powershell: {
-    action: ToolAction.RUN,
-    targetNames: ["command"]
-  },
-  bash: {
-    action: ToolAction.RUN,
-    targetNames: ["command"]
-  }
+  view: reads("path"),
+  grep: searches("pattern"),
+  glob: lists("pattern"),
+  powershell: runs("command"),
+  bash: runs("command")
 };
 
 const copilotDataSchema = z.object({
@@ -84,16 +69,15 @@ export function createCopilotParser(activity: ToolActivity) {
   }
 
   function result({ exitCode, sessionId: session }: CopilotLine) {
-    const outcome: readonly StreamSignal[] =
-      Math.trunc(exitCode ?? 0) === 0
-        ? [
-            {
-              kind: StreamSignalKind.RESULT,
-              text: undefined
-            }
-          ]
-        : [];
-    return [...sessionSignal(session), ...outcome] satisfies readonly StreamSignal[];
+    const signals: StreamSignal[] = [...sessionSignal(session)];
+    if (Math.trunc(exitCode ?? 0) === 0) {
+      signals.push({
+        kind: StreamSignalKind.RESULT,
+        text: undefined
+      });
+    }
+
+    return signals;
   }
 
   return {

@@ -12,26 +12,14 @@ import {
 import { sessionSignal, textSignal } from "@/shared/src/node/stream-parsers/signals.ts";
 import type { StreamParser } from "@/shared/src/node/stream-parsers/stream-parser.ts";
 import type { ToolActivity, ToolVocabulary } from "@/shared/src/node/stream-parsers/tool-activity.ts";
-import { ToolAction } from "@/shared/src/node/stream-parsers/tool-activity.ts";
+import { lists, reads, searches } from "@/shared/src/node/stream-parsers/tool-activity.ts";
 import { nonBlank, optionalTextSchema } from "@/shared/src/text.ts";
 
 const CLAUDE_TOOLS: ToolVocabulary = {
-  Read: {
-    action: ToolAction.READ,
-    targetNames: ["file_path"]
-  },
-  Grep: {
-    action: ToolAction.SEARCH,
-    targetNames: ["pattern"]
-  },
-  Glob: {
-    action: ToolAction.LIST,
-    targetNames: ["pattern"]
-  },
-  LS: {
-    action: ToolAction.LIST,
-    targetNames: ["path"]
-  }
+  Read: reads("file_path"),
+  Grep: searches("pattern"),
+  Glob: lists("pattern"),
+  LS: lists("path")
 };
 
 const claudeBlockSchema = z.object({

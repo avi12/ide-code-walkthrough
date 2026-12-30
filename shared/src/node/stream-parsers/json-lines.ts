@@ -46,7 +46,3 @@ export const stringRecordSchema = jsonObjectSchema.catch({}).transform(record =>
 export function objectOrUndefined(line: string) {
   return optionalJsonObjectSchema.parse(parseJson(line.trim()));
 }
-
-export function stringOf({ json, name }: { json: JsonObject; name: string }) {
-  return optionalTextSchema.parse(json[name]);
-}

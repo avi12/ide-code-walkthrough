@@ -7,7 +7,7 @@ import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { sessionSignal, textSignal } from "@/shared/src/node/stream-parsers/signals.ts";
 import type { StreamParser } from "@/shared/src/node/stream-parsers/stream-parser.ts";
 import type { ToolActivity, ToolVocabulary } from "@/shared/src/node/stream-parsers/tool-activity.ts";
-import { ToolAction } from "@/shared/src/node/stream-parsers/tool-activity.ts";
+import { lists, reads, searches } from "@/shared/src/node/stream-parsers/tool-activity.ts";
 import { nonBlank } from "@/shared/src/text.ts";
 
 /** Session-only settings, never saved: reading is allowed, and a deny rule wins over anything the user allows. */
@@ -41,22 +41,10 @@ export function agyInput(prompt: string) {
 }
 
 const AGY_TOOLS: ToolVocabulary = {
-  read_file: {
-    action: ToolAction.READ,
-    targetNames: ["Path"]
-  },
-  grep_search: {
-    action: ToolAction.SEARCH,
-    targetNames: ["Query", "Pattern"]
-  },
-  find_by_name: {
-    action: ToolAction.LIST,
-    targetNames: ["Pattern", "SearchDirectory"]
-  },
-  list_dir: {
-    action: ToolAction.LIST,
-    targetNames: ["DirectoryPath", "Path"]
-  }
+  read_file: reads("Path"),
+  grep_search: searches("Query", "Pattern"),
+  find_by_name: lists("Pattern", "SearchDirectory"),
+  list_dir: lists("DirectoryPath", "Path")
 };
 
 const EVENT = z.discriminatedUnion("event", [
@@ -89,21 +77,17 @@ type Step = Extract<Event, { event: "step_update" }>["step_update"];
 type Result = Extract<Event, { event: "result" }>["result"];
 
 function resultSignals({ status, response, error }: Result) {
-  if (status === "SUCCESS") {
-    return [
-      {
-        kind: StreamSignalKind.RESULT,
-        text: nonBlank(response ?? "")
-      }
-    ] satisfies readonly StreamSignal[];
-  }
-
-  return [
-    {
-      kind: StreamSignalKind.FAILURE,
-      message: error ?? `Antigravity CLI ended with status ${status}`
-    }
-  ] satisfies readonly StreamSignal[];
+  const signal: StreamSignal =
+    status === "SUCCESS"
+      ? {
+          kind: StreamSignalKind.RESULT,
+          text: nonBlank(response)
+        }
+      : {
+          kind: StreamSignalKind.FAILURE,
+          message: error ?? `Antigravity CLI ended with status ${status}`
+        };
+  return [signal];
 }
 
 /** `agy --input-format stream-json --output-format stream-json`. */
