@@ -3,14 +3,10 @@ import path from "node:path";
 
 import type { AcpAgentName } from "@/shared/src/agent-contract.ts";
 import { acpAgentName } from "@/shared/src/agent-contract.ts";
+import { isNotFound } from "@/shared/src/system-error.ts";
 import { errorText } from "@/shared/src/text.ts";
 import { acpConfigSchema } from "@/shared/src/walkthrough/contracts/acp.ts";
 import { checkJson } from "@/shared/src/walkthrough/model/check.ts";
-
-/** Whether reading failed because there is no such file. */
-export function isMissingFile(error: unknown) {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
-}
 
 /** One agent of `~/.jetbrains/acp.json`: how to start it. */
 export interface AcpServer {
@@ -79,7 +75,7 @@ export function readAcpConfig(file: string) {
   try {
     text = readFileSync(file, "utf8");
   } catch (error) {
-    if (isMissingFile(error)) {
+    if (isNotFound(error)) {
       return NO_SERVERS;
     }
 

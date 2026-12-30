@@ -5,9 +5,9 @@ import { z } from "zod";
 
 import type { AcpAgentName } from "@/shared/src/agent-contract.ts";
 import { createGuard } from "@/shared/src/guard.ts";
-// Changes `~/.jetbrains/acp.json` in place: every key this extension does not know stays as it was.
-import { isMissingFile } from "@/shared/src/node/acp/wire/acp-config.ts";
 import type { AcpServer } from "@/shared/src/node/acp/wire/acp-config.ts";
+// Changes `~/.jetbrains/acp.json` in place: every key this extension does not know stays as it was.
+import { isNotFound } from "@/shared/src/system-error.ts";
 
 const isConfig = createGuard(z.looseObject({ agent_servers: z.record(z.string(), z.unknown()).optional() }));
 const INDENT = 4;
@@ -17,7 +17,7 @@ async function readRoot(file: string) {
   try {
     text = await readFile(file, "utf8");
   } catch (error) {
-    if (isMissingFile(error)) {
+    if (isNotFound(error)) {
       return {};
     }
 

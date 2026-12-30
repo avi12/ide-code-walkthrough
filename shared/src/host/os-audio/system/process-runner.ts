@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
 
+import { isNotFound } from "@/shared/src/system-error.ts";
+
 import type { ToolCommand } from "./commands.ts";
 
 /** A started tool. */
@@ -8,9 +10,6 @@ export interface RunningProcess {
   onExit(listener: (exit: { isFailure: boolean }) => void): void;
   kill(): void;
 }
-
-/** The error code of a command that is not installed. */
-const NOT_FOUND_CODE = "ENOENT";
 
 export const StartOutcomeKind = {
   STARTED: "started",
@@ -62,9 +61,9 @@ export const nodeProcessRunner: ProcessRunner = {
         stdio: "ignore",
         windowsHide: true
       });
-      child.once("error", (error: NodeJS.ErrnoException) => {
+      child.once("error", (error: Error) => {
         resolve(
-          error.code === NOT_FOUND_CODE
+          isNotFound(error)
             ? { kind: StartOutcomeKind.MISSING }
             : {
                 kind: StartOutcomeKind.FAILED,

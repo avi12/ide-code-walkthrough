@@ -1,4 +1,5 @@
 // Telling a lost connection from other failures, and whether asking again could be paid for twice.
+import { systemErrorCode } from "@/shared/src/system-error.ts";
 
 export const NetworkLoss = {
   /** The request never left: asking again costs nothing. */
@@ -32,15 +33,10 @@ const UNSENT_CODES: ReadonlySet<string> = new Set([
   "UND_ERR_CONNECT_TIMEOUT"
 ]);
 
-function codeOf(value: unknown) {
-  const hasCode = typeof value === "object" && value !== null && "code" in value;
-  return hasCode && typeof value.code === "string" ? value.code : undefined;
-}
-
 /** Whether `fetch` failed before a connection was made. */
 export function isUnsentError(error: unknown) {
   const cause = error instanceof Error ? error.cause : undefined;
-  const code = codeOf(cause) ?? codeOf(error);
+  const code = systemErrorCode(cause) ?? systemErrorCode(error);
   return code !== undefined && UNSENT_CODES.has(code);
 }
 
