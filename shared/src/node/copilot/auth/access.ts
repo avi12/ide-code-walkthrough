@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { brand } from "@/shared/src/brand.ts";
+import type { NetworkLoss } from "@/shared/src/net/network-failure.ts";
 import { HOUR_MS } from "@/shared/src/node/files/json-file.ts";
 
 /** A Microsoft account access token. Never logged, shown or put in an error message. */
@@ -13,6 +14,7 @@ export function accessToken(value: string) {
 
 export const TokenResultKind = {
   ACQUIRED: "acquired",
+  SIGNED_OUT: "signedOut",
   UNAVAILABLE: "unavailable"
 } as const;
 
@@ -21,9 +23,13 @@ export type TokenResult =
       readonly kind: typeof TokenResultKind.ACQUIRED;
       readonly token: AccessToken;
     }
+  /** Only the user can change that: nothing signs in by itself. */
+  | { readonly kind: typeof TokenResultKind.SIGNED_OUT }
   | {
       readonly kind: typeof TokenResultKind.UNAVAILABLE;
       readonly reason: string;
+      /** Set when the network failed, rather than the sign-in. */
+      readonly network?: NetworkLoss | undefined;
     };
 
 export interface AccessTokenSource {

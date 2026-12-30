@@ -1432,7 +1432,7 @@
     "message": "the site wants to check that no robot is asking, and Code Walkthrough can't answer that for you",
     "description": "The reason at the end of sign_in_failed and narration_chatgpt_failed"
   },
-  "voices_site_silent": {
+  "sign_in_site_silent": {
     "message": "the site didn't answer",
     "description": "The reason at the end of sign_in_failed"
   },
@@ -1459,6 +1459,39 @@
       },
       "company": {
         "content": "$2"
+      }
+    }
+  },
+  "copilot_signed_out": {
+    "message": "Microsoft Copilot answers only a signed-in personal Microsoft account. Sign in, then ask again."
+  },
+  "copilot_signed_in": {
+    "message": "Signed in to Microsoft. Ask again, and Copilot will answer."
+  },
+  "copilot_token_refused": {
+    "message": "Microsoft Copilot refused the connection: it did not accept the account, or there is no network."
+  },
+  "copilot_refused": {
+    "message": "Microsoft Copilot refused the message: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "InvalidRequest"
+      }
+    }
+  },
+  "copilot_no_text": {
+    "message": "Microsoft Copilot answered with no text."
+  },
+  "copilot_allowance_spent": {
+    "message": "Microsoft Copilot's free daily allowance is used up for now."
+  },
+  "copilot_allowance_spent_until": {
+    "message": "Microsoft Copilot's free daily allowance is used up until $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "11/11/2026, 02:00"
       }
     }
   },

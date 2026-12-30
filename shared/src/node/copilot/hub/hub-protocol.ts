@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { translate } from "@/shared/src/i18n/index.ts";
 import type { SessionId } from "@/shared/src/model.ts";
 import type { NetworkLoss } from "@/shared/src/net/network-failure.ts";
 import type { AccessToken } from "@/shared/src/node/copilot/auth/access.ts";
@@ -12,6 +13,8 @@ import {
 import type { JsonObject } from "@/shared/src/node/stream-parsers/json-lines.ts";
 import { optionalTextSchema } from "@/shared/src/text.ts";
 import { sessionId } from "@/shared/src/walkthrough/index.ts";
+
+export const MICROSOFT_COPILOT_NAME = "Microsoft Copilot";
 
 export const HubOutcomeKind = {
   ANSWERED: "answered",
@@ -41,7 +44,7 @@ export type HubOutcome =
       readonly kind: typeof HubOutcomeKind.FAILED;
       readonly reason: string;
       /** Set when the connection failed, rather than the hub refusing the message. */
-      readonly network?: NetworkLoss;
+      readonly network?: NetworkLoss | undefined;
     }
   | { readonly kind: typeof HubOutcomeKind.CANCELLED };
 
@@ -251,7 +254,7 @@ function epochMilliseconds(text: string) {
 export function outcomeOfResult(result: JsonObject) {
   const { item } = resultSchema.parse(result);
   if (item === undefined) {
-    return hubFailure("The hub's result had no item");
+    return hubFailure(translate("copilot_no_text"));
   }
 
   const status = item.result;
@@ -268,8 +271,7 @@ export function outcomeOfResult(result: JsonObject) {
 
   if (value !== SUCCESS) {
     const detail = [value, status?.errorCode, status?.message].filter(part => part !== undefined).join(": ");
-    const reason = detail === "" ? "no reason given" : detail;
-    return hubFailure(`Microsoft Copilot refused the message (${reason})`);
+    return hubFailure(translate("copilot_refused", detail));
   }
 
   const answer = item.messages
@@ -278,7 +280,7 @@ export function outcomeOfResult(result: JsonObject) {
     .filter(text => text !== "")
     .at(-1);
   if (answer === undefined) {
-    return hubFailure("Microsoft Copilot answered with no text");
+    return hubFailure(translate("copilot_no_text"));
   }
 
   return {

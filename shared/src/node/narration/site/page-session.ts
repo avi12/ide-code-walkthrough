@@ -32,7 +32,7 @@ export async function pageSession({
   const deadline = Date.now() + OPEN_TIMEOUT_MS;
   while ((await tab.evaluate("location.origin").catch(() => {})) !== session.origin) {
     if (Date.now() > deadline) {
-      throw new Error(translate("voices_site_silent"));
+      throw new Error(translate("sign_in_site_silent"));
     }
 
     await sleep(STEP_MS);
@@ -58,7 +58,7 @@ export async function pageSession({
         )
       ).data;
       if (reply === undefined) {
-        throw new Error(translate("voices_site_silent"));
+        throw new Error(translate("sign_in_site_silent"));
       }
 
       return new Response(reply.body, {

@@ -115,7 +115,7 @@ describe("chatOnHub", () => {
     await vi.advanceTimersByTimeAsync(3_000);
     expect(await outcome).toEqual({
       kind: "failed",
-      reason: "Microsoft Copilot did not answer within 0 min"
+      reason: "Microsoft Copilot did not answer in time."
     });
   });
 

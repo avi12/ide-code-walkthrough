@@ -103,7 +103,7 @@ describe("the Copilot hub protocol", () => {
     const item = '{"result":{"value":"InvalidRequest","errorCode":"MultipleRequestsNotSupported"}}';
     expect(outcomeOf(item)).toEqual({
       kind: "failed",
-      reason: "Microsoft Copilot refused the message (InvalidRequest: MultipleRequestsNotSupported)"
+      reason: "Microsoft Copilot refused the message: InvalidRequest: MultipleRequestsNotSupported"
     });
   });
 
@@ -116,7 +116,7 @@ describe("the Copilot hub protocol", () => {
     ]);
     expect(outcomeOfResult({})).toEqual({
       kind: "failed",
-      reason: "The hub's result had no item"
+      reason: "Microsoft Copilot answered with no text."
     });
   });
 });

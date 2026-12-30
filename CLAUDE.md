@@ -36,7 +36,9 @@ The chat's mic button uses the system's own voice typing where there is one: Win
 
 # Microsoft Copilot sign-in
 
-Every IDE and OS gets the token the same way, from Microsoft's own sign-in server (OAuth code with PKCE, no Microsoft library or DLL): `shared/src/node/copilot/auth/web-token-source.ts`. The code comes from a hidden browser on the profile copilot.com is signed in to (`authorization-code.ts`), once; after that the refresh token is used, sealed by `shared/src/node/files/sealed-store.ts`. With nobody signed in, the message goes to copilot.com's page, which opens the sign-in window.
+Every IDE and OS gets the token the same way, from Microsoft's own sign-in server (OAuth code with PKCE, no Microsoft library or DLL): `shared/src/node/copilot/auth/web-token-source.ts`. Nobody is signed in until the user asks for it: a message with no account fails at once and `shared/src/host/agent-setup/copilot-account.ts` offers the sign-in in a notice with a button (`HostPorts.notifier.offer`), so no browser opens by itself. The button asks for the code in a browser nobody sees (Windows may already know the account), and opens Microsoft's own page only when that knows nobody. After that the refresh token is used, sealed by `shared/src/node/files/sealed-store.ts`.
+
+The sign-in window and the profile it runs on are `shared/src/node/browser/sign-in-profile.ts`, the voices' and Copilot's alike.
 
 What `sealed-store.ts` keeps, the voices' sign-ins included, is sealed with one key per user, kept by `shared/src/node/files/keyring/`: sealed to the account on Windows (DPAPI), in the login keychain on macOS, and on Linux in the desktop's keyring through `secret-tool`, or in an owner-only file where there is none.
 

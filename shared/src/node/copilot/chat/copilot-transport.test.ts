@@ -21,7 +21,7 @@ function setup({
   tokenResult?: TokenResult;
 }) {
   const prompts: string[] = [];
-  const paged: string[] = [];
+  let signedOut = 0;
   const used: string[] = [];
   let mints = 0;
   const queue = [...outcomes];
@@ -60,14 +60,8 @@ function setup({
   });
   const transport = createCopilotTransport({
     chat,
-    page({ prompt }) {
-      paged.push(prompt);
-      return Promise.resolve({
-        kind: "answered",
-        text: "from the page",
-        conversation: undefined,
-        remainingAllowance: undefined
-      });
+    onSignedOut() {
+      signedOut += 1;
     },
     tokens,
     allowance,
@@ -78,8 +72,8 @@ function setup({
     allowance,
     used,
     prompts,
-    paged,
-    mints: () => mints
+    mints: () => mints,
+    signedOut: () => signedOut
   };
 }
 
@@ -138,7 +132,7 @@ describe("the Microsoft Copilot transport", () => {
     });
     expect(first).toEqual({
       type: "failed",
-      message: "Microsoft Copilot's free daily allowance is used up until 2026-11-11T00:00:00.000Z"
+      message: "Microsoft Copilot's free daily allowance is used up until 2026-11-11T00:00:00.000Z."
     });
     await transport.ask({
       prompt: "again",
@@ -188,23 +182,22 @@ describe("the Microsoft Copilot transport", () => {
     expect(second.used).toHaveLength(1);
   });
 
-  it("asks on the page after a second refusal", async () => {
-    const { transport, paged } = setup({ outcomes: [{ kind: "token-refused" }, { kind: "token-refused" }] });
+  it("gives up after a second refusal", async () => {
+    const { transport, used } = setup({ outcomes: [{ kind: "token-refused" }, { kind: "token-refused" }] });
     expect(
       await transport.ask({
         prompt: "hi",
         signal
       })
-    ).toMatchObject({ text: "from the page" });
-    expect(paged).toEqual(["hi"]);
+    ).toMatchObject({ type: "failed" });
+    expect(used).toEqual(["t1", "t2"]);
   });
 
-  it("asks on the page where there is no token", async () => {
-    const { transport, used } = setup({
+  it("sends nothing while nobody is signed in, and tells the host", async () => {
+    const { transport, used, signedOut } = setup({
       outcomes: [],
       tokenResult: {
-        kind: "unavailable",
-        reason: "nobody is signed in"
+        kind: "signedOut"
       }
     });
     expect(
@@ -212,8 +205,32 @@ describe("the Microsoft Copilot transport", () => {
         prompt: "hi",
         signal
       })
-    ).toMatchObject({ text: "from the page" });
+    ).toMatchObject({
+      type: "failed",
+      message: expect.stringContaining("Sign in")
+    });
     expect(used).toEqual([]);
+    expect(signedOut()).toBe(1);
+  });
+
+  it("says why there is no token for a signed-in account", async () => {
+    const { transport, signedOut } = setup({
+      outcomes: [],
+      tokenResult: {
+        kind: "unavailable",
+        reason: "the server is busy"
+      }
+    });
+    expect(
+      await transport.ask({
+        prompt: "hi",
+        signal
+      })
+    ).toEqual({
+      type: "failed",
+      message: "the server is busy"
+    });
+    expect(signedOut()).toBe(0);
   });
 
   it("reports a cancelled run", async () => {

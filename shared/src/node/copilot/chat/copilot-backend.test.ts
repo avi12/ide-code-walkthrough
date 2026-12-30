@@ -9,17 +9,16 @@ import { createMicrosoftCopilotBackend, newMicrosoftCopilotState } from "./copil
 describe("MicrosoftCopilotBackend", () => {
   it("runs a request through the hub and ends with one finished event", async () => {
     const state = newMicrosoftCopilotState({
-      source: {
-        acquire: () =>
-          Promise.resolve({
-            kind: "acquired",
-            token: accessToken("t")
-          })
-      }
+      acquire: () =>
+        Promise.resolve({
+          kind: "acquired",
+          token: accessToken("t")
+        })
     });
     const backend = createMicrosoftCopilotBackend({
       state,
       projectTools: () => ({ run: () => Promise.reject(new Error("no tools expected")) }),
+      onSignedOut() {},
       chat: () =>
         Promise.resolve({
           kind: "answered",

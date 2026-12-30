@@ -8,7 +8,6 @@ export const UNSEEN_ARGS = ["--no-startup-window", "--window-position=-32000,-32
 
 export const BLANK_PAGE = "about:blank";
 
-export const versionSchema = z.object({ userAgent: z.string() });
 const targetSchema = z.object({ targetId: z.string() });
 const sessionSchema = z.object({ sessionId: z.string() });
 const evaluationSchema = z.object({ result: z.object({ value: z.unknown() }) });
@@ -23,21 +22,17 @@ const UNSEEN_PAGE = {
   windowState: "minimized"
 } as const;
 
-/** A new page in the browser, listening to its network: how to run a command or a script on it. */
+/** A new page in the browser: how to run a command or a script on it. */
 export async function openTab({
   devtools,
   url,
-  isUnseen = false,
-  isOpenlyHeadless = false
+  isUnseen = false
 }: {
   devtools: Devtools;
   url: string;
   /** For a browser with windows, started with `UNSEEN_ARGS`: the page is not to be seen in one. */
   isUnseen?: boolean;
-  /** Whether the site is told that nobody sees this browser, as the browser itself says it. */
-  isOpenlyHeadless?: boolean;
 }) {
-  const { userAgent } = versionSchema.parse(await devtools.send({ method: "Browser.getVersion" }));
   const { targetId } = targetSchema.parse(
     await devtools.send({
       method: "Target.createTarget",
@@ -74,13 +69,6 @@ export async function openTab({
     return evaluationSchema.safeParse(reply).data?.result.value;
   }
 
-  await send({ method: "Network.enable" });
-  await send({
-    method: "Network.setUserAgentOverride",
-    params: {
-      userAgent: isOpenlyHeadless ? userAgent : userAgent.replace("HeadlessChrome", "Chrome")
-    }
-  });
   await send({
     method: "Page.navigate",
     params: {

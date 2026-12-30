@@ -13,8 +13,6 @@ const GONE = "The browser closed";
 
 const messageSchema = z.object({
   id: z.number().optional(),
-  method: z.string().optional(),
-  params: z.unknown().optional(),
   result: z.unknown().optional(),
   error: z.object({ message: z.string() }).optional()
 });
@@ -26,14 +24,8 @@ export interface DevtoolsCommand {
   readonly sessionId?: string;
 }
 
-export interface DevtoolsEvent {
-  readonly method: string;
-  readonly params: unknown;
-}
-
 export interface Devtools {
   send(command: DevtoolsCommand): Promise<unknown>;
-  onEvent(listener: (event: DevtoolsEvent) => void): void;
   /** Resolves once the browser has exited. */
   close(): Promise<void>;
 }
@@ -66,7 +58,6 @@ export function launchDevtools({ browser, args }: BrowserLaunch) {
 
   const commands: Writable = input;
   const waiting = new Map<number, Waiting>();
-  const listeners: ((event: DevtoolsEvent) => void)[] = [];
   let lastId = 0;
   let buffered = "";
   let isGone = false;
@@ -86,22 +77,8 @@ export function launchDevtools({ browser, args }: BrowserLaunch) {
   });
 
   function receive(text: string) {
-    const message = parseMessage(text);
-    if (message === undefined) {
-      return;
-    }
-
-    if (message.method !== undefined) {
-      for (const listener of listeners) {
-        listener({
-          method: message.method,
-          params: message.params
-        });
-      }
-      return;
-    }
-
-    const { id, error, result } = message;
+    // An event of the browser's has no id, and nothing here listens to them
+    const { id, error, result } = parseMessage(text) ?? {};
     const call = id === undefined ? undefined : waiting.get(id);
     if (id === undefined || call === undefined) {
       return;
@@ -150,9 +127,6 @@ export function launchDevtools({ browser, args }: BrowserLaunch) {
 
   return {
     send,
-    onEvent(listener) {
-      listeners.push(listener);
-    },
     async close() {
       const timer = setTimeout(() => child.kill(), CLOSE_TIMEOUT_MS);
       // Closing it this way lets the browser save its cookies, which a kill would lose
@@ -161,14 +135,4 @@ export function launchDevtools({ browser, args }: BrowserLaunch) {
       clearTimeout(timer);
     }
   } satisfies Devtools;
-}
-
-/** The browser as an ordinary window, which outlives this process: where the user signs in. */
-export function openBrowserWindow({ browser, args }: BrowserLaunch) {
-  const child = spawn(browser, [...args], {
-    stdio: "ignore",
-    detached: true
-  });
-  child.on("error", () => {});
-  child.unref();
 }

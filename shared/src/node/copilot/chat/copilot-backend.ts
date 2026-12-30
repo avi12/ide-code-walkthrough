@@ -4,13 +4,11 @@ import { createConversationMemory } from "@/shared/src/agent/run/conversation-me
 import type { ConversationMemory } from "@/shared/src/agent/run/conversation-memory.ts";
 import { createAllowanceGate, createCachedTokenSource } from "@/shared/src/node/copilot/auth/access.ts";
 import type { AccessTokenSource, AllowanceGate, CachedTokenSource } from "@/shared/src/node/copilot/auth/access.ts";
-import { createWebTokenSource } from "@/shared/src/node/copilot/auth/web-token-source.ts";
+import { MICROSOFT_COPILOT_NAME } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
 import { chatOnHub } from "@/shared/src/node/copilot/hub/hub-socket.ts";
-import { createPageChat } from "@/shared/src/node/copilot/page/page-chat.ts";
-import type { PageChat } from "@/shared/src/node/copilot/page/page-chat.ts";
 
 import type { HubChat } from "./copilot-transport.ts";
-import { createCopilotTransport, MICROSOFT_COPILOT_NAME } from "./copilot-transport.ts";
+import { createCopilotTransport } from "./copilot-transport.ts";
 
 const TOKEN_LIFETIME_MS = 20 * 60_000;
 
@@ -19,42 +17,38 @@ export interface MicrosoftCopilotState {
   readonly tokens: CachedTokenSource;
   readonly allowance: AllowanceGate;
   readonly memory: ConversationMemory;
-  readonly page: PageChat;
 }
 
-export function newMicrosoftCopilotState({
-  page = createPageChat(),
-  source = createWebTokenSource()
-}: {
-  source?: AccessTokenSource;
-  page?: PageChat;
-} = {}) {
+export function newMicrosoftCopilotState(source: AccessTokenSource) {
   return {
     tokens: createCachedTokenSource({
       source,
       lifetimeMs: TOKEN_LIFETIME_MS
     }),
     allowance: createAllowanceGate(),
-    memory: createConversationMemory(),
-    page
+    memory: createConversationMemory()
   } satisfies MicrosoftCopilotState;
 }
 
 export interface MicrosoftCopilotDependencies {
   readonly projectTools: (projectRoot: string) => ProjectTools;
-  readonly state?: MicrosoftCopilotState;
+  readonly state: MicrosoftCopilotState;
+  /** Told when a message could not be sent because nobody is signed in. */
+  readonly onSignedOut: () => void;
   readonly chat?: HubChat;
 }
 
 /**
  * Microsoft Copilot (copilot.com, the consumer chat; not GitHub Copilot) as an agent: it cannot read the project, so
- * the text tool agent runs the read-only tools for it, and each message goes to copilot.com as a personal Microsoft
- * account: straight to its chat hub once the account is signed in, else on its page in a hidden browser. The
- * anonymous guest chat no longer answers text, so there is no signed-out route.
+ * the text tool agent runs the read-only tools for it, and each message goes to its chat hub as a personal Microsoft
+ * account. Its site answers nobody else: without an account it asks to be shown that no robot is writing.
  */
-export function createMicrosoftCopilotBackend(dependencies: MicrosoftCopilotDependencies) {
-  const state = dependencies.state ?? newMicrosoftCopilotState();
-
+export function createMicrosoftCopilotBackend({
+  projectTools,
+  state,
+  onSignedOut,
+  chat = chatOnHub
+}: MicrosoftCopilotDependencies) {
   return createTextToolBackend({
     agent: "microsoft-copilot",
     memory: state.memory,
@@ -63,12 +57,12 @@ export function createMicrosoftCopilotBackend(dependencies: MicrosoftCopilotDepe
         controls,
         serviceName: MICROSOFT_COPILOT_NAME,
         transport: createCopilotTransport({
-          chat: dependencies.chat ?? chatOnHub,
-          page: state.page,
+          chat,
+          onSignedOut,
           tokens: state.tokens,
           allowance: state.allowance
         }),
-        tools: dependencies.projectTools(controls.request.projectRoot),
+        tools: projectTools(controls.request.projectRoot),
         memory: state.memory,
         session: controls.request.resumeSessionId
       })

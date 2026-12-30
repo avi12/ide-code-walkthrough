@@ -1,94 +1,86 @@
-import { homedir } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { findBrowser } from "@/shared/src/node/browser/browser.ts";
+import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
+import { translate } from "@/shared/src/i18n/index.ts";
 import { launchDevtools } from "@/shared/src/node/browser/devtools.ts";
 import type { Devtools } from "@/shared/src/node/browser/devtools.ts";
+import { createSignInProfile } from "@/shared/src/node/browser/sign-in-profile.ts";
+import type { SignInPage } from "@/shared/src/node/browser/sign-in-profile.ts";
 import { BLANK_PAGE, HEADLESS_ARGS, openTab } from "@/shared/src/node/browser/tab.ts";
-import { copilotProfileArgs, inCopilotProfile } from "@/shared/src/node/copilot/page/profile.ts";
 
 const TIMEOUT_MS = 20_000;
 const STEP_MS = 200;
 
-export interface CodeRequest {
-  /** Microsoft's sign-in, asked to answer at once. */
-  readonly url: string;
-  /** The page it answers on, with the code in its address. */
-  readonly redirectUrl: string;
+const profile = createSignInProfile({
+  name: "copilot-browser",
+  // Lets Edge sign in with the account Windows uses
+  args: process.platform === NodePlatform.WINDOWS ? ["--enable-features=msSingleSignOnOSForPrimaryAccountIsShared"] : []
+});
+
+/** Microsoft's sign-in; `signedInUrl` is the page it answers on, with the code in its address. */
+export interface CodeRequest extends SignInPage {
   readonly signal: AbortSignal;
 }
 
 /** The code in the address the sign-in ends on; undefined when it ends without one. */
 async function codeOnTab({ devtools, request }: { devtools: Devtools; request: CodeRequest }) {
-  const { url, redirectUrl, signal } = request;
   const tab = await openTab({
     devtools,
-    url,
-    isOpenlyHeadless: true
+    url: request.url
   });
-  while (!signal.aborted) {
-    const address = await tab.evaluate("location.href");
-    if (typeof address === "string" && address.startsWith(redirectUrl)) {
-      return new URL(address).searchParams.get("code") ?? undefined;
-    }
-
-    await sleep(STEP_MS);
+  async function address() {
+    return String(await tab.evaluate("location.href"));
   }
-  return undefined;
+
+  let current = await address();
+  while (!current.startsWith(request.signedInUrl)) {
+    await sleep(STEP_MS);
+    current = await address();
+  }
+  return new URL(current).searchParams.get("code") ?? undefined;
 }
 
 /**
- * The code Microsoft's sign-in server gives for the account Copilot's own page is signed in to, from a browser nobody
- * sees; undefined when that is nobody.
+ * The code Microsoft's sign-in server gives, when it is asked to answer at once, for the account our browser profile is
+ * signed in to; undefined when that is nobody. The browser is one nobody sees.
  */
 export function askAuthorizationCode(request: CodeRequest) {
   async function ask() {
-    const machine = {
-      platform: process.platform,
-      home: homedir()
-    };
-    const browser = findBrowser({
-      ...machine,
-      environment: process.env
-    });
-    if (browser === undefined) {
-      return undefined;
-    }
-
+    const { browser, args } = profile.launch();
     const devtools = launchDevtools({
       browser,
-      args: [
-        ...HEADLESS_ARGS,
-        ...copilotProfileArgs({
-          ...machine,
-          browser
-        }),
-        BLANK_PAGE
-      ]
+      args: [...HEADLESS_ARGS, ...args, BLANK_PAGE]
     });
-    // Also ends a browser that answers nothing: closing it fails whatever still waits for it
-    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUT_MS)]);
-    const isOver = new Promise<undefined>(resolve => {
-      signal.addEventListener("abort", () => resolve(undefined), { once: true });
-    });
+    // Closing the browser fails whatever still waits for it, also when it answers nothing
+    AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUT_MS)]).addEventListener(
+      "abort",
+      () => {
+        void devtools.close();
+      },
+      { once: true }
+    );
     try {
-      return await Promise.race([
-        codeOnTab({
-          devtools,
-          request: {
-            ...request,
-            signal
-          }
-        }),
-        isOver
-      ]);
+      return await codeOnTab({
+        devtools,
+        request
+      });
+    } catch (error) {
+      throw new Error(translate("sign_in_site_silent"), { cause: error });
     } finally {
       await devtools.close();
     }
   }
 
-  return inCopilotProfile({
+  return profile.inTurn({
     run: ask,
+    signal: request.signal
+  });
+}
+
+/** Microsoft's own sign-in in a window; resolves once that is closed, whoever signed in. */
+export function openSignIn(request: CodeRequest) {
+  return profile.inTurn({
+    run: () => profile.signIn(request),
     signal: request.signal
   });
 }

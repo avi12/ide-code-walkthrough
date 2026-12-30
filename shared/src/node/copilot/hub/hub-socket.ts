@@ -1,3 +1,4 @@
+import { translate } from "@/shared/src/i18n/index.ts";
 import { NetworkLoss } from "@/shared/src/net/network-failure.ts";
 import type { AccessToken } from "@/shared/src/node/copilot/auth/access.ts";
 import { openNodeWebSocket } from "@/shared/src/node/web-socket.ts";
@@ -13,6 +14,7 @@ import {
   HubFrameKind,
   hubFrames,
   HubOutcomeKind,
+  MICROSOFT_COPILOT_NAME,
   newCallIds,
   PING
 } from "./hub-protocol.ts";
@@ -46,7 +48,6 @@ export const DEFAULT_HUB_TIMINGS: HubTimings = {
 };
 
 const NORMAL_CLOSURE_CODE = 1000;
-const MILLISECONDS_PER_MINUTE = 60_000;
 
 /** Node's global (undici) WebSocket, which alone takes the headers the hub insists on. */
 export function openNodeHubSocket({ url, handlers }: Parameters<OpenHubSocket>[0]) {
@@ -147,12 +148,7 @@ export function chatOnHub({
     function awaitAnswer() {
       clearTimeout(timers.answer);
       timers.answer = setTimeout(
-        () =>
-          finish(
-            hubFailure(
-              `Microsoft Copilot did not answer within ${Math.round(timings.answerTimeoutMs / MILLISECONDS_PER_MINUTE)} min`
-            )
-          ),
+        () => finish(hubFailure(translate("error_timed_out", MICROSOFT_COPILOT_NAME))),
         timings.answerTimeoutMs
       );
     }

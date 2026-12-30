@@ -52,6 +52,7 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     files: ports.files,
     settings,
     apiKeys,
+    notifier: ports.notifier,
     registry: ports.options?.registry,
     isAcpFromIde: ports.isAcpFromIde === true
   });

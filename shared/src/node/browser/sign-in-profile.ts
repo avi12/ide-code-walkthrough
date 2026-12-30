@@ -12,7 +12,7 @@ import { closerArgs } from "./window/closer.ts";
 import { forgetVisits, hasVisited } from "./window/visits.ts";
 import { browserWindowClosed } from "./window/window.ts";
 
-export const PROFILE_ARGS = ["--no-first-run", "--no-default-browser-check", "--disable-background-mode"] as const;
+const PROFILE_ARGS = ["--no-first-run", "--no-default-browser-check", "--disable-background-mode"] as const;
 
 const CLOSER_FOLDER = "sign-in-closer";
 const GIVE_UP_MS = 10 * 60_000;

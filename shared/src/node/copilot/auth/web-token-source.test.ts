@@ -5,11 +5,21 @@ import { createWebTokenSource } from "./web-token-source.ts";
 import type { MicrosoftSignIn } from "./web-token-source.ts";
 
 const { signal } = new AbortController();
+const REFUSED = Response.json({ error: "invalid_grant" }, { status: 400 });
 
-/** Microsoft's server, answering in turn, with what it was asked. */
-function setup({ answers, kept, code }: { answers: object[]; kept?: string; code?: string }) {
+/** Microsoft's server and the browser's codes, both answering in turn, with what they were asked. */
+function setup({
+  answers = [],
+  codes = [],
+  kept
+}: {
+  answers?: (object | Response)[];
+  codes?: (string | undefined)[];
+  kept?: string;
+}) {
   const asked: Record<string, string>[] = [];
   const codeRequests: CodeRequest[] = [];
+  const windows: CodeRequest[] = [];
   let signIn: MicrosoftSignIn | undefined = kept === undefined ? undefined : { refreshToken: kept };
   const source = createWebTokenSource({
     store: {
@@ -25,25 +35,41 @@ function setup({ answers, kept, code }: { answers: object[]; kept?: string; code
     },
     askCode(request) {
       codeRequests.push(request);
-      return Promise.resolve(code);
+      return Promise.resolve(codes.shift());
+    },
+    openWindow(request) {
+      windows.push(request);
+      return Promise.resolve();
     },
     fetch(_url, options) {
       asked.push(Object.fromEntries(new URLSearchParams(String(options?.body))));
-      return Promise.resolve(Response.json(answers.shift()));
+      const answer = answers.shift();
+      return Promise.resolve(answer instanceof Response ? answer : Response.json(answer));
     }
   });
   return {
     source,
     asked,
     codeRequests,
+    windows,
     kept: () => signIn?.refreshToken
   };
 }
 
+function promptOf(request: CodeRequest | undefined) {
+  return new URL(request?.url ?? "").searchParams.get("prompt");
+}
+
 describe("signing in at Microsoft's server", () => {
-  it("exchanges the browser's code once, and keeps what the next token is asked with", async () => {
-    const { source, asked, codeRequests, kept } = setup({
-      code: "the-code",
+  it("opens no browser until the user signs in", async () => {
+    const { source, asked, codeRequests, windows } = setup({ codes: ["a-code"] });
+    expect(await source.acquire(signal)).toEqual({ kind: "signedOut" });
+    expect([...asked, ...codeRequests, ...windows]).toEqual([]);
+  });
+
+  it("signs in with no window where the browser knows the account, and keeps what the next token is asked with", async () => {
+    const { source, asked, codeRequests, windows, kept } = setup({
+      codes: ["the-code"],
       answers: [
         {
           access_token: "first",
@@ -55,37 +81,71 @@ describe("signing in at Microsoft's server", () => {
         }
       ]
     });
-    expect(await source.acquire(signal)).toEqual({
-      kind: "acquired",
-      token: "first"
-    });
-    expect(new URL(codeRequests[0]?.url ?? "").searchParams.get("prompt")).toBe("none");
+    await source.signIn(signal);
+    expect(promptOf(codeRequests[0])).toBe("none");
     expect(asked[0]).toMatchObject({
       grant_type: "authorization_code",
       code: "the-code"
     });
-    expect(await source.acquire(signal)).toMatchObject({ token: "second" });
+    expect(await source.acquire(signal)).toEqual({
+      kind: "acquired",
+      token: "second"
+    });
     expect(asked[1]).toMatchObject({
       grant_type: "refresh_token",
       refresh_token: "r1"
     });
     expect(codeRequests).toHaveLength(1);
+    expect(windows).toEqual([]);
     expect(kept()).toBe("r2");
   });
 
-  it("asks the browser again when the kept sign-in has ended", async () => {
-    const { source, codeRequests } = setup({
-      kept: "old",
-      code: "the-code",
-      answers: [{ error: "invalid_grant" }, { access_token: "new" }]
+  it("opens Microsoft's own sign-in where the browser knows nobody", async () => {
+    const { source, windows, kept } = setup({
+      codes: [undefined, "the-code"],
+      answers: [
+        {
+          access_token: "first",
+          refresh_token: "r1"
+        }
+      ]
     });
-    expect(await source.acquire(signal)).toMatchObject({ token: "new" });
-    expect(codeRequests).toHaveLength(1);
+    await source.signIn(signal);
+    expect(windows).toHaveLength(1);
+    expect(promptOf(windows[0])).toBeNull();
+    expect(kept()).toBe("r1");
   });
 
-  it("has no token when nobody is signed in", async () => {
-    const { source, asked } = setup({ answers: [] });
+  it("says so when the window closed with nobody signed in", async () => {
+    const { source, kept } = setup({});
+    await expect(source.signIn(signal)).rejects.toThrow("nobody was signed in");
+    expect(kept()).toBeUndefined();
+  });
+
+  it("asks the browser again when the kept sign-in has ended, and forgets it when that knows nobody", async () => {
+    const renewed = setup({
+      kept: "old",
+      codes: ["the-code"],
+      answers: [REFUSED, { access_token: "new" }]
+    });
+    expect(await renewed.source.acquire(signal)).toMatchObject({ token: "new" });
+
+    const ended = setup({
+      kept: "old",
+      answers: [REFUSED]
+    });
+    expect(await ended.source.acquire(signal)).toEqual({ kind: "signedOut" });
+    expect(ended.kept()).toBeUndefined();
+    expect(ended.windows).toEqual([]);
+  });
+
+  it("stays signed in through a failure of the server's", async () => {
+    const { source, codeRequests, kept } = setup({
+      kept: "old",
+      answers: [new Response("busy", { status: 503 })]
+    });
     expect(await source.acquire(signal)).toMatchObject({ kind: "unavailable" });
-    expect(asked).toEqual([]);
+    expect(codeRequests).toEqual([]);
+    expect(kept()).toBe("old");
   });
 });

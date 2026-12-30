@@ -3,8 +3,10 @@ import type { AcpAgentId } from "@/shared/src/agent-contract.ts";
 import { createEditorModelBackend } from "@/shared/src/agent/editor-models/editor-model-backend.ts";
 import { sharedEditorModels } from "@/shared/src/agent/editor-models/editor-models.ts";
 import { createConversationMemory } from "@/shared/src/agent/run/conversation-memory.ts";
+import { createCopilotAccount } from "@/shared/src/host/agent-setup/copilot-account.ts";
 import { agentNameKey } from "@/shared/src/host/agent-setup/registry-rows.ts";
 import { createVerifiedProviders } from "@/shared/src/host/agent-setup/verified-providers.ts";
+import type { HostPorts } from "@/shared/src/host/host-ports.ts";
 import type { ApiKeys } from "@/shared/src/host/secrets/api-keys.ts";
 import { createProjectTools } from "@/shared/src/host/tools/project-tools.ts";
 import type { ProjectFiles } from "@/shared/src/host/tools/project-tools.ts";
@@ -39,19 +41,22 @@ export function createAgentSources({
   files,
   settings,
   apiKeys,
+  notifier,
   registry,
   isAcpFromIde = false
 }: {
   files: ProjectFiles | undefined;
   settings: () => WalkthroughSettings;
   apiKeys: ApiKeys;
+  notifier: HostPorts["notifier"];
   registry: AgentRegistry | undefined;
   /** The IDE's own ACP agents only; see `HostPorts.isAcpFromIde`. */
   isAcpFromIde?: boolean;
 }) {
   const editorMemory = createConversationMemory();
   const verified = createVerifiedProviders();
-  const copilotState = newMicrosoftCopilotState();
+  const copilotAccount = createCopilotAccount({ notifier });
+  const copilotState = newMicrosoftCopilotState(copilotAccount.source);
 
   const tools =
     files &&
@@ -76,7 +81,8 @@ export function createAgentSources({
     if (agent === BuiltInAgentId.MICROSOFT_COPILOT) {
       return createMicrosoftCopilotBackend({
         projectTools: () => tools,
-        state: copilotState
+        state: copilotState,
+        onSignedOut: copilotAccount.offerSignIn
       });
     }
 
@@ -132,7 +138,7 @@ export function createAgentSources({
         ...installedTools(),
         ...sharedEditorModels.agents(),
         ...withKeys.filter(id => id !== undefined),
-        // Every OS reaches it, and a run says what is missing (a browser, a sign-in)
+        // Every OS reaches it, and a run says what is missing (a sign-in)
         BuiltInAgentId.MICROSOFT_COPILOT,
         ...withoutDuplicates({
           acp: agents.installedAcp(),
@@ -146,6 +152,7 @@ export function createAgentSources({
       sharedEditorModels.refresh();
     },
     dispose() {
+      copilotAccount.dispose();
       agents.dispose();
     }
   };

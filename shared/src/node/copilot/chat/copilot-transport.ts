@@ -4,17 +4,17 @@ import { CANCELLED_MESSAGE } from "@/shared/src/agent/run/run-transcript.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { NetworkLoss } from "@/shared/src/net/network-failure.ts";
 import { RETRY_POLICIES, withRetry } from "@/shared/src/net/retry.ts";
-import type { AccessToken, AllowanceGate, CachedTokenSource } from "@/shared/src/node/copilot/auth/access.ts";
+import type {
+  AccessToken,
+  AllowanceGate,
+  CachedTokenSource,
+  TokenResult
+} from "@/shared/src/node/copilot/auth/access.ts";
 import { TokenResultKind } from "@/shared/src/node/copilot/auth/access.ts";
 import type { HubOutcome } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
-import { HubOutcomeKind } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
-import type { PageChat } from "@/shared/src/node/copilot/page/page-chat.ts";
-
-export const MICROSOFT_COPILOT_NAME = "Microsoft Copilot";
+import { HubOutcomeKind, MICROSOFT_COPILOT_NAME } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
 
 const ATTEMPTS = 2;
-const TOKEN_REFUSED =
-  "The Copilot hub refused the connection: the account's token was not accepted, or there is no network";
 
 /** One message through the hub, as `chatOnHub` or a fake. */
 export type HubChat = (request: { token: AccessToken; prompt: string; signal: AbortSignal }) => Promise<HubOutcome>;
@@ -28,8 +28,8 @@ function shortLocalTime(epochMilliseconds: number) {
 
 export interface CopilotTransportOptions {
   readonly chat: HubChat;
-  /** Asks on copilot.com itself: where there is no token (nobody signed in yet) or the hub refuses it. */
-  readonly page: PageChat;
+  /** Told when a message could not be sent because nobody is signed in. */
+  readonly onSignedOut: () => void;
   readonly tokens: CachedTokenSource;
   readonly allowance: AllowanceGate;
   readonly formatTime?: (epochMilliseconds: number) => string;
@@ -44,11 +44,17 @@ function failedReply(message: string) {
 
 function spentReply({ options, resetAt }: { options: CopilotTransportOptions; resetAt: number | undefined }) {
   const format = options.formatTime ?? shortLocalTime;
-  const until = resetAt === undefined ? " for now" : ` until ${format(resetAt)}`;
-  return failedReply(`${MICROSOFT_COPILOT_NAME}'s free daily allowance is used up${until}`);
+  return failedReply(
+    resetAt === undefined
+      ? translate("copilot_allowance_spent")
+      : translate("copilot_allowance_spent_until", format(resetAt))
+  );
 }
 
-/** Retries once with a fresh token; undefined when this route cannot reach Copilot. */
+/** How a message ended: at the hub, or before it for want of an account. */
+type Outcome = HubOutcome | Extract<TokenResult, { kind: typeof TokenResultKind.SIGNED_OUT }>;
+
+/** Retries once with a fresh token. */
 async function askWithToken({
   options,
   prompt,
@@ -61,8 +67,15 @@ async function askWithToken({
   const { chat, tokens } = options;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
     const result = await tokens.acquire(signal);
+    if (result.kind === TokenResultKind.SIGNED_OUT) {
+      return result;
+    }
+
     if (result.kind === TokenResultKind.UNAVAILABLE) {
-      return undefined;
+      return {
+        ...result,
+        kind: HubOutcomeKind.FAILED
+      } satisfies Outcome;
     }
 
     const outcome = await chat({
@@ -76,12 +89,15 @@ async function askWithToken({
 
     tokens.invalidate();
   }
-  return undefined;
+  return { kind: HubOutcomeKind.TOKEN_REFUSED } satisfies Outcome;
 }
 
-function hubReply({ options, outcome }: { options: CopilotTransportOptions; outcome: HubOutcome }) {
-  const { allowance } = options;
+function replyOf({ options, outcome }: { options: CopilotTransportOptions; outcome: Outcome }) {
+  const { allowance, onSignedOut } = options;
   switch (outcome.kind) {
+    case TokenResultKind.SIGNED_OUT:
+      onSignedOut();
+      return failedReply(translate("copilot_signed_out"));
     case HubOutcomeKind.ANSWERED:
       if (outcome.remainingAllowance === 0) {
         allowance.spend(undefined);
@@ -99,7 +115,7 @@ function hubReply({ options, outcome }: { options: CopilotTransportOptions; outc
         resetAt: outcome.resetAt
       });
     case HubOutcomeKind.TOKEN_REFUSED:
-      return failedReply(TOKEN_REFUSED);
+      return failedReply(translate("copilot_token_refused"));
     case HubOutcomeKind.FAILED:
       return outcome.network === undefined
         ? failedReply(outcome.reason)
@@ -121,8 +137,7 @@ async function askCopilot({
   prompt: string;
   signal: AbortSignal;
 }) {
-  const { page, allowance } = options;
-  const spentUntil = allowance.spentUntil();
+  const spentUntil = options.allowance.spentUntil();
   if (spentUntil !== undefined) {
     return spentReply({
       options,
@@ -130,19 +145,16 @@ async function askCopilot({
     });
   }
 
-  const request = {
-    prompt,
-    signal
-  };
   // Only a message that never went out is sent again
-  const direct = await withRetry({
+  const outcome = await withRetry({
     attempt: () =>
       askWithToken({
         options,
-        ...request
+        prompt,
+        signal
       }),
-    judge(outcome) {
-      const isUnsent = outcome?.kind === HubOutcomeKind.FAILED && outcome.network === NetworkLoss.UNSENT;
+    judge(attempted) {
+      const isUnsent = attempted.kind === HubOutcomeKind.FAILED && attempted.network === NetworkLoss.UNSENT;
       return isUnsent ? {} : undefined;
     },
     policy: RETRY_POLICIES.request,
@@ -152,13 +164,13 @@ async function askCopilot({
     return failedReply(CANCELLED_MESSAGE);
   }
 
-  return hubReply({
+  return replyOf({
     options,
-    outcome: direct ?? (await page(request))
+    outcome
   });
 }
 
-/** Sends one message: straight to the hub with the account's token where there is one, else on the page. */
+/** Sends one message to the hub, with the token of the account the user signed in to. */
 export function createCopilotTransport(options: CopilotTransportOptions) {
   return {
     ask: ({ prompt, signal }) =>

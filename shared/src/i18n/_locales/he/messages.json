@@ -1412,7 +1412,7 @@
   "voices_robot_check": {
     "message": "האתר מבקש לוודא שלא רובוט פונה אליו, ו-Code Walkthrough לא יכול לענות על כך במקומכם"
   },
-  "voices_site_silent": {
+  "sign_in_site_silent": {
     "message": "האתר לא השיב"
   },
   "sign_in_nobody": {
@@ -1437,6 +1437,39 @@
       },
       "company": {
         "content": "$2"
+      }
+    }
+  },
+  "copilot_signed_out": {
+    "message": "Microsoft Copilot עונה רק לחשבון Microsoft אישי מחובר. התחברו ושאלו שוב."
+  },
+  "copilot_signed_in": {
+    "message": "ההתחברות ל-Microsoft הושלמה. שאלו שוב, ו-Copilot יענה."
+  },
+  "copilot_token_refused": {
+    "message": "Microsoft Copilot סירב לחיבור: הוא לא קיבל את החשבון, או שאין רשת."
+  },
+  "copilot_refused": {
+    "message": "Microsoft Copilot דחה את ההודעה: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "InvalidRequest"
+      }
+    }
+  },
+  "copilot_no_text": {
+    "message": "Microsoft Copilot השיב בלי טקסט."
+  },
+  "copilot_allowance_spent": {
+    "message": "המכסה היומית החינמית של Microsoft Copilot נוצלה לעת עתה."
+  },
+  "copilot_allowance_spent_until": {
+    "message": "המכסה היומית החינמית של Microsoft Copilot נוצלה עד $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "11/11/2026, 02:00"
       }
     }
   },

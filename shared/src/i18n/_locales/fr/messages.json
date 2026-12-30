@@ -1418,7 +1418,7 @@
   "voices_robot_check": {
     "message": "le site veut vérifier que ce n’est pas un robot qui demande, et Code Walkthrough ne peut pas y répondre à votre place"
   },
-  "voices_site_silent": {
+  "sign_in_site_silent": {
     "message": "le site n'a pas répondu"
   },
   "sign_in_nobody": {
@@ -1443,6 +1443,39 @@
       },
       "company": {
         "content": "$2"
+      }
+    }
+  },
+  "copilot_signed_out": {
+    "message": "Microsoft Copilot ne répond qu'à un compte Microsoft personnel connecté. Connectez-vous, puis reposez la question."
+  },
+  "copilot_signed_in": {
+    "message": "Vous êtes connecté à Microsoft. Reposez la question, et Copilot répondra."
+  },
+  "copilot_token_refused": {
+    "message": "Microsoft Copilot a refusé la connexion : il n'a pas accepté le compte, ou il n'y a pas de réseau."
+  },
+  "copilot_refused": {
+    "message": "Microsoft Copilot a refusé le message : $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "InvalidRequest"
+      }
+    }
+  },
+  "copilot_no_text": {
+    "message": "Microsoft Copilot a répondu sans texte."
+  },
+  "copilot_allowance_spent": {
+    "message": "Le quota quotidien gratuit de Microsoft Copilot est épuisé pour le moment."
+  },
+  "copilot_allowance_spent_until": {
+    "message": "Le quota quotidien gratuit de Microsoft Copilot est épuisé jusqu'au $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "11/11/2026, 02:00"
       }
     }
   },
