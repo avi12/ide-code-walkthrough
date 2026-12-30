@@ -42,7 +42,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@webext-core/messaging": "^4.0.2",
     "marked": "^18.4.1",
     "mpg123-decoder": "1.0.3",
     "opus-decoder": "0.7.12",

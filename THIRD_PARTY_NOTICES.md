@@ -11,7 +11,6 @@ licenses compatible with GPL-3.0. Each keeps its own license and copyright; the 
 | [Svelte](https://github.com/sveltejs/svelte)                          | MIT                    | The UI                            |
 | [Zod](https://github.com/colinhacks/zod)                              | MIT                    | Checking every boundary           |
 | [marked](https://github.com/markedjs/marked)                          | MIT                    | Rendering the agent's Markdown    |
-| [@webext-core/messaging](https://github.com/aklinker1/webext-core)    | MIT                    | Typed messages                    |
 | [mpg123-decoder](https://github.com/eshaz/wasm-audio-decoders)        | MIT                    | Decoding narration audio          |
 | [mpg123](https://www.mpg123.de), inside mpg123-decoder as WebAssembly | LGPL-2.1               | The same                          |
 | [@vscode/codicons](https://github.com/microsoft/vscode-codicons)      | CC-BY-4.0 (icons), MIT | Icons in the VS Code extension    |
