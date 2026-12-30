@@ -1,16 +1,17 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { directionOfText, translate } from "@ide-code-walkthrough/shared/i18n";
-  import { TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
+  import { ACCESSIBLE_NAMES, TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
   import { MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE, voiceProvider } from "@ide-code-walkthrough/shared";
   import type { VoiceCatalog, VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
   import { CONFIG_KEYS } from "@ide-code-walkthrough/shared/settings";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { CheckBox, Label, Panel, Slider, TextField } from "intellij-svelte/components";
+  import { PreviewPlayback } from "@/jetbrains/src/audio/preview-playback.svelte.ts";
   import { PreviewKind } from "@/jetbrains/src/settings/settings-form.ts";
   import type { FormValues, Preview, ProviderIcons, SaveSetting, SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 
   import IconButton from "@/jetbrains/entrypoints/shared/common/IconButton.svelte";
-  import PreviewPlayer from "@/jetbrains/entrypoints/shared/common/PreviewPlayer.svelte";
   import OutputField from "@/jetbrains/entrypoints/shared/settings/OutputField.svelte";
   import SectionHeader from "@/jetbrains/entrypoints/shared/settings/SectionHeader.svelte";
   import SlidingNote from "@/jetbrains/entrypoints/shared/settings/SlidingNote.svelte";
@@ -33,11 +34,26 @@
   let preview = $state.raw<Preview>();
   // The text the clip was made from: once the field differs, its one button makes a new clip
   let previewed = $state("");
-  /** Where in the sample the clip now playing starts, and how far into the clip the listener is. */
-  let startCharacter = $state(0);
-  let seconds = 0;
-  let isEnded = false;
+  /** Where in the sample the clip now playing starts. */
+  let startCharacter = 0;
   let request = 0;
+  const player = new PreviewPlayback();
+  onDestroy(() => player.stop());
+
+  /** Whether the clip is of the text in the field. */
+  const hasClip = $derived(preview?.kind === PreviewKind.READY && previewed === sample);
+  $effect(() => {
+    if (!hasClip) {
+      player.stop();
+    }
+  });
+  const playTooltip = $derived.by(() => {
+    if (!hasClip) {
+      return translate("jb_play_preview");
+    }
+
+    return translate(player.isPlaying ? TOOLTIPS.PAUSE : TOOLTIPS.PLAY);
+  });
 
   /** Why there is no clip. */
   const failure = $derived(preview?.kind === PreviewKind.FAILED ? preview.message : undefined);
@@ -65,12 +81,16 @@
     const current = ++request;
     const next = await form.preview(sample.slice(character));
     // A later change asked for another clip meanwhile
-    if (current === request) {
-      startCharacter = character;
-      seconds = 0;
-      isEnded = false;
-      preview = next;
-      previewed = sample;
+    if (current !== request) {
+      return;
+    }
+
+    startCharacter = character;
+    preview = next;
+    previewed = sample;
+
+    if (next.kind === PreviewKind.READY) {
+      player.start(next.audio);
     }
   }
 
@@ -88,13 +108,27 @@
       return;
     }
 
-    const word = preview.words.findLast(candidate => candidate.seconds <= seconds);
-    void playFrom(isEnded ? 0 : startCharacter + (word?.character ?? 0));
+    const word = preview.words.findLast(candidate => candidate.seconds <= player.seconds);
+    void playFrom(player.isEnded ? 0 : startCharacter + (word?.character ?? 0));
   }
 
-  function onProgress(progress: { seconds: number; isEnded: boolean }) {
-    seconds = progress.seconds;
-    isEnded = progress.isEnded;
+  /** From the sample's start, which takes a new clip when this one holds only its end, as after a change of voice midway. */
+  function rewind() {
+    if (startCharacter === 0) {
+      player.restart();
+    } else {
+      void playFrom(0);
+    }
+  }
+
+  function pressPlay() {
+    if (!hasClip) {
+      playSample();
+    } else if (player.isEnded) {
+      rewind();
+    } else {
+      player.toggle();
+    }
   }
 
   async function saveAndReplay(change: Parameters<SaveSetting>[0]) {
@@ -148,22 +182,19 @@
         onsubmit={playSample}
         bind:value={sample}
       />
-      <!-- Rewind, then play: the clip's own once it is made from this text, otherwise rewind is grayed and play makes one -->
-      {#if preview?.kind === PreviewKind.READY && previewed === sample}
-        <PreviewPlayer
-          audio={preview.audio}
-          onprogress={onProgress}
-          onrewind={startCharacter === 0 ? undefined : () => playFrom(0)}
-        />
-      {:else}
-        <IconButton
-          icon={IdeIcon.RESTART}
-          isEnabled={false}
-          onclick={() => undefined}
-          tooltip={translate(TOOLTIPS.FROM_START)}
-        />
-        <IconButton icon={IdeIcon.PLAY} onclick={playSample} tooltip={translate("jb_play_preview")} />
-      {/if}
+      <!-- Until a clip is made from this text, rewind is grayed and play makes one -->
+      <IconButton
+        icon={IdeIcon.RESTART}
+        isEnabled={hasClip}
+        onclick={rewind}
+        tooltip={translate(TOOLTIPS.FROM_START)}
+      />
+      <IconButton
+        icon={player.isPlaying ? IdeIcon.PAUSE : IdeIcon.PLAY}
+        label={translate(ACCESSIBLE_NAMES.PREVIEW)}
+        onclick={pressPlay}
+        tooltip={playTooltip}
+      />
     </Panel>
     <SlidingNote text={failure} />
   </Panel>
