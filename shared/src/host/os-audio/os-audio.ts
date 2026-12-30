@@ -30,10 +30,6 @@ export function createOsAudio({
     }),
     decode: decodeAudio,
     post,
-    warn,
-    every({ milliseconds, tick }) {
-      const timer = setInterval(tick, milliseconds);
-      return () => clearInterval(timer);
-    }
+    warn
   });
 }

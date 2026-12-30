@@ -3,9 +3,10 @@ import type { PcmPlayer, PlayOutcome } from "@/shared/src/host/audio/index.ts";
 import { PlayOutcomeKind } from "@/shared/src/host/audio/pcm-player.ts";
 import { createPlaybackClock } from "@/shared/src/host/os-audio/playback/playback-clock.ts";
 import type { ClipPlayer } from "@/shared/src/host/os-audio/system/clip-player.ts";
-import { filePlayerCommands, playerCommands, toolNames } from "@/shared/src/host/os-audio/system/commands.ts";
+import { playerCommands, toolNames } from "@/shared/src/host/os-audio/system/commands.ts";
+import type { ToolCommand } from "@/shared/src/host/os-audio/system/commands.ts";
 import type { OsPlatform } from "@/shared/src/host/os-audio/system/platform.ts";
-import type { ProcessRunner, RunningProcess, StartOutcome } from "@/shared/src/host/os-audio/system/process-runner.ts";
+import type { ProcessRunner, RunningProcess } from "@/shared/src/host/os-audio/system/process-runner.ts";
 import { startFirst, StartOutcomeKind } from "@/shared/src/host/os-audio/system/process-runner.ts";
 import type { TempFiles } from "@/shared/src/host/os-audio/system/temp-files.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
@@ -15,11 +16,6 @@ const EMPTY_CLIP: PcmClip = {
   sampleRate: 1,
   channels: 1
 };
-
-interface Run {
-  readonly process: RunningProcess;
-  readonly file: string;
-}
 
 /**
  * Plays a clip through a player of WAV files: ours where the host ships it, otherwise the system's own. They report no
@@ -42,7 +38,7 @@ export function createOsPlayer({
   const clock = createPlaybackClock({ now });
   const endedListeners: (() => void)[] = [];
   let clip = EMPTY_CLIP;
-  let run: Run | undefined;
+  let running: RunningProcess | undefined;
   let starting = 0;
 
   function positionMs() {
@@ -50,33 +46,9 @@ export function createOsPlayer({
   }
 
   function halt() {
-    const stopping = run;
-    run = undefined;
-    stopping?.process.kill();
-  }
-
-  function unavailable({
-    started,
-    file
-  }: {
-    started: Exclude<StartOutcome, { kind: typeof StartOutcomeKind.STARTED }>;
-    file: string;
-  }) {
-    return {
-      kind: PlayOutcomeKind.UNAVAILABLE,
-      reason:
-        started.kind === StartOutcomeKind.MISSING
-          ? translate(
-              "audio_player_missing",
-              toolNames(
-                filePlayerCommands({
-                  platform,
-                  file
-                })
-              )
-            )
-          : translate("audio_player_failed", started.reason)
-    } satisfies PlayOutcome;
+    const stopping = running;
+    running = undefined;
+    stopping?.kill();
   }
 
   function end() {
@@ -110,7 +82,7 @@ export function createOsPlayer({
         })
       )
     );
-    const commands = playerCommands({
+    const commands: readonly ToolCommand[] = playerCommands({
       platform,
       file,
       clipPlayer
@@ -119,38 +91,37 @@ export function createOsPlayer({
       runner,
       commands: commands.slice(tried)
     });
-    const isUnusable = started.kind !== StartOutcomeKind.STARTED || starting !== token;
-    if (isUnusable) {
+    if (started.kind !== StartOutcomeKind.STARTED) {
       void files.remove(file);
-
-      if (started.kind === StartOutcomeKind.STARTED) {
-        started.process.kill();
-        return { kind: PlayOutcomeKind.PLAYING };
-      }
-
-      return unavailable({
-        started,
-        file
-      });
+      return {
+        kind: PlayOutcomeKind.UNAVAILABLE,
+        reason:
+          started.kind === StartOutcomeKind.MISSING
+            ? translate("audio_player_missing", toolNames(platform))
+            : translate("audio_player_failed", started.reason)
+      } satisfies PlayOutcome;
     }
 
-    const playing = {
-      process: started.process,
-      file
-    };
-    run = playing;
+    const { process } = started;
+    if (starting !== token) {
+      void files.remove(file);
+      process.kill();
+      return { kind: PlayOutcomeKind.PLAYING };
+    }
+
+    running = process;
     clock.start({
       from,
       latencyMs: started.command.latencyMs
     });
-    started.process.onExit(({ isFailure }) => {
+    process.onExit(({ isFailure }) => {
       void files.remove(file);
 
-      if (run !== playing) {
+      if (running !== process) {
         return;
       }
 
-      run = undefined;
+      running = undefined;
 
       if (isFailure) {
         void playOnWithout(commands.indexOf(started.command) + 1);

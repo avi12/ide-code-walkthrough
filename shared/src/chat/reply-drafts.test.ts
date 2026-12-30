@@ -21,11 +21,20 @@ function relying(text: string) {
   ];
 }
 
-function keyOf({ step, code, chat = "one" }: { step: string; code?: string; chat?: string }) {
+/** The key of a step's draft; `code` is null while the code the step relies on is not known. */
+function keyOf({
+  step = "1",
+  code = "a",
+  chat = "one"
+}: {
+  step?: string;
+  code?: string | null;
+  chat?: string;
+} = {}) {
   return draftKeyOf({
     chatId: chatId(chat),
     key: stepKey(step),
-    reliesOn: code === undefined ? undefined : relying(code)
+    reliesOn: code === null ? undefined : relying(code)
   });
 }
 
@@ -43,58 +52,23 @@ function memoryDrafts() {
 
 describe("the draft key", () => {
   it("is the same for the same step about the same code", () => {
-    expect(
-      keyOf({
-        step: "1",
-        code: "a"
-      })
-    ).toEqual(
-      keyOf({
-        step: "1",
-        code: "a"
-      })
-    );
+    expect(keyOf()).toEqual(keyOf());
   });
 
   it("differs by step, by chat and by the code relied on", () => {
-    const key = keyOf({
-      step: "1",
-      code: "a"
-    });
-    expect(
-      keyOf({
-        step: "2",
-        code: "a"
-      })
-    ).not.toEqual(key);
-    expect(
-      keyOf({
-        step: "1",
-        code: "a",
-        chat: "two"
-      })
-    ).not.toEqual(key);
-    expect(
-      keyOf({
-        step: "1",
-        code: "b"
-      })
-    ).not.toEqual(key);
-    expect(keyOf({ step: "1" }).code).toBeNull();
+    const key = keyOf();
+    expect(keyOf({ step: "2" })).not.toEqual(key);
+    expect(keyOf({ chat: "two" })).not.toEqual(key);
+    expect(keyOf({ code: "b" })).not.toEqual(key);
+    expect(keyOf({ code: null }).code).toBeNull();
   });
 });
 
 describe("reply drafts", () => {
   it("keeps one per step, and clears only the one sent", () => {
     const drafts = memoryDrafts();
-    const first = keyOf({
-      step: "1",
-      code: "a"
-    });
-    const second = keyOf({
-      step: "2",
-      code: "a"
-    });
+    const first = keyOf();
+    const second = keyOf({ step: "2" });
     drafts.write({
       key: first,
       text: "one"
@@ -115,47 +89,27 @@ describe("reply drafts", () => {
   it("starts empty for a step rewritten about changed code", () => {
     const drafts = memoryDrafts();
     drafts.write({
-      key: keyOf({
-        step: "1",
-        code: "a"
-      }),
+      key: keyOf(),
       text: "about the old code"
     });
-    expect(drafts.text(keyOf({ step: "1" }))).toBe("");
-    expect(
-      drafts.text(
-        keyOf({
-          step: "1",
-          code: "b"
-        })
-      )
-    ).toBe("");
+    expect(drafts.text(keyOf({ code: null }))).toBe("");
+    expect(drafts.text(keyOf({ code: "b" }))).toBe("");
   });
 
   it("moves what was typed before the code was known onto it", () => {
     const drafts = memoryDrafts();
     drafts.write({
-      key: keyOf({ step: "1" }),
+      key: keyOf({ code: null }),
       text: "early"
     });
-    expect(
-      drafts.text(
-        keyOf({
-          step: "1",
-          code: "a"
-        })
-      )
-    ).toBe("early");
+    expect(drafts.text(keyOf())).toBe("early");
     expect(drafts.saved()).toHaveLength(1);
-    expect(drafts.text(keyOf({ step: "1" }))).toBe("");
+    expect(drafts.text(keyOf({ code: null }))).toBe("");
   });
 
   it("keeps each draft's caret", () => {
     const drafts = memoryDrafts();
-    const key = keyOf({
-      step: "1",
-      code: "a"
-    });
+    const key = keyOf();
     const selection = {
       selectionStart: 1,
       selectionEnd: 2
@@ -178,35 +132,18 @@ describe("reply drafts", () => {
       text: "abcd"
     });
     expect(drafts.selection(key)).toEqual(selection);
-    expect(
-      drafts.selection(
-        keyOf({
-          step: "2",
-          code: "a"
-        })
-      )
-    ).toBeUndefined();
+    expect(drafts.selection(keyOf({ step: "2" }))).toBeUndefined();
   });
 
   it("drops the draft left untouched longest when full", () => {
     const drafts = memoryDrafts();
     for (let index = 0; index <= MAX_REPLY_DRAFTS; index++) {
       drafts.write({
-        key: keyOf({
-          step: `${index}`,
-          code: "a"
-        }),
+        key: keyOf({ step: `${index}` }),
         text: "x"
       });
     }
     expect(drafts.saved()).toHaveLength(MAX_REPLY_DRAFTS);
-    expect(
-      drafts.text(
-        keyOf({
-          step: "0",
-          code: "a"
-        })
-      )
-    ).toBe("");
+    expect(drafts.text(keyOf({ step: "0" }))).toBe("");
   });
 });

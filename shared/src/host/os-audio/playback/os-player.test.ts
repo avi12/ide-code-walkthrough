@@ -88,16 +88,14 @@ describe("OsPlayer", () => {
 
   it("tells it ended when the player finishes by itself, and not when it was stopped", async () => {
     const { runner, player } = setUp(["paplay"]);
-    const ended = { count: 0 };
-    player.onEnded(() => {
-      ended.count += 1;
-    });
+    const onEnded = vi.fn();
+    player.onEnded(onEnded);
     await player.play();
     player.pause();
-    expect(ended.count).toBe(0);
+    expect(onEnded).not.toHaveBeenCalled();
     await player.play();
     runner.started[1]?.process.finish();
-    expect(ended.count).toBe(1);
+    expect(onEnded).toHaveBeenCalledOnce();
     expect(player.isPlaying).toBe(false);
     expect(player.positionMs).toBe(1000);
   });
@@ -119,10 +117,8 @@ describe("OsPlayer", () => {
 
   it("hands the rest of the clip to the system's tool when our player fails", async () => {
     const { time, runner, files, player } = setUp([OUR_PLAYER, "aplay"]);
-    const ended = { count: 0 };
-    player.onEnded(() => {
-      ended.count += 1;
-    });
+    const onEnded = vi.fn();
+    player.onEnded(onEnded);
     await player.play();
     time.now = OUR_LATENCY_MS + 400;
     runner.started[0]?.process.fail();
@@ -130,27 +126,25 @@ describe("OsPlayer", () => {
     await vi.waitFor(() => expect(runner.started).toHaveLength(2));
     expect(runner.started[1]?.command.command).toBe("aplay");
     expect(files.written[1]?.bytes.length).toBe(WAV_HEADER_BYTES + 1200);
-    expect(ended.count).toBe(0);
+    expect(onEnded).not.toHaveBeenCalled();
     runner.started[1]?.process.finish();
-    expect(ended.count).toBe(1);
+    expect(onEnded).toHaveBeenCalledOnce();
   });
 
   it("ends when every player failed, and stays paused when it was paused meanwhile", async () => {
     const { runner, files, player } = setUp([OUR_PLAYER]);
-    const ended = { count: 0 };
-    player.onEnded(() => {
-      ended.count += 1;
-    });
+    const onEnded = vi.fn();
+    player.onEnded(onEnded);
     await player.play();
     runner.started[0]?.process.fail();
-    await vi.waitFor(() => expect(ended.count).toBe(1));
+    await vi.waitFor(() => expect(onEnded).toHaveBeenCalledOnce());
     expect(player.isPlaying).toBe(false);
     await player.play();
     runner.started[1]?.process.fail();
     player.pause();
     await vi.waitFor(() => expect(files.removed).toHaveLength(files.written.length));
     expect(player.isPlaying).toBe(false);
-    expect(ended.count).toBe(1);
+    expect(onEnded).toHaveBeenCalledOnce();
   });
 
   it("does not start a clip that another replaced while its player was starting", async () => {

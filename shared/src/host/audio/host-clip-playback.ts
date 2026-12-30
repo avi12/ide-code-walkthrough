@@ -11,7 +11,7 @@ import { errorText } from "@/shared/src/text.ts";
 const STATE_INTERVAL_MS = 100;
 
 /** What a page asks of the clip the host holds. */
-export type ClipCommand = Extract<
+type ClipCommand = Extract<
   WebviewMessage,
   {
     type:
@@ -36,7 +36,7 @@ export const LoadOutcomeKind = {
   FAILED: "failed"
 } as const;
 
-export type LoadOutcome =
+type LoadOutcome =
   | { readonly kind: typeof LoadOutcomeKind.LOADED }
   | {
       readonly kind: typeof LoadOutcomeKind.FAILED;
@@ -53,13 +53,11 @@ export interface ClipPlayback {
   dispose(): void;
 }
 
-export interface ClipPlaybackPorts {
+interface ClipPlaybackPorts {
   readonly player: PcmPlayer;
   readonly decode: (audio: Uint8Array) => Promise<PcmClip>;
   readonly post: (state: ClipStateView) => void;
   readonly warn: (message: string) => void;
-  /** Calls `tick` every `milliseconds` until the returned function is called. */
-  readonly every: (args: { milliseconds: number; tick: () => void }) => () => void;
 }
 
 /**
@@ -71,11 +69,11 @@ export function createHostClipPlayback(ports: ClipPlaybackPorts) {
   let current: ClipId | undefined;
   let duration = 0;
   let isEnded = false;
-  let stopTicking: (() => void) | undefined;
+  let ticker: NodeJS.Timeout | undefined;
 
   function endTicking() {
-    stopTicking?.();
-    stopTicking = undefined;
+    clearInterval(ticker);
+    ticker = undefined;
   }
 
   /** Tells the pages how it is going, and keeps doing so while the clip plays. */
@@ -92,14 +90,12 @@ export function createHostClipPlayback(ports: ClipPlaybackPorts) {
       positionMs
     });
 
-    if (isPlaying && stopTicking === undefined) {
-      stopTicking = ports.every({
-        milliseconds: STATE_INTERVAL_MS,
-        tick: publish
-      });
-    } else if (!isPlaying) {
+    if (!isPlaying) {
       endTicking();
+      return;
     }
+
+    ticker ??= setInterval(publish, STATE_INTERVAL_MS);
   }
 
   async function play() {

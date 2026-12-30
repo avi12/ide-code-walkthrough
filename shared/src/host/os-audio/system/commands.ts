@@ -16,7 +16,8 @@ const POWERSHELL_LATENCY_MS = 350;
 
 const FFPLAY_QUIET = ["-nodisp", "-autoexit", "-loglevel", "quiet"] as const;
 
-function tool({ command, args }: { command: string; args: readonly string[] }) {
+/** A tool as it is typed on a command line. */
+function tool([command, ...args]: readonly [string, ...string[]]) {
   return {
     tool: command,
     command,
@@ -47,31 +48,9 @@ export function filePlayerCommands({ platform, file }: { platform: OsPlatform; f
         }
       ];
     case OsPlatform.MACOS:
-      return [
-        tool({
-          command: "afplay",
-          args: [file]
-        }),
-        tool({
-          command: "ffplay",
-          args: [...FFPLAY_QUIET, file]
-        })
-      ];
+      return [tool(["afplay", file]), tool(["ffplay", ...FFPLAY_QUIET, file])];
     case OsPlatform.LINUX:
-      return [
-        tool({
-          command: "paplay",
-          args: [file]
-        }),
-        tool({
-          command: "aplay",
-          args: ["-q", file]
-        }),
-        tool({
-          command: "ffplay",
-          args: [...FFPLAY_QUIET, file]
-        })
-      ];
+      return [tool(["paplay", file]), tool(["aplay", "-q", file]), tool(["ffplay", ...FFPLAY_QUIET, file])];
   }
 }
 
@@ -96,7 +75,12 @@ export function playerCommands({
       ];
 }
 
-/** The names to offer when none of the commands could start: `paplay, aplay, ffplay`. */
-export function toolNames(commands: readonly ToolCommand[]) {
-  return [...new Set(commands.map(({ tool: name }) => name))].join(", ");
+/** The names to offer when none of the system's tools could start: `paplay, aplay, ffplay`. */
+export function toolNames(platform: OsPlatform) {
+  return filePlayerCommands({
+    platform,
+    file: ""
+  })
+    .map(({ tool: name }) => name)
+    .join(", ");
 }

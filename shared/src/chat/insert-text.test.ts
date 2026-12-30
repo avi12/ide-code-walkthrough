@@ -3,67 +3,24 @@ import { describe, expect, it } from "vitest";
 import { insertAtSelection } from "./insert-text.ts";
 
 describe("insertAtSelection", () => {
-  it("fills an empty box", () => {
+  it.each([
+    ["fills an empty box", "", 0, 0, "hello", "hello", 5],
+    ["spaces it from the words around", "why doesfail", 8, 8, "the parser", "why does the parser fail", 20],
+    ["keeps existing spaces", "explain THIS please", 8, 12, "the loader", "explain the loader please", 18],
+    ["clamps a selection past the end", "ask", 9, 9, "שלום", "ask שלום", 8]
+  ])("%s", (_, value, selectionStart, selectionEnd, text, expected, caret) => {
     expect(
       insertAtSelection({
         selection: {
-          value: "",
-          selectionStart: 0,
-          selectionEnd: 0
+          value,
+          selectionStart,
+          selectionEnd
         },
-        text: "hello"
+        text
       })
     ).toEqual({
-      value: "hello",
-      caret: 5
-    });
-  });
-
-  it("puts spaces between it and the words around the caret", () => {
-    expect(
-      insertAtSelection({
-        selection: {
-          value: "why doesfail",
-          selectionStart: 8,
-          selectionEnd: 8
-        },
-        text: "the parser"
-      })
-    ).toEqual({
-      value: "why does the parser fail",
-      caret: 20
-    });
-  });
-
-  it("replaces the selection and keeps existing spaces", () => {
-    expect(
-      insertAtSelection({
-        selection: {
-          value: "explain THIS please",
-          selectionStart: 8,
-          selectionEnd: 12
-        },
-        text: "the loader"
-      })
-    ).toEqual({
-      value: "explain the loader please",
-      caret: 18
-    });
-  });
-
-  it("clamps a selection past the end", () => {
-    expect(
-      insertAtSelection({
-        selection: {
-          value: "ask",
-          selectionStart: 9,
-          selectionEnd: 9
-        },
-        text: "שלום"
-      })
-    ).toEqual({
-      value: "ask שלום",
-      caret: 8
+      value: expected,
+      caret
     });
   });
 });
