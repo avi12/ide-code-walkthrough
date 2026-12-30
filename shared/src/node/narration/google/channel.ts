@@ -10,23 +10,6 @@ const SERVER_TIMEOUT_SECONDS = 600;
 const REQUEST_ID_LIMIT = 100_000;
 const NOOP = "noop";
 
-const Header = {
-  API_KEY: "X-Goog-Api-Key",
-  SERVER_TIMEOUT: "X-Server-Timeout",
-  CONTENT_TYPE: "X-WebChannel-Content-Type"
-} as const;
-
-const QueryParameter = {
-  CHANNEL_VERSION: "VER",
-  REQUEST_ID: "RID",
-  CLIENT_VERSION: "CVER",
-  HTTP_SESSION_ID: "X-HTTP-Session-Id",
-  HTTP_HEADERS: "$httpHeaders",
-  REQUESTS: "$req",
-  SESSION_ID: "SID",
-  TRY: "t"
-} as const;
-
 /** The seam tests fake: the global `fetch`, as much of it as a channel needs. */
 export type OpenChannel = (request: {
   url: string;
@@ -61,25 +44,26 @@ const chunkSchema = z
   .array(z.tuple([z.int().nonnegative(), responsePayloadSchema]))
   .transform(entries => entries.flatMap(([, payload]) => (payload === null ? [] : [payload])));
 
-export function channelUrl({ apiKey, messages }: { apiKey: GoogleApiKey; messages: readonly Bytes[] }) {
+function channelUrl({ apiKey, messages }: { apiKey: GoogleApiKey; messages: readonly Bytes[] }) {
   const headers = [
-    `${Header.API_KEY}:${apiKey}`,
-    `${Header.SERVER_TIMEOUT}:${SERVER_TIMEOUT_SECONDS}`,
-    `${Header.CONTENT_TYPE}:application/x-protobuf`
+    `X-Goog-Api-Key:${apiKey}`,
+    `X-Server-Timeout:${SERVER_TIMEOUT_SECONDS}`,
+    "X-WebChannel-Content-Type:application/x-protobuf"
   ];
   const requests = messages.map(
     (message, i) => `req${i}___data__=${encodeURIComponent(Buffer.from(message).toString("base64"))}`
   );
-  const query = new URLSearchParams({
-    [QueryParameter.CHANNEL_VERSION]: "8",
-    [QueryParameter.REQUEST_ID]: String(Math.floor(Math.random() * REQUEST_ID_LIMIT)),
-    [QueryParameter.CLIENT_VERSION]: "22",
-    [QueryParameter.HTTP_SESSION_ID]: "gsessionid",
-    [QueryParameter.HTTP_HEADERS]: headers.map(header => `${header}\r\n`).join(""),
-    [QueryParameter.REQUESTS]: [`count=${messages.length}`, "ofs=0", ...requests].join("&"),
-    [QueryParameter.SESSION_ID]: "null",
-    [QueryParameter.TRY]: "1"
-  });
+  // The channel's version, the request's number and the client's version; no session yet, on the first try
+  const query = new URLSearchParams([
+    ["VER", "8"],
+    ["RID", String(Math.floor(Math.random() * REQUEST_ID_LIMIT))],
+    ["CVER", "22"],
+    ["X-HTTP-Session-Id", "gsessionid"],
+    ["$httpHeaders", headers.map(header => `${header}\r\n`).join("")],
+    ["$req", [`count=${messages.length}`, "ofs=0", ...requests].join("&")],
+    ["SID", "null"],
+    ["t", "1"]
+  ]);
   return `${CHANNEL_URL}?${query}`;
 }
 

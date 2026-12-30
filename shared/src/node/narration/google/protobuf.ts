@@ -12,11 +12,8 @@ const VARINT_BASE = 128;
 
 export type Bytes = Uint8Array<ArrayBuffer>;
 
-/** One field to send; a field without a value is left out. */
-export interface EncodedField {
-  readonly id: number;
-  readonly value: string | number | boolean | Bytes | undefined;
-}
+/** One field to send. */
+export type EncodedField = readonly [id: number, value: string | number | boolean | Bytes];
 
 function encodeVarint(value: number) {
   const bytes: number[] = [];
@@ -28,11 +25,7 @@ function encodeVarint(value: number) {
   return [...bytes, rest];
 }
 
-function encodeField({ id, value }: EncodedField) {
-  if (value === undefined) {
-    return [];
-  }
-
+function encodeField([id, value]: EncodedField) {
   const isVarint = typeof value === "number" || typeof value === "boolean";
   if (isVarint) {
     return [...encodeVarint(id * WIRE_TYPES + WireType.VARINT), ...encodeVarint(Number(value))];

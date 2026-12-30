@@ -47,57 +47,23 @@ const POSITION_CHARACTER_FIELD = 3;
 /** One request: who speaks what, then that there is no more to come. */
 export function speechRequest({ text, voice }: { text: string; voice: ServerVoiceId }) {
   const ttsRequest = encodeMessage([
-    {
-      id: TtsRequestField.TEXT,
-      value: text
-    },
-    {
-      id: TtsRequestField.VOICE,
-      value: voice
-    },
-    {
-      id: TtsRequestField.AUDIO_ENCODING,
-      value: AUDIO_ENCODING_MP3
-    },
-    {
-      id: TtsRequestField.TIMING,
-      value: TIMING_WORDS
-    }
+    [TtsRequestField.TEXT, text],
+    [TtsRequestField.VOICE, voice],
+    [TtsRequestField.AUDIO_ENCODING, AUDIO_ENCODING_MP3],
+    [TtsRequestField.TIMING, TIMING_WORDS]
   ]);
   // The page's own name for itself: without it the server wants to be told the language, and with it finds it out
   const clientInfo = encodeMessage([
-    {
-      id: ClientInfoField.APP_ID,
-      value: "bard"
-    },
-    {
-      id: ClientInfoField.CLIENT_NAME,
-      value: "bard-web"
-    }
+    [ClientInfoField.APP_ID, "bard"],
+    [ClientInfoField.CLIENT_NAME, "bard-web"]
   ]);
   return [
     encodeMessage([
-      {
-        id: RequestField.SERVICE,
-        value: SERVICE
-      },
-      {
-        id: Extension.CLIENT_INFO,
-        value: clientInfo
-      }
+      [RequestField.SERVICE, SERVICE],
+      [Extension.CLIENT_INFO, clientInfo]
     ]),
-    encodeMessage([
-      {
-        id: Extension.TTS_REQUEST,
-        value: ttsRequest
-      }
-    ]),
-    encodeMessage([
-      {
-        id: RequestField.IS_END_OF_DATA,
-        value: true
-      }
-    ])
+    encodeMessage([[Extension.TTS_REQUEST, ttsRequest]]),
+    encodeMessage([[RequestField.IS_END_OF_DATA, true]])
   ];
 }
 
@@ -128,7 +94,6 @@ const speechResponseSchema = z.object({
   /** Undefined for a mark that is neither end of a word. */
   mark: wordMarkSchema.optional().catch(undefined)
 });
-export type SpeechResponse = Readonly<z.infer<typeof speechResponseSchema>>;
 
 /** The wire leaves out a field that is zero. */
 function readMark(bytes: Bytes) {
