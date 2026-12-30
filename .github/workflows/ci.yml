@@ -80,6 +80,28 @@ jobs:
             ide-code-walkthrough/jetbrains/.intellij-svelte/host/build/distributions/dev.avi.walkthrough-*.zip
           if-no-files-found: error
 
+  unix:
+    # The sign-ins, the keyrings that keep them and the browser windows they open differ on macOS and Linux. No native
+    # helper is built: the only test that runs one skips itself without it, and the Windows job runs it
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: ide-code-walkthrough
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+        working-directory: ide-code-walkthrough
+      - run: bun run check:shared
+        working-directory: ide-code-walkthrough
+
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 10
