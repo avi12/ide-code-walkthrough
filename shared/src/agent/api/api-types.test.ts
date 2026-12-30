@@ -8,7 +8,6 @@ import {
   apiProviderById,
   baseUrl,
   baseUrlOrUndefined,
-  resolveUrl,
   scrubKey
 } from "./api-types.ts";
 
@@ -23,7 +22,7 @@ describe("API providers", () => {
   });
 
   it("gives a hosted provider that needs a key its variable, address and default model", () => {
-    for (const provider of API_PROVIDERS.filter(candidate => candidate.access === "key-required")) {
+    for (const provider of API_PROVIDERS.filter(candidate => candidate.isKeyRequired)) {
       expect(provider.keyVariable, provider.id).toBeDefined();
       expect(provider.defaultBaseUrl, provider.id).toBeDefined();
       expect(provider.defaultModel, provider.id).toBeDefined();
@@ -46,15 +45,6 @@ describe("API values", () => {
     expect(baseUrlOrUndefined("nope")).toBeUndefined();
     expect(baseUrlOrUndefined(undefined)).toBeUndefined();
     expect(() => baseUrl("nope")).toThrow();
-  });
-
-  it("resolves a path under the base", () => {
-    expect(
-      resolveUrl({
-        base: baseUrl("http://h/v1"),
-        path: "/models"
-      })
-    ).toBe("http://h/v1/models");
   });
 
   it("treats a blank key as none and scrubs a key from text", () => {

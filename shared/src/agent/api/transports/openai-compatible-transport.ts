@@ -3,8 +3,7 @@ import { ChatReplyType } from "@/shared/src/agent-contract.ts";
 import type { ApiConfig } from "@/shared/src/agent/api/api-types.ts";
 import { scrubKey } from "@/shared/src/agent/api/api-types.ts";
 import type { ModelDiscovery } from "@/shared/src/agent/api/discovery/model-discovery.ts";
-import { sharedModelDiscovery } from "@/shared/src/agent/api/discovery/model-discovery.ts";
-import { DiscoveryResultKind } from "@/shared/src/agent/api/discovery/model-discovery.ts";
+import { DiscoveryResultKind, sharedModelDiscovery } from "@/shared/src/agent/api/discovery/model-discovery.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 
 import { failedReply, postChat } from "./chat-request.ts";
@@ -34,72 +33,6 @@ async function chooseModel({ config, discovery }: { config: ApiConfig; discovery
   return found.kind === DiscoveryResultKind.FOUND ? found.models[0] : undefined;
 }
 
-async function askOpenAi({
-  config,
-  discovery,
-  prompt,
-  signal
-}: {
-  config: ApiConfig;
-  discovery: ModelDiscovery;
-  prompt: string;
-  signal: AbortSignal;
-}) {
-  const { provider, key } = config;
-  const name = provider.displayName;
-  const model = await chooseModel({
-    config,
-    discovery
-  });
-  if (model === undefined) {
-    return failedReply(`Pick a model for ${name} in the model picker: it listed none to use.`);
-  }
-
-  const body = openAiChatBody({
-    model,
-    prompt,
-    provider,
-    effort: config.effort
-  });
-  const violation = openAiChatBodyViolation(body);
-  if (violation !== undefined) {
-    return failedReply(`Internal error, bad request body: ${violation}`);
-  }
-
-  return postChat({
-    config,
-    path: "chat/completions",
-    body,
-    signal,
-    service: name,
-    unreachable: unreachableMessage(config),
-    read({ status, body: reply }) {
-      if (status !== HttpStatus.OK) {
-        return failedReply(
-          openAiFailure({
-            provider,
-            status,
-            body: reply,
-            model,
-            key
-          })
-        );
-      }
-
-      const parsed = parseOpenAiChat(reply);
-      return (
-        parsed.ok
-          ? {
-              type: ChatReplyType.ANSWERED,
-              text: parsed.value,
-              conversation: undefined
-            }
-          : failedReply(`${name} sent an unexpected reply`)
-      ) satisfies ChatReply;
-    }
-  });
-}
-
 /** Chats through `POST {baseUrl}/chat/completions`: OpenAI, Ollama, LM Studio and other compatible servers. */
 export function createOpenAiTransport({
   config,
@@ -108,13 +41,61 @@ export function createOpenAiTransport({
   config: ApiConfig;
   discovery?: ModelDiscovery;
 }) {
+  const { provider, key } = config;
+  const name = provider.displayName;
   return {
-    ask: ({ prompt, signal }) =>
-      askOpenAi({
+    async ask({ prompt, signal }) {
+      const model = await chooseModel({
         config,
-        discovery,
+        discovery
+      });
+      if (model === undefined) {
+        return failedReply(`Pick a model for ${name} in the model picker: it listed none to use.`);
+      }
+
+      const body = openAiChatBody({
+        model,
         prompt,
-        signal
-      })
+        provider,
+        effort: config.effort
+      });
+      const violation = openAiChatBodyViolation(body);
+      if (violation !== undefined) {
+        return failedReply(`Internal error, bad request body: ${violation}`);
+      }
+
+      return postChat({
+        config,
+        path: "chat/completions",
+        body,
+        signal,
+        service: name,
+        unreachable: unreachableMessage(config),
+        read({ status, body: reply }) {
+          if (status !== HttpStatus.OK) {
+            return failedReply(
+              openAiFailure({
+                provider,
+                status,
+                body: reply,
+                model,
+                key
+              })
+            );
+          }
+
+          const parsed = parseOpenAiChat(reply);
+          return (
+            parsed.ok
+              ? {
+                  type: ChatReplyType.ANSWERED,
+                  text: parsed.value,
+                  conversation: undefined
+                }
+              : failedReply(`${name} sent an unexpected reply`)
+          ) satisfies ChatReply;
+        }
+      });
+    }
   } satisfies ChatTransport;
 }

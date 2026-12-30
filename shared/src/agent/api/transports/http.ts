@@ -35,8 +35,6 @@ export type HttpOutcome =
       readonly status: number;
       readonly body: string;
       readonly retryAfterMs?: number;
-      /** The site answered with a check for robots in place of what was asked. */
-      readonly isRobotCheck: boolean;
     }
   | { readonly kind: typeof HttpOutcomeKind.TIMEOUT }
   | { readonly kind: typeof HttpOutcomeKind.CANCELLED }
@@ -48,7 +46,7 @@ export const HttpMethod = {
   POST: "POST"
 } as const;
 
-export interface HttpRequestSpec {
+interface HttpRequestSpec {
   readonly url: string;
   readonly method: typeof HttpMethod.GET | typeof HttpMethod.POST;
   readonly headers: Readonly<Record<string, string>>;
@@ -110,26 +108,17 @@ async function exchange(spec: HttpRequestSpec) {
   const timeout = AbortSignal.timeout(spec.timeoutMs);
   const signal = spec.signal === undefined ? timeout : AbortSignal.any([spec.signal, timeout]);
   try {
-    const init: RequestInit = {
+    const response = await fetch(spec.url, {
       method: spec.method,
       headers: spec.headers,
+      body: spec.body ?? null,
       signal
-    };
-    const response = await fetch(
-      spec.url,
-      spec.body === undefined
-        ? init
-        : {
-            ...init,
-            body: spec.body
-          }
-    );
+    });
     const pause = retryAfterMs({ header: response.headers.get("retry-after") });
     return {
       kind: HttpOutcomeKind.RESPONSE,
       status: response.status,
       body: await response.text(),
-      isRobotCheck: isRobotCheck(response),
       ...(pause === undefined ? {} : { retryAfterMs: pause })
     } satisfies HttpOutcome;
   } catch (error) {
@@ -141,8 +130,8 @@ async function exchange(spec: HttpRequestSpec) {
       return { kind: HttpOutcomeKind.TIMEOUT } satisfies HttpOutcome;
     }
 
-    return (
-      isUnsentError(error) ? { kind: HttpOutcomeKind.UNREACHABLE } : { kind: HttpOutcomeKind.DROPPED }
-    ) satisfies HttpOutcome;
+    return {
+      kind: isUnsentError(error) ? HttpOutcomeKind.UNREACHABLE : HttpOutcomeKind.DROPPED
+    } satisfies HttpOutcome;
   }
 }

@@ -2,7 +2,6 @@
 import type { ChatReply } from "@/shared/src/agent-contract.ts";
 import { ChatReplyType } from "@/shared/src/agent-contract.ts";
 import type { ApiConfig } from "@/shared/src/agent/api/api-types.ts";
-import { resolveUrl } from "@/shared/src/agent/api/api-types.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { NetworkLoss } from "@/shared/src/net/network-failure.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
@@ -46,10 +45,7 @@ export async function postChat({
 }) {
   const { isLocal } = provider;
   const outcome = await send({
-    url: resolveUrl({
-      base: baseUrl,
-      path
-    }),
+    url: `${baseUrl}/${path}`,
     method: HttpMethod.POST,
     headers: {
       "content-type": "application/json",

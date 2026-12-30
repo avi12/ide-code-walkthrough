@@ -1,10 +1,13 @@
 import { BuiltInAgentId } from "@/shared/src/agent-contract.ts";
 import type { ApiKey, ApiProvider, BaseUrl } from "@/shared/src/agent/api/api-types.ts";
-import { originOf, resolveUrl } from "@/shared/src/agent/api/api-types.ts";
 import { authHeaders } from "@/shared/src/agent/api/transports/auth-headers.ts";
-import { HTTP_TIMEOUTS_MS, HttpStatus, send } from "@/shared/src/agent/api/transports/http.ts";
-import { HttpMethod } from "@/shared/src/agent/api/transports/http.ts";
-import { HttpOutcomeKind } from "@/shared/src/agent/api/transports/http.ts";
+import {
+  HTTP_TIMEOUTS_MS,
+  HttpMethod,
+  HttpOutcomeKind,
+  HttpStatus,
+  send
+} from "@/shared/src/agent/api/transports/http.ts";
 import { parseOllamaTags, parseOpenAiModels } from "@/shared/src/agent/api/transports/openai-wire.ts";
 import type { Result } from "@/shared/src/brand.ts";
 import type { ModelId } from "@/shared/src/model.ts";
@@ -17,7 +20,7 @@ export const DiscoveryResultKind = {
 } as const;
 
 /** What asking a server for its models came to. */
-export type DiscoveryResult =
+type DiscoveryResult =
   | {
       readonly kind: typeof DiscoveryResultKind.FOUND;
       readonly models: readonly ModelId[];
@@ -108,10 +111,7 @@ async function fetchModels({
 /** One uncached lookup: OpenAI-style `GET {baseUrl}/models`, and for Ollama also `GET {origin}/api/tags`. */
 export async function discoverModels({ provider, baseUrl, key }: Lookup) {
   const openAiStyle = await fetchModels({
-    url: resolveUrl({
-      base: baseUrl,
-      path: "models"
-    }),
+    url: `${baseUrl}/models`,
     provider,
     key,
     parse: parseOpenAiModels
@@ -122,7 +122,7 @@ export async function discoverModels({ provider, baseUrl, key }: Lookup) {
   }
 
   const tags = await fetchModels({
-    url: `${originOf(baseUrl)}/api/tags`,
+    url: `${new URL(baseUrl).origin}/api/tags`,
     provider,
     key,
     parse: parseOllamaTags

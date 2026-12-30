@@ -1,8 +1,8 @@
 // The Anthropic Messages wire format as pure functions: build the request body, read the reply.
 import { z } from "zod";
 
-import type { ChatReply } from "@/shared/src/agent-contract.ts";
-import { BuiltInAgentId, ChatReplyType, Effort } from "@/shared/src/agent-contract.ts";
+import type { ChatReply, Effort } from "@/shared/src/agent-contract.ts";
+import { BuiltInAgentId, ChatReplyType } from "@/shared/src/agent-contract.ts";
 import type { ApiKey } from "@/shared/src/agent/api/api-types.ts";
 import { requireApiProvider, scrubKey } from "@/shared/src/agent/api/api-types.ts";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
@@ -21,33 +21,14 @@ export const ANTHROPIC_MESSAGES_PATH = "v1/messages";
 
 const ANSWER_TOKENS = 8192;
 
-export type AnthropicBody = Readonly<Omit<AnthropicMessageRequest, "messages">> & {
-  readonly messages: readonly AnthropicMessageRequest["messages"][number][];
-};
-
-const BUDGET_LOW_TOKENS = 2048;
-const BUDGET_MEDIUM_TOKENS = 8192;
-const BUDGET_HIGH_TOKENS = 16_384;
-const BUDGET_XHIGH_TOKENS = 24_000;
-const BUDGET_MAX_TOKENS = 32_000;
-
-/** Extended thinking budget for `effort`; undefined means no thinking. */
-export function thinkingBudget(effort: Effort | undefined) {
-  switch (effort) {
-    case undefined:
-      return undefined;
-    case Effort.LOW:
-      return BUDGET_LOW_TOKENS;
-    case Effort.MEDIUM:
-      return BUDGET_MEDIUM_TOKENS;
-    case Effort.HIGH:
-      return BUDGET_HIGH_TOKENS;
-    case Effort.XHIGH:
-      return BUDGET_XHIGH_TOKENS;
-    case Effort.MAX:
-      return BUDGET_MAX_TOKENS;
-  }
-}
+/** The extended thinking budget of each effort, in tokens. */
+const THINKING_BUDGETS = {
+  low: 2048,
+  medium: 8192,
+  high: 16_384,
+  xhigh: 24_000,
+  max: 32_000
+} as const satisfies Record<Effort, number>;
 
 export function anthropicRequestBody({
   model,
@@ -58,7 +39,7 @@ export function anthropicRequestBody({
   effort: Effort | undefined;
   prompt: string;
 }) {
-  const budget = thinkingBudget(effort);
+  const budget = effort && THINKING_BUDGETS[effort];
   const chosen = model ?? requireApiProvider(BuiltInAgentId.ANTHROPIC_API).defaultModel;
   return {
     model: chosen ?? "",
@@ -77,11 +58,11 @@ export function anthropicRequestBody({
         content: prompt
       }
     ]
-  } satisfies AnthropicBody;
+  } satisfies AnthropicMessageRequest;
 }
 
 /** Undefined when `body` is a valid request; otherwise why not. Covers the budget-below-max_tokens rule too. */
-export function anthropicRequestProblem(body: AnthropicBody) {
+export function anthropicRequestProblem(body: AnthropicMessageRequest) {
   const result = checkValue({
     schema: anthropicMessageRequestSchema,
     value: body

@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-import type { AgentId, Effort } from "@/shared/src/agent-contract.ts";
+import type { Effort } from "@/shared/src/agent-contract.ts";
 import { BuiltInAgentId } from "@/shared/src/agent-contract.ts";
+import { brand } from "@/shared/src/brand.ts";
 import type { ModelId } from "@/shared/src/model.ts";
-import { modelId } from "@/shared/src/walkthrough/index.ts";
 
 /** A secret for an API. Never printed into a message: callers scrub it from anything quoting a server. */
-export const apiKeySchema = z.string().trim().min(1).brand<"ApiKey">();
+const apiKeySchema = z.string().trim().min(1).brand<"ApiKey">();
 export type ApiKey = z.infer<typeof apiKeySchema>;
 
 function isWebAddress(text: string) {
@@ -19,7 +19,7 @@ function isWebAddress(text: string) {
 }
 
 /** The root a provider's paths hang off, such as `http://localhost:11434/v1`; always http(s), never a trailing slash. */
-export const baseUrlSchema = z
+const baseUrlSchema = z
   .string()
   .trim()
   .transform(text => text.replace(/\/+$/, ""))
@@ -44,14 +44,6 @@ export function baseUrl(text: string) {
   return parsed;
 }
 
-export function resolveUrl({ base, path }: { base: BaseUrl; path: string }) {
-  return `${base}/${path.replace(/^\/+/, "")}`;
-}
-
-export function originOf(base: BaseUrl) {
-  return new URL(base).origin;
-}
-
 export const ApiProtocol = {
   ANTHROPIC_MESSAGES: "anthropic-messages",
   OPENAI_CHAT_COMPLETIONS: "openai-chat-completions"
@@ -59,36 +51,15 @@ export const ApiProtocol = {
 
 export type ApiProtocol = (typeof ApiProtocol)[keyof typeof ApiProtocol];
 
-/** Where an API agent's key comes from, and whether it needs one. */
-export const ApiAccess = {
-  KEY_REQUIRED: "key-required",
-  KEY_OPTIONAL: "key-optional"
-} as const;
-
-export type ApiAccess = (typeof ApiAccess)[keyof typeof ApiAccess];
-
 /** The agents that are API providers; each is one `AgentId`. */
-export type ApiProviderId = Extract<
-  AgentId,
-  | "anthropic-api"
-  | "openai-api"
-  | "gemini-api"
-  | "meta-api"
-  | "xai-api"
-  | "mistral-api"
-  | "deepseek-api"
-  | "groq-api"
-  | "openrouter-api"
-  | "ollama"
-  | "lm-studio"
-  | "openai-compatible"
->;
+export type ApiProviderId = Extract<BuiltInAgentId, `${string}-api` | "ollama" | "lm-studio" | "openai-compatible">;
 
 export interface ApiProvider {
   readonly id: ApiProviderId;
   readonly displayName: string;
   readonly protocol: ApiProtocol;
-  readonly access: ApiAccess;
+  /** False where a key is only sent when the user set one. */
+  readonly isKeyRequired: boolean;
   readonly keyVariable: string | undefined;
   readonly defaultBaseUrl: BaseUrl | undefined;
   /** What to ask for when the user picked no model; undefined where the server's own list decides. */
@@ -99,61 +70,39 @@ export interface ApiProvider {
   readonly setupPage: string | undefined;
 }
 
-interface HostedSpec {
-  readonly id: ApiProviderId;
-  readonly displayName: string;
+type Named = Pick<ApiProvider, "id" | "displayName" | "setupPage">;
+
+/** A provider on the internet, which needs a key. */
+function hosted({
+  address,
+  model,
+  ...provider
+}: Named & {
   readonly keyVariable: string;
   readonly address: string;
   readonly model: string;
-  /** The page of the provider's console that makes an API key. */
-  readonly keysPage: string;
   readonly protocol?: ApiProtocol;
-}
-
-function requiredModel(text: string) {
-  const model = modelId(text);
-  if (model === undefined) {
-    throw new Error("A default model cannot be blank");
-  }
-
-  return model;
-}
-
-function hosted(spec: HostedSpec) {
+}) {
   return {
-    id: spec.id,
-    displayName: spec.displayName,
-    protocol: spec.protocol ?? ApiProtocol.OPENAI_CHAT_COMPLETIONS,
-    access: ApiAccess.KEY_REQUIRED,
-    keyVariable: spec.keyVariable,
-    defaultBaseUrl: baseUrl(spec.address),
-    defaultModel: requiredModel(spec.model),
-    isLocal: false,
-    setupPage: spec.keysPage
+    protocol: ApiProtocol.OPENAI_CHAT_COMPLETIONS,
+    ...provider,
+    isKeyRequired: true,
+    defaultBaseUrl: baseUrl(address),
+    defaultModel: brand<ModelId>(model),
+    isLocal: false
   } satisfies ApiProvider;
 }
 
-function local({
-  id,
-  displayName,
-  address,
-  downloadPage
-}: {
-  id: ApiProviderId;
-  displayName: string;
-  address: string;
-  downloadPage: string;
-}) {
+/** A server on this machine, whose own list says which models it has. */
+function local({ address, ...provider }: Named & { readonly address: string }) {
   return {
-    id,
-    displayName,
+    ...provider,
     protocol: ApiProtocol.OPENAI_CHAT_COMPLETIONS,
-    access: ApiAccess.KEY_OPTIONAL,
+    isKeyRequired: false,
     keyVariable: undefined,
     defaultBaseUrl: baseUrl(address),
     defaultModel: undefined,
-    isLocal: true,
-    setupPage: downloadPage
+    isLocal: true
   } satisfies ApiProvider;
 }
 
@@ -165,7 +114,7 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
     keyVariable: "ANTHROPIC_API_KEY",
     address: "https://api.anthropic.com",
     model: "claude-sonnet-5-5",
-    keysPage: "https://console.anthropic.com/settings/keys"
+    setupPage: "https://console.anthropic.com/settings/keys"
   }),
   hosted({
     id: BuiltInAgentId.OPENAI_API,
@@ -173,7 +122,7 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
     keyVariable: "OPENAI_API_KEY",
     address: "https://api.openai.com/v1",
     model: "gpt-5-mini",
-    keysPage: "https://platform.openai.com/api-keys"
+    setupPage: "https://platform.openai.com/api-keys"
   }),
   hosted({
     id: BuiltInAgentId.GEMINI_API,
@@ -181,7 +130,7 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
     keyVariable: "GEMINI_API_KEY",
     address: "https://generativelanguage.googleapis.com/v1beta/openai",
     model: "gemini-2.5-flash",
-    keysPage: "https://aistudio.google.com/apikey"
+    setupPage: "https://aistudio.google.com/apikey"
   }),
   hosted({
     id: BuiltInAgentId.META_API,
@@ -189,7 +138,7 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
     keyVariable: "LLAMA_API_KEY",
     address: "https://api.llama.com/compat/v1",
     model: "Llama-3.3-70B-Instruct",
-    keysPage: "https://llama.developer.meta.com/api-keys"
+    setupPage: "https://llama.developer.meta.com/api-keys"
   }),
   hosted({
     id: BuiltInAgentId.XAI_API,
@@ -197,7 +146,7 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
     keyVariable: "XAI_API_KEY",
     address: "https://api.x.ai/v1",
     model: "grok-4",
-    keysPage: "https://console.x.ai/"
+    setupPage: "https://console.x.ai/"
   }),
   hosted({
     id: BuiltInAgentId.MISTRAL_API,
@@ -205,7 +154,7 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
     keyVariable: "MISTRAL_API_KEY",
     address: "https://api.mistral.ai/v1",
     model: "mistral-large-latest",
-    keysPage: "https://console.mistral.ai/api-keys"
+    setupPage: "https://console.mistral.ai/api-keys"
   }),
   hosted({
     id: BuiltInAgentId.DEEPSEEK_API,
@@ -213,7 +162,7 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
     keyVariable: "DEEPSEEK_API_KEY",
     address: "https://api.deepseek.com/v1",
     model: "deepseek-chat",
-    keysPage: "https://platform.deepseek.com/api_keys"
+    setupPage: "https://platform.deepseek.com/api_keys"
   }),
   hosted({
     id: BuiltInAgentId.GROQ_API,
@@ -221,7 +170,7 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
     keyVariable: "GROQ_API_KEY",
     address: "https://api.groq.com/openai/v1",
     model: "llama-3.3-70b-versatile",
-    keysPage: "https://console.groq.com/keys"
+    setupPage: "https://console.groq.com/keys"
   }),
   hosted({
     id: BuiltInAgentId.OPENROUTER_API,
@@ -229,25 +178,25 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
     keyVariable: "OPENROUTER_API_KEY",
     address: "https://openrouter.ai/api/v1",
     model: "openai/gpt-5-mini",
-    keysPage: "https://openrouter.ai/settings/keys"
+    setupPage: "https://openrouter.ai/settings/keys"
   }),
   local({
     id: BuiltInAgentId.OLLAMA,
     displayName: "Ollama (local)",
     address: "http://localhost:11434/v1",
-    downloadPage: "https://ollama.com/download"
+    setupPage: "https://ollama.com/download"
   }),
   local({
     id: BuiltInAgentId.LM_STUDIO,
     displayName: "LM Studio (local)",
     address: "http://localhost:1234/v1",
-    downloadPage: "https://lmstudio.ai/download"
+    setupPage: "https://lmstudio.ai/download"
   }),
   {
     id: BuiltInAgentId.OPENAI_COMPATIBLE,
     displayName: "OpenAI-compatible endpoint",
     protocol: ApiProtocol.OPENAI_CHAT_COMPLETIONS,
-    access: ApiAccess.KEY_OPTIONAL,
+    isKeyRequired: false,
     keyVariable: "OPENAI_COMPATIBLE_API_KEY",
     defaultBaseUrl: undefined,
     defaultModel: undefined,
@@ -257,18 +206,14 @@ export const API_PROVIDERS: readonly ApiProvider[] = [
 ];
 
 /** The providers whose API key the user sets (the local servers need none, except the generic OpenAI-compatible one). */
-export const KEY_PROVIDERS = API_PROVIDERS.filter(
-  provider => provider.access === ApiAccess.KEY_REQUIRED || provider.id === BuiltInAgentId.OPENAI_COMPATIBLE
-);
-
-const BY_ID: ReadonlyMap<string, ApiProvider> = new Map(API_PROVIDERS.map(provider => [provider.id, provider]));
+export const KEY_PROVIDERS = API_PROVIDERS.filter(provider => provider.keyVariable !== undefined);
 
 export function apiProviderById(id: string) {
-  return BY_ID.get(id);
+  return API_PROVIDERS.find(provider => provider.id === id);
 }
 
 export function requireApiProvider(id: ApiProviderId) {
-  const provider = BY_ID.get(id);
+  const provider = apiProviderById(id);
   if (provider === undefined) {
     throw new Error(`No API provider ${id}`);
   }

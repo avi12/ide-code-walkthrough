@@ -22,14 +22,8 @@ import { jsonObjectSchema } from "@/shared/src/walkthrough/parsing/fenced-blocks
 
 import { HttpStatus } from "./http.ts";
 
-export type OpenAiChatBody = Readonly<OpenaiChatRequest>;
-
 /** The `reasoning_effort` values OpenAI accepts. */
 const REASONING_EFFORTS = [Effort.LOW, Effort.MEDIUM, Effort.HIGH] as const;
-
-function reasoningEffort(effort: Effort | undefined) {
-  return REASONING_EFFORTS.find(candidate => candidate === effort);
-}
 
 export function openAiChatBody({
   model,
@@ -42,7 +36,8 @@ export function openAiChatBody({
   provider: ApiProvider;
   effort: Effort | undefined;
 }) {
-  const reasoning = provider.id === BuiltInAgentId.OPENAI_API ? reasoningEffort(effort) : undefined;
+  const reasoning =
+    provider.id === BuiltInAgentId.OPENAI_API ? REASONING_EFFORTS.find(candidate => candidate === effort) : undefined;
   return {
     model,
     messages: [
@@ -52,7 +47,7 @@ export function openAiChatBody({
       }
     ],
     ...(reasoning === undefined ? {} : { reasoning_effort: reasoning })
-  } satisfies OpenAiChatBody;
+  } satisfies OpenaiChatRequest;
 }
 
 /** Why a built request body breaks its schema, or undefined when it fits. A violation is a bug in the builder. */
@@ -123,7 +118,7 @@ export function parseOllamaTags(json: string) {
 }
 
 /** The `error.message` of an error body, or undefined when the body has none. */
-export function openAiErrorMessage(json: string) {
+function openAiErrorMessage(json: string) {
   const text = errorBodySchema.safeParse(parseJson(json)).data?.error?.trim();
   return text === "" ? undefined : text;
 }
@@ -143,7 +138,6 @@ export function openAiFailure({
   key: ApiKey | undefined;
 }) {
   const name = provider.displayName;
-  const detail = openAiErrorMessage(body);
   switch (status) {
     case HttpStatus.UNAUTHORIZED:
       return `${name} rejected the API key (${status}). Check the key in Settings.`;
@@ -151,14 +145,16 @@ export function openAiFailure({
       return `${name} has no model "${model}" (${status}). Pick another model in the model picker.`;
     case HttpStatus.TOO_MANY_REQUESTS:
       return `${name} is rate limiting or out of quota (${status}). Wait a moment and try again.`;
-    default:
-      return `${name} failed with HTTP ${status}${
+    default: {
+      const detail = openAiErrorMessage(body);
+      const suffix =
         detail === undefined
           ? ""
           : `: ${scrubKey({
               text: detail,
               key
-            })}`
-      }`;
+            })}`;
+      return `${name} failed with HTTP ${status}${suffix}`;
+    }
   }
 }
