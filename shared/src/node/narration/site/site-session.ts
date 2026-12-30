@@ -115,12 +115,8 @@ export function createSiteSession({
       sealedAt,
       cookies: listedCookies(cookies)
     } satisfies KeptSession;
-    try {
-      await store.save(sealed);
-      kept = sealed;
-    } catch {
-      // Where it can't be kept safe it isn't kept: the sign-in then lasts until the IDE closes
-    }
+    await store.save(sealed);
+    kept = sealed;
   }
 
   async function forget() {

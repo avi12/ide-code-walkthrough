@@ -85,8 +85,7 @@ export function createWebTokenSource({
     });
     const { data: tokens } = tokensSchema.safeParse(await response.json());
     if (tokens?.refresh_token !== undefined) {
-      // Where it can't be kept safe it isn't kept: the browser's profile is still signed in, and is asked again
-      await store.save({ refreshToken: tokens.refresh_token }).catch(() => {});
+      await store.save({ refreshToken: tokens.refresh_token });
     }
 
     return tokens?.access_token;

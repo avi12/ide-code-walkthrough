@@ -11,6 +11,7 @@ export interface SealedStore<Secret> {
    * forget it too, so the same secret is given again only while its file is untouched.
    */
   load(): Promise<Secret | undefined>;
+  /** A secret that can't be kept safe is not written: it is then known only until the IDE closes. */
   save(secret: Secret): Promise<void>;
   forget(): Promise<void>;
 }
@@ -50,11 +51,12 @@ export function createSealedStore<Secret>({ file, schema }: { file: string; sche
       return cached;
     },
     async save(secret) {
+      const text = JSON.stringify(schema.parse(secret));
+      cached = secret;
       await writeProtectedFile({
         file,
-        text: JSON.stringify(schema.parse(secret))
-      });
-      cached = secret;
+        text
+      }).catch(() => {});
       cachedFrom = await writtenAt(file);
     },
     async forget() {

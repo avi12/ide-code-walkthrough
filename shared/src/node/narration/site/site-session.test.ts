@@ -181,13 +181,4 @@ describe("a site session", () => {
     expect(store.save).not.toHaveBeenCalled();
     expect(forget).not.toHaveBeenCalled();
   });
-
-  it("goes on in memory where the sign-in cannot be sealed, and forgets it when told to", async () => {
-    const { session, store } = sessionWith({});
-    store.save.mockRejectedValueOnce(new Error("no safe place"));
-    await session.adopt(signedInWith(TOKEN));
-    expect(await session.isSignedIn()).toBe(true);
-    await session.forget();
-    expect(await session.isSignedIn()).toBe(false);
-  });
 });
