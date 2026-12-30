@@ -26,12 +26,8 @@ export function splitLines(text: string) {
 function closingLine({ lines, from, fence }: { lines: readonly string[]; from: number; fence: string }) {
   const marker = fence.charAt(0);
   const closing = new RegExp(`^\\s{0,3}${marker}{${fence.length},}\\s*$`);
-  for (let index = from; index < lines.length; index++) {
-    if (closing.test(lines[index] ?? "")) {
-      return index;
-    }
-  }
-  return undefined;
+  const found = lines.findIndex((line, index) => index >= from && closing.test(line));
+  return found === -1 ? undefined : found;
 }
 
 /** The fenced code blocks of a markdown answer, for reading the machine-readable blocks an agent was asked for. */

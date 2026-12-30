@@ -7,7 +7,7 @@ import { toWalkthrough } from "./walkthrough-json.ts";
 import { BLOCK_TAG } from "./walkthrough-prompt.ts";
 
 /** An agent answer split into the prose to show in the chat and the walkthrough it carried, if any. */
-export interface ParsedAnswer {
+interface ParsedAnswer {
   readonly prose: string;
   readonly walkthrough: Walkthrough | undefined;
 }
@@ -29,19 +29,12 @@ function findBlock(lines: readonly string[]) {
  * closing fence), the JSON may run on: read from the opening fence to the end and cut at the last fence.
  */
 function unfencedRemainder({ lines, block }: { lines: readonly string[]; block: FencedBlock }) {
-  const after = block.firstLine + 1;
-  let lastFence: number | undefined;
-  for (let index = lines.length - 1; index >= after; index--) {
-    if (OPENING_FENCE.test(lines[index] ?? "")) {
-      lastFence = index;
-      break;
-    }
-  }
-  const content = lines.slice(after, lastFence ?? lines.length).join("\n");
+  const lastFence = lines.findLastIndex((line, index) => index > block.firstLine && OPENING_FENCE.test(line));
+  const isClosed = lastFence !== -1;
   return {
     ...block,
-    endLine: lastFence === undefined ? lines.length : lastFence + 1,
-    content
+    endLine: isClosed ? lastFence + 1 : lines.length,
+    content: lines.slice(block.firstLine + 1, isClosed ? lastFence : lines.length).join("\n")
   } satisfies FencedBlock;
 }
 

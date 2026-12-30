@@ -6,7 +6,7 @@ import { fail, ok } from "@/shared/src/brand.ts";
 import type { Result } from "@/shared/src/brand.ts";
 import { undefinable } from "@/shared/src/guard.ts";
 import type { ChatId, ChatTurn, Reliance, StepMessage, Walkthrough, WalkthroughStep } from "@/shared/src/model.ts";
-import { chatIdSchema, chatTurnSchema, Role, sessionIdSchema } from "@/shared/src/model.ts";
+import { chatIdSchema, chatTurnSchema, Role, roleSchema, sessionIdSchema } from "@/shared/src/model.ts";
 import { savedChatSchema } from "@/shared/src/walkthrough/contracts/saved-chat.ts";
 import type {
   SavedMessage,
@@ -21,7 +21,7 @@ import { checkJson } from "@/shared/src/walkthrough/model/check.ts";
 import { areaName, inferredAreaName } from "./area.ts";
 
 /** A finished chat kept so it can be opened again: its turns, and the agent session to continue it with. */
-export const recentChatSchema = z.object({
+const recentChatSchema = z.object({
   id: chatIdSchema,
   title: z.string(),
   updatedAt: z.number(),
@@ -143,10 +143,8 @@ function decodeWalkthrough({ title, summary, steps }: SavedWalkthrough) {
 }
 
 /** Accepts the upper-case role names the Kotlin plugin writes. */
-function roleOf(value: string | undefined) {
-  const lower = value?.toLowerCase();
-  const isRole = lower === Role.USER || lower === Role.AGENT;
-  return (isRole ? lower : undefined) satisfies Role | undefined;
+function roleOf(value: string) {
+  return roleSchema.safeParse(value.toLowerCase()).data;
 }
 
 function decodeTurn(saved: SavedTurn) {
