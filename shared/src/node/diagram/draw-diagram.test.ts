@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { runTool } from "@/shared/src/node/run-tool.ts";
 
 import { drawDiagram } from "./draw-diagram.ts";
 import { FIXED_PALETTES, opaqueColor } from "./palette.ts";
@@ -79,20 +81,33 @@ describe("opaqueColor", () => {
   });
 });
 
-// A fresh CI runner starts the native renderer cold (antivirus scan, page-in): two spawns take well over vitest's 5 s.
-const COLD_START_TIMEOUT_MS = 60_000;
+// The first drawing on a fresh CI runner is cold: a virus scan of the program, then every font of the system. That has
+// taken longer than the 15 s a host waits for a picture, so one drawing without that limit comes before the test.
+const FIRST_DRAWING_TIMEOUT_MS = 120_000;
+
+const SEQUENCE_DIAGRAM = {
+  source: "sequenceDiagram\n  User->>App: click",
+  palette: FIXED_PALETTES.light
+};
 
 const BUILT = fileURLToPath(
   new URL(`../../../native/target/release/${rendererFileName(process.platform)}`, import.meta.url)
 );
 
 describe.skipIf(!existsSync(BUILT))("the built renderer (bun run build:renderer)", () => {
+  beforeAll(async () => {
+    await runTool({
+      command: BUILT,
+      input: JSON.stringify(SEQUENCE_DIAGRAM),
+      timeoutMs: FIRST_DRAWING_TIMEOUT_MS
+    });
+  }, FIRST_DRAWING_TIMEOUT_MS);
+
   it(
     "draws a sequence diagram and refuses text that is no diagram",
     async () => {
       const drawn = await drawDiagram({
-        source: "sequenceDiagram\n  User->>App: click",
-        palette: FIXED_PALETTES.light,
+        ...SEQUENCE_DIAGRAM,
         binary: BUILT
       });
       expect(drawn.kind).toBe("svg");
@@ -103,6 +118,6 @@ describe.skipIf(!existsSync(BUILT))("the built renderer (bun run build:renderer)
       });
       expect(refused.kind).toBe("source");
     },
-    COLD_START_TIMEOUT_MS
+    FIRST_DRAWING_TIMEOUT_MS
   );
 });
