@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-// Where a Chromium browser is installed, on each OS: the one that runs the Copilot page.
+// Where a Chromium browser is installed, on each OS: the one a sign-in is made in
 import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
 import { appFolder } from "@/shared/src/node/files/app-folder.ts";
 
@@ -57,7 +57,7 @@ function candidates({ platform, environment, home }: BrowserSearch) {
 }
 
 /** The first installed Chromium browser, or undefined when there is none. */
-export function findCopilotBrowser(search: BrowserSearch) {
+export function findBrowser(search: BrowserSearch) {
   return candidates(search).find(search.exists ?? existsSync);
 }
 

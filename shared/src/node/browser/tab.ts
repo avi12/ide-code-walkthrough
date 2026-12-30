@@ -3,7 +3,6 @@ import { z } from "zod";
 import type { Devtools, DevtoolsCommand } from "./devtools.ts";
 
 export const HEADLESS_ARGS = ["--headless=new", "--window-size=1000,800"] as const;
-export const PROFILE_ARGS = ["--no-first-run", "--no-default-browser-check"] as const;
 /** An ordinary browser that shows nothing by itself; the window of its minimized page is off any screen. */
 export const UNSEEN_ARGS = ["--no-startup-window", "--window-position=-32000,-32000", "--window-size=320,240"] as const;
 

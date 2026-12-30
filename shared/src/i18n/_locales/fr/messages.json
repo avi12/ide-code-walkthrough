@@ -1412,7 +1412,7 @@
       }
     }
   },
-  "voices_sign_in_no_browser": {
+  "sign_in_no_browser": {
     "message": "il faut Microsoft Edge, Google Chrome, Chromium ou Brave"
   },
   "voices_robot_check": {
@@ -1421,10 +1421,10 @@
   "voices_site_silent": {
     "message": "le site n'a pas répondu"
   },
-  "voices_sign_in_nobody": {
+  "sign_in_nobody": {
     "message": "personne n'était connecté à la fermeture de la fenêtre"
   },
-  "voices_sign_in": {
+  "sign_in": {
     "message": "Se connecter à $COMPANY$",
     "placeholders": {
       "company": {
@@ -1435,7 +1435,7 @@
   "voices_sign_in_waiting": {
     "message": "Connectez-vous dans la fenêtre ouverte (elle peut être derrière celle-ci). Elle se ferme d’elle-même quelques secondes après…"
   },
-  "voices_sign_in_failed": {
+  "sign_in_failed": {
     "message": "La connexion à $COMPANY$ n'a pas abouti : $REASON$",
     "placeholders": {
       "reason": {

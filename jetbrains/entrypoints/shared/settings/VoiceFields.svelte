@@ -312,7 +312,7 @@
             isEnabled={!isSigningOut}
             onclick={() => signIn({ company: signInBlock.company })}
           >
-            {translate("voices_sign_in", PROVIDER_NAMES[signInBlock.company])}
+            {translate("sign_in", PROVIDER_NAMES[signInBlock.company])}
           </Button>
         {:else}
           <Button onclick={cancelSignIn}>{translate("jb_cancel")}</Button>

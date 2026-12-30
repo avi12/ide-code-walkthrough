@@ -80,7 +80,7 @@ export async function signInToProvider({ provider, ...options }: SignInRequest) 
   } catch (error) {
     return {
       kind: SignInResultKind.FAILED,
-      message: translate("voices_sign_in_failed", [errorText(error), PROVIDER_NAMES[provider]])
+      message: translate("sign_in_failed", [errorText(error), PROVIDER_NAMES[provider]])
     } satisfies SignInResult;
   }
 }

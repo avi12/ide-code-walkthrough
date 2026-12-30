@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { findCopilotBrowser } from "@/shared/src/node/browser/browser.ts";
+import { findBrowser } from "@/shared/src/node/browser/browser.ts";
 import { launchDevtools } from "@/shared/src/node/browser/devtools.ts";
 import type { Devtools } from "@/shared/src/node/browser/devtools.ts";
 import { BLANK_PAGE, HEADLESS_ARGS, openTab } from "@/shared/src/node/browser/tab.ts";
@@ -47,7 +47,7 @@ export function askAuthorizationCode(request: CodeRequest) {
       platform: process.platform,
       home: homedir()
     };
-    const browser = findCopilotBrowser({
+    const browser = findBrowser({
       ...machine,
       environment: process.env
     });

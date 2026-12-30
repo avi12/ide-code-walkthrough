@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
 import { browserFolder } from "@/shared/src/node/browser/browser.ts";
-import { PROFILE_ARGS } from "@/shared/src/node/browser/tab.ts";
+import { PROFILE_ARGS } from "@/shared/src/node/browser/sign-in-profile.ts";
 import { createSharedTurns } from "@/shared/src/node/turns/shared-turns.ts";
 
 /** Lets Edge sign the page in with the account Windows uses. */

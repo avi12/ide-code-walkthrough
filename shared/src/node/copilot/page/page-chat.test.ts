@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { browserFolder, everyBrowserFolder, findCopilotBrowser } from "@/shared/src/node/browser/browser.ts";
+import { browserFolder, everyBrowserFolder, findBrowser } from "@/shared/src/node/browser/browser.ts";
 import type { BrowserLaunch, Devtools, DevtoolsEvent } from "@/shared/src/node/browser/devtools.ts";
 import { RECORD_END } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
 import type { SharedTurns } from "@/shared/src/node/turns/shared-turns.ts";
@@ -119,7 +119,7 @@ describe("the Copilot page", () => {
         return file === browser;
       }
       expect(
-        findCopilotBrowser({
+        findBrowser({
           platform,
           environment,
           home: "/home/a",

@@ -3,7 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { z } from "zod";
 
-import { findCopilotBrowser } from "@/shared/src/node/browser/browser.ts";
+import { findBrowser } from "@/shared/src/node/browser/browser.ts";
 import { launchDevtools, openBrowserWindow } from "@/shared/src/node/browser/devtools.ts";
 import type { BrowserLaunch, Devtools, DevtoolsEvent } from "@/shared/src/node/browser/devtools.ts";
 import { HEADLESS_ARGS, openTab } from "@/shared/src/node/browser/tab.ts";
@@ -180,7 +180,7 @@ export function createPageChat({
       return { kind: HubOutcomeKind.CANCELLED } satisfies HubOutcome;
     }
 
-    const browser = findCopilotBrowser({
+    const browser = findBrowser({
       platform,
       environment,
       home,

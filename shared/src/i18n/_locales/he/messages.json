@@ -1406,7 +1406,7 @@
       }
     }
   },
-  "voices_sign_in_no_browser": {
+  "sign_in_no_browser": {
     "message": "נדרש Microsoft Edge, Google Chrome, Chromium או Brave"
   },
   "voices_robot_check": {
@@ -1415,10 +1415,10 @@
   "voices_site_silent": {
     "message": "האתר לא השיב"
   },
-  "voices_sign_in_nobody": {
+  "sign_in_nobody": {
     "message": "אף אחד לא היה מחובר כשהחלון נסגר"
   },
-  "voices_sign_in": {
+  "sign_in": {
     "message": "התחברות ל-$COMPANY$",
     "placeholders": {
       "company": {
@@ -1429,7 +1429,7 @@
   "voices_sign_in_waiting": {
     "message": "התחברו בחלון שנפתח (ייתכן שהוא מאחורי החלון הזה). הוא ייסגר מעצמו כמה שניות אחר כך…"
   },
-  "voices_sign_in_failed": {
+  "sign_in_failed": {
     "message": "ההתחברות ל-$COMPANY$ לא הסתיימה: $REASON$",
     "placeholders": {
       "reason": {
