@@ -363,13 +363,14 @@ describe("createNarrationService", () => {
         voiceList: () =>
           Promise.resolve({
             kind: "voices",
-            voices: GOOGLE_VOICES
+            voices: GOOGLE_VOICES,
+            isSignedIn: true
           })
       }
     });
     expect(await service.voices()).toEqual({
       voices: GOOGLE_VOICES,
-      unavailable: ["microsoft", "claude", "chatgpt"]
+      signedIn: ["google"]
     });
   });
 
@@ -414,7 +415,7 @@ describe("createNarrationService", () => {
     expect(calls).toBe(2);
     expect(await service.voices()).toEqual({
       voices: [],
-      unavailable: ["microsoft", "google", "claude", "chatgpt"]
+      signedIn: []
     });
   });
 

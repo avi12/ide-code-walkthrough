@@ -310,23 +310,23 @@ describe("Google's client", () => {
     expect(sent).toBe(' Hello  she said, צה"ל');
   });
 
-  it("has no voices and asks nothing until the listener has signed in", async () => {
+  it("lists and speaks for a listener who isn't signed in", async () => {
     const client = createClient({
       voices: {
         load: () => Promise.resolve(undefined)
       },
-      openChannel: () => Promise.reject(new Error("asked"))
+      openChannel: answering([sound(), endOfData]),
+      fetchPage
     });
-    expect((await client.voiceList()).kind).toBe("failed");
+    const list = await client.voiceList();
+    expect(list.isSignedIn).toBe(false);
+    expect(list.voices.find(({ shortName }) => shortName === orbit)?.description).toBe("Energetic · Deeper voice");
     expect(
       await client.synthesize({
         text: "Hello",
         voice: orbit
       })
-    ).toEqual({
-      kind: "failed",
-      reason: "Sign in to Google to use its voices"
-    });
+    ).toMatchObject({ kind: "spoken" });
   });
 
   it("reports a text the server turns down", async () => {

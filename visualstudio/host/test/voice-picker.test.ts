@@ -42,7 +42,7 @@ const orbit = voice({
 });
 const listing = {
   voices: [guy, aria, denise, orbit],
-  unavailable: ["claude", "chatgpt"]
+  signedIn: []
 } satisfies VoiceListing;
 
 /** The list that follows the option labelled `label`. */
@@ -119,7 +119,7 @@ describe("voicePicker", () => {
       step: voicePicker({
         listing: {
           voices: [denise],
-          unavailable: []
+          signedIn: []
         },
         current: denise.shortName
       }),
@@ -139,7 +139,7 @@ describe("voicePicker", () => {
               locale: "en"
             })
           ],
-          unavailable: []
+          signedIn: []
         },
         current: orbit.shortName
       }),
@@ -168,13 +168,13 @@ describe("voicePicker", () => {
     const { options } = voicePicker({
       listing: {
         voices: [],
-        unavailable: ["microsoft", "google", "claude", "chatgpt"]
+        signedIn: []
       },
       current: DEFAULT_VOICE
     });
     expect(options.map(({ detail }) => detail)).toEqual([
       "Couldn't get Microsoft's voices. Check the connection and try again.",
-      "Sign in to Google to use its voices",
+      "Couldn't get Google's voices. Check the connection and try again.",
       "Sign in to Anthropic to use its voices",
       "Sign in to OpenAI to use its voices"
     ]);

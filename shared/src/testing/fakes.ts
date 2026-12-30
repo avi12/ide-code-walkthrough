@@ -148,7 +148,7 @@ export function fakeNarration() {
             gender: "Female"
           }
         ],
-        unavailable: []
+        signedIn: []
       }),
     forgetClips() {}
   } satisfies NarrationService & { readonly texts: string[] };

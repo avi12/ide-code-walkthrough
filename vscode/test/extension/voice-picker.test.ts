@@ -3,12 +3,20 @@ import type { SignInRequest } from "@ide-code-walkthrough/shared/node";
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { brand } from "@/shared/src/brand.ts";
+import type { VoiceName } from "@/shared/src/model.ts";
 import type { VoiceListing } from "@/shared/src/narration/index.ts";
 import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 import { DEFAULT_VOICE } from "@/shared/src/walkthrough/model/brands.ts";
 import { fakeNarration } from "@/vscode/test/support.ts";
 import { fake, fieldOf } from "@/vscode/test/vscode-mock.ts";
 import { chooseNarrationVoice, voicesUnavailable } from "@/vscode/utils/host/voice-command.ts";
+
+/** One of the voices Claude's sign-in brings. */
+const CLAUDE_VOICE = {
+  shortName: brand<VoiceName>("claude-airy"),
+  locale: "en"
+} as const;
 
 beforeEach(() => {
   fake.reset();
@@ -40,7 +48,7 @@ describe("the voice picker", () => {
     const { ports: unavailable, saved } = ports(
       Promise.resolve({
         voices: [],
-        unavailable: ["microsoft"]
+        signedIn: []
       })
     );
     fake.quickPickAnswers.push(items => items[0]);
@@ -53,14 +61,14 @@ describe("the voice picker", () => {
     const { voices } = await fakeNarration().voices();
     const signedOut: VoiceListing = {
       voices,
-      unavailable: ["google"]
+      signedIn: []
     };
     const listed: VoiceListing = {
-      voices: [...voices, ...GOOGLE_VOICES],
-      unavailable: []
+      voices: [...voices, CLAUDE_VOICE],
+      signedIn: ["claude"]
     };
     const signedIn: string[] = [];
-    fake.quickPickAnswers.push(items => items[1]);
+    fake.quickPickAnswers.push(items => items[2]);
     await chooseNarrationVoice({
       ...ports().ports,
       voices: () => Promise.resolve(signedIn.length === 0 ? signedOut : listed),
@@ -69,10 +77,10 @@ describe("the voice picker", () => {
         return Promise.resolve({ kind: "signedIn" });
       }
     });
-    expect(signedIn).toEqual(["google"]);
-    // Google's voices read any language, so none is asked for
+    expect(signedIn).toEqual(["claude"]);
+    // It has voices of one language, so none is asked for
     expect(fake.recorded.quickPicks).toHaveLength(2);
-    expect(fake.recorded.quickPicks[1]?.items).toHaveLength(GOOGLE_VOICES.length);
+    expect(fake.recorded.quickPicks[1]?.items).toHaveLength(1);
     expect(fake.recorded.warnings).toEqual([]);
   });
 
@@ -84,6 +92,37 @@ describe("the voice picker", () => {
     }));
   }
 
+  it("asks no one to sign in for Google's voices, and lets who wants its newest list", async () => {
+    const { voices } = await fakeNarration().voices();
+    const asked: SignInRequest[] = [];
+    const google = {
+      ...ports(
+        Promise.resolve({
+          voices: [...voices, ...GOOGLE_VOICES],
+          signedIn: []
+        })
+      ).ports,
+      signIn(request: SignInRequest) {
+        asked.push(request);
+        return Promise.resolve({ kind: "signedIn" as const });
+      }
+    };
+    fake.quickPickAnswers.push(items => items[1]);
+    await chooseNarrationVoice(google);
+    expect(asked).toEqual([]);
+    // Google's voices read any language, so none is asked for
+    expect(fake.recorded.quickPicks[1]?.items).toHaveLength(GOOGLE_VOICES.length);
+
+    pressAccountButton(0);
+    await chooseNarrationVoice(google);
+    expect(asked).toMatchObject([
+      {
+        provider: "google",
+        isAnotherAccount: false
+      }
+    ]);
+  });
+
   it("signs in with another account from a company's row, then lists its voices", async () => {
     const { voices } = await fakeNarration().voices();
     const asked: SignInRequest[] = [];
@@ -92,7 +131,7 @@ describe("the voice picker", () => {
       ...ports(
         Promise.resolve({
           voices: [...voices, ...GOOGLE_VOICES],
-          unavailable: []
+          signedIn: ["google"]
         })
       ).ports,
       signIn(request) {
@@ -121,11 +160,11 @@ describe("the voice picker", () => {
           signedOut.length === 0
             ? {
                 voices: [...voices, ...GOOGLE_VOICES],
-                unavailable: []
+                signedIn: ["google"]
               }
             : {
-                voices,
-                unavailable: ["google"]
+                voices: [...voices, ...GOOGLE_VOICES],
+                signedIn: []
               }
         ),
       signOut(provider) {
@@ -135,8 +174,7 @@ describe("the voice picker", () => {
     });
     expect(signedOut).toEqual(["google"]);
     const [, google] = fake.recorded.quickPicks[1]?.items ?? [];
-    expect(google).toMatchObject({ description: translate("voices_signed_out", "Google") });
-    expect(google).not.toHaveProperty("buttons");
+    expect(google).toMatchObject({ buttons: [{ tooltip: translate("sign_in", "Google") }] });
   });
 
   it("saves nothing when a list is dismissed", async () => {

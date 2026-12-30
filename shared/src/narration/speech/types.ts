@@ -4,7 +4,7 @@ import { voiceNameSchema } from "@/shared/src/model.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 import type { RatePercent } from "@/shared/src/walkthrough/model/brands.ts";
 
-import type { VoiceProvider } from "./voice-provider.ts";
+import { voiceProviderSchema } from "./voice-provider.ts";
 
 export { DEFAULT_VOICE, NORMAL_RATE } from "@/shared/src/walkthrough/model/brands.ts";
 export type { RatePercent };
@@ -101,11 +101,12 @@ export const voiceSchema = z.object({
 });
 export type Voice = z.infer<typeof voiceSchema>;
 
-/** Every voice there is to pick, and the companies whose own list could not be had. */
-export interface VoiceListing {
-  readonly voices: readonly Voice[];
-  readonly unavailable: readonly VoiceProvider[];
-}
+/** Every voice there is to pick, and the companies the listener is signed in to. One whose list could not be had has none. */
+export const voiceListingSchema = z.object({
+  voices: z.array(voiceSchema).readonly(),
+  signedIn: z.array(voiceProviderSchema).readonly()
+});
+export type VoiceListing = z.infer<typeof voiceListingSchema>;
 
 export const SynthesisKind = {
   SPOKEN: "spoken",
@@ -131,6 +132,8 @@ export type VoiceListResult =
   | {
       readonly kind: typeof VoiceListKind.VOICES;
       readonly voices: readonly Voice[];
+      /** Whether they were listed for the listener's account there. */
+      readonly isSignedIn: boolean;
     }
   | {
       readonly kind: typeof VoiceListKind.FAILED;

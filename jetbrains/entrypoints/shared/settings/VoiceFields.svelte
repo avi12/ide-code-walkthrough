@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { needsSignIn, personName, PROVIDER_NAMES, voiceProvider, VoiceProvider } from "@ide-code-walkthrough/shared";
+  import { AccountState, personName, PROVIDER_NAMES, voiceProvider, VoiceProvider } from "@ide-code-walkthrough/shared";
   import type { VoiceName } from "@ide-code-walkthrough/shared";
   import { SignInResultKind, SignOutResultKind } from "@ide-code-walkthrough/shared/node";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
@@ -91,8 +91,7 @@
   }
 
   interface VoiceBlock {
-    /** Whether the provider speaks for an account, which can be changed or let go of. */
-    readonly hasAccount: boolean;
+    readonly account: AccountState;
     readonly accountNote: string | undefined;
     readonly languages: typeof languages;
     readonly hasLanguageField: boolean;
@@ -171,8 +170,9 @@
     }
   }
 
-  const isMissing = $derived(catalog.unavailable.includes(provider));
-  const canSignIn = $derived(isMissing && needsSignIn(provider));
+  const account = $derived(company?.account ?? AccountState.NONE);
+  /** Until then the provider has no voice, and nothing else to set. */
+  const isSignInNeeded = $derived(account === AccountState.REQUIRED);
 
   // The sign-in and all there is about the voice change places as two whole blocks. The one that slides away keeps what
   // it showed: the provider picked meanwhile has nothing to put in it
@@ -181,10 +181,10 @@
     note: ""
   };
   const signInBlock = $derived.by(() => {
-    if (canSignIn) {
+    if (isSignInNeeded) {
       lastSignIn = {
         company: provider,
-        note: signInNote(provider)
+        note: accountNote ?? ""
       };
     }
 
@@ -192,7 +192,7 @@
   });
 
   let lastVoice: VoiceBlock = {
-    hasAccount: false,
+    account: AccountState.NONE,
     accountNote: undefined,
     languages: [],
     hasLanguageField: false,
@@ -200,10 +200,10 @@
     note: ""
   };
   const voiceBlock = $derived.by(() => {
-    if (!canSignIn) {
+    if (!isSignInNeeded) {
       lastVoice = {
-        hasAccount: needsSignIn(provider),
-        accountNote: accountNote(provider),
+        account,
+        accountNote,
         languages,
         hasLanguageField,
         choices: voices,
@@ -220,23 +220,18 @@
     return iconSrc === undefined ? {} : { iconSrc };
   }
 
-  /** How the company's sign-in goes, or why the last one or its sign-out failed. */
-  function accountNote(company: VoiceProvider) {
-    if (signingIn === company) {
+  /** How the provider's sign-in goes, why the last one or its sign-out failed, or what a sign-in is. */
+  const accountNote = $derived.by(() => {
+    if (signingIn === provider) {
       return translate("voices_sign_in_waiting");
     }
 
-    return accountFailure?.company === company ? accountFailure.message : undefined;
-  }
-
-  /** How the sign-in goes, or what it is. */
-  function signInNote(company: VoiceProvider) {
-    return accountNote(company) ?? translate("voices_sign_in_note", PROVIDER_NAMES[company]);
-  }
+    return accountFailure?.company === provider ? accountFailure.message : company?.signInNote;
+  });
 
   /** Where the text is sent, or why there is no voice to send it to. */
   function voiceNote(company: VoiceProvider) {
-    if (isMissing) {
+    if (languages.length === 0) {
       return translate("voices_unavailable", PROVIDER_NAMES[company]);
     }
 
@@ -283,6 +278,19 @@
   }
 </script>
 
+{#snippet signInButton(company: VoiceProvider)}
+  <Button
+    iconSrc={runtime.getURL(`${ICON_FOLDER}/${themedIconFile(ACCOUNT_ICONS.SIGN_IN)}`)}
+    isEnabled={!isSigningOut}
+    onclick={() => signIn({ company })}
+  >
+    {translate("sign_in", PROVIDER_NAMES[company])}
+  </Button>
+{/snippet}
+{#snippet cancelButton()}
+  <Button onclick={cancelSignIn}>{translate("jb_cancel")}</Button>
+{/snippet}
+
 <Panel class="row">
   <Label class="name">{translate("jb_voice_provider")}:</Label>
   <ComboBox
@@ -302,32 +310,30 @@
   />
 </Panel>
 <Panel class="voice-fields">
-  <Reveal isOpen={canSignIn}>
+  <Reveal isOpen={isSignInNeeded}>
     <Panel class="voice-block">
       <Panel class="row">
         <Label class="name" />
         {#if signingIn === undefined}
-          <Button
-            iconSrc={runtime.getURL(`${ICON_FOLDER}/${themedIconFile(ACCOUNT_ICONS.SIGN_IN)}`)}
-            isEnabled={!isSigningOut}
-            onclick={() => signIn({ company: signInBlock.company })}
-          >
-            {translate("sign_in", PROVIDER_NAMES[signInBlock.company])}
-          </Button>
+          {@render signInButton(signInBlock.company)}
         {:else}
-          <Button onclick={cancelSignIn}>{translate("jb_cancel")}</Button>
+          {@render cancelButton()}
         {/if}
       </Panel>
       <HtmlPane class="help beside-name" html={textHtml(signInBlock.note)} />
     </Panel>
   </Reveal>
-  <Reveal isOpen={!canSignIn}>
+  <Reveal isOpen={!isSignInNeeded}>
     <Panel class="voice-block">
-      <Reveal isOpen={voiceBlock.hasAccount}>
+      <Reveal isOpen={voiceBlock.account !== AccountState.NONE}>
         <Panel class="voice-block above-field">
           <Panel class="row">
             <Label class="name">{translate("voices_account")}:</Label>
-            {#if signingIn === undefined}
+            {#if signingIn !== undefined}
+              {@render cancelButton()}
+            {:else if voiceBlock.account === AccountState.OPTIONAL}
+              {@render signInButton(provider)}
+            {:else}
               <Button
                 iconSrc={runtime.getURL(`${ICON_FOLDER}/${themedIconFile(ACCOUNT_ICONS.SWITCH)}`)}
                 isEnabled={!isSigningOut}
@@ -344,8 +350,6 @@
               >
                 {translate("voices_disconnect")}
               </Button>
-            {:else}
-              <Button onclick={cancelSignIn}>{translate("jb_cancel")}</Button>
             {/if}
           </Panel>
           <Reveal isOpen={voiceBlock.accountNote !== undefined}>

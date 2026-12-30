@@ -159,17 +159,16 @@ export function createVoiceListStore({
   } satisfies VoiceListStore;
 }
 
-/** The voice of a kept list that speaks for a saved `name`, the one the pickers show; undefined without a list. */
-export async function spokenVoice({ voices, name }: { voices: Pick<VoiceListStore, "load">; name: VoiceName }) {
-  const listed = (await voices.load()) ?? [];
+/** The voice of a company's list that speaks for a saved `name`, the one the pickers show; undefined without a list. */
+export function spokenVoice({ voices = [], name }: { voices: readonly ServerVoice[] | undefined; name: VoiceName }) {
   const inUse = createVoiceCatalog({
-    voices: listed,
-    unavailable: []
+    voices,
+    signedIn: []
   }).voiceInUse(name);
-  return listed.find(({ shortName }) => shortName === inUse);
+  return voices.find(({ shortName }) => shortName === inUse);
 }
 
-/** A kept list as a client answers it: with none, the listener is offered to sign in. */
+/** The kept list of a company that speaks only to a signed-in listener, as its client answers it. */
 export function listResult({ provider, voices }: { provider: VoiceProvider; voices: ServerVoice[] | undefined }) {
   return (
     voices === undefined
@@ -179,7 +178,8 @@ export function listResult({ provider, voices }: { provider: VoiceProvider; voic
         }
       : {
           kind: VoiceListKind.VOICES,
-          voices
+          voices,
+          isSignedIn: true
         }
   ) satisfies VoiceListResult;
 }

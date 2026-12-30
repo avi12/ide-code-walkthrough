@@ -55,7 +55,8 @@ describe("Claude's voices", () => {
       }).voiceList()
     ).toEqual({
       kind: VoiceListKind.VOICES,
-      voices: [AIRY]
+      voices: [AIRY],
+      isSignedIn: true
     });
   });
 

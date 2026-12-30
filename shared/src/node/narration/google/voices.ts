@@ -25,6 +25,7 @@ async function hearAccent({ serverId }: ServerVoice) {
 /** The one store of this process: the sign-in saves into it and the voices are read from it. */
 export const googleVoices = createVoiceListStore({
   provider: VoiceProvider.GOOGLE,
+  isSignedIn: googleSession.isSignedIn,
   hearAccent,
   fetch: locale => readGoogleVoices({ locale })
 });

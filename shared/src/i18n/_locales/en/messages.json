@@ -368,6 +368,38 @@
     "message": "American Accent",
     "description": "Behind a voice's name: how it sounds"
   },
+  "voice_mood_engaged": {
+    "message": "Engaged",
+    "description": "How one of Google's voices sounds, behind its name"
+  },
+  "voice_mood_calm": {
+    "message": "Calm",
+    "description": "How one of Google's voices sounds, behind its name"
+  },
+  "voice_mood_bright": {
+    "message": "Bright",
+    "description": "How one of Google's voices sounds, behind its name"
+  },
+  "voice_mood_energetic": {
+    "message": "Energetic",
+    "description": "How one of Google's voices sounds, behind its name"
+  },
+  "voice_mood_serene": {
+    "message": "Serene",
+    "description": "How one of Google's voices sounds, behind its name"
+  },
+  "voice_pitch_higher": {
+    "message": "Higher voice",
+    "description": "How one of Google's voices sounds, behind its name"
+  },
+  "voice_pitch_middle": {
+    "message": "Mid-range voice",
+    "description": "How one of Google's voices sounds, behind its name"
+  },
+  "voice_pitch_deeper": {
+    "message": "Deeper voice",
+    "description": "How one of Google's voices sounds, behind its name"
+  },
   "voice_provider_title": {
     "message": "Narration voice: provider"
   },
@@ -1501,6 +1533,15 @@
       "company": {
         "content": "$1",
         "example": "Claude"
+      }
+    }
+  },
+  "voices_optional_sign_in_note": {
+    "message": "These voices work without an account. Signing in only brings $COMPANY$'s newest list of them. This is unofficial and $COMPANY$'s terms may not allow it, so use it at your own risk.",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Google"
       }
     }
   },

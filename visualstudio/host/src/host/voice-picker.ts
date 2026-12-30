@@ -1,4 +1,4 @@
-import { createVoiceCatalog, needsSignIn, voiceProvider } from "@ide-code-walkthrough/shared";
+import { AccountState, createVoiceCatalog, voiceProvider } from "@ide-code-walkthrough/shared";
 import type { CompanyItem, VoiceCatalog, VoiceListing, VoiceName } from "@ide-code-walkthrough/shared";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 
@@ -24,8 +24,8 @@ export interface PickerOption {
 }
 
 /** Why a company has no voices to pick. */
-function missingReason({ provider, label }: CompanyItem) {
-  return translate(needsSignIn(provider) ? "voices_signed_out" : "voices_unavailable", label);
+function missingReason({ account, label }: CompanyItem) {
+  return translate(account === AccountState.REQUIRED ? "voices_signed_out" : "voices_unavailable", label);
 }
 
 function voiceStep({

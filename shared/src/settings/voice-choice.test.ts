@@ -37,11 +37,11 @@ const voices = [
 ];
 const aria = brand<VoiceName>("en-US-AriaNeural");
 
-function choicesOf(unavailable: VoiceListing["unavailable"] = []) {
+function choicesOf(signedIn: VoiceListing["signedIn"] = []) {
   return voiceChoices({
     listing: {
       voices,
-      unavailable
+      signedIn
     },
     current: aria
   });
@@ -49,24 +49,34 @@ function choicesOf(unavailable: VoiceListing["unavailable"] = []) {
 
 describe("voice choices", () => {
   it("offers every provider, saying which is in use and which needs a sign-in", () => {
-    expect(choicesOf(["google"]).providers()).toEqual([
+    expect(choicesOf(["chatgpt"]).providers()).toEqual([
       {
         label: "Microsoft",
         provider: "microsoft",
+        account: "none",
+        hasVoices: true,
         description: "in use"
       },
       {
         label: "Google",
         provider: "google",
-        description: "Sign in to Google to use its voices"
+        account: "optional",
+        hasVoices: false,
+        detail: expect.stringContaining("without an account")
       },
       {
         label: "Anthropic",
-        provider: "claude"
+        provider: "claude",
+        account: "required",
+        hasVoices: false,
+        description: "Sign in to Anthropic to use its voices",
+        detail: expect.stringContaining("Anthropic's own sign-in")
       },
       {
         label: "OpenAI",
-        provider: "chatgpt"
+        provider: "chatgpt",
+        account: "signedIn",
+        hasVoices: false
       }
     ]);
   });

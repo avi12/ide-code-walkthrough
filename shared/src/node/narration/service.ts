@@ -1,10 +1,4 @@
-import type {
-  NarrationRequest,
-  SynthesisOutcome,
-  VoiceListing,
-  VoiceListResult,
-  VoiceProvider
-} from "@/shared/src/narration/index.ts";
+import type { NarrationRequest, SynthesisOutcome, VoiceListing, VoiceProvider } from "@/shared/src/narration/index.ts";
 import { SynthesisKind, VoiceListKind } from "@/shared/src/narration/speech/types.ts";
 import { voiceProvider, voiceProviderSchema } from "@/shared/src/narration/speech/voice-provider.ts";
 import { errorText } from "@/shared/src/text.ts";
@@ -33,22 +27,16 @@ function cacheKey(request: NarrationRequest) {
 
 /** A company whose list cannot be had takes nothing away from the others. */
 async function listVoices({ provider, engine }: { provider: VoiceProvider; engine: NarrationEngine }) {
-  const result = await engine.voiceList().catch(
-    (error: unknown) =>
-      ({
-        kind: VoiceListKind.FAILED,
-        reason: errorText(error)
-      }) satisfies VoiceListResult
-  );
+  const result = await engine.voiceList().catch(() => undefined);
   return (
-    result.kind === VoiceListKind.VOICES
+    result?.kind === VoiceListKind.VOICES
       ? {
           voices: result.voices,
-          unavailable: []
+          signedIn: result.isSignedIn ? [provider] : []
         }
       : {
           voices: [],
-          unavailable: [provider]
+          signedIn: []
         }
   ) satisfies VoiceListing;
 }
@@ -106,7 +94,7 @@ export function createNarrationService(engines: NarrationEngines = createNarrati
     );
     return {
       voices: listings.flatMap(listing => listing.voices),
-      unavailable: listings.flatMap(listing => listing.unavailable)
+      signedIn: listings.flatMap(listing => listing.signedIn)
     } satisfies VoiceListing;
   }
 

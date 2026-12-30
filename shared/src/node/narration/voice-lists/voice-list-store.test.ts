@@ -123,35 +123,33 @@ describe("the kept list", () => {
 describe("the voice that speaks", () => {
   function spokenFor({ name, voices }: { name: string; voices: typeof GOOGLE_VOICES | undefined }) {
     return spokenVoice({
-      voices: {
-        load: () => Promise.resolve(voices)
-      },
+      voices,
       name: brand<VoiceName>(name)
     });
   }
 
-  it("is the saved one, or the one the pickers show in its place", async () => {
+  it("is the saved one, or the one the pickers show in its place", () => {
     const [, second] = GOOGLE_VOICES;
     expect(
-      await spokenFor({
+      spokenFor({
         name: second?.shortName ?? "",
         voices: GOOGLE_VOICES
       })
     ).toEqual(second);
     const { firstVoiceOf } = createVoiceCatalog({
       voices: GOOGLE_VOICES,
-      unavailable: []
+      signedIn: []
     });
-    const replacement = await spokenFor({
+    const replacement = spokenFor({
       name: "google-Gone",
       voices: GOOGLE_VOICES
     });
     expect(replacement?.shortName).toBe(firstVoiceOf("google"));
   });
 
-  it("is none without a list", async () => {
+  it("is none without a list", () => {
     expect(
-      await spokenFor({
+      spokenFor({
         name: "google-Orbit",
         voices: undefined
       })

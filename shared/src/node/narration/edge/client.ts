@@ -31,7 +31,8 @@ export function createEdgeClient({
       try {
         return {
           kind: VoiceListKind.VOICES,
-          voices: (await voices.load()) ?? []
+          voices: (await voices.load()) ?? [],
+          isSignedIn: false
         } satisfies VoiceListResult;
       } catch (error) {
         return {

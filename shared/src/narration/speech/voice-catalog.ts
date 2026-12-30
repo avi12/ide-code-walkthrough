@@ -5,7 +5,14 @@ import type { VoiceName } from "@/shared/src/model.ts";
 
 import { ANY_LANGUAGE, DEFAULT_VOICE, DESCRIPTION_SEPARATOR, VoiceAccent, VoiceGender } from "./types.ts";
 import type { Voice, VoiceListing } from "./types.ts";
-import { ACCOUNT_VOICE, PROVIDER_NAMES, voiceProvider, voiceProviderSchema } from "./voice-provider.ts";
+import {
+  ACCOUNT_VOICE,
+  AccountState,
+  PROVIDER_NAMES,
+  SIGNED_OUT_STATES,
+  voiceProvider,
+  voiceProviderSchema
+} from "./voice-provider.ts";
 import type { VoiceProvider } from "./voice-provider.ts";
 
 const LOCALE_SEPARATOR = "-";
@@ -29,6 +36,9 @@ export interface CompanyItem {
   readonly languages: readonly LanguageItem[];
   /** Its voices find the language out from the text, so they are one short list and no language is picked first. */
   readonly isAnyLanguage: boolean;
+  readonly account: AccountState;
+  /** What signing in to it brings, and at whose risk; undefined where nobody can, or somebody is. */
+  readonly signInNote: string | undefined;
 }
 
 export interface VoiceItem {
@@ -119,14 +129,23 @@ function voiceItemLabel(voice: Voice) {
   ]);
 }
 
+function signInNote({ label, account }: Pick<CompanyItem, "label" | "account">) {
+  switch (account) {
+    case AccountState.REQUIRED:
+      return translate("voices_sign_in_note", label);
+    case AccountState.OPTIONAL:
+      return translate("voices_optional_sign_in_note", label);
+    default:
+      return undefined;
+  }
+}
+
 /** The voices, arranged to be picked by company, then by language, and then by name. */
 export interface VoiceCatalog {
   /** Every company, also one whose voices could not be listed: it then has no languages. */
   readonly companies: readonly CompanyItem[];
   /** The languages of all the companies, in one list. */
   readonly languages: readonly LanguageItem[];
-  /** The companies whose voices could not be listed. */
-  readonly unavailable: readonly VoiceProvider[];
   voicesIn(group: VoiceGroupId): readonly VoiceItem[];
   /** The group `name` belongs to; undefined for a voice that is not listed. */
   groupOf(name: VoiceName): VoiceGroupId | undefined;
@@ -148,7 +167,7 @@ function languageItem({ shortName, locale }: Voice) {
   } satisfies LanguageItem;
 }
 
-export function createVoiceCatalog({ voices, unavailable }: VoiceListing) {
+export function createVoiceCatalog({ voices, signedIn }: VoiceListing) {
   const listed = voices.map(voice => ({
     voice,
     language: languageItem(voice)
@@ -161,11 +180,18 @@ export function createVoiceCatalog({ voices, unavailable }: VoiceListing) {
   );
   const companies = voiceProviderSchema.options.map(provider => {
     const own = languages.filter(language => language.provider === provider);
+    const label = PROVIDER_NAMES[provider];
+    const account = signedIn.includes(provider) ? AccountState.SIGNED_IN : SIGNED_OUT_STATES[provider];
     return {
       provider,
-      label: PROVIDER_NAMES[provider],
+      label,
       languages: own,
-      isAnyLanguage: own.some(language => language.locale === ANY_LANGUAGE)
+      isAnyLanguage: own.some(language => language.locale === ANY_LANGUAGE),
+      account,
+      signInNote: signInNote({
+        label,
+        account
+      })
     } satisfies CompanyItem;
   });
 
@@ -221,7 +247,6 @@ export function createVoiceCatalog({ voices, unavailable }: VoiceListing) {
   return {
     companies,
     languages,
-    unavailable,
     voicesIn,
     groupOf,
     firstVoiceOf,

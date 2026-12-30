@@ -42,7 +42,7 @@ const catalog = createVoiceCatalog({
       locale: "he-IL"
     })
   ],
-  unavailable: []
+  signedIn: []
 });
 function labelsIn(group: string) {
   return catalog.voicesIn(brand<VoiceGroupId>(group)).map(item => item.label);
@@ -110,7 +110,7 @@ describe("VoiceCatalog", () => {
           locale: "he"
         }
       ],
-      unavailable: []
+      signedIn: []
     });
     expect(named.voicesIn(brand<VoiceGroupId>("claude/he")).map(({ label }) => label)).toEqual(["Noa"]);
   });
@@ -127,7 +127,7 @@ describe("VoiceCatalog", () => {
           locale: "en"
         })
       ],
-      unavailable: []
+      signedIn: []
     });
     expect(several.firstVoiceOf("claude")).toBe("claude-airy");
   });
@@ -147,7 +147,7 @@ describe("VoiceCatalog", () => {
           isAccountVoice: true
         }
       ],
-      unavailable: []
+      signedIn: []
     });
     expect(openAi.firstVoiceOf("chatgpt")).toBe("chatgpt-juniper");
     expect(openAi.startingNameOf("chatgpt")).toBe(ACCOUNT_VOICE);
@@ -165,7 +165,7 @@ describe("VoiceCatalog", () => {
   it("leaves a voice as it is while its company's list cannot be had", () => {
     const offline = createVoiceCatalog({
       voices: GOOGLE_VOICES,
-      unavailable: ["microsoft"]
+      signedIn: []
     });
     expect(offline.voiceInUse(name("en-US-AriaNeural"))).toBe("en-US-AriaNeural");
   });
@@ -173,7 +173,7 @@ describe("VoiceCatalog", () => {
   it("keeps a company whose voices could not be listed, with nothing to pick", () => {
     const offline = createVoiceCatalog({
       voices: GOOGLE_VOICES,
-      unavailable: ["microsoft"]
+      signedIn: []
     });
     expect(offline.companies.map(({ provider, languages }) => [provider, languages.length])).toEqual([
       ["microsoft", 0],

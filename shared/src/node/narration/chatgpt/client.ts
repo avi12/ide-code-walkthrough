@@ -47,8 +47,8 @@ export function createChatGptClient({
   }
 
   async function synthesize({ text, voice }: Pick<ChunkRequest, "text" | "voice">) {
-    const spoken = await spokenVoice({
-      voices,
+    const spoken = spokenVoice({
+      voices: await voices.load(),
       name: voice
     });
     if (spoken === undefined) {

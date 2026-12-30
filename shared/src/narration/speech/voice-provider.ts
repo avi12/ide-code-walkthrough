@@ -41,9 +41,23 @@ export function voiceProvider(name: VoiceName) {
   return (prefixed ?? VoiceProvider.MICROSOFT) satisfies VoiceProvider;
 }
 
-/** The companies whose voices are had only by a signed-in listener, so their settings offer a way to sign in. */
-const PROVIDERS_NEEDING_SIGN_IN: readonly VoiceProvider[] = PREFIXED_PROVIDERS;
+/** What the listener's account at a company is to its voices. */
+export const AccountState = {
+  /** There is none to have. */
+  NONE: "none",
+  /** Its voices speak for anybody; an account only brings its newest list of them. */
+  OPTIONAL: "optional",
+  /** It has no voices for anybody who isn't signed in. */
+  REQUIRED: "required",
+  SIGNED_IN: "signedIn"
+} as const;
+export const accountStateSchema = z.enum(AccountState);
+export type AccountState = z.infer<typeof accountStateSchema>;
 
-export function needsSignIn(provider: VoiceProvider) {
-  return PROVIDERS_NEEDING_SIGN_IN.includes(provider);
-}
+/** What an account is to each company's voices while nobody is signed in to it. */
+export const SIGNED_OUT_STATES = {
+  [VoiceProvider.MICROSOFT]: AccountState.NONE,
+  [VoiceProvider.GOOGLE]: AccountState.OPTIONAL,
+  [VoiceProvider.CLAUDE]: AccountState.REQUIRED,
+  [VoiceProvider.CHATGPT]: AccountState.REQUIRED
+} as const satisfies Record<VoiceProvider, AccountState>;

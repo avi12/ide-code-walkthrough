@@ -50,7 +50,7 @@ interface VoiceAccount {
   readonly voices: Pick<VoiceListStore, "forget">;
 }
 
-/** The account at each company that needs one; the others speak for anybody. */
+/** The account at each company there is one to have at. */
 const ACCOUNTS: Partial<Record<VoiceProvider, VoiceAccount>> = {
   [VoiceProvider.CLAUDE]: {
     signIn: signInToClaude,

@@ -358,6 +358,30 @@
   "voice_accent_american": {
     "message": "מבטא אמריקאי"
   },
+  "voice_mood_engaged": {
+    "message": "מעורב"
+  },
+  "voice_mood_calm": {
+    "message": "רגוע"
+  },
+  "voice_mood_bright": {
+    "message": "בהיר"
+  },
+  "voice_mood_energetic": {
+    "message": "נמרץ"
+  },
+  "voice_mood_serene": {
+    "message": "שליו"
+  },
+  "voice_pitch_higher": {
+    "message": "קול גבוה"
+  },
+  "voice_pitch_middle": {
+    "message": "קול אמצעי"
+  },
+  "voice_pitch_deeper": {
+    "message": "קול עמוק"
+  },
   "voice_provider_title": {
     "message": "קול ההקראה: ספק"
   },
@@ -1479,6 +1503,15 @@
       "company": {
         "content": "$1",
         "example": "Claude"
+      }
+    }
+  },
+  "voices_optional_sign_in_note": {
+    "message": "הקולות האלה פועלים בלי חשבון. התחברות רק מביאה את הרשימה העדכנית שלהם מ-$COMPANY$. זה לא רשמי, וייתכן שהתנאים של $COMPANY$ לא מתירים זאת, אז השימוש באחריותכם.",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Google"
       }
     }
   },

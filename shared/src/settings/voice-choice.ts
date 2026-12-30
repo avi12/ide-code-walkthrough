@@ -1,5 +1,5 @@
 import { translate } from "@/shared/src/i18n/index.ts";
-import { createVoiceCatalog, needsSignIn, PROVIDER_NAMES, voiceProvider } from "@/shared/src/index.ts";
+import { AccountState, createVoiceCatalog, voiceProvider } from "@/shared/src/index.ts";
 import type { VoiceGroupId, VoiceListing, VoiceName, VoiceProvider } from "@/shared/src/index.ts";
 
 /** A row of one of the picker's lists; the description, dimmed behind the label, marks the one in use. */
@@ -10,6 +10,11 @@ interface Choice {
 
 export interface ProviderChoice extends Choice {
   readonly provider: VoiceProvider;
+  readonly account: AccountState;
+  /** What signing in to it brings, where nobody is. */
+  readonly detail?: string;
+  /** Whether it has voices to pick. */
+  readonly hasVoices: boolean;
 }
 
 export interface LanguageChoice extends Choice {
@@ -32,16 +37,19 @@ export function voiceChoices({ listing, current: saved }: { listing: VoiceListin
 
   return {
     providers: () =>
-      catalog.companies.map(({ provider, label }) => {
-        const isSignInNeeded = listing.unavailable.includes(provider) && needsSignIn(provider);
-        return {
-          label,
-          provider,
-          ...(isSignInNeeded
-            ? { description: translate("voices_signed_out", PROVIDER_NAMES[provider]) }
-            : marked(provider === voiceProvider(current)))
-        } satisfies ProviderChoice;
-      }),
+      catalog.companies.map(
+        ({ provider, label, account, languages, signInNote }) =>
+          ({
+            label,
+            provider,
+            account,
+            hasVoices: languages.length > 0,
+            ...(signInNote === undefined ? {} : { detail: signInNote }),
+            ...(account === AccountState.REQUIRED
+              ? { description: translate("voices_signed_out", label) }
+              : marked(provider === voiceProvider(current)))
+          }) satisfies ProviderChoice
+      ),
     /** The language in use on top. */
     languages(provider: VoiceProvider) {
       const items = catalog.languages

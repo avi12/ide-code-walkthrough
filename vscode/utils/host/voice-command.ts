@@ -1,4 +1,4 @@
-import { needsSignIn, PROVIDER_NAMES } from "@ide-code-walkthrough/shared";
+import { AccountState, PROVIDER_NAMES } from "@ide-code-walkthrough/shared";
 import type { VoiceListing, VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import { SignInResultKind, SignOutResultKind, themedLogo } from "@ide-code-walkthrough/shared/node";
@@ -19,12 +19,19 @@ const IconColor = {
 /** What the list of companies answers with a row: the company itself, or a button of the account there. */
 const ProviderAction = {
   PICK: "pick",
+  SIGN_IN: "signIn",
   SWITCH_ACCOUNT: "switchAccount",
   DISCONNECT: "disconnect"
 } as const;
 type ProviderAction = (typeof ProviderAction)[keyof typeof ProviderAction];
 
-type ProviderRow = ProviderChoice & vscode.QuickPickItem;
+interface AccountButton extends vscode.QuickInputButton {
+  readonly action: ProviderAction;
+}
+
+interface ProviderRow extends ProviderChoice, Omit<vscode.QuickPickItem, keyof ProviderChoice | "buttons"> {
+  readonly buttons: readonly AccountButton[];
+}
 
 /** What the voice picker needs: the voices there are, the one in use, and where a choice is kept. */
 export interface VoicePickerPorts {
@@ -78,14 +85,10 @@ async function signOut({ provider, ports }: { provider: VoiceProvider; ports: Vo
 }
 
 async function readChoices(ports: VoicePickerPorts) {
-  const listing = await ports.voices();
-  return {
-    unavailable: listing.unavailable,
-    ...voiceChoices({
-      listing,
-      current: ports.current()
-    })
-  };
+  return voiceChoices({
+    listing: await ports.voices(),
+    current: ports.current()
+  });
 }
 
 function logoUri({ logo, color }: { logo: Logo; color: string }) {
@@ -112,7 +115,36 @@ function logoIcon(logo: Logo) {
   };
 }
 
-/** Shows the companies, the ones signed in to with buttons for the account there; undefined when dismissed. */
+/** What can be done about the account on a company's row, beside picking it. */
+function accountButtons({ account, label }: ProviderChoice) {
+  switch (account) {
+    case AccountState.OPTIONAL:
+      return [
+        {
+          action: ProviderAction.SIGN_IN,
+          iconPath: new vscode.ThemeIcon("sign-in"),
+          tooltip: translate("sign_in", label)
+        }
+      ];
+    case AccountState.SIGNED_IN:
+      return [
+        {
+          action: ProviderAction.SWITCH_ACCOUNT,
+          iconPath: new vscode.ThemeIcon("arrow-swap"),
+          tooltip: translate("voices_switch_account")
+        },
+        {
+          action: ProviderAction.DISCONNECT,
+          iconPath: new vscode.ThemeIcon("sign-out"),
+          tooltip: translate("voices_disconnect")
+        }
+      ];
+    default:
+      return [];
+  }
+}
+
+/** Shows the companies, each with buttons for the account there; undefined when dismissed. */
 function askProvider({
   ports,
   choices
@@ -120,24 +152,12 @@ function askProvider({
   ports: VoicePickerPorts;
   choices: Awaited<ReturnType<typeof readChoices>>;
 }) {
-  const switchAccount = {
-    iconPath: new vscode.ThemeIcon("arrow-swap"),
-    tooltip: translate("voices_switch_account")
-  } satisfies vscode.QuickInputButton;
-  const disconnect = {
-    iconPath: new vscode.ThemeIcon("sign-out"),
-    tooltip: translate("voices_disconnect")
-  } satisfies vscode.QuickInputButton;
   const rows = choices.providers().map(choice => {
-    const isMissing = choices.unavailable.includes(choice.provider);
-    const isSignInNeeded = isMissing && needsSignIn(choice.provider);
-    const isSignedIn = !isMissing && needsSignIn(choice.provider);
     const logo = ports.logo(choice.provider);
     return {
       ...choice,
       ...(logo === undefined ? {} : { iconPath: logoIcon(logo) }),
-      ...(isSignInNeeded ? { detail: translate("voices_sign_in_note", choice.label) } : {}),
-      ...(isSignedIn ? { buttons: [switchAccount, disconnect] } : {})
+      buttons: accountButtons(choice)
     } satisfies ProviderRow;
   });
   const picker = vscode.window.createQuickPick<ProviderRow>();
@@ -145,7 +165,7 @@ function askProvider({
   picker.items = rows;
   return new Promise<
     | {
-        provider: VoiceProvider;
+        company: ProviderChoice;
         action: ProviderAction;
       }
     | undefined
@@ -153,7 +173,7 @@ function askProvider({
     function answer({ row, action }: { row: ProviderRow | undefined; action: ProviderAction }) {
       resolve(
         row && {
-          provider: row.provider,
+          company: row,
           action
         }
       );
@@ -169,7 +189,7 @@ function askProvider({
     picker.onDidTriggerItemButton(({ item, button }) =>
       answer({
         row: item,
-        action: button === switchAccount ? ProviderAction.SWITCH_ACCOUNT : ProviderAction.DISCONNECT
+        action: item.buttons.find(candidate => candidate === button)?.action ?? ProviderAction.PICK
       })
     );
     picker.onDidHide(() => {
@@ -189,7 +209,7 @@ async function chooseProvider(ports: VoicePickerPorts) {
   });
   while (answer?.action === ProviderAction.DISCONNECT) {
     await signOut({
-      provider: answer.provider,
+      provider: answer.company.provider,
       ports
     });
     choices = await readChoices(ports);
@@ -203,35 +223,28 @@ async function chooseProvider(ports: VoicePickerPorts) {
     return undefined;
   }
 
-  const { provider, action } = answer;
-  if (action === ProviderAction.SWITCH_ACCOUNT) {
+  const { company, action } = answer;
+  const { provider, account, hasVoices } = company;
+  const isSignIn = action !== ProviderAction.PICK || account === AccountState.REQUIRED;
+  if (isSignIn) {
     return signIn({
       request: {
         provider,
-        isAnotherAccount: true
+        isAnotherAccount: action === ProviderAction.SWITCH_ACCOUNT
       },
       ports
     });
   }
 
-  if (!choices.unavailable.includes(provider)) {
-    return {
-      provider,
-      choices
-    };
-  }
-
-  if (!needsSignIn(provider)) {
+  if (!hasVoices) {
     void vscode.window.showWarningMessage(voicesUnavailable(provider));
     return undefined;
   }
 
-  return signIn({
-    request: {
-      provider
-    },
-    ports
-  });
+  return {
+    provider,
+    choices
+  };
 }
 
 /** Picks the narration voice: its provider, then its language where there are several, then its name. */
