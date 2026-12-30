@@ -91,7 +91,7 @@
           },
           {
             "reason": "A fake of the VS Code API: its enums and signatures keep the real spelling",
-            "files": ["vscode/test/mock/types/values.ts", "vscode/test/mock/api/webview.ts"]
+            "files": ["vscode/test/mock/types/values.ts"]
           }
         ]
       }
