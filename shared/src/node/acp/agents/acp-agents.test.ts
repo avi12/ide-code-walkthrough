@@ -104,7 +104,6 @@ describe("choosing an ACP agent", () => {
     expect(
       chooseAgent({
         choice,
-        preferred: undefined,
         installed: [],
         installedAcp: [gemini]
       })
@@ -112,7 +111,6 @@ describe("choosing an ACP agent", () => {
     expect(
       chooseAgent({
         choice,
-        preferred: undefined,
         installed: ["claude"],
         installedAcp: []
       })
@@ -125,7 +123,6 @@ describe("choosing an ACP agent", () => {
     expect(
       chooseAgent({
         choice,
-        preferred: undefined,
         installed: [],
         installedAcp: [gemini]
       })
@@ -133,7 +130,6 @@ describe("choosing an ACP agent", () => {
     expect(
       chooseAgent({
         choice,
-        preferred: gemini,
         installed: ["codex"],
         installedAcp: [gemini]
       })
@@ -176,11 +172,8 @@ describe("AcpAgents", () => {
       detect: () => new Map()
     });
     const backend = registry.resolve({
-      choice: {
-        kind: "fixed",
-        agent: agentId("fake")
-      },
-      preferred: undefined
+      kind: "fixed",
+      agent: agentId("fake")
     });
     const events = await runToEnd({
       backend,

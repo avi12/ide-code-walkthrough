@@ -83,13 +83,7 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     store,
     projectRoot: ports.root,
     directory: {
-      resolve: choice =>
-        Promise.resolve(
-          sources.registry.resolve({
-            choice,
-            preferred: undefined
-          })
-        ),
+      resolve: choice => Promise.resolve(sources.registry.resolve(choice)),
       offered: sources.offered
     },
     settings,

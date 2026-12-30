@@ -13,33 +13,26 @@ import { createLocator } from "./program-search.ts";
 type InstalledClis = ReadonlyMap<CliTool, string>;
 
 /**
- * Fixed: that agent if it is reachable (an API agent always is). Auto: `preferred` if installed, else the first
- * installed CLI. Auto never picks an API, web or ACP agent: they send the project's code out or need setup, so they
+ * Fixed: that agent if it is reachable (an API agent always is). Auto: the first installed CLI. Auto never picks an API, web or ACP agent: they send the project's code out or need setup, so they
  * run only when the user names them.
  */
 export function chooseAgent({
   choice,
-  preferred,
   installed,
   installedAcp = []
 }: {
   choice: AgentChoice;
-  preferred: AgentId | undefined;
   installed: readonly CliTool[];
   installedAcp?: readonly AcpAgentId[];
 }) {
-  switch (choice.kind) {
-    case AgentChoiceKind.FIXED: {
-      const { agent } = choice;
-      const isMissing =
-        (isAcpAgentId(agent) && !installedAcp.includes(agent)) || (isCliTool(agent) && !installed.includes(agent));
-      return isMissing ? undefined : agent;
-    }
-    case AgentChoiceKind.AUTO: {
-      const isPreferredInstalled = preferred !== undefined && isCliTool(preferred) && installed.includes(preferred);
-      return isPreferredInstalled ? preferred : installed[0];
-    }
+  if (choice.kind === AgentChoiceKind.AUTO) {
+    return installed[0];
   }
+
+  const { agent } = choice;
+  const isMissing =
+    (isAcpAgentId(agent) && !installedAcp.includes(agent)) || (isCliTool(agent) && !installed.includes(agent));
+  return isMissing ? undefined : agent;
 }
 
 function detectInstalledClis() {
@@ -134,10 +127,9 @@ export function createAgentRegistry({
     installed,
     installedAcp,
     backend,
-    resolve({ choice, preferred }: { choice: AgentChoice; preferred: AgentId | undefined }) {
+    resolve(choice: AgentChoice) {
       const agent = chooseAgent({
         choice,
-        preferred,
         installed: installed(),
         installedAcp: installedAcp()
       });

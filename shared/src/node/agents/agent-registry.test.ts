@@ -8,17 +8,13 @@ import { CACHE_LIFETIME_MS } from "./cached-read.ts";
 
 describe("agent registry", () => {
   it.each([
-    [undefined, [], undefined],
-    ["anthropic-api", [], undefined],
-    ["anthropic-api", ["codex"], "codex"],
-    ["opencode", ["codex", "opencode"], "opencode"],
-    [undefined, ["codex", "opencode"], "codex"]
-  ] as const)("auto never picks an api agent: %s preferred, %j installed", (preferred, installed, chosen) => {
+    [[], undefined],
+    [["codex", "opencode"], "codex"]
+  ] as const)("auto takes the first installed cli and never an api agent: %j installed", (installed, chosen) => {
     const agent = chooseAgent({
       choice: {
         kind: "auto"
       },
-      preferred,
       installed
     });
     expect(agent).toBe(chosen);
@@ -36,7 +32,6 @@ describe("agent registry", () => {
           kind: "fixed",
           agent: picked
         },
-        preferred: undefined,
         installed
       });
       expect(agent).toBe(chosen);
@@ -77,19 +72,13 @@ describe("agent registry", () => {
     const registry = createAgentRegistry({ detect: () => new Map<CliTool, string>([["opencode", "/bin/opencode"]]) });
     expect(
       registry.resolve({
-        choice: {
-          kind: "auto"
-        },
-        preferred: "claude"
+        kind: "auto"
       })?.agent
     ).toBe("opencode");
     expect(
       registry.resolve({
-        choice: {
-          kind: "fixed",
-          agent: "claude"
-        },
-        preferred: undefined
+        kind: "fixed",
+        agent: "claude"
       })
     ).toBeUndefined();
   });
