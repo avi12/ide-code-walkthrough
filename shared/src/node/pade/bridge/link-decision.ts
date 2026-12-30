@@ -1,20 +1,13 @@
-import { HOUR_MS } from "@/shared/src/node/files/json-file.ts";
+import { DAY_MS } from "@/shared/src/node/files/json-file.ts";
 import { activeOf } from "@/shared/src/node/pade/records/records.ts";
 import type { BridgeCandidate, DetectionFacts, PadeLink, PadeSessionRecord } from "@/shared/src/node/pade/types.ts";
 import { PadeLinkKind } from "@/shared/src/node/pade/types.ts";
 
 /** PADE keeps a session's model-state file this long; past it nobody resumes the conversation. */
-export const RECORD_RETENTION_MS = 14 * 24 * HOUR_MS;
+export const RECORD_RETENTION_MS = 14 * DAY_MS;
 
 function newestBy<T>({ items, at }: { items: readonly T[]; at: (item: T) => number }) {
-  let best: T | undefined;
-  for (const item of items) {
-    const isNewest = best === undefined || at(item) > at(best);
-    if (isNewest) {
-      best = item;
-    }
-  }
-  return best;
+  return items.toSorted((first, second) => at(second) - at(first))[0];
 }
 
 function liveBridge(facts: DetectionFacts) {
@@ -107,8 +100,7 @@ export function decideLink(facts: DetectionFacts) {
     return bridge;
   }
 
-  const isLaunchedByPade = facts.launchEvidence.size > 0;
-  if (!isLaunchedByPade) {
+  if (!facts.isLaunchedByPade) {
     return undefined;
   }
 

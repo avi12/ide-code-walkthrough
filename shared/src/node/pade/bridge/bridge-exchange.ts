@@ -3,17 +3,15 @@ import type { BridgeLink, PadeReplyOutcome } from "@/shared/src/node/pade/types.
 // One bridge conversation over an open connection: handshake, one submit, its reply. No sockets in here.
 import {
   failed,
+  greetingProblem,
   helloLine,
   isBridgeEndpoint,
   isWithinSizeLimit,
   MAXIMUM_LINE_BYTES,
-  parseGreeting,
   parseSubmitReply,
-  PROTOCOL_VERSION,
   sanitize,
   submitLine
 } from "./bridge-protocol.ts";
-import { PadeGreetingKind } from "./bridge-protocol.ts";
 
 /** What the exchange needs of an open connection; `readLine` is undefined once the peer closed. */
 export interface BridgeConnection {
@@ -63,13 +61,9 @@ export async function runExchange({
     return failed("PADE refused the bridge token");
   }
 
-  const greeting = parseGreeting(greetingLine);
-  if (greeting.kind === PadeGreetingKind.VERSION_MISMATCH) {
-    return failed(`PADE speaks bridge protocol ${greeting.protocolVersion}, this extension ${PROTOCOL_VERSION}`);
-  }
-
-  if (greeting.kind === PadeGreetingKind.UNREADABLE) {
-    return failed("PADE sent an unreadable greeting");
+  const problem = greetingProblem(greetingLine);
+  if (problem !== undefined) {
+    return failed(problem);
   }
 
   await connection.write(
@@ -95,7 +89,7 @@ export const PreparedReplyKind = {
   REFUSED: "refused"
 } as const;
 
-export type PreparedReply =
+type PreparedReply =
   | {
       readonly kind: typeof PreparedReplyKind.READY;
       readonly text: string;
@@ -105,37 +99,32 @@ export type PreparedReply =
       readonly outcome: PadeReplyOutcome;
     };
 
+function refused(message: string) {
+  return {
+    kind: PreparedReplyKind.REFUSED,
+    outcome: failed(message)
+  } satisfies PreparedReply;
+}
+
 /** The text PADE accepts for `text`, or why it will not be sent. */
 export function prepareReply({ link, text, isWindows }: { link: BridgeLink; text: string; isWindows: boolean }) {
   const sanitized = sanitize(text);
   if (sanitized === "") {
-    return {
-      kind: PreparedReplyKind.REFUSED,
-      outcome: failed("The reply is empty")
-    } satisfies PreparedReply;
+    return refused("The reply is empty");
   }
 
   if (!isWithinSizeLimit(sanitized)) {
-    return {
-      kind: PreparedReplyKind.REFUSED,
-      outcome: failed("The reply is longer than PADE accepts")
-    } satisfies PreparedReply;
+    return refused("The reply is longer than PADE accepts");
   }
 
-  if (
-    !isBridgeEndpoint({
-      endpoint: link.endpoint,
-      isWindows
-    })
-  ) {
-    return {
-      kind: PreparedReplyKind.REFUSED,
-      outcome: failed("The PADE bridge endpoint is not one PADE creates")
-    } satisfies PreparedReply;
-  }
-
-  return {
-    kind: PreparedReplyKind.READY,
-    text: sanitized
-  } satisfies PreparedReply;
+  const isPadeEndpoint = isBridgeEndpoint({
+    endpoint: link.endpoint,
+    isWindows
+  });
+  return isPadeEndpoint
+    ? ({
+        kind: PreparedReplyKind.READY,
+        text: sanitized
+      } satisfies PreparedReply)
+    : refused("The PADE bridge endpoint is not one PADE creates");
 }

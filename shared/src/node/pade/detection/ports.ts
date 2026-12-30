@@ -15,7 +15,7 @@ export interface PadeProcessView {
   hasPadeAncestor(): boolean;
 }
 
-export interface DetectionEnvironment {
+interface DetectionEnvironment {
   readonly variables: Readonly<Record<string, string | undefined>>;
   readonly home: string;
   readonly isWindows: boolean;

@@ -15,9 +15,9 @@ import {
   ownerOf,
   parseCodexRollout,
   parseCopilotWorkspaceCwd,
-  parseModelState
+  parseModelState,
+  TranscriptOwnerKind
 } from "./records.ts";
-import { TranscriptOwnerKind } from "./records.ts";
 
 const COPILOT_WORKSPACE = [".copilot", "session-state"] as const;
 
@@ -79,7 +79,7 @@ async function modelStateRecord({
     stores
   });
   const annotation = activeOf(state);
-  switch (owner.kind) {
+  switch (owner?.kind) {
     case TranscriptOwnerKind.CLAUDE: {
       const id = state.agentSession ?? sessionId(path.win32.parse(file).name);
       const isThisProject = isClaudeProjectOf({
@@ -105,16 +105,12 @@ async function modelStateRecord({
         lastActive,
         isCaseInsensitive: stores.isCaseInsensitive
       });
-      return (
-        record === undefined
-          ? undefined
-          : {
-              ...record,
-              ...annotation
-            }
-      ) satisfies PadeSessionRecord | undefined;
+      return (record && {
+        ...record,
+        ...annotation
+      }) satisfies PadeSessionRecord | undefined;
     }
-    case TranscriptOwnerKind.UNKNOWN:
+    case undefined:
       return undefined;
   }
 }

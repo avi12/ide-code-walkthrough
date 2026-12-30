@@ -58,6 +58,14 @@ describe("records", () => {
     isCaseInsensitive: true
   };
 
+  it("a hook sink state file yields the model and effort the session answers with", () => {
+    expect(parseModelState('{"transcript":"t","model":"claude-sonnet-5-5","effort":"low"}')?.active).toEqual({
+      model: "claude-sonnet-5-5",
+      effort: "low"
+    });
+    expect(parseModelState('{"transcript":"t"}')?.active).toBeUndefined();
+  });
+
   it("a hook sink state file yields its transcript and agent session", () => {
     const text = JSON.stringify({
       model: "claude-opus-5-5",
@@ -90,8 +98,8 @@ describe("records", () => {
       stores
     });
 
-    expect(owner.kind).toBe("claude");
-    const projectName = owner.kind === "claude" ? owner.projectName : "";
+    expect(owner?.kind).toBe("claude");
+    const projectName = owner?.kind === "claude" ? owner.projectName : "";
     expect(
       isClaudeProjectOf({
         projectName,
@@ -106,27 +114,17 @@ describe("records", () => {
     ).toBe(false);
   });
 
-  it("a Codex rollout and a stray file are told apart", () => {
-    const rollout = "C:\\Users\\me\\.codex\\sessions\\2026\\11\\10\\rollout-2026-11-10T11-00-46-01a1.jsonl";
-
+  it.each([
+    ["C:\\Users\\me\\.codex\\sessions\\2026\\11\\10\\rollout-2026-11-10T11-00-46-01a1.jsonl", { kind: "codex" }],
+    ["C:\\temp\\x.jsonl", undefined],
+    ["C:\\Users\\me\\.claude\\projects\\x.jsonl", undefined]
+  ])("a Codex rollout and a stray file are told apart: %s", (transcript, owner) => {
     expect(
       ownerOf({
-        transcript: rollout,
+        transcript,
         stores
       })
-    ).toEqual({ kind: "codex" });
-    expect(
-      ownerOf({
-        transcript: "C:\\temp\\x.jsonl",
-        stores
-      })
-    ).toEqual({ kind: "unknown" });
-    expect(
-      ownerOf({
-        transcript: "C:\\Users\\me\\.claude\\projects\\x.jsonl",
-        stores
-      })
-    ).toEqual({ kind: "unknown" });
+    ).toEqual(owner);
   });
 
   it("an interactive Codex rollout yields its id and cwd", () => {

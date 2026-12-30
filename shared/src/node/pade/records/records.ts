@@ -11,7 +11,7 @@ import { lenientObject, optionalNonBlankSchema } from "@/shared/src/node/stream-
 import { modelId, sessionId } from "@/shared/src/walkthrough/model/brands.ts";
 
 /** What PADE's hook sink recorded about one agent session; the fields the editor reads. */
-export interface PadeModelState {
+interface PadeModelState {
   readonly transcript: string | undefined;
   readonly agentSession: SessionId | undefined;
   readonly active?: ActiveModel;
@@ -19,21 +19,19 @@ export interface PadeModelState {
 
 export const TranscriptOwnerKind = {
   CLAUDE: "claude",
-  CODEX: "codex",
-  UNKNOWN: "unknown"
+  CODEX: "codex"
 } as const;
 
 /** Which agent's store a transcript path lies in, and for Claude the project folder it sits under. */
-export type TranscriptOwner =
+type TranscriptOwner =
   | {
       readonly kind: typeof TranscriptOwnerKind.CLAUDE;
       readonly projectName: string;
     }
-  | { readonly kind: typeof TranscriptOwnerKind.CODEX }
-  | { readonly kind: typeof TranscriptOwnerKind.UNKNOWN };
+  | { readonly kind: typeof TranscriptOwnerKind.CODEX };
 
 /** The `session_meta` first line of a Codex rollout. A `codex exec` oneshot is not interactive and never resumed. */
-export interface CodexRollout {
+interface CodexRollout {
   readonly sessionId: SessionId;
   readonly cwd: string;
   readonly isInteractive: boolean;
@@ -41,7 +39,6 @@ export interface CodexRollout {
 
 const EXEC_SOURCE = "exec";
 const COPILOT_CWD_KEY = "cwd:";
-const YAML_QUOTES = new Set(['"', "'"]);
 
 const modelStateSchema = z.object({
   model: optionalNonBlankSchema,
@@ -90,6 +87,7 @@ export function parseModelState(text: string) {
   } satisfies PadeModelState | undefined;
 }
 
+/** Undefined for a transcript outside both stores. */
 export function ownerOf({ transcript, stores }: { transcript: string; stores: AgentStores }) {
   function comparable(path: string) {
     return comparablePath({
@@ -105,7 +103,7 @@ export function ownerOf({ transcript, stores }: { transcript: string; stores: Ag
   }
 
   if (!path.startsWith(claudeRoot)) {
-    return { kind: TranscriptOwnerKind.UNKNOWN } satisfies TranscriptOwner;
+    return undefined;
   }
 
   const rest = path.slice(claudeRoot.length);
@@ -117,8 +115,8 @@ export function ownerOf({ transcript, stores }: { transcript: string; stores: Ag
           kind: TranscriptOwnerKind.CLAUDE,
           projectName
         }
-      : { kind: TranscriptOwnerKind.UNKNOWN }
-  ) satisfies TranscriptOwner;
+      : undefined
+  ) satisfies TranscriptOwner | undefined;
 }
 
 /** Whether a Claude project folder name (as `ownerOf` read it, maybe lowercased) is `projectRoot`'s. */
@@ -145,21 +143,15 @@ export function parseCodexRollout(firstLine: string) {
   } satisfies CodexRollout | undefined;
 }
 
-function stripQuotes(text: string) {
-  let start = 0;
-  let end = text.length;
-  while (start < end && YAML_QUOTES.has(text.charAt(start))) {
-    start += 1;
-  }
-  while (end > start && YAML_QUOTES.has(text.charAt(end - 1))) {
-    end -= 1;
-  }
-  return text.slice(start, end);
-}
-
 /** The `cwd:` of a Copilot `session-state/<id>/workspace.yaml`. */
 export function parseCopilotWorkspaceCwd(yaml: string) {
   const line = yaml.split(/\r?\n/).find(candidate => candidate.startsWith(COPILOT_CWD_KEY));
-  const cwd = line === undefined ? "" : stripQuotes(line.slice(COPILOT_CWD_KEY.length).trim());
+  const cwd =
+    line === undefined
+      ? ""
+      : line
+          .slice(COPILOT_CWD_KEY.length)
+          .trim()
+          .replaceAll(/^["']+|["']+$/g, "");
   return cwd === "" ? undefined : cwd;
 }

@@ -3,9 +3,9 @@
 import { isBridgeEndpoint, parseBridgeFile } from "@/shared/src/node/pade/bridge/bridge-protocol.ts";
 import { decideLink } from "@/shared/src/node/pade/bridge/link-decision.ts";
 import { copilotRecord, modelStateRecords } from "@/shared/src/node/pade/records/session-records.ts";
-import type { BridgeCandidate, DetectionFacts } from "@/shared/src/node/pade/types.ts";
+import type { BridgeCandidate } from "@/shared/src/node/pade/types.ts";
 
-import { agentStores, dataDirectory, environmentConversationId, launchEvidence } from "./environment.ts";
+import { agentStores, dataDirectory, environmentConversationId, isLaunchedByPade } from "./environment.ts";
 import { isSamePath } from "./paths.ts";
 import type { DetectionPorts } from "./ports.ts";
 
@@ -19,15 +19,12 @@ export function bridgeDirectory(ports: Pick<DetectionPorts, "files" | "environme
 }
 
 /** The discovery files that offer a bridge into a session of this project. */
-async function bridgeCandidates({
-  ports,
-  directory,
-  projectRoot
-}: {
-  ports: DetectionPorts;
-  directory: string;
-  projectRoot: string;
-}) {
+async function bridgeCandidates({ ports, projectRoot }: { ports: DetectionPorts; projectRoot: string }) {
+  const directory = bridgeDirectory(ports);
+  if (directory === undefined) {
+    return [];
+  }
+
   const { files, processes, environment } = ports;
   const { isWindows } = environment;
   const candidates: BridgeCandidate[] = [];
@@ -55,9 +52,9 @@ async function bridgeCandidates({
   return candidates;
 }
 
-async function detectionFacts({ ports, projectRoot }: { ports: DetectionPorts; projectRoot: string }) {
+/** The PADE session this project was opened from, or undefined when PADE did not start the editor. */
+export async function detectPadeSession({ ports, projectRoot }: { ports: DetectionPorts; projectRoot: string }) {
   const data = dataDirectory(ports);
-  const bridges = bridgeDirectory(ports);
   const conversation = environmentConversationId(ports);
   const recorded =
     data === undefined
@@ -76,31 +73,17 @@ async function detectionFacts({ ports, projectRoot }: { ports: DetectionPorts; p
           conversation,
           projectRoot
         });
-  return {
-    bridges:
-      bridges === undefined
-        ? []
-        : await bridgeCandidates({
-            ports,
-            directory: bridges,
-            projectRoot
-          }),
+  return decideLink({
+    bridges: await bridgeCandidates({
+      ports,
+      projectRoot
+    }),
     conversationFromEnvironment: conversation,
-    launchEvidence: launchEvidence({
+    isLaunchedByPade: isLaunchedByPade({
       ports,
       data
     }),
     records: copilot === undefined ? recorded : [...recorded, copilot],
     now: ports.environment.now()
-  } satisfies DetectionFacts;
-}
-
-/** The PADE session this project was opened from, or undefined when PADE did not start the editor. */
-export async function detectPadeSession({ ports, projectRoot }: { ports: DetectionPorts; projectRoot: string }) {
-  return decideLink(
-    await detectionFacts({
-      ports,
-      projectRoot
-    })
-  );
+  });
 }

@@ -1,5 +1,4 @@
 import type { AgentStores } from "@/shared/src/node/pade/types.ts";
-import { LaunchEvidence } from "@/shared/src/node/pade/types.ts";
 // What the editor's environment says: where PADE and the agents keep their files, and whether PADE started it.
 import { nonBlank } from "@/shared/src/text.ts";
 import { sessionId } from "@/shared/src/walkthrough/model/brands.ts";
@@ -76,26 +75,13 @@ function isPadeWebview({ ports, data }: { ports: DetectionPorts; data: string })
   return comparable(webview).startsWith(`${comparable(files.join(data, WEBVIEW_FOLDER))}/`);
 }
 
-/** What says this editor process itself was started by PADE. */
-export function launchEvidence({ ports, data }: { ports: DetectionPorts; data: string | undefined }) {
-  const evidence = new Set<LaunchEvidence>();
-  if (environmentConversationId(ports) !== undefined) {
-    evidence.add(LaunchEvidence.AGENT_TERMINAL_ENVIRONMENT);
-  }
-
+/** Whether PADE started this editor process itself. */
+export function isLaunchedByPade({ ports, data }: { ports: DetectionPorts; data: string | undefined }) {
   const isInPadeWebview =
     data !== undefined &&
     isPadeWebview({
       ports,
       data
     });
-  if (isInPadeWebview) {
-    evidence.add(LaunchEvidence.PADE_APP_ENVIRONMENT);
-  }
-
-  if (ports.processes.hasPadeAncestor()) {
-    evidence.add(LaunchEvidence.PADE_ANCESTOR);
-  }
-
-  return evidence;
+  return environmentConversationId(ports) !== undefined || isInPadeWebview || ports.processes.hasPadeAncestor();
 }

@@ -1,21 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { AgentId } from "@/shared/src/agent-contract.ts";
+import { brand } from "@/shared/src/brand.ts";
+import type { SessionId } from "@/shared/src/model.ts";
 import { ago, HOUR, now } from "@/shared/src/node/pade/pade-test-support.ts";
 import { padeEndpoint, padeSessionId, PadeToken } from "@/shared/src/node/pade/types.ts";
 import type { BridgeCandidate, DetectionFacts, EpochMillis, PadeSessionRecord } from "@/shared/src/node/pade/types.ts";
-import { sessionId } from "@/shared/src/walkthrough/model/brands.ts";
 
 import { decideLink, RECORD_RETENTION_MS } from "./link-decision.ts";
-
-function id(text: string) {
-  const value = sessionId(text);
-  if (value === undefined) {
-    throw new Error("blank id");
-  }
-
-  return value;
-}
 
 const MINUTE = 60_000;
 const DAY = 24 * HOUR;
@@ -24,7 +16,7 @@ describe("link decision", () => {
   const nothing: DetectionFacts = {
     bridges: [],
     conversationFromEnvironment: undefined,
-    launchEvidence: new Set(),
+    isLaunchedByPade: false,
     records: [],
     now
   };
@@ -45,7 +37,7 @@ describe("link decision", () => {
         processId: 1,
         session: padeSessionId(session),
         agent: "codex",
-        conversationId: id(`conversation-${session}`),
+        conversationId: brand<SessionId>(`conversation-${session}`),
         updatedAt
       },
       isWriterAlive
@@ -53,7 +45,7 @@ describe("link decision", () => {
   }
   function record({ name, age, agent = "claude" }: { name: string; age: number; agent?: AgentId }) {
     return {
-      conversationId: id(name),
+      conversationId: brand<SessionId>(name),
       agent,
       lastActive: ago(age)
     } satisfies PadeSessionRecord;
@@ -80,7 +72,7 @@ describe("link decision", () => {
   it("the newest live bridge wins over everything", () => {
     const link = decideLink({
       ...nothing,
-      launchEvidence: new Set(["padeAncestor"]),
+      isLaunchedByPade: true,
       bridges: [
         bridge({
           session: "old",
@@ -98,7 +90,7 @@ describe("link decision", () => {
           isWriterAlive: false
         })
       ],
-      conversationFromEnvironment: id("a"),
+      conversationFromEnvironment: brand<SessionId>("a"),
       records: [
         record({
           name: "a",
@@ -113,8 +105,8 @@ describe("link decision", () => {
   it("the agent terminal the editor started from is resumed", () => {
     const link = decideLink({
       ...nothing,
-      conversationFromEnvironment: id("a"),
-      launchEvidence: new Set(["agentTerminalEnvironment"]),
+      conversationFromEnvironment: brand<SessionId>("a"),
+      isLaunchedByPade: true,
       records: [
         record({
           name: "a",
@@ -137,8 +129,8 @@ describe("link decision", () => {
   it("an agent terminal of another project falls back to this project's newest record", () => {
     const link = decideLink({
       ...nothing,
-      conversationFromEnvironment: id("elsewhere"),
-      launchEvidence: new Set(["agentTerminalEnvironment"]),
+      conversationFromEnvironment: brand<SessionId>("elsewhere"),
+      isLaunchedByPade: true,
       records: [
         record({
           name: "b",
@@ -157,7 +149,7 @@ describe("link decision", () => {
   it("a bridge whose PADE quit resumes its conversation", () => {
     const link = decideLink({
       ...nothing,
-      launchEvidence: new Set(["padeAncestor"]),
+      isLaunchedByPade: true,
       bridges: [
         bridge({
           session: "dead",
@@ -194,7 +186,7 @@ describe("link decision", () => {
   it("a PADE launched editor resumes the newest record within retention", () => {
     const link = decideLink({
       ...nothing,
-      launchEvidence: new Set(["padeAppEnvironment"]),
+      isLaunchedByPade: true,
       records: [
         record({
           name: "older",
@@ -244,7 +236,7 @@ describe("link decision", () => {
           isWriterAlive: false
         })
       ],
-      conversationFromEnvironment: sessionId("a"),
+      conversationFromEnvironment: brand<SessionId>("a"),
       records: [
         record({
           name: "a",

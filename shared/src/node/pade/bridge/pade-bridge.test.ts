@@ -7,13 +7,13 @@ import { createLineSplitter, prepareReply, runExchange } from "./bridge-exchange
 import type { BridgeConnection } from "./bridge-exchange.ts";
 import {
   FAILURE_DESCRIPTIONS,
+  greetingProblem,
   helloLine,
   isBridgeEndpoint,
   isWithinSizeLimit,
   MAXIMUM_LINE_BYTES,
   MAXIMUM_TEXT_BYTES,
   parseBridgeFile,
-  parseGreeting,
   parseSubmitReply,
   sanitize,
   submitLine
@@ -64,47 +64,39 @@ describe("bridge protocol", () => {
     });
   });
 
-  it("greetings parse into their kinds", () => {
-    expect(parseGreeting('{"type":"welcome","protocolVersion":1}')).toEqual({ kind: "welcome" });
-    expect(parseGreeting('{"type":"versionMismatch","protocolVersion":2}')).toEqual({
-      kind: "versionMismatch",
-      protocolVersion: 2
-    });
-    expect(parseGreeting('{"type":"welcome","protocolVersion":2}')).toEqual({ kind: "unreadable" });
-    expect(parseGreeting("busy")).toEqual({ kind: "unreadable" });
+  it.each([
+    ['{"type":"welcome","protocolVersion":1}', undefined],
+    ['{"type":"versionMismatch","protocolVersion":2}', "PADE speaks bridge protocol 2, this extension 1"],
+    ['{"type":"welcome","protocolVersion":2}', "PADE sent an unreadable greeting"],
+    ["busy", "PADE sent an unreadable greeting"]
+  ])("the greeting %s leaves the problem %s", (greeting, problem) => {
+    expect(greetingProblem(greeting)).toBe(problem);
   });
 
-  it("submit replies map to outcomes", () => {
+  it.each([
+    ['{"type":"delivered","requestId":4}', { kind: "delivered" }],
+    ['{"type":"sessionGone","requestId":4}', { kind: "sessionGone" }],
+    [
+      '{"type":"failed","requestId":4,"reason":"tooLarge"}',
+      {
+        kind: "failed",
+        message: FAILURE_DESCRIPTIONS.tooLarge
+      }
+    ],
+    [
+      '{"type":"delivered","requestId":5}',
+      {
+        kind: "failed",
+        message: "PADE answered another request"
+      }
+    ]
+  ])("the answer %s to request 4 is an outcome", (text, outcome) => {
     expect(
       parseSubmitReply({
-        text: '{"type":"delivered","requestId":4}',
+        text,
         requestId: 4
       })
-    ).toEqual({ kind: "delivered" });
-    expect(
-      parseSubmitReply({
-        text: '{"type":"sessionGone","requestId":4}',
-        requestId: 4
-      })
-    ).toEqual({ kind: "sessionGone" });
-    expect(
-      parseSubmitReply({
-        text: '{"type":"failed","requestId":4,"reason":"tooLarge"}',
-        requestId: 4
-      })
-    ).toEqual({
-      kind: "failed",
-      message: FAILURE_DESCRIPTIONS.tooLarge
-    });
-  });
-
-  it("a reply to another request is a failure", () => {
-    expect(
-      parseSubmitReply({
-        text: '{"type":"delivered","requestId":5}',
-        requestId: 4
-      }).kind
-    ).toBe("failed");
+    ).toEqual(outcome);
   });
 
   it("sanitizing keeps newlines and tabs and drops control characters", () => {
@@ -147,31 +139,18 @@ describe("bridge protocol", () => {
     expect(parseBridgeFile(bridgeFile.replace('"agent":"claude"', '"agent":"muse"'))?.agent).toBeUndefined();
   });
 
-  it("only PADE's own pipe names are endpoints", () => {
+  it.each([
+    ["\\\\.\\pipe\\pade-ide-bridge-4d9d378c", true, true],
+    ["\\\\.\\pipe\\pade-pty-host-4d9d", true, false],
+    ["\\\\.\\pipe\\pade-ide-bridge-..\\x", true, false],
+    ["/home/me/.pade/ide-bridge/b.sock", false, true]
+  ])("only PADE's own names are endpoints: %s", (endpoint, isWindows, isPade) => {
     expect(
       isBridgeEndpoint({
-        endpoint: padeEndpoint("\\\\.\\pipe\\pade-ide-bridge-4d9d378c"),
-        isWindows: true
+        endpoint: padeEndpoint(endpoint),
+        isWindows
       })
-    ).toBe(true);
-    expect(
-      isBridgeEndpoint({
-        endpoint: padeEndpoint("\\\\.\\pipe\\pade-pty-host-4d9d"),
-        isWindows: true
-      })
-    ).toBe(false);
-    expect(
-      isBridgeEndpoint({
-        endpoint: padeEndpoint("\\\\.\\pipe\\pade-ide-bridge-..\\x"),
-        isWindows: true
-      })
-    ).toBe(false);
-    expect(
-      isBridgeEndpoint({
-        endpoint: padeEndpoint("/home/me/.pade/ide-bridge/b.sock"),
-        isWindows: false
-      })
-    ).toBe(true);
+    ).toBe(isPade);
   });
 });
 
@@ -254,31 +233,34 @@ describe("bridge exchange", () => {
     expect(splitter.push(Buffer.from("1}\r\n{}\n"))).toEqual(['{"a":1}', "{}"]);
   });
 
-  it("an empty or oversize reply is refused before connecting", () => {
+  it.each([
+    [link, " \u0007 ", "The reply is empty"],
+    [link, "a".repeat(MAXIMUM_TEXT_BYTES + 1), "The reply is longer than PADE accepts"],
+    [
+      {
+        ...link,
+        endpoint: padeEndpoint("\\\\.\\pipe\\other")
+      },
+      "hi",
+      "The PADE bridge endpoint is not one PADE creates"
+    ]
+  ])("a reply PADE would not take is refused before connecting (case %#)", (target, text, message) => {
     expect(
       prepareReply({
-        link,
-        text: " \u0007 ",
+        link: target,
+        text,
         isWindows: true
-      }).kind
-    ).toBe("refused");
-    expect(
-      prepareReply({
-        link,
-        text: "a".repeat(MAXIMUM_TEXT_BYTES + 1),
-        isWindows: true
-      }).kind
-    ).toBe("refused");
-    expect(
-      prepareReply({
-        link: {
-          ...link,
-          endpoint: padeEndpoint("\\\\.\\pipe\\other")
-        },
-        text: "hi",
-        isWindows: true
-      }).kind
-    ).toBe("refused");
+      })
+    ).toEqual({
+      kind: "refused",
+      outcome: {
+        kind: "failed",
+        message
+      }
+    });
+  });
+
+  it("a reply PADE takes is ready to send", () => {
     expect(
       prepareReply({
         link,

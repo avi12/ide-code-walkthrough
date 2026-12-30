@@ -2,11 +2,11 @@ import { z } from "zod";
 
 import type { AgentId, Effort } from "@/shared/src/agent-contract.ts";
 import { brand } from "@/shared/src/brand.ts";
+import type { Brand } from "@/shared/src/brand.ts";
 import type { ModelId, SessionId } from "@/shared/src/model.ts";
 
 /** Milliseconds since the Unix epoch. */
-export const epochMillisSchema = z.number().brand<"EpochMillis">();
-export type EpochMillis = z.infer<typeof epochMillisSchema>;
+export type EpochMillis = Brand<number, "EpochMillis">;
 export function epochMillis(value: number) {
   return brand<EpochMillis>(value);
 }
@@ -137,20 +137,12 @@ export interface BridgeCandidate {
   readonly isWriterAlive: boolean;
 }
 
-/** What says this editor process itself was started by PADE (it says nothing about which project). */
-export const LaunchEvidence = {
-  AGENT_TERMINAL_ENVIRONMENT: "agentTerminalEnvironment",
-  PADE_APP_ENVIRONMENT: "padeAppEnvironment",
-  PADE_ANCESTOR: "padeAncestor"
-} as const;
-
-export type LaunchEvidence = (typeof LaunchEvidence)[keyof typeof LaunchEvidence];
-
 /** Everything detection looked at, already narrowed to the project. */
 export interface DetectionFacts {
   readonly bridges: readonly BridgeCandidate[];
   readonly conversationFromEnvironment: SessionId | undefined;
-  readonly launchEvidence: ReadonlySet<LaunchEvidence>;
+  /** Whether PADE started this editor process itself (it says nothing about which project). */
+  readonly isLaunchedByPade: boolean;
   readonly records: readonly PadeSessionRecord[];
   readonly now: EpochMillis;
 }

@@ -1,7 +1,7 @@
 // Which processes are PADE's, read from a process table. Pure: the table comes from the operating system.
-import { fileNameOf, isPadeExecutable } from "./paths.ts";
+import { isPadeExecutable } from "./paths.ts";
 
-export interface ProcessEntry {
+interface ProcessEntry {
   readonly pid: number;
   readonly parentPid: number;
   readonly name: string;
@@ -13,26 +13,20 @@ const MAXIMUM_ANCESTORS = 16;
 const PS_LINE = /^\s*(\d+)\s+(\d+)\s+(.+?)\s*$/;
 const CSV_LINE = /^"(\d+)","(\d+)","(.*)"$/;
 
-function tableOf(entries: readonly ProcessEntry[]) {
-  return new Map(entries.map(entry => [entry.pid, entry]));
-}
-
 function parseLines({ text, pattern }: { text: string; pattern: RegExp }) {
-  return tableOf(
-    text.split(/\r?\n/).flatMap(row => {
-      const match = pattern.exec(row);
-      const [, pid, parentPid, name] = match ?? [];
-      return pid === undefined || parentPid === undefined || name === undefined
-        ? []
-        : [
-            {
-              pid: Number(pid),
-              parentPid: Number(parentPid),
-              name
-            }
-          ];
-    })
-  );
+  const entries = text.split(/\r?\n/).flatMap(row => {
+    const [, pid, parentPid, name] = pattern.exec(row) ?? [];
+    return pid === undefined || parentPid === undefined || name === undefined
+      ? []
+      : [
+          {
+            pid: Number(pid),
+            parentPid: Number(parentPid),
+            name
+          } satisfies ProcessEntry
+        ];
+  });
+  return new Map(entries.map(entry => [entry.pid, entry])) satisfies ProcessTable;
 }
 
 /** `ps -A -o pid=,ppid=,comm=` output. */
@@ -52,7 +46,7 @@ export function parseCsvTable(text: string) {
 }
 
 function isPade(entry: ProcessEntry) {
-  return isPadeExecutable(fileNameOf(entry.name));
+  return isPadeExecutable(entry.name.split(/[\\/]/).at(-1) ?? "");
 }
 
 /** Whether the PADE that wrote a discovery file still runs: a reused pid running anything else does not count. */

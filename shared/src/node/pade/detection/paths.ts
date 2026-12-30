@@ -5,7 +5,6 @@ const MAXIMUM_PROJECT_NAME = 200;
 const BASE_36 = 36;
 const SEPARATOR = "-";
 const PADE_EXECUTABLE = /^(pade(-\d+(\.\d+)*)?|pade-pty-host-[0-9a-f]+)(\.exe)?$/;
-const ASCII_LETTER_OR_DIGIT = /[a-zA-Z0-9]/;
 
 /** Forward slashes, no trailing slash, lowercased when the file system ignores case. */
 export function comparablePath({ path, isCaseInsensitive }: { path: string; isCaseInsensitive: boolean }) {
@@ -50,12 +49,7 @@ function javaStringHash(text: string) {
  * base-36 Java string hash of the path.
  */
 export function claudeProjectName(path: string) {
-  let encoded = "";
-  for (let index = 0; index < path.length; index += 1) {
-    const unit = path.charAt(index);
-    encoded += ASCII_LETTER_OR_DIGIT.test(unit) ? unit : SEPARATOR;
-  }
-
+  const encoded = path.replaceAll(/[^a-zA-Z0-9]/g, SEPARATOR);
   if (encoded.length <= MAXIMUM_PROJECT_NAME) {
     return encoded;
   }
@@ -67,8 +61,4 @@ export function claudeProjectName(path: string) {
 /** `pade.exe` (installed or dev), the portable `PADE-<version>.exe`, or the PTY host's `pade-pty-host-<build>` copy. */
 export function isPadeExecutable(fileName: string) {
   return PADE_EXECUTABLE.test(fileName.toLowerCase());
-}
-
-export function fileNameOf(command: string) {
-  return command.slice(Math.max(command.lastIndexOf("\\"), command.lastIndexOf("/")) + 1);
 }
