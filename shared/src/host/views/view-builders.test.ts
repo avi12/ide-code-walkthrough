@@ -8,7 +8,10 @@ import { EMPTY_SNAPSHOT } from "@/shared/src/session/index.ts";
 import { chatViewOf } from "./view-builders.ts";
 import type { ChatChoices } from "./view-builders.ts";
 
-const agentCatalog = createAgentCatalog({ listed: () => [] });
+const agentCatalog = createAgentCatalog({
+  listed: () => [],
+  defaultOf: () => undefined
+});
 
 const baseChoices: ChatChoices = {
   choice: {
@@ -16,8 +19,14 @@ const baseChoices: ChatChoices = {
   },
   modelOf: () => undefined,
   effortOf: () => undefined,
+  baseUrlOf: () => undefined,
   recents: [],
-  isMicEnabled: false
+  isMicEnabled: false,
+  canAddAgent: false,
+  canManageModels: false,
+  isAutoRegenerate: false,
+  padeStatus: null,
+  staleFrom: undefined
 };
 
 function view(choices: ChatChoices) {

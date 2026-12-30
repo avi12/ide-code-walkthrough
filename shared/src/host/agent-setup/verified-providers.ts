@@ -46,6 +46,3 @@ export function createVerifiedProviders(verify: typeof verifyProvider = verifyPr
     }
   };
 }
-
-/** The accepted keys: what `createVerifiedProviders` returns. */
-export type VerifiedProviders = ReturnType<typeof createVerifiedProviders>;

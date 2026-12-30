@@ -1,12 +1,12 @@
 // How a tool's answer is cut down to what the model is shown.
-import type { ToolLimits } from "@/shared/src/node/index.ts";
+import { DEFAULT_TOOL_LIMITS } from "@/shared/src/node/project-scope.ts";
 
 export function footer({ isShown, text }: { isShown: boolean; text: string }) {
   return isShown ? `\n${text}` : "";
 }
 
-export function cap({ text, limits }: { text: string; limits: ToolLimits }) {
-  const max = limits.maxResultLength;
+export function cap(text: string) {
+  const max = DEFAULT_TOOL_LIMITS.maxResultLength;
   return (
     text.slice(0, max) +
     footer({
@@ -16,7 +16,7 @@ export function cap({ text, limits }: { text: string; limits: ToolLimits }) {
   );
 }
 
-export function clip({ line, limits }: { line: string; limits: ToolLimits }) {
-  const max = limits.maxLineLength;
+export function clip(line: string) {
+  const max = DEFAULT_TOOL_LIMITS.maxLineLength;
   return line.length > max ? `${line.slice(0, max)}…` : line;
 }

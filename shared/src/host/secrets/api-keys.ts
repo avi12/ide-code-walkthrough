@@ -1,4 +1,5 @@
 import type { ApiProvider } from "@/shared/src/index.ts";
+import { nonBlank } from "@/shared/src/text.ts";
 
 /** The subset of `vscode.SecretStorage` the keys use. */
 export interface SecretVault {
@@ -15,21 +16,13 @@ export function secretNameOf(agent: ApiProvider["id"]) {
   return `${SECRET_PREFIX}${agent}`;
 }
 
-function presentOrUndefined(text: string | undefined) {
-  const trimmed = text?.trim();
-  return trimmed === undefined || trimmed === "" ? undefined : trimmed;
-}
 /** API keys live only in the vault; the provider's environment variable wins; nothing here logs or shows one. */
 export function createApiKeys({ vault, environment }: { vault: SecretVault; environment: EnvironmentVariables }) {
-  function fromEnvironment(provider: ApiProvider) {
-    return provider.keyVariable === undefined ? undefined : presentOrUndefined(environment[provider.keyVariable]);
-  }
-  async function fromVault(provider: ApiProvider) {
-    return presentOrUndefined(await vault.get(secretNameOf(provider.id)));
-  }
-
   return {
-    keyFor: async (provider: ApiProvider) => fromEnvironment(provider) ?? (await fromVault(provider)),
+    async keyFor({ id, keyVariable }: ApiProvider) {
+      const fromEnvironment = keyVariable === undefined ? undefined : nonBlank(environment[keyVariable]);
+      return (fromEnvironment ?? nonBlank(await vault.get(secretNameOf(id))))?.trim();
+    },
     async set({ provider, key }: { provider: ApiProvider; key: string }) {
       await vault.store(secretNameOf(provider.id), key.trim());
     },

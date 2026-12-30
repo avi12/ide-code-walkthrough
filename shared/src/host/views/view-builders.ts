@@ -2,7 +2,6 @@ import { canRequestChange } from "@/shared/src/chat/wording.ts";
 import type {
   AgentChoice,
   AgentId,
-  ChatTurn,
   Effort,
   ModelId,
   RecentSummary,
@@ -19,9 +18,7 @@ import type {
   ModelView,
   PadeStatus,
   StaleFromView,
-  StepLinkView,
   StepView,
-  TurnView,
   WalkthroughView
 } from "@/shared/src/protocol/index.ts";
 import {
@@ -42,7 +39,7 @@ export interface AgentCatalog {
   modelSuggestions(query: { agent: AgentId; baseUrl: string | undefined }): readonly ModelId[];
   modelName(query: { agent: AgentId; model: ModelId }): string;
   /** The name of the model the agent answers with when none is picked; undefined when that cannot be told. */
-  defaultModelName?(agent: AgentId, baseUrl: string | undefined): string | undefined;
+  defaultModelName(agent: AgentId, baseUrl: string | undefined): string | undefined;
   /** The levels `model` (undefined: the default one) can be asked at. */
   supportedEfforts(agent: AgentId, model?: ModelId): readonly Effort[];
   effortLabel(effort: Effort): string;
@@ -56,19 +53,27 @@ export interface ChatChoices {
   readonly modelOf: (agent: AgentId) => ModelId | undefined;
   readonly effortOf: (agent: AgentId) => Effort | undefined;
   /** The server address set for an agent, for those whose models are asked of it. */
-  readonly baseUrlOf?: (agent: AgentId) => string | undefined;
+  readonly baseUrlOf: (agent: AgentId) => string | undefined;
   readonly recents: readonly RecentSummary[];
   readonly isMicEnabled: boolean;
-  readonly canAddAgent?: boolean;
-  readonly canManageModels?: boolean;
-  readonly isAutoRegenerate?: boolean;
-  readonly padeStatus?: PadeStatus | null;
-  /** The earliest step whose code changed; absent means none did. */
-  readonly staleFrom?: StaleFromView | undefined;
+  readonly canAddAgent: boolean;
+  readonly canManageModels: boolean;
+  readonly isAutoRegenerate: boolean;
+  readonly padeStatus: PadeStatus | null;
+  /** The earliest step whose code changed; undefined when none did. */
+  readonly staleFrom: StaleFromView | undefined;
+}
+
+/** What a view is made from. */
+interface ViewSource {
+  readonly snapshot: SessionSnapshot;
+  readonly choices: ChatChoices;
+  readonly catalog: AgentCatalog;
 }
 
 const NO_MODEL = "" as const;
-export function locationOf(step: WalkthroughStep) {
+
+function locationOf(step: WalkthroughStep) {
   return `${step.file}:${step.lines.start}-${step.lines.end}`;
 }
 
@@ -96,15 +101,7 @@ function badgeOf(agent: AgentId) {
   return provider.isLocal ? AgentBadge.LOCAL : AgentBadge.KEY;
 }
 
-function modelViewOf({
-  snapshot,
-  choices,
-  catalog
-}: {
-  snapshot: SessionSnapshot;
-  choices: ChatChoices;
-  catalog: AgentCatalog;
-}) {
+function modelViewOf({ snapshot, choices, catalog }: ViewSource) {
   const resolved = snapshot.agent;
   if (resolved === undefined) {
     return null;
@@ -113,14 +110,14 @@ function modelViewOf({
   const icons: Record<string, string> = {};
 
   function optionOf({ agent, model }: { agent: AgentId; model: ModelId | typeof NO_MODEL }) {
-    const defaultName = model === NO_MODEL ? catalog.defaultModelName?.(agent, choices.baseUrlOf?.(agent)) : undefined;
-    const modelName =
-      model === NO_MODEL
-        ? NO_MODEL
-        : catalog.modelName({
-            agent,
-            model
-          });
+    const isAgentRow = model === NO_MODEL;
+    const defaultName = isAgentRow ? catalog.defaultModelName(agent, choices.baseUrlOf(agent)) : undefined;
+    const modelName = isAgentRow
+      ? NO_MODEL
+      : catalog.modelName({
+          agent,
+          model
+        });
     const logo = catalog.logoOf?.({
       agent,
       model,
@@ -130,7 +127,7 @@ function modelViewOf({
       icons[logo.id] = logo.dataUrl;
     }
 
-    const badge = model === NO_MODEL ? badgeOf(agent) : undefined;
+    const badge = isAgentRow ? badgeOf(agent) : undefined;
     return {
       ...(defaultName === undefined ? {} : { defaultName }),
       ...(logo === undefined ? {} : { icon: logo.id }),
@@ -145,7 +142,7 @@ function modelViewOf({
   const options = snapshot.offeredAgents.flatMap(agent => {
     const suggestions = catalog.modelSuggestions({
       agent,
-      baseUrl: choices.baseUrlOf?.(agent)
+      baseUrl: choices.baseUrlOf(agent)
     });
     return [NO_MODEL, ...suggestions].map(model =>
       optionOf({
@@ -174,21 +171,17 @@ function modelViewOf({
   } satisfies ModelView | null;
 }
 
-function effortViewOf({
-  agent,
-  choices,
-  catalog
-}: {
-  agent: AgentId | undefined;
-  choices: ChatChoices;
-  catalog: AgentCatalog;
-}) {
-  const levels = agent === undefined ? [] : catalog.supportedEfforts(agent, choices.modelOf(agent));
+function effortViewOf({ snapshot: { agent }, choices, catalog }: ViewSource) {
+  if (agent === undefined) {
+    return null;
+  }
+
+  const levels = catalog.supportedEfforts(agent, choices.modelOf(agent));
   if (levels.length === 0) {
     return null;
   }
 
-  const chosen = agent === undefined ? undefined : choices.effortOf(agent);
+  const chosen = choices.effortOf(agent);
   // A level picked for another model that this one lacks shows as the default
   const isOffered = chosen !== undefined && levels.includes(chosen);
   return {
@@ -200,58 +193,33 @@ function effortViewOf({
   } satisfies EffortView | null;
 }
 
-function stepLinkOf({ step, catalog }: { step: WalkthroughStep; catalog: AgentCatalog }) {
-  return {
-    title: step.title,
-    location: locationOf(step),
-    area: catalog.areaOf(step)
-  } satisfies StepLinkView;
-}
-
 function walkthroughViewOf({ walkthrough, catalog }: { walkthrough: Walkthrough; catalog: AgentCatalog }) {
   return {
     title: walkthrough.title,
     summary: walkthrough.summary,
-    steps: walkthrough.steps.map(step =>
-      stepLinkOf({
-        step,
-        catalog
-      })
-    )
+    steps: walkthrough.steps.map(step => ({
+      title: step.title,
+      location: locationOf(step),
+      area: catalog.areaOf(step)
+    }))
   } satisfies WalkthroughView;
 }
 
-function turnViewOf({ turn, catalog }: { turn: ChatTurn; catalog: AgentCatalog }) {
+export function chatViewOf(source: ViewSource) {
+  const { snapshot, choices, catalog } = source;
   return {
-    id: turn.id,
-    role: turn.role,
-    text: turn.text,
-    walkthrough:
-      turn.walkthrough === undefined
-        ? null
-        : walkthroughViewOf({
-            walkthrough: turn.walkthrough,
-            catalog
-          })
-  } satisfies TurnView;
-}
-
-export function chatViewOf({
-  snapshot,
-  choices,
-  catalog
-}: {
-  snapshot: SessionSnapshot;
-  choices: ChatChoices;
-  catalog: AgentCatalog;
-}) {
-  return {
-    turns: snapshot.turns.map(turn =>
-      turnViewOf({
-        turn,
-        catalog
-      })
-    ),
+    turns: snapshot.turns.map(({ id, role, text, walkthrough }) => ({
+      id,
+      role,
+      text,
+      walkthrough:
+        walkthrough === undefined
+          ? null
+          : walkthroughViewOf({
+              walkthrough,
+              catalog
+            })
+    })),
     cursor: snapshot.cursor ?? null,
     stepCount: stepCount(snapshot),
     currentStepTitle: currentStep(snapshot)?.title ?? null,
@@ -259,32 +227,19 @@ export function chatViewOf({
     progress: snapshot.progress ?? null,
     streamingText: snapshot.streamingText,
     agentName: snapshot.agent === undefined ? null : catalog.displayName(snapshot.agent),
-    model: modelViewOf({
-      snapshot,
-      choices,
-      catalog
-    }),
-    effort: effortViewOf({
-      agent: snapshot.agent,
-      choices,
-      catalog
-    }),
+    model: modelViewOf(source),
+    effort: effortViewOf(source),
     recents: choices.recents.map(recent => ({
       id: recent.id,
       title: recent.title,
       updatedAt: epochMilliseconds(recent.updatedAt),
       agentName: recent.agent === undefined ? null : catalog.displayName(recent.agent)
     })),
-    isAutoRegenerate: choices.isAutoRegenerate ?? false,
-    padeStatus: choices.padeStatus ?? null,
+    isAutoRegenerate: choices.isAutoRegenerate,
+    padeStatus: choices.padeStatus,
     isMicEnabled: choices.isMicEnabled,
     ...(choices.staleFrom === undefined ? {} : { staleFrom: choices.staleFrom })
   } satisfies ChatView;
-}
-
-export interface NarrationOptions {
-  readonly isEnabled: boolean;
-  readonly isAutoPlay: boolean;
 }
 
 /** Names the step on screen so late narration for an earlier step can be dropped. */
@@ -299,16 +254,15 @@ export function stepKeyOf(snapshot: SessionSnapshot) {
 }
 
 export function stepViewOf({
-  snapshot,
   narration,
-  catalog,
-  choices
-}: {
-  snapshot: SessionSnapshot;
-  narration: NarrationOptions;
-  catalog: AgentCatalog;
-  choices: ChatChoices;
+  ...source
+}: ViewSource & {
+  narration: {
+    readonly isEnabled: boolean;
+    readonly isAutoPlay: boolean;
+  };
 }) {
+  const { snapshot, choices, catalog } = source;
   const step = currentStep(snapshot);
   const key = stepKeyOf(snapshot);
   if (step === undefined || key === undefined || snapshot.cursor === undefined) {
@@ -317,7 +271,8 @@ export function stepViewOf({
 
   const { turn, stepIndex } = snapshot.cursor;
   const isAnswering = snapshot.answering?.turn === turn && snapshot.answering.stepIndex === stepIndex;
-  const isStale = choices.staleFrom?.turn === turn && choices.staleFrom.step === stepIndex;
+  const { staleFrom } = choices;
+  const isStale = staleFrom?.turn === turn && staleFrom.step === stepIndex;
   return {
     key,
     draft: draftKeyOf({
@@ -330,23 +285,15 @@ export function stepViewOf({
     mermaid: step.mermaid ?? null,
     location: locationOf(step),
     area: catalog.areaOf(step),
-    index: snapshot.cursor.stepIndex,
+    index: stepIndex,
     count: stepCount(snapshot),
     isNarrationEnabled: narration.isEnabled,
     isAutoPlay: narration.isAutoPlay,
     thread: step.thread ?? [],
     progress: isAnswering ? (snapshot.progress ?? null) : null,
-    model: modelViewOf({
-      snapshot,
-      choices,
-      catalog
-    }),
-    effort: effortViewOf({
-      agent: snapshot.agent,
-      choices,
-      catalog
-    }),
+    model: modelViewOf(source),
+    effort: effortViewOf(source),
     canRequestChange: canRequestChange(choices.padeStatus),
-    ...(isStale && choices.staleFrom !== undefined ? { staleFrom: choices.staleFrom } : {})
+    ...(isStale ? { staleFrom } : {})
   } satisfies StepView | undefined;
 }

@@ -123,6 +123,3 @@ export function createVoicePreview(ports: VoicePreviewPorts) {
     }
   };
 }
-
-/** A voice preview; see `createVoicePreview`. */
-export type VoicePreview = ReturnType<typeof createVoicePreview>;

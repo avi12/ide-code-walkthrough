@@ -7,7 +7,7 @@ import type { ChatSurface, StepSurface } from "@/shared/src/host/webview/surface
 import type { WalkthroughStep } from "@/shared/src/index.ts";
 import type { AgentRegistry, NarrationService } from "@/shared/src/node/index.ts";
 import type { ReliancePorts } from "@/shared/src/reliance/index.ts";
-import type { ConfigReader, ConfigWriter } from "@/shared/src/settings/index.ts";
+import type { ConfigStore } from "@/shared/src/settings/index.ts";
 
 /** What the actions' enabled and checked states follow. */
 export interface ContextState {
@@ -40,10 +40,7 @@ export interface HostPresenter {
 export interface HostPorts {
   /** The project folder, absolute with forward slashes. */
   readonly root: string | undefined;
-  readonly config: {
-    readonly reader: ConfigReader;
-    readonly writer: ConfigWriter;
-  };
+  readonly config: ConfigStore;
   readonly memento: KeyValueStore;
   readonly vault: SecretVault;
   readonly environment: EnvironmentVariables;

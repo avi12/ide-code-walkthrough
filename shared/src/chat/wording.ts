@@ -52,7 +52,6 @@ export const PICKER_COPY = {
   MODEL: "picker_model",
   EFFORT: "picker_effort",
   CURRENT: "picker_current",
-  DEFAULT_MODEL: "picker_default_model",
   OTHER_AGENTS: "picker_other_agents"
 } as const satisfies Record<string, MessageKey>;
 

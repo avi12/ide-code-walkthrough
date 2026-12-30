@@ -28,7 +28,7 @@ const DEFAULT_LEVEL: EffortLevel = {
 
 /** Highest first, because the menu opens upward and the default then ends up beside the button. */
 export function effortMenuLevels(effort: EffortView) {
-  return [...[...effort.levels].reverse(), DEFAULT_LEVEL] satisfies readonly EffortLevel[];
+  return [...effort.levels.toReversed(), DEFAULT_LEVEL] satisfies readonly EffortLevel[];
 }
 
 export function currentEffortLevel(effort: EffortView) {

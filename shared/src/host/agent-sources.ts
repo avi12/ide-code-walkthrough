@@ -43,7 +43,7 @@ export function createAgentSources({
   apiKeys,
   notifier,
   registry,
-  isAcpFromIde = false
+  isAcpFromIde
 }: {
   files: ProjectFiles | undefined;
   settings: () => WalkthroughSettings;
@@ -51,18 +51,14 @@ export function createAgentSources({
   notifier: HostPorts["notifier"];
   registry: AgentRegistry | undefined;
   /** The IDE's own ACP agents only; see `HostPorts.isAcpFromIde`. */
-  isAcpFromIde?: boolean;
+  isAcpFromIde: boolean;
 }) {
   const editorMemory = createConversationMemory();
   const verified = createVerifiedProviders();
   const copilotAccount = createCopilotAccount({ notifier });
   const copilotState = newMicrosoftCopilotState(copilotAccount.source);
 
-  const tools =
-    files &&
-    createProjectTools({
-      files
-    });
+  const tools = files && createProjectTools(files);
   /** The agent's backend where it is no command line tool; it reads the project with our tools. */
   function nonCliBackend(agent: string) {
     if (tools === undefined) {
@@ -157,6 +153,3 @@ export function createAgentSources({
     }
   };
 }
-
-/** The agents on offer: what `createAgentSources` returns. */
-export type AgentSources = ReturnType<typeof createAgentSources>;

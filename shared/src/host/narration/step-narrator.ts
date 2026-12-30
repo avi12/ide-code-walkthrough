@@ -1,7 +1,6 @@
-import type { ClipPlayback } from "@/shared/src/host/audio/host-clip-playback.ts";
 import { LoadOutcomeKind } from "@/shared/src/host/audio/host-clip-playback.ts";
+import type { HostPorts } from "@/shared/src/host/host-ports.ts";
 import { stepKeyOf } from "@/shared/src/host/views/view-builders.ts";
-import type { StepSurface } from "@/shared/src/host/webview/surfaces.ts";
 import { buildSubtitleSpans } from "@/shared/src/index.ts";
 import { SynthesisKind } from "@/shared/src/narration/speech/types.ts";
 import type { NarrationService } from "@/shared/src/node/index.ts";
@@ -10,27 +9,19 @@ import type { SessionSnapshot } from "@/shared/src/session/index.ts";
 import { currentStep } from "@/shared/src/session/index.ts";
 import type { WalkthroughSettings } from "@/shared/src/settings/index.ts";
 
-export interface StepNarratorOptions {
-  readonly narration: NarrationService;
-  readonly snapshot: () => SessionSnapshot;
-  readonly settings: () => WalkthroughSettings;
-  readonly surface: Pick<StepSurface, "showNarration" | "showNarrationFailed">;
-  readonly offHint: string;
-  readonly inform: (message: string) => void;
-  /** Where the audio plays when the host plays it; without it the step card gets the audio to play itself. */
-  readonly playback: ClipPlayback | undefined;
-}
-
 /** Turns the current step's narration into audio for the step card; says so when narration is off. */
 export async function narrateCurrentStep({
+  ports: { step: surface, hints, notifier, audio: playback },
   narration: service,
   snapshot,
-  settings,
-  surface,
-  offHint,
-  inform,
-  playback
-}: StepNarratorOptions) {
+  settings
+}: {
+  /** Without `audio`, the host's own playback, the step card gets the audio to play itself. */
+  ports: Pick<HostPorts, "step" | "hints" | "notifier" | "audio">;
+  narration: NarrationService;
+  snapshot: () => SessionSnapshot;
+  settings: () => WalkthroughSettings;
+}) {
   const step = currentStep(snapshot());
   const key = stepKeyOf(snapshot());
   const { narration } = settings();
@@ -39,7 +30,7 @@ export async function narrateCurrentStep({
   }
 
   if (!narration.isEnabled) {
-    inform(offHint);
+    notifier.info(hints.narrationOff);
     return;
   }
 

@@ -29,7 +29,7 @@ const STORE_KEY = "codeWalkthrough.recents";
 const isStoredChat = createGuard(storedChatSchema);
 
 /** The workspace's finished chats, newest first, kept in workspace state so they survive a restart. */
-export function createRecentChats({ store, now = Date.now }: { store: KeyValueStore; now?: () => number }) {
+export function createRecentChats(store: KeyValueStore) {
   function items() {
     const stored = store.get(STORE_KEY);
     return (Array.isArray(stored) ? stored.filter(isStoredChat) : []) satisfies readonly StoredChat[];
@@ -56,8 +56,6 @@ export function createRecentChats({ store, now = Date.now }: { store: KeyValueSt
 
       return {
         id,
-        title: item.title,
-        updatedAt: item.updatedAt,
         agent: parseAgentId(item.agent),
         sessionId: item.sessionId === "" ? undefined : sessionId(item.sessionId),
         turns: decoded.value
@@ -74,7 +72,7 @@ export function createRecentChats({ store, now = Date.now }: { store: KeyValueSt
       const entry: StoredChat = {
         id,
         title: titleOf(snapshot.turns),
-        updatedAt: now(),
+        updatedAt: Date.now(),
         agent: snapshot.agent ?? "",
         sessionId: session ?? "",
         turns: encodeChat(snapshot.turns)

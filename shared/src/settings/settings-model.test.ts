@@ -96,45 +96,18 @@ describe("clampRate", () => {
 });
 
 describe("withEntry", () => {
-  it("sets, replaces and removes one agent entry without touching the rest", () => {
-    expect(
-      withEntry({
-        current: {
-          claude: "opus"
-        },
-        agent: "codex",
-        value: "gpt-5"
-      })
-    ).toEqual({
-      claude: "opus",
-      codex: "gpt-5"
+  it.each([
+    ["adds an entry", '{"codex":"x"}', "opus", '{"codex":"x","claude":"opus"}'],
+    ["replaces an entry", '{"claude":"opus"}', "haiku", '{"claude":"haiku"}'],
+    ["removes an entry", '{"claude":"opus","codex":"x"}', undefined, '{"codex":"x"}'],
+    ["starts the map", undefined, "opus", '{"claude":"opus"}']
+  ])("%s without touching the rest", (_, stored, value, expected) => {
+    const changed = withEntry({
+      current: stored === undefined ? undefined : JSON.parse(stored),
+      agent: "claude",
+      value
     });
-    expect(
-      withEntry({
-        current: {
-          claude: "opus"
-        },
-        agent: "claude",
-        value: "haiku"
-      })
-    ).toEqual({ claude: "haiku" });
-    expect(
-      withEntry({
-        current: {
-          claude: "opus",
-          codex: "x"
-        },
-        agent: "claude",
-        value: undefined
-      })
-    ).toEqual({ codex: "x" });
-    expect(
-      withEntry({
-        current: undefined,
-        agent: "claude",
-        value: "opus"
-      })
-    ).toEqual({ claude: "opus" });
+    expect(changed).toEqual(JSON.parse(expected));
   });
 });
 
@@ -150,10 +123,13 @@ describe("the step's own choice", () => {
       }
     };
     const reader = readerOf(values);
-    const writer = {
-      update(key: ConfigKey, value: unknown) {
-        values[key] = value;
-        return Promise.resolve();
+    const config = {
+      reader,
+      writer: {
+        update(key: ConfigKey, value: unknown) {
+          values[key] = value;
+          return Promise.resolve();
+        }
       }
     };
     const claude = agentChoiceById("claude");
@@ -172,14 +148,12 @@ describe("the step's own choice", () => {
     expect(step().effort(claude.agent)).toBe("high");
 
     await chooseStepModel({
-      reader,
-      writer,
+      config,
       choice: claude,
       model: modelId("opus")
     });
     await chooseStepEffort({
-      reader,
-      writer,
+      config,
       agent: claude.agent,
       effort: undefined
     });

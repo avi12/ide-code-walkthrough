@@ -1,7 +1,6 @@
 // The parts a host is made of, built and wired to each other; what the host does with them is in `core-host.ts`.
 import { sharedEditorModels } from "@/shared/src/agent/editor-models/editor-models.ts";
 import { createAgentSources } from "@/shared/src/host/agent-sources.ts";
-import { createHostSession } from "@/shared/src/host/core/host-session.ts";
 import { createPromptFocus } from "@/shared/src/host/core/prompt-focus.ts";
 import { createStaleSteps } from "@/shared/src/host/core/stale-steps.ts";
 import { createVoiceTyping } from "@/shared/src/host/core/voice-typing.ts";
@@ -17,9 +16,8 @@ import { createStepMemory } from "@/shared/src/host/webview/step-memory.ts";
 import { newChatId, turnId } from "@/shared/src/index.ts";
 import { createNarrationService, createRemoteLogos, sharedLocalModels } from "@/shared/src/node/index.ts";
 import { systemDictation } from "@/shared/src/node/speech/system-dictation.ts";
-import { createSessionStore } from "@/shared/src/session/index.ts";
-import type { Answered } from "@/shared/src/session/index.ts";
-import { inheritFrom, readSettings, stepSettingsOf } from "@/shared/src/settings/index.ts";
+import { createAgentConversation, createSessionStore, createWalkthroughSession } from "@/shared/src/session/index.ts";
+import { CONFIG_KEYS, inheritFrom, readSettings, stepSettingsOf } from "@/shared/src/settings/index.ts";
 
 /** Builds a host's parts; `onPadeChange` is what they ask of the host itself. */
 export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onPadeChange: () => void }) {
@@ -28,15 +26,19 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     vault: ports.vault,
     environment: ports.environment
   });
-  const recents = createRecentChats({ store: ports.memento });
+  const recents = createRecentChats(ports.memento);
   const openChat = createOpenChat(ports.memento);
-  let pade: PadeChanges | undefined = undefined;
+  // Its type is written out: what it is made with asks the settings, which ask it
+  const pade: PadeChanges = createPadeChanges({
+    root: ports.root,
+    isEnabled: () => settings().isPadeReplyEnabled,
+    onChange: onPadeChange
+  });
 
   function settings() {
     return inheritFrom({
       settings: readSettings(ports.config.reader),
-      // Settings are read while the host is still being built, before there is a PADE link to ask
-      inherited: pade?.inherited()
+      inherited: pade.inherited()
     });
   }
 
@@ -54,7 +56,7 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     apiKeys,
     notifier: ports.notifier,
     registry: ports.options?.registry,
-    isAcpFromIde: ports.isAcpFromIde === true
+    isAcpFromIde: ports.isAcpFromIde ?? false
   });
   const steps = createStepMemory(ports.step);
   const store = createSessionStore({
@@ -62,44 +64,55 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     newChatId
   });
   const promptFocus = createPromptFocus(ports.chat);
+
+  /** Shows the pages what the session holds now. */
+  function publish() {
+    publisher.publish(session.current);
+  }
+
   const stale = createStaleSteps({
     ports,
     store,
     session: () => session,
     conversation: () => conversation,
     settings,
-    publish() {
-      publisher.publish(session.current);
-    }
+    publish
   });
-  const padeChanges = createPadeChanges({
-    root: ports.root,
-    isEnabled: () => settings().isPadeReplyEnabled,
-    onChange: onPadeChange
-  });
-  pade = padeChanges;
 
-  async function afterAnswer(answered: Answered) {
-    await stale.tracking.resolveReliance(answered);
-    void recents.record({
-      snapshot: session.current,
-      session: answered.sessionId
-    });
-    publisher.publish(session.current);
-  }
-
-  const { conversation, session } = createHostSession({
-    ports,
+  const conversation = createAgentConversation({
     store,
-    sources,
-    recents,
+    projectRoot: ports.root,
+    directory: {
+      resolve: choice =>
+        Promise.resolve(
+          sources.registry.resolve({
+            choice,
+            preferred: undefined
+          })
+        ),
+      offered: sources.offered
+    },
     settings,
     stepSettings,
-    onAnswered(answered) {
-      void afterAnswer(answered);
+    async onAnswered(answered) {
+      await stale.tracking.resolveReliance(answered);
+      void recents.record({
+        snapshot: session.current,
+        session: answered.sessionId
+      });
+      publish();
     }
   });
-  const clips = ports.audio;
+  const session = createWalkthroughSession({
+    store,
+    conversation,
+    history: recents,
+    async chooseAgent(agent) {
+      if (agent !== undefined) {
+        await ports.config.writer.update(CONFIG_KEYS.AGENT, agent);
+      }
+    }
+  });
   // Who else draws the logos (the Settings page), told as one arrives
   const logoListeners = new Set<() => void>();
   const logos =
@@ -108,7 +121,7 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
       : createRemoteLogos({
           folder: ports.logoFolder,
           onChange() {
-            publisher.publish(session.current);
+            publish();
             for (const listener of logoListeners) {
               listener();
             }
@@ -119,15 +132,13 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     logos,
     steps,
     recents,
-    pade: padeChanges,
+    pade,
     settings,
     stepSettings,
     staleFrom: () => stale.tracking.staleFrom()
   });
   // The tools' model lists are read in the background, so the pickers hear when one arrives
-  const stopModelWatch = sharedLocalModels.onChange(() => {
-    publisher.publish(session.current);
-  });
+  const stopModelWatch = sharedLocalModels.onChange(publish);
   session.subscribe(snapshot => {
     stale.tracking.track(snapshot);
     publisher.publish(snapshot);
@@ -167,22 +178,17 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     store,
     promptFocus,
     stale,
-    pade: padeChanges,
+    pade,
     session,
-    clips,
     narrateCurrentStep: () =>
       narrateCurrentStep({
-        playback: clips,
+        ports,
         narration,
         snapshot: () => session.current,
-        settings,
-        surface: ports.step,
-        offHint: ports.hints.narrationOff,
-        inform(message) {
-          ports.notifier.info(message);
-        }
+        settings
       }),
     publisher,
+    publish,
     logos,
     logoListeners,
     stopModelWatch,

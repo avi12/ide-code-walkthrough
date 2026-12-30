@@ -1,4 +1,4 @@
-import type { AgentChoice, ChatId, Effort, ModelId, TurnId } from "@/shared/src/index.ts";
+import type { AgentChoice, ChatId, Effort, ModelId, StepCursor, TurnId } from "@/shared/src/index.ts";
 import { effortById } from "@/shared/src/index.ts";
 import { AGENT_DEFAULT_MODEL } from "@/shared/src/protocol/index.ts";
 import type { ChoiceScope } from "@/shared/src/protocol/index.ts";
@@ -11,21 +11,13 @@ export interface HostActions {
   ready(): void;
   ask(text: string): void;
   stepReply(text: string): void;
-  goTo({ turn, stepIndex }: { turn: TurnId; stepIndex: number }): void;
-  reloadFrom({ turn, step }: { turn: TurnId; step: number }): void;
+  goTo(step: StepCursor): void;
+  reloadFrom(from: { turn: TurnId; step: number }): void;
   requestChange(text: string): void;
   setAutoRegenerate(isOn: boolean): void;
   refreshPade(): void;
-  setModel({
-    choice,
-    model,
-    scope
-  }: {
-    choice: AgentChoice;
-    model: ModelId | undefined;
-    scope?: ChoiceScope | undefined;
-  }): void;
-  setEffort({ effort, scope }: { effort: Effort | undefined; scope?: ChoiceScope | undefined }): void;
+  setModel(change: { choice: AgentChoice; model: ModelId | undefined; scope?: ChoiceScope | undefined }): void;
+  setEffort(change: { effort: Effort | undefined; scope?: ChoiceScope | undefined }): void;
   addAgent(): void;
   manageModels(): void;
   openRecent(id: ChatId): void;

@@ -1,9 +1,10 @@
 // The project's files as the tools see them: what they skip, and what of a file can be read as text.
 import { posix } from "node:path";
 
-import type { FileText, Resolved, ToolLimits } from "@/shared/src/node/index.ts";
+import type { FileText, Resolved } from "@/shared/src/node/index.ts";
 import {
   decodeLines,
+  DEFAULT_TOOL_LIMITS,
   FileTextKind,
   ResolvedPathKind,
   SKIPPED_EXTENSIONS,
@@ -19,11 +20,6 @@ export interface DirectoryEntry {
 export interface ProjectFiles {
   list(path: string): Promise<readonly DirectoryEntry[] | undefined>;
   read(path: string): Promise<Uint8Array | undefined>;
-}
-
-export interface ToolContext {
-  readonly files: ProjectFiles;
-  readonly limits: ToolLimits;
 }
 
 const WINDOWS_DRIVE = /^[A-Za-z]:/;
@@ -48,7 +44,7 @@ function refused(reason: string) {
  * The forward-slash path of `requested` under the project root ("" is the root itself); refuses absolute paths, any
  * `..` that leaves the root and the folders the tools skip.
  */
-export function insideProject({ requested, display }: { requested: string; display: string }) {
+export function insideProject(requested: string) {
   const slashed = requested.trim().replaceAll("\\", "/");
   const isAbsolute = slashed.startsWith("/") || WINDOWS_DRIVE.test(slashed);
   if (isAbsolute) {
@@ -62,7 +58,7 @@ export function insideProject({ requested, display }: { requested: string; displ
   }
 
   if (normalized.split("/").some(segment => SKIPPED_NAMES.has(segment))) {
-    return refused(`${display} is in a folder the tools skip (build output, dependencies or VCS)`);
+    return refused(`${requested} is in a folder the tools skip (build output, dependencies or VCS)`);
   }
 
   return {
@@ -71,7 +67,7 @@ export function insideProject({ requested, display }: { requested: string; displ
   } satisfies Resolved;
 }
 
-export async function fileText({ files, limits, path }: ToolContext & { path: string }) {
+export async function fileText({ files, path }: { files: ProjectFiles; path: string }) {
   const bytes = await files.read(path);
   if (bytes === undefined) {
     return {
@@ -80,7 +76,7 @@ export async function fileText({ files, limits, path }: ToolContext & { path: st
     } satisfies FileText;
   }
 
-  if (bytes.byteLength > limits.maxFileBytes) {
+  if (bytes.byteLength > DEFAULT_TOOL_LIMITS.maxFileBytes) {
     return {
       kind: FileTextKind.UNREADABLE,
       reason: `too large to show (${bytes.byteLength} bytes)`

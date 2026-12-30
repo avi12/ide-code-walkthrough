@@ -35,12 +35,7 @@ export function createPublisher({
   stepSettings: () => WalkthroughSettings;
   staleFrom: () => StaleFromView | undefined;
 }) {
-  const catalog: AgentCatalog = logos
-    ? withLogos({
-        catalog: agentCatalog,
-        logos
-      })
-    : agentCatalog;
+  const catalog: AgentCatalog = logos ? withLogos(logos) : agentCatalog;
   let shownKey: string | undefined;
   /** The step brought back by a swap or a restart, which is not read aloud on its own. */
   let restoredKey: string | undefined;
@@ -51,9 +46,9 @@ export function createPublisher({
       choice: chosen.agent,
       canAddAgent: ports.addAgent !== undefined,
       canManageModels: ports.manageModels !== undefined,
-      modelOf: agent => chosen.model(agent),
-      effortOf: agent => chosen.effort(agent),
-      baseUrlOf: agent => chosen.baseUrl(agent),
+      modelOf: chosen.model,
+      effortOf: chosen.effort,
+      baseUrlOf: chosen.baseUrl,
       recents: recents.summaries(),
       isMicEnabled: chosen.micMode !== MicMode.OFF,
       isAutoRegenerate: chosen.isAutoRegenerate,
@@ -83,11 +78,12 @@ export function createPublisher({
   }
 
   function presentStep(snapshot: SessionSnapshot) {
+    const { presenter } = ports;
     const step = currentStep(snapshot);
     const key = stepKeyOf(snapshot);
     if (step === undefined || key === undefined) {
       shownKey = undefined;
-      void ports.presenter?.clear();
+      void presenter?.clear();
       steps.close();
       return;
     }
@@ -96,7 +92,6 @@ export function createPublisher({
     shownKey = key;
 
     if (isNewStep) {
-      const { presenter } = ports;
       restoredKey = isRestoring ? key : undefined;
 
       if (isRestoring && presenter?.restore) {

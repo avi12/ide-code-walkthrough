@@ -1,4 +1,3 @@
-import type { ClipPlayback } from "@/shared/src/host/audio/host-clip-playback.ts";
 import { LoadOutcomeKind } from "@/shared/src/host/audio/host-clip-playback.ts";
 import type { HostPorts } from "@/shared/src/host/host-ports.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
@@ -12,20 +11,18 @@ import type { WalkthroughSettings } from "@/shared/src/settings/index.ts";
 
 /** Reads one answer of the chat aloud, or tells the chat page why it cannot. */
 export async function readAnswerAloud({
+  ports: { chat, audio: playback },
   turn,
   snapshot,
   narration,
-  settings,
-  playback,
-  chat
+  settings
 }: {
+  /** Without `audio`, the host's own playback, the chat is given the audio to play itself. */
+  ports: Pick<HostPorts, "chat" | "audio">;
   turn: TurnId;
   snapshot: SessionSnapshot;
   narration: NarrationService;
   settings: WalkthroughSettings["narration"];
-  /** Where the audio plays when the host plays it; without it the chat is given the audio to play itself. */
-  playback: ClipPlayback | undefined;
-  chat: HostPorts["chat"];
 }) {
   const answer = snapshot.turns.find(candidate => candidate.id === turn);
   if (answer === undefined) {

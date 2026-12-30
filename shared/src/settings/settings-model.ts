@@ -19,7 +19,7 @@ import type { AgentChoice, AgentId, Effort, ModelId, RatePercent } from "@/share
 import type { InheritedChoice } from "@/shared/src/node/pade/types.ts";
 
 import { AUTO_AGENT_ID, CONFIG_KEYS, MicMode } from "./settings-vocab.ts";
-import type { ConfigReader, ConfigWriter, WalkthroughSettings } from "./settings-vocab.ts";
+import type { ConfigReader, ConfigStore, WalkthroughSettings } from "./settings-vocab.ts";
 
 export * from "./settings-vocab.ts";
 
@@ -181,44 +181,24 @@ export function inheritFrom({
   } satisfies WalkthroughSettings;
 }
 
-export async function chooseModel({
-  reader,
-  writer,
+/** Stores the chat's model or effort of an agent; undefined leaves the choice to the agent. */
+export async function chooseForAgent({
+  config: { reader, writer },
+  key,
   agent,
-  model
+  value
 }: {
-  reader: ConfigReader;
-  writer: ConfigWriter;
+  config: ConfigStore;
+  key: typeof CONFIG_KEYS.MODELS | typeof CONFIG_KEYS.EFFORTS;
   agent: AgentId;
-  model: ModelId | undefined;
+  value: ModelId | Effort | undefined;
 }) {
   await writer.update(
-    CONFIG_KEYS.MODELS,
+    key,
     withEntry({
-      current: reader.get(CONFIG_KEYS.MODELS),
+      current: reader.get(key),
       agent,
-      value: model
-    })
-  );
-}
-
-export async function chooseEffort({
-  reader,
-  writer,
-  agent,
-  effort
-}: {
-  reader: ConfigReader;
-  writer: ConfigWriter;
-  agent: AgentId;
-  effort: Effort | undefined;
-}) {
-  await writer.update(
-    CONFIG_KEYS.EFFORTS,
-    withEntry({
-      current: reader.get(CONFIG_KEYS.EFFORTS),
-      agent,
-      value: effort
+      value
     })
   );
 }
@@ -260,13 +240,11 @@ export function stepSettingsOf({ settings, reader }: { settings: WalkthroughSett
 }
 
 export async function chooseStepModel({
-  reader,
-  writer,
+  config: { reader, writer },
   choice,
   model
 }: {
-  reader: ConfigReader;
-  writer: ConfigWriter;
+  config: ConfigStore;
   choice: AgentChoice;
   model: ModelId | undefined;
 }) {
@@ -287,13 +265,11 @@ export async function chooseStepModel({
 }
 
 export async function chooseStepEffort({
-  reader,
-  writer,
+  config: { reader, writer },
   agent,
   effort
 }: {
-  reader: ConfigReader;
-  writer: ConfigWriter;
+  config: ConfigStore;
   agent: AgentId;
   effort: Effort | undefined;
 }) {

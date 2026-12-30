@@ -12,7 +12,7 @@ import type {
 } from "@/shared/src/protocol/index.ts";
 
 /** What the host tells the clip's listeners: how the clip it plays is going. */
-export interface ClipSurface {
+interface ClipSurface {
   /** Sent when the clip changes and about ten times a second while it plays. */
   showClip(view: ClipStateView): void;
 }

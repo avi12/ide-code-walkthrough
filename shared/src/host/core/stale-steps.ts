@@ -5,7 +5,7 @@ import { createAutoRegeneration, createRelianceTracking } from "@/shared/src/rel
 import type { AgentConversation, SessionStore, WalkthroughSession } from "@/shared/src/session/index.ts";
 import type { WalkthroughSettings } from "@/shared/src/settings/index.ts";
 
-export interface StaleStepsOptions {
+interface StaleStepsOptions {
   readonly ports: Pick<HostPorts, "root" | "reliance">;
   readonly store: SessionStore;
   /** Asked late: the session is built after this, since it reports its answers here. */

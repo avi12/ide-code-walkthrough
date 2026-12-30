@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { brand } from "@/shared/src/brand.ts";
-import type { ProjectPath } from "@/shared/src/index.ts";
+import type { ProjectPath, ToolCall } from "@/shared/src/index.ts";
 
-import { createProjectTools, globMatcher } from "./project-tools.ts";
+import { globMatcher } from "./project-search.ts";
+import { createProjectTools } from "./project-tools.ts";
 import type { ProjectFiles } from "./project-tools.ts";
 
 const FILES: Readonly<Record<string, string | Uint8Array>> = {
@@ -41,87 +42,63 @@ const fakeFiles: ProjectFiles = {
   }
 };
 
-const tools = createProjectTools({ files: fakeFiles });
-function path(text: string) {
-  return brand<ProjectPath>(text);
+const tools = createProjectTools(fakeFiles);
+
+async function answerTo(call: ToolCall) {
+  const { text } = await tools.run(call);
+  return text;
+}
+
+function read(file: string) {
+  return answerTo({
+    kind: "read",
+    path: brand<ProjectPath>(file),
+    lines: undefined
+  });
+}
+
+function search({ pattern, glob }: { pattern: string; glob?: string }) {
+  return answerTo({
+    kind: "search",
+    pattern,
+    glob
+  });
 }
 
 describe("the project tools", () => {
   it("lists a folder without skipped names", async () => {
-    const result = await tools.run({
-      kind: "list",
-      directory: undefined
-    });
-    expect(result.text).toBe("README.md\nbin.dat\nsrc/");
+    expect(
+      await answerTo({
+        kind: "list",
+        directory: undefined
+      })
+    ).toBe("README.md\nbin.dat\nsrc/");
   });
 
   it("reads numbered lines", async () => {
-    const result = await tools.run({
-      kind: "read",
-      path: path("src/main.ts"),
-      lines: undefined
-    });
-    expect(result.text).toBe("src/main.ts lines 1-2 of 2\n1| const a = 1;\n2| function main() {}");
+    expect(await read("src/main.ts")).toBe("src/main.ts lines 1-2 of 2\n1| const a = 1;\n2| function main() {}");
   });
 
-  it("refuses paths outside the project and inside skipped folders", async () => {
-    expect(
-      (
-        await tools.run({
-          kind: "read",
-          path: path("../secret"),
-          lines: undefined
-        })
-      ).text
-    ).toContain("outside");
-    const skipped = await tools.run({
-      kind: "read",
-      path: path("node_modules/dep/index.js"),
-      lines: undefined
-    });
-    expect(skipped.text).toContain("skip");
-  });
-
-  it("says why a binary file is not shown", async () => {
-    expect(
-      (
-        await tools.run({
-          kind: "read",
-          path: path("bin.dat"),
-          lines: undefined
-        })
-      ).text
-    ).toContain("binary");
+  it.each([
+    ["../secret", "outside"],
+    ["node_modules/dep/index.js", "skip"],
+    ["bin.dat", "binary"]
+  ])("says why %s is not shown", async (file, reason) => {
+    expect(await read(file)).toContain(reason);
   });
 
   it("searches by regex and glob", async () => {
-    const found = await tools.run({
-      kind: "search",
-      pattern: "const \\w = \\d",
-      glob: "*.ts"
-    });
-    expect(found.text).toBe("src/main.ts:1: const a = 1;\nsrc/util.ts:1: export const b = 2;");
     expect(
-      (
-        await tools.run({
-          kind: "search",
-          pattern: "zzz",
-          glob: undefined
-        })
-      ).text
-    ).toBe("No matches for zzz");
+      await search({
+        pattern: "const \\w = \\d",
+        glob: "*.ts"
+      })
+    ).toBe("src/main.ts:1: const a = 1;\nsrc/util.ts:1: export const b = 2;");
+    expect(await search({ pattern: "zzz" })).toBe("No matches for zzz");
   });
 
   it("takes an invalid regex as plain text", async () => {
-    expect(
-      (
-        await tools.run({
-          kind: "search",
-          pattern: "main(",
-          glob: undefined
-        })
-      ).text
-    ).toContain("function main()");
+    expect(await search({ pattern: "main(" })).toContain("function main()");
   });
 });
 

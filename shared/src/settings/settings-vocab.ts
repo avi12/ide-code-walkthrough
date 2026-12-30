@@ -49,7 +49,13 @@ export interface ConfigWriter {
   update(key: ConfigKey, value: unknown): Promise<void>;
 }
 
-export interface NarrationSettings {
+/** Where the settings are read and changed. */
+export interface ConfigStore {
+  readonly reader: ConfigReader;
+  readonly writer: ConfigWriter;
+}
+
+interface NarrationSettings {
   readonly isEnabled: boolean;
   readonly isAutoPlay: boolean;
   readonly voice: VoiceName;

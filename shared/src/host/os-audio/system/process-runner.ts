@@ -17,7 +17,7 @@ export const StartOutcomeKind = {
   FAILED: "failed"
 } as const;
 
-export type StartOutcome =
+type StartOutcome =
   | {
       readonly kind: typeof StartOutcomeKind.STARTED;
       readonly process: RunningProcess;

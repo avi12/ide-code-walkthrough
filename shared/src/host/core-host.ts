@@ -1,4 +1,4 @@
-import { agentCatalog, agentOfProvider, withLogos } from "@/shared/src/host/agent-catalog.ts";
+import { agentNamesOf, PROVIDER_AGENTS } from "@/shared/src/host/agent-catalog.ts";
 import { isClipCommand } from "@/shared/src/host/audio/host-clip-playback.ts";
 import { saveEffortChoice, saveModelChoice } from "@/shared/src/host/core/model-choice.ts";
 import { readAnswerAloud } from "@/shared/src/host/core/read-aloud.ts";
@@ -9,26 +9,12 @@ import { routeMessage } from "@/shared/src/host/webview/message-router.ts";
 import type { HostActions } from "@/shared/src/host/webview/message-router.ts";
 import type { AgentId, VoiceName, VoiceProvider } from "@/shared/src/index.ts";
 import { signInToProvider, signOutOfProvider } from "@/shared/src/node/index.ts";
-import type { RemoteLogos, SignInRequest } from "@/shared/src/node/index.ts";
-import { AGENT_DEFAULT_MODEL, parseWebviewMessage } from "@/shared/src/protocol/index.ts";
+import type { SignInRequest } from "@/shared/src/node/index.ts";
+import { parseWebviewMessage } from "@/shared/src/protocol/index.ts";
 import type { WebviewMessage } from "@/shared/src/protocol/index.ts";
 import { currentStep } from "@/shared/src/session/index.ts";
 import type { SwapState } from "@/shared/src/session/index.ts";
 import { CONFIG_KEYS } from "@/shared/src/settings/settings-model.ts";
-
-/** The agent's own logo once it is downloaded, as the chat's model menu shows it. */
-function logoOfAgent({ logos, agent }: { logos: RemoteLogos | undefined; agent: AgentId }) {
-  return logos === undefined
-    ? undefined
-    : withLogos({
-        catalog: agentCatalog,
-        logos
-      }).logoOf({
-        agent,
-        model: AGENT_DEFAULT_MODEL,
-        modelName: ""
-      });
-}
 
 /**
  * Everything either editor does: what the two pages and the editor ask of the session.
@@ -37,21 +23,23 @@ function logoOfAgent({ logos, agent }: { logos: RemoteLogos | undefined; agent: 
 export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; overrides?: Partial<HostActions> }) {
   const parts = createHostParts({
     ports,
-    onPadeChange() {
-      settingsChanged();
-    }
+    onPadeChange: settingsChanged
   });
-  const { session, apiKeys, publisher } = parts;
-
-  function publish() {
-    publisher.publish(session.current);
-  }
+  const { session, publisher, publish } = parts;
 
   function settingsChanged() {
     parts.stale.followSwitch();
     publish();
     // Another agent may be picked now
     void session.refresh();
+  }
+
+  /** The agent's own logo once it is downloaded, as the chat's model menu shows it. */
+  function agentLogo(agent: AgentId) {
+    return parts.logos?.logoOf({
+      model: [],
+      agent: agentNamesOf(agent)
+    });
   }
 
   function restore(chat: SwapState) {
@@ -61,30 +49,14 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
   }
 
   const actions: HostActions = {
-    next() {
-      session.next();
-    },
-    previous() {
-      session.previous();
-    },
-    goTo(cursor) {
-      session.goTo(cursor);
-    },
-    cancel() {
-      session.cancel();
-    },
-    reset() {
-      session.reset();
-    },
-    ask(text) {
-      void session.ask(text);
-    },
-    stepReply(text) {
-      void session.reply(text);
-    },
-    openRecent(id) {
-      void session.openChat(id);
-    },
+    next: session.next,
+    previous: session.previous,
+    goTo: session.goTo,
+    cancel: session.cancel,
+    reset: session.reset,
+    ask: session.ask,
+    stepReply: session.reply,
+    openRecent: session.openChat,
     narrationFocus(sentence) {
       void ports.presenter?.focusSentence(sentence);
     },
@@ -131,9 +103,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
         }
       });
     },
-    refreshPade() {
-      void parts.pade.refresh();
-    },
+    refreshPade: parts.pade.refresh,
     setAutoRegenerate(isOn) {
       void ports.config.writer.update(CONFIG_KEYS.AUTO_REGENERATE, isOn).then(() => {
         publish();
@@ -141,14 +111,14 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
       });
     },
     setModel(change) {
-      saveModelChoice({
+      void saveModelChoice({
         config: ports.config,
         useOwnChoice: parts.pade.useOwnChoice,
         change
       });
     },
     setEffort(change) {
-      saveEffortChoice({
+      void saveEffortChoice({
         config: ports.config,
         useOwnChoice: parts.pade.useOwnChoice,
         stepSettings: parts.stepSettings,
@@ -165,12 +135,11 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
     },
     narrateAnswer(turn) {
       void readAnswerAloud({
+        ports,
         turn,
         snapshot: session.current,
         narration: parts.narration,
-        settings: parts.settings().narration,
-        playback: parts.clips,
-        chat: ports.chat
+        settings: parts.settings().narration
       });
     },
     mic() {
@@ -181,9 +150,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
         voiceTyping: parts.voiceTyping
       });
     },
-    narrate() {
-      void parts.narrateCurrentStep();
-    },
+    narrate: parts.narrateCurrentStep,
     /** Switches the step's lit lines and card off or on; the walkthrough itself carries on. */
     async toggleEditor() {
       const { presenter } = ports;
@@ -199,7 +166,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
 
   function receive(message: WebviewMessage) {
     if (isClipCommand(message)) {
-      parts.clips?.handle(message);
+      ports.audio?.handle(message);
       return;
     }
 
@@ -212,7 +179,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
   return {
     ...actions,
     session,
-    apiKeys,
+    apiKeys: parts.apiKeys,
     settings: parts.settings,
     /** A message from the chat page or the step card, validated and then routed to what it asks for. */
     handle(data: unknown) {
@@ -228,7 +195,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
       parts.stopModelWatch();
       parts.logos?.dispose();
       parts.editorModelWatch?.dispose();
-      parts.clips?.dispose();
+      ports.audio?.dispose();
       parts.voiceTyping?.dispose();
       parts.stale.dispose();
       parts.pade.dispose();
@@ -267,20 +234,9 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
     async loadLogos() {
       await parts.logos?.load();
     },
-    /** The agent's own logo once it is downloaded, as the chat's model menu shows it. */
-    agentLogo(agent: AgentId) {
-      return logoOfAgent({
-        logos: parts.logos,
-        agent
-      });
-    },
+    agentLogo,
     /** The logo a voice's company has in the model menu, once it is downloaded. */
-    providerLogo(provider: VoiceProvider) {
-      return logoOfAgent({
-        logos: parts.logos,
-        agent: agentOfProvider(provider)
-      });
-    },
+    providerLogo: (provider: VoiceProvider) => agentLogo(PROVIDER_AGENTS[provider]),
     async refreshAgents() {
       parts.sources.refresh();
       await session.refresh();

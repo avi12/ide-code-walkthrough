@@ -1,9 +1,11 @@
 // The `search` tool: a walk of the project for lines that match, in files a glob may narrow.
+import { posix } from "node:path";
+
 import { escapeRegex } from "@/shared/src/index.ts";
-import { FileTextKind } from "@/shared/src/node/project-scope.ts";
+import { DEFAULT_TOOL_LIMITS, FileTextKind } from "@/shared/src/node/project-scope.ts";
 
 import { fileText, isSkippedEntry } from "./project-files.ts";
-import type { ToolContext } from "./project-files.ts";
+import type { ProjectFiles } from "./project-files.ts";
 import { clip, footer } from "./tool-output.ts";
 
 const DOUBLE_STAR_SLASH = "\u0000";
@@ -32,62 +34,36 @@ function patternOf(text: string) {
   }
 }
 
-function join({ parent, name }: { parent: string; name: string }) {
-  return parent === "" ? name : `${parent}/${name}`;
-}
-
-async function matchesIn({
-  files,
-  limits,
-  path,
-  pattern,
-  room
-}: ToolContext & {
-  path: string;
-  pattern: RegExp;
-  room: number;
-}) {
+async function matchesIn({ files, path, pattern }: { files: ProjectFiles; path: string; pattern: RegExp }) {
   const text = await fileText({
     files,
-    limits,
     path
   });
   if (text.kind === FileTextKind.UNREADABLE) {
     return [] satisfies readonly string[];
   }
 
-  return text.lines
-    .flatMap((line, index) =>
-      pattern.test(line)
-        ? [
-            `${path}:${index + 1}: ${clip({
-              line: line.trim(),
-              limits
-            })}`
-          ]
-        : []
-    )
-    .slice(0, room);
+  return text.lines.flatMap((line, index) =>
+    pattern.test(line) ? [`${path}:${index + 1}: ${clip(line.trim())}`] : []
+  );
 }
 
 export async function search({
   files,
-  limits,
   patternText,
   glob
-}: ToolContext & {
+}: {
+  files: ProjectFiles;
   patternText: string;
   glob: string | undefined;
 }) {
   const pattern = patternOf(patternText);
-  const globFilter = glob === undefined ? undefined : globMatcher(glob);
-  function matchesGlob(path: string) {
-    return globFilter === undefined || globFilter(path);
-  }
+  const isSearched = globMatcher(glob ?? "*");
+  const { maxMatches, maxFilesSearched } = DEFAULT_TOOL_LIMITS;
   const matches: string[] = [];
   let filesSearched = 0;
   function isDone() {
-    return matches.length >= limits.maxMatches || filesSearched >= limits.maxFilesSearched;
+    return matches.length >= maxMatches || filesSearched >= maxFilesSearched;
   }
   async function walk(folder: string) {
     const entries = (await files.list(folder)) ?? [];
@@ -100,23 +76,17 @@ export async function search({
         continue;
       }
 
-      const path = join({
-        parent: folder,
-        name: entry.name
-      });
+      const path = posix.join(folder, entry.name);
       if (entry.isDirectory) {
         await walk(path);
-      } else if (matchesGlob(path)) {
+      } else if (isSearched(path)) {
         filesSearched += 1;
-        matches.push(
-          ...(await matchesIn({
-            files,
-            limits,
-            path,
-            pattern,
-            room: limits.maxMatches - matches.length
-          }))
-        );
+        const found = await matchesIn({
+          files,
+          path,
+          pattern
+        });
+        matches.push(...found.slice(0, maxMatches - matches.length));
       }
     }
   }
@@ -126,12 +96,11 @@ export async function search({
     return `No matches for ${patternText}`;
   }
 
-  const isFull = matches.length >= limits.maxMatches;
   return (
     matches.join("\n") +
     footer({
-      isShown: isFull,
-      text: `… (stopped at ${limits.maxMatches} matches)`
+      isShown: matches.length >= maxMatches,
+      text: `… (stopped at ${maxMatches} matches)`
     })
   );
 }
