@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import type { StepView } from "@ide-code-walkthrough/shared/protocol";
   import { IconButton, tooltip } from "vscode-svelte/components";
-  import { sendMessage } from "@/vscode/utils/page/host.ts";
   import type { NarrationPlayer } from "@ide-code-walkthrough/shared/page/narration.svelte.ts";
+  import StepMove from "@/vscode/webview/chat/step/StepMove.svelte";
 
   const { step, player, onplay }: {
     step: StepView;
@@ -56,26 +55,8 @@
     </div>
   {/if}
   <div class="pager">
-    <IconButton
-      {@attach tooltip(translate("tooltip_previous_step"))}
-      disabled={step.index <= 0}
-      label={translate("tooltip_previous_step")}
-      onclick={() => sendMessage(WalkthroughMessage.PREVIOUS)}
-    >
-      <svg aria-hidden="true" height="12" viewBox="0 0 12 12" width="12">
-        <path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" />
-      </svg>
-    </IconButton>
-    <IconButton
-      {@attach tooltip(translate("tooltip_next_step"))}
-      disabled={step.index >= step.count - 1}
-      label={translate("tooltip_next_step")}
-      onclick={() => sendMessage(WalkthroughMessage.NEXT)}
-    >
-      <svg aria-hidden="true" height="12" viewBox="0 0 12 12" width="12">
-        <path d="M4.5 2.5 8 6 4.5 9.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" />
-      </svg>
-    </IconButton>
+    <StepMove disabled={step.index <= 0} />
+    <StepMove disabled={step.index >= step.count - 1} isNext />
   </div>
 </div>
 
@@ -112,6 +93,8 @@
 
   /* Previous and next read as one control: a single pill around quiet buttons */
   .pager {
+    --step-arrow-cap: round;
+    --step-arrow-width: 1.5;
     --vscode-svelte-button-radius: 50%;
     --icon-button-padding: 0;
     --icon-button-min-width: var(--control-height);
