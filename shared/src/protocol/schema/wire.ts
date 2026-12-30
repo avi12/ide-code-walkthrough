@@ -1,6 +1,5 @@
 // Reads a page's message that crossed the boundary as `unknown`; undefined for anything malformed or unknown.
-import type { WebviewMessage } from "@/shared/src/protocol/messaging/messages.ts";
-import type { WalkthroughProtocolMap } from "@/shared/src/protocol/messaging/protocol-map.ts";
+import type { WalkthroughProtocolMap, WebviewMessage } from "@/shared/src/protocol/messaging/protocol-map.ts";
 import { trusted } from "@/shared/src/trust.ts";
 import { isRecord } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 

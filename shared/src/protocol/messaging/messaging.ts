@@ -8,26 +8,26 @@ import { HOST_SCHEMAS } from "@/shared/src/protocol/schema/schemas.ts";
 import { trusted } from "@/shared/src/trust.ts";
 import { isRecord } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 
-import type { WebviewMessage } from "./messages.ts";
-import type { GetDataType, HostProtocolMap, WalkthroughProtocolMap } from "./protocol-map.ts";
+import type { HostProtocolMap, WalkthroughProtocolMap, WebviewMessage } from "./protocol-map.ts";
 
 /** How a page reaches its host: `acquireVsCodeApi()` and window events in VS Code. */
-export interface Transport {
+interface Transport {
   post(message: WebviewMessage): unknown;
   /** Hands every message that arrives to `listener`; returns the function that stops. */
   listen(listener: (data: unknown) => void): () => void;
 }
 
 /** A message's name, then its data when it carries any. */
-type SendArguments<Name extends keyof WalkthroughProtocolMap> =
-  GetDataType<WalkthroughProtocolMap[Name]> extends undefined
-    ? [name: Name]
-    : [name: Name, data: GetDataType<WalkthroughProtocolMap[Name]>];
+type SendArguments<Name extends keyof WalkthroughProtocolMap> = WalkthroughProtocolMap[Name] extends undefined
+  ? [name: Name]
+  : [name: Name, data: WalkthroughProtocolMap[Name]];
 
 interface ReceivedMessage<Name extends keyof HostProtocolMap> {
   readonly type: Name;
-  readonly data: GetDataType<HostProtocolMap[Name]>;
+  readonly data: HostProtocolMap[Name];
 }
+
+const hostSchemas: { readonly [Name in keyof HostProtocolMap]: z.ZodType<HostProtocolMap[Name]> } = HOST_SCHEMAS;
 
 export function definePageMessaging(transport: Transport) {
   return {
@@ -49,7 +49,7 @@ export function definePageMessaging(transport: Transport) {
           return;
         }
 
-        const schema: z.ZodType<GetDataType<HostProtocolMap[Name]>> = HOST_SCHEMAS[name];
+        const schema: z.ZodType<HostProtocolMap[Name]> = hostSchemas[name];
         const result = schema.safeParse(message["data"]);
         if (result.success) {
           onReceived({
