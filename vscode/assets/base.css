@@ -51,14 +51,10 @@ body {
   line-height: 1.5;
 }
 
-/* Plain elements only: vscode-svelte's controls style themselves, and any rule here would beat their defaults */
-button:where(:not(.vscode-svelte-control)),
-textarea:where(:not(.vscode-svelte-control)) {
+/* Plain buttons only: vscode-svelte's controls style themselves, and any rule here would beat their defaults */
+button:where(:not(.vscode-svelte-control)) {
   font: inherit;
   color: inherit;
-}
-
-button:where(:not(.vscode-svelte-control)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -86,16 +82,9 @@ button:disabled:where(:not(.vscode-svelte-control)) {
 }
 
 button:focus-visible:where(:not(.vscode-svelte-control)),
-textarea:focus-visible:where(:not(.vscode-svelte-control)),
-a:focus-visible:where(:not(.vscode-svelte-control)),
-summary:focus-visible,
 [tabindex]:focus-visible:where(:not(.vscode-svelte-control)) {
   outline: 1px solid var(--focus);
   outline-offset: 1px;
-}
-
-[hidden] {
-  display: none !important;
 }
 
 .muted {

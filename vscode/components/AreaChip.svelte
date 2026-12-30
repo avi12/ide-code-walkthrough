@@ -47,48 +47,33 @@
     color: oklch(from var(--vscode-textLink-foreground) l max(c, 0.1) calc(h + var(--turn)));
   }
 
+  [data-area="frontend"],
   [data-tone="0"] {
     --turn: 0;
   }
 
+  [data-area="backend"],
   [data-tone="1"] {
     --turn: 60;
   }
 
+  [data-area="data"],
   [data-tone="2"] {
     --turn: 120;
   }
 
+  [data-area="infra"],
   [data-tone="3"] {
     --turn: 180;
   }
 
+  [data-area="tooling"],
   [data-tone="4"] {
     --turn: 240;
   }
 
   [data-tone="5"] {
     --turn: 300;
-  }
-
-  [data-area="frontend"] {
-    --turn: 0;
-  }
-
-  [data-area="backend"] {
-    --turn: 60;
-  }
-
-  [data-area="data"] {
-    --turn: 120;
-  }
-
-  [data-area="infra"] {
-    --turn: 180;
-  }
-
-  [data-area="tooling"] {
-    --turn: 240;
   }
 
   .group {

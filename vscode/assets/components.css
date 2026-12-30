@@ -10,11 +10,6 @@
   --vscode-svelte-button-min-height: var(--control-height);
   --vscode-svelte-button-padding: 2px 10px;
   --vscode-svelte-button-transition: background-color var(--motion), border-color var(--motion);
-  --vscode-svelte-segmented-border-color: var(--input-border);
-  --vscode-svelte-segmented-radius: var(--radius);
-  /* The frame adds 2px, so the segmented control matches a plain button */
-  --vscode-svelte-segmented-min-height: calc(var(--control-height) - 2px);
-  --vscode-svelte-segmented-hover-background: var(--hover-bg);
 }
 
 .vscode-svelte-control:is(.transparent, .icon) {
@@ -36,12 +31,6 @@
   --vscode-svelte-button-foreground: var(--accent-fg);
   --vscode-svelte-button-hover-background: var(--accent-hover);
   --vscode-svelte-disabled-foreground: var(--accent-fg);
-}
-
-.vscode-svelte-segmented .vscode-svelte-control {
-  --vscode-svelte-font-size: 0.92em;
-
-  transition: background-color var(--motion);
 }
 
 /* The pickers are as wide as what is chosen in them */

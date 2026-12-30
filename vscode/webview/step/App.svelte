@@ -22,8 +22,6 @@
 
   /* The inset is as many editor lines as the card asks for */
   main {
-    --step-card-width: 900px;
-
     /* Room for a dropdown's list of about a dozen rows, which cannot leave the inset */
     --step-card-min-height: 290px;
 
@@ -38,7 +36,7 @@
 
     /* The margins are the card's, inside the inset, not collapsed out of it */
     overflow: hidden;
-    max-width: var(--step-card-width);
+    max-width: 900px;
     height: 100vh;
   }
 </style>
