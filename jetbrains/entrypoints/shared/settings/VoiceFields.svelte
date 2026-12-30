@@ -317,38 +317,6 @@
   </Reveal>
   <Reveal isOpen={!isSignInNeeded}>
     <Panel class="voice-block">
-      <Reveal isOpen={voiceBlock.account !== AccountState.NONE}>
-        <Panel class="voice-block above-field">
-          <Panel class="row">
-            <Label class="name">{translate("voices_account")}:</Label>
-            {#if signingIn !== undefined}
-              {@render cancelButton()}
-            {:else if voiceBlock.account === AccountState.OPTIONAL}
-              {@render signInButton(provider)}
-            {:else}
-              <Button
-                iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SWITCH))}
-                isEnabled={!isSigningOut}
-                onclick={() => signIn({ company: provider, isAnotherAccount: true })}
-                tooltip={translate("voices_switch_account_note")}
-              >
-                {translate("voices_switch_account")}
-              </Button>
-              <Button
-                iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SIGN_OUT))}
-                isEnabled={!isSigningOut}
-                onclick={() => signOut(provider)}
-                tooltip={translate("voices_disconnect_note")}
-              >
-                {translate("voices_disconnect")}
-              </Button>
-            {/if}
-          </Panel>
-          <Reveal isOpen={voiceBlock.accountNote !== undefined}>
-            <HtmlPane class="help beside-name" html={textHtml(voiceBlock.accountNote ?? "")} />
-          </Reveal>
-        </Panel>
-      </Reveal>
       <Reveal isOpen={voiceBlock.hasLanguageField}>
         <Panel class="row above-field">
           <Label class="name">{translate("jb_language")}:</Label>
@@ -381,6 +349,40 @@
         </Panel>
       {/if}
       <HtmlPane class="help beside-name" html={textHtml(voiceBlock.note)} />
+      <Reveal isOpen={voiceBlock.account !== AccountState.NONE}>
+        <Panel class="voice-block below-field">
+          <Panel class="row">
+            <Label class="name">{translate("voices_account")}:</Label>
+            {#if signingIn !== undefined}
+              {@render cancelButton()}
+            {:else if voiceBlock.account === AccountState.OPTIONAL}
+              {@render signInButton(provider)}
+            {:else}
+              <Button
+                iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SWITCH))}
+                isEnabled={!isSigningOut}
+                onclick={() => signIn({ company: provider, isAnotherAccount: true })}
+                tooltip={translate("voices_switch_account_note")}
+              >
+                {translate("voices_switch_account")}
+              </Button>
+              <Button
+                iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SIGN_OUT))}
+                isEnabled={!isSigningOut}
+                onclick={() => signOut(provider)}
+                tooltip={translate("voices_disconnect_note")}
+              >
+                {translate("voices_disconnect")}
+              </Button>
+            {/if}
+          </Panel>
+          <Reveal isOpen={voiceBlock.accountNote !== undefined}>
+            <Panel class="voice-block">
+              <HtmlPane class="help beside-name" html={textHtml(voiceBlock.accountNote ?? "")} />
+            </Panel>
+          </Reveal>
+        </Panel>
+      </Reveal>
       {@render children()}
     </Panel>
   </Reveal>
