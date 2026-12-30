@@ -22,14 +22,14 @@ Ctrl+Alt+Shift+W asks from the editor, about the selected code when there is a s
 
 ## Narration
 
-Steps are read aloud by the voice you pick in the settings:
+Steps are read aloud by the voice you pick in the settings, on the speakers or headphones you pick there too (in VS Code, with `Choose Audio Output`):
 
 - **Microsoft**: Edge's Read Aloud voices, over 300 in many languages, which Code Walkthrough reaches the way Edge does. One of these is the default
 - **Google**: Gemini's voices, once you sign in to Google from the settings (WebStorm) or the voice picker (VS Code). The list is Google's own, kept on your computer and fetched again once a month. A voice Google doesn't describe is given one fixed sentence to say, once, to tell its accent by the sound. Each reads any language, finding it out from the text
-- **Anthropic**: the voices Claude's own apps offer, by language, once you sign in to Claude the same way (Windows only for now). Its list is kept and fetched again the same way
-- **OpenAI**: the voice set in your ChatGPT account, once you sign in to ChatGPT the same way. ChatGPT's service takes no voice with a text, so to hear another one, change it in ChatGPT's settings; Code Walkthrough changes nothing in your account
+- **Anthropic**: the voices Claude's own apps offer, by language, once you sign in to Claude the same way. Its list is kept and fetched again the same way
+- **OpenAI**: ChatGPT's voices, once you sign in to ChatGPT the same way. ChatGPT has one voice for the whole account, so picking another one here sets it everywhere you use ChatGPT; Code Walkthrough changes nothing in your account until you pick one
 
-The text of each step is sent to the company whose voice you picked, and to no other: Code Walkthrough never moves you from one company to the other, not even when a voice fails or a text is in another language. Google, Claude and ChatGPT are asked for nothing until you sign in to them. A browser opens only for the sign-in itself; everything after it is a plain HTTPS request. The sign-ins are kept in `.ide-code-walkthrough` in your home folder: on Windows sealed to your account, on macOS and Linux only until the IDE closes.
+The text of each step is sent to the company whose voice you picked, and to no other: Code Walkthrough never moves you from one company to the other, not even when a voice fails or a text is in another language. Google, Claude and ChatGPT are asked for nothing until you sign in to them. A browser opens only for the sign-in itself; everything after it is a plain HTTPS request. The sign-in window closes by itself once you have signed in; in Chrome that can take up to ten seconds, in the others about one. The sign-ins are kept sealed in `.ide-code-walkthrough` in your home folder, with a key only you can get: sealed to your account on Windows, in your login keychain on macOS, and on Linux in your desktop's keyring if the `secret-tool` program is installed, or else in a file only your account can read. You can switch to another account or disconnect one where you signed in.
 
 All four are unofficial uses of online services, which their terms may not allow: Code Walkthrough is not affiliated with or endorsed by Microsoft, Google, Anthropic or OpenAI, each service's own terms apply, and any of them may change or stop working at any time. Narration can be turned off in the settings.
 

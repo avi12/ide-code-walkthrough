@@ -38,6 +38,8 @@ The chat's mic button uses the system's own voice typing where there is one: Win
 
 Every IDE and OS gets the token the same way, from Microsoft's own sign-in server (OAuth code with PKCE, no Microsoft library or DLL): `shared/src/node/copilot/auth/web-token-source.ts`. The code comes from a hidden browser on the profile copilot.com is signed in to (`authorization-code.ts`), once; after that the refresh token is used, sealed by `shared/src/node/files/sealed-store.ts`. With nobody signed in, the message goes to copilot.com's page, which opens the sign-in window.
 
+What `sealed-store.ts` keeps, the voices' sign-ins included, is sealed with one key per user, kept by `shared/src/node/files/keyring/`: sealed to the account on Windows (DPAPI), in the login keychain on macOS, and on Linux in the desktop's keyring through `secret-tool`, or in an owner-only file where there is none.
+
 # Reinstall after changes
 
 After a bunch of modifications (a feature, a fix, a refactor that touches what ships), once the checks pass, reinstall both hosts so the user runs the new build:
