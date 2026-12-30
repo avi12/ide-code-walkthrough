@@ -71,21 +71,12 @@ export function durationMs(clip: PcmClip) {
   return (frameCount(clip) / clip.sampleRate) * MILLISECONDS_PER_SECOND;
 }
 
-/** The frame a moment falls on, clamped to the clip. */
-function frameAt({ clip, milliseconds }: { clip: PcmClip; milliseconds: number }) {
-  const frame = Math.round((milliseconds / MILLISECONDS_PER_SECOND) * clip.sampleRate);
-  return Math.min(frameCount(clip), Math.max(0, frame));
-}
-
 /** The rest of the clip from a moment on, sharing its bytes. */
 export function sliceFrom({ clip, milliseconds }: { clip: PcmClip; milliseconds: number }) {
-  const start =
-    frameAt({
-      clip,
-      milliseconds
-    }) * frameBytes(clip);
+  const frame = Math.round((milliseconds / MILLISECONDS_PER_SECOND) * clip.sampleRate);
+  const start = Math.min(frameCount(clip), Math.max(0, frame));
   return {
     ...clip,
-    pcm: clip.pcm.subarray(start)
+    pcm: clip.pcm.subarray(start * frameBytes(clip))
   };
 }

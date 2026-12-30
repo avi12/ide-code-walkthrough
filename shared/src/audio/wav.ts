@@ -31,15 +31,13 @@ export function isWav(bytes: Uint8Array) {
 
 /** The clip of a WAV file this module wrote; any other kind of WAV is refused. */
 export function decodeWav(bytes: Uint8Array) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const isCanonical =
-    isWav(bytes) &&
-    bytes.length >= HEADER_BYTES &&
-    new DataView(bytes.buffer, bytes.byteOffset).getUint16(OFFSET.BITS, true) === BITS_PER_SAMPLE;
+    isWav(bytes) && bytes.length >= HEADER_BYTES && view.getUint16(OFFSET.BITS, true) === BITS_PER_SAMPLE;
   if (!isCanonical) {
     throw new Error("The audio is no 16-bit WAV file");
   }
 
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   return {
     pcm: bytes.subarray(HEADER_BYTES, HEADER_BYTES + view.getUint32(OFFSET.DATA_SIZE, true)),
     sampleRate: view.getUint32(OFFSET.SAMPLE_RATE, true),
@@ -47,28 +45,15 @@ export function decodeWav(bytes: Uint8Array) {
   } satisfies PcmClip;
 }
 
-function writeText({ view, offset, text }: { view: DataView; offset: number; text: string }) {
-  for (const [index, character] of [...text].entries()) {
-    view.setUint8(offset + index, character.charCodeAt(0));
-  }
-}
-
 /** The clip as a canonical 16-bit PCM WAV file. */
 export function encodeWav({ pcm, sampleRate, channels }: PcmClip) {
   const bytes = new Uint8Array(HEADER_BYTES + pcm.length);
   const view = new DataView(bytes.buffer);
+  const encoder = new TextEncoder();
   const blockAlign = frameBytes({ channels });
-  writeText({
-    view,
-    offset: OFFSET.RIFF,
-    text: RIFF_TAG
-  });
+  bytes.set(encoder.encode(RIFF_TAG), OFFSET.RIFF);
   view.setUint32(OFFSET.FILE_SIZE, bytes.length - RIFF_PREFIX_BYTES, true);
-  writeText({
-    view,
-    offset: OFFSET.WAVE_AND_FORMAT,
-    text: "WAVEfmt "
-  });
+  bytes.set(encoder.encode("WAVEfmt "), OFFSET.WAVE_AND_FORMAT);
   view.setUint32(OFFSET.FORMAT_SIZE, FORMAT_CHUNK_BYTES, true);
   view.setUint16(OFFSET.FORMAT_TAG, FORMAT_PCM, true);
   view.setUint16(OFFSET.CHANNELS, channels, true);
@@ -76,11 +61,7 @@ export function encodeWav({ pcm, sampleRate, channels }: PcmClip) {
   view.setUint32(OFFSET.BYTE_RATE, sampleRate * blockAlign, true);
   view.setUint16(OFFSET.BLOCK_ALIGN, blockAlign, true);
   view.setUint16(OFFSET.BITS, BITS_PER_SAMPLE, true);
-  writeText({
-    view,
-    offset: OFFSET.DATA,
-    text: "data"
-  });
+  bytes.set(encoder.encode("data"), OFFSET.DATA);
   view.setUint32(OFFSET.DATA_SIZE, pcm.length, true);
   bytes.set(pcm, HEADER_BYTES);
   return bytes;
