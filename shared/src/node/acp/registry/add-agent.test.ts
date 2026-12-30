@@ -4,7 +4,8 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { acpAgentName } from "@/shared/src/agent-contract.ts";
+import type { AcpAgentName } from "@/shared/src/agent-contract.ts";
+import { brand } from "@/shared/src/brand.ts";
 import { acpConfigPath, readAcpConfig } from "@/shared/src/node/acp/wire/acp-config.ts";
 
 import { addRegistryAgent } from "./add-agent.ts";
@@ -77,13 +78,10 @@ describe("adding a registry agent", () => {
       env: {}
     });
 
-    const name = acpAgentName("One");
-    if (name !== undefined) {
-      await removeAcpServer({
-        file: acpConfigPath(home),
-        name
-      });
-    }
+    await removeAcpServer({
+      file: acpConfigPath(home),
+      name: brand<AcpAgentName>("One")
+    });
 
     expect(readAcpConfig(acpConfigPath(home)).servers.map(server => server.name)).toEqual(["Mine"]);
     expect(JSON.parse(await readFile(acpConfigPath(home), "utf8"))).toHaveProperty("default_mcp_settings");

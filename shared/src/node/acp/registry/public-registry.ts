@@ -6,13 +6,13 @@ import { HttpMethod, HttpOutcomeKind, HttpStatus, send } from "@/shared/src/agen
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
+import { HOUR_MS } from "@/shared/src/node/files/json-file.ts";
 
 import { isRegistryAgent, isRegistryFile } from "./registry-schema.ts";
 import type { RegistryAgent } from "./registry-schema.ts";
 
-export const ACP_REGISTRY_URL = "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json";
+const ACP_REGISTRY_URL = "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json";
 
-const CACHE_LIFETIME_MS = 3_600_000;
 const FETCH_TIMEOUT_MS = 15_000;
 
 /** The agents of a registry file, by name; an entry that does not fit the format is left out. */
@@ -22,13 +22,17 @@ export function parsePublicRegistry(text: string) {
   return agents.toSorted((first, second) => first.name.localeCompare(second.name));
 }
 
+/** The kept copy; undefined when there is none, or none with an agent in it. */
 async function cached(file: string) {
   try {
     const [text, { mtimeMs }] = await Promise.all([readFile(file, "utf8"), stat(file)]);
-    return {
-      agents: parsePublicRegistry(text),
-      age: Date.now() - mtimeMs
-    };
+    const agents = parsePublicRegistry(text);
+    return agents.length === 0
+      ? undefined
+      : {
+          agents,
+          age: Date.now() - mtimeMs
+        };
   } catch {
     return undefined;
   }
@@ -56,7 +60,7 @@ async function download() {
 /** The registry's agents: the kept copy while it is young, else a new one, else the old one when offline. */
 export async function readPublicRegistry({ cacheFile }: { cacheFile: string }) {
   const kept = await cached(cacheFile);
-  const isFresh = kept !== undefined && kept.agents.length > 0 && kept.age < CACHE_LIFETIME_MS;
+  const isFresh = kept !== undefined && kept.age < HOUR_MS;
   if (isFresh) {
     return kept.agents;
   }
@@ -72,7 +76,7 @@ export async function readPublicRegistry({ cacheFile }: { cacheFile: string }) {
     await writeFile(cacheFile, text);
     return agents;
   } catch (error) {
-    if (kept !== undefined && kept.agents.length > 0) {
+    if (kept !== undefined) {
       return kept.agents;
     }
 

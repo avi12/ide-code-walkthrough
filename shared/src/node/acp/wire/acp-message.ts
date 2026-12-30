@@ -34,7 +34,6 @@ export const AcpMethod = {
   WRITE_TEXT_FILE: "fs/write_text_file",
   REQUEST_PERMISSION: "session/request_permission"
 } as const;
-export type AcpMethod = (typeof AcpMethod)[keyof typeof AcpMethod];
 
 export const AcpMessageKind = {
   RESPONSE: "response",

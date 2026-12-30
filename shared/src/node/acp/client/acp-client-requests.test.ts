@@ -3,204 +3,98 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { replyTo, run, useAcpProject } from "./acp-client-test-support.ts";
+import { duringPrompt, run, useAcpProject } from "./acp-client-test-support.ts";
+
+const PERMISSION_OPTIONS = [
+  {
+    optionId: "yes",
+    name: "Allow",
+    kind: "allow_once"
+  },
+  {
+    optionId: "no",
+    name: "Reject",
+    kind: "reject_once"
+  }
+];
 
 describe("AcpClient", () => {
   const { connect, root } = useAcpProject();
 
-  it("rejects a permission request, but allows a plain read", async () => {
-    const options = [
-      {
-        optionId: "yes",
-        name: "Allow",
-        kind: "allow_once"
-      },
-      {
-        optionId: "no",
-        name: "Reject",
-        kind: "reject_once"
-      }
-    ];
-    const { agent, client } = connect({
-      onRequest(method, _params, fake) {
-        if (method === "session/prompt") {
-          fake.say({
-            id: 100,
-            method: "session/request_permission",
-            params: {
-              toolCall: {
-                kind: "edit"
-              },
-              options
-            }
-          });
-          fake.say({
-            id: 101,
-            method: "session/request_permission",
-            params: {
-              toolCall: {
-                kind: "read"
-              },
-              options
-            }
-          });
-          fake.say({
-            id: 102,
-            method: "session/request_permission",
-            params: {
-              toolCall: {
-                kind: "execute"
-              },
-              options: []
-            }
-          });
-        }
-
-        return undefined;
-      }
-    });
+  /** What the client answers a request the agent makes of it while a prompt runs. */
+  async function replyTo({ method, params }: { method: string; params: Record<string, unknown> }) {
+    const { agent, client } = connect(
+      duringPrompt(fake =>
+        fake.say({
+          id: 100,
+          method,
+          params
+        })
+      )
+    );
     await run({ client }).outcome;
+    return agent.replies.find(reply => reply["id"] === 100);
+  }
 
-    expect(
-      replyTo({
-        agent,
-        id: 100
-      })?.["result"]
-    ).toEqual({
-      outcome: {
-        outcome: "selected",
-        optionId: "no"
+  it.each([
+    ["edit", PERMISSION_OPTIONS, "selected", "no"],
+    ["read", PERMISSION_OPTIONS, "selected", "yes"],
+    ["execute", [], "cancelled", undefined]
+  ])("answers a permission request to %s, offered %j, with %s %s", async (kind, options, outcome, optionId) => {
+    const reply = await replyTo({
+      method: "session/request_permission",
+      params: {
+        toolCall: {
+          kind
+        },
+        options
       }
     });
-    expect(
-      replyTo({
-        agent,
-        id: 101
-      })?.["result"]
-    ).toEqual({
+    expect(reply?.["result"]).toEqual({
       outcome: {
-        outcome: "selected",
-        optionId: "yes"
-      }
-    });
-    expect(
-      replyTo({
-        agent,
-        id: 102
-      })?.["result"]
-    ).toEqual({
-      outcome: {
-        outcome: "cancelled"
+        outcome,
+        optionId
       }
     });
   });
 
   it("serves reads inside the project and refuses outside it", async () => {
-    const outside = path.join(operatingSystem.tmpdir(), "acp-outside.txt");
-    const { agent, client } = connect({
-      onRequest(method, _params, fake) {
-        if (method === "session/prompt") {
-          fake.say({
-            id: 100,
-            method: "fs/read_text_file",
-            params: {
-              sessionId: "s1",
-              path: path.join(root(), "src/a.txt")
-            }
-          });
-          fake.say({
-            id: 101,
-            method: "fs/read_text_file",
-            params: {
-              sessionId: "s1",
-              path: path.join(root(), "src/a.txt"),
-              line: 2,
-              limit: 1
-            }
-          });
-          fake.say({
-            id: 102,
-            method: "fs/read_text_file",
-            params: {
-              sessionId: "s1",
-              path: outside
-            }
-          });
-          fake.say({
-            id: 103,
-            method: "fs/read_text_file",
-            params: {
-              sessionId: "s1"
-            }
-          });
+    const file = path.join(root(), "src/a.txt");
+    function read(params: Record<string, unknown>) {
+      return replyTo({
+        method: "fs/read_text_file",
+        params: {
+          sessionId: "s1",
+          ...params
         }
+      });
+    }
 
-        return undefined;
-      }
+    expect((await read({ path: file }))?.["result"]).toEqual({ content: "one\ntwo\nthree" });
+    const part = await read({
+      path: file,
+      line: 2,
+      limit: 1
     });
-    await run({ client }).outcome;
-
-    expect(
-      replyTo({
-        agent,
-        id: 100
-      })?.["result"]
-    ).toEqual({ content: "one\ntwo\nthree" });
-    expect(
-      replyTo({
-        agent,
-        id: 101
-      })?.["result"]
-    ).toEqual({ content: "two" });
-    expect(
-      replyTo({
-        agent,
-        id: 102
-      })?.["error"]
-    ).toMatchObject({ message: expect.stringContaining("outside the project") });
-    expect(
-      replyTo({
-        agent,
-        id: 103
-      })?.["error"]
-    ).toMatchObject({ code: -32_602 });
+    expect(part?.["result"]).toEqual({ content: "two" });
+    const outside = await read({ path: path.join(operatingSystem.tmpdir(), "acp-outside.txt") });
+    expect(outside?.["error"]).toMatchObject({ message: expect.stringContaining("outside the project") });
+    expect((await read({}))?.["error"]).toMatchObject({ code: -32_602 });
   });
 
   it("refuses writes and unknown methods", async () => {
-    const { agent, client } = connect({
-      onRequest(method, _params, fake) {
-        if (method === "session/prompt") {
-          fake.say({
-            id: 100,
-            method: "fs/write_text_file",
-            params: {
-              path: path.join(root(), "x"),
-              content: "x"
-            }
-          });
-          fake.say({
-            id: 101,
-            method: "terminal/create",
-            params: {}
-          });
-        }
-
-        return undefined;
+    const write = await replyTo({
+      method: "fs/write_text_file",
+      params: {
+        path: path.join(root(), "x"),
+        content: "x"
       }
     });
-    await run({ client }).outcome;
-
-    expect(
-      replyTo({
-        agent,
-        id: 100
-      })?.["error"]
-    ).toMatchObject({ message: expect.stringContaining("read-only") });
-    expect(
-      replyTo({
-        agent,
-        id: 101
-      })?.["error"]
-    ).toMatchObject({ code: -32_601 });
+    expect(write?.["error"]).toMatchObject({ message: expect.stringContaining("read-only") });
+    const unknown = await replyTo({
+      method: "terminal/create",
+      params: {}
+    });
+    expect(unknown?.["error"]).toMatchObject({ code: -32_601 });
   });
 });

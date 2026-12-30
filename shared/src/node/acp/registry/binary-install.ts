@@ -21,7 +21,7 @@ export function platformKey({ platform, arch }: { platform: NodeJS.Platform; arc
 }
 
 /** Where `cmd` is inside the unpacked folder; one that leads outside it is refused. */
-export function commandPath({ folder, cmd }: { folder: string; cmd: string }) {
+function commandPath({ folder, cmd }: { folder: string; cmd: string }) {
   const file = path.join(folder, ...cmd.split(/[\\/]/));
   if (!file.startsWith(`${folder}${path.sep}`)) {
     throw new Error(`The registry names a command outside the agent's folder: ${cmd}`);

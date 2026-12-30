@@ -13,7 +13,7 @@ import { isRecord } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 import { AcpClient } from "./acp-client.ts";
 import { scopedFileReader } from "./acp-files.ts";
 
-export type Json = Record<string, unknown>;
+type Json = Record<string, unknown>;
 
 interface Behavior {
   /** Reacts to a request from the client; returns the `result`, or an `error` to fail it. */
@@ -21,7 +21,7 @@ interface Behavior {
 }
 
 /** An in-memory ACP agent: the client's output is its input and the other way round. */
-export function createFakeAgent(behavior: Behavior) {
+function createFakeAgent(behavior: Behavior) {
   const toClient = new PassThrough();
   const fromClient = new PassThrough();
   const received: Json[] = [];
@@ -36,28 +36,40 @@ export function createFakeAgent(behavior: Behavior) {
     );
   }
 
-  const fake = {
+  function update(change: Json) {
+    say({
+      method: "session/update",
+      params: {
+        sessionId: "s1",
+        update: change
+      }
+    });
+  }
+
+  const fake: FakeAgent = {
     toClient,
     fromClient,
     received,
     replies,
     say,
-    sayRaw(line: string) {
+    sayRaw(line) {
       toClient.write(`${line}\n`);
     },
-    update(update: Json) {
-      say({
-        method: "session/update",
-        params: {
-          sessionId: "s1",
-          update
+    update,
+    /** Streams a piece of the answer. */
+    chunk(text) {
+      update({
+        sessionUpdate: "agent_message_chunk",
+        content: {
+          type: "text",
+          text
         }
       });
     },
     exit() {
       toClient.end();
     }
-  } as const;
+  };
 
   function handle(message: Json) {
     received.push(message);
@@ -112,7 +124,7 @@ export function createFakeAgent(behavior: Behavior) {
 }
 
 /** An in-memory agent made by `createFakeAgent`. */
-export interface FakeAgent {
+interface FakeAgent {
   readonly toClient: PassThrough;
   readonly fromClient: PassThrough;
   readonly received: Json[];
@@ -120,6 +132,7 @@ export interface FakeAgent {
   readonly say: (message: Json) => void;
   readonly sayRaw: (line: string) => void;
   readonly update: (update: Json) => void;
+  readonly chunk: (text: string) => void;
   readonly exit: () => void;
 }
 
@@ -196,6 +209,22 @@ export function run({ client, resume }: { client: AcpClient; resume?: SessionId 
   };
 }
 
-export function replyTo({ agent, id }: { agent: FakeAgent; id: number }) {
-  return agent.replies.find(reply => reply["id"] === id);
+/** An agent that does `act` before it answers a prompt. */
+export function duringPrompt(act: (fake: FakeAgent) => void) {
+  return {
+    onRequest(method, _params, fake) {
+      if (method === "session/prompt") {
+        act(fake);
+      }
+
+      return undefined;
+    }
+  } satisfies Behavior;
 }
+
+export const CAN_LOAD = {
+  protocolVersion: 1,
+  agentCapabilities: {
+    loadSession: true
+  }
+};

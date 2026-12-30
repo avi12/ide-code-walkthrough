@@ -9,7 +9,6 @@ import { textSignal } from "@/shared/src/node/stream-parsers/signals.ts";
 import { permissionParamsSchema, readFileParamsSchema } from "./acp-client-schemas.ts";
 import type { SessionUpdate } from "./acp-client-schemas.ts";
 import type { AcpFileReader } from "./acp-files.ts";
-import { AcpFileReadKind } from "./acp-files.ts";
 
 const METHOD_NOT_FOUND = -32_601;
 const INVALID_PARAMS = -32_602;
@@ -74,11 +73,11 @@ function readFileReply({ params, files }: { params: JsonObject; files: AcpFileRe
     line,
     limit
   });
-  return read.kind === AcpFileReadKind.TEXT
-    ? granted({ content: read.content })
+  return read.ok
+    ? granted({ content: read.value })
     : denied({
         code: RESOURCE_NOT_FOUND,
-        message: read.reason
+        message: read.error
       });
 }
 

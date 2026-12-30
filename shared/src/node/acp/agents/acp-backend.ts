@@ -1,12 +1,11 @@
 import type { AcpAgentId, AgentBackend, AgentEvent, AgentRequest, AgentRun } from "@/shared/src/agent-contract.ts";
 import { acpNameOf } from "@/shared/src/agent-contract.ts";
-import { createRunTranscript } from "@/shared/src/agent/run/run-transcript.ts";
-import { ProcessEndKind, StreamSignalKind } from "@/shared/src/agent/run/run-transcript.ts";
+import { createRunTranscript, ProcessEndKind, StreamSignalKind } from "@/shared/src/agent/run/run-transcript.ts";
 import { AcpClient } from "@/shared/src/node/acp/client/acp-client.ts";
-import { AcpFailureReason, AcpStopReason } from "@/shared/src/node/acp/client/acp-client.ts";
-import { AcpOutcomeKind } from "@/shared/src/node/acp/client/acp-client.ts";
 import { scopedFileReader } from "@/shared/src/node/acp/client/acp-files.ts";
 import type { AcpServer } from "@/shared/src/node/acp/wire/acp-config.ts";
+import { AcpFailureReason, AcpOutcomeKind, AcpStopReason } from "@/shared/src/node/acp/wire/acp-outcome.ts";
+import type { AcpOutcome } from "@/shared/src/node/acp/wire/acp-outcome.ts";
 import { killTree, startAgentProcess } from "@/shared/src/node/agents/agent-process.ts";
 import { createProjectScope } from "@/shared/src/node/project-scope.ts";
 
@@ -112,7 +111,7 @@ export function createAcpProcessPool() {
 }
 
 /** The agent processes made by `createAcpProcessPool`. */
-export type AcpProcessPool = ReturnType<typeof createAcpProcessPool>;
+type AcpProcessPool = ReturnType<typeof createAcpProcessPool>;
 
 /** Runs one ACP agent from the shared config; every answer goes through the same transcript as the CLIs'. */
 export function createAcpBackend({
@@ -138,7 +137,7 @@ export function createAcpBackend({
         }
       }
 
-      function conclude({ outcome, live }: { outcome: Awaited<ReturnType<AcpClient["prompt"]>>; live: AcpProcess }) {
+      function conclude({ outcome, live }: { outcome: AcpOutcome; live: AcpProcess }) {
         if (isCancelled) {
           emit(transcript.end({ kind: ProcessEndKind.CANCELLED }));
           return;

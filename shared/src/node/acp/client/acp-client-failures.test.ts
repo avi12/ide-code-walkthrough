@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { run, useAcpProject } from "./acp-client-test-support.ts";
+import { duringPrompt, run, useAcpProject } from "./acp-client-test-support.ts";
 
 describe("AcpClient", () => {
   const { connect } = useAcpProject();
@@ -35,24 +35,14 @@ describe("AcpClient", () => {
   });
 
   it("ignores a malformed line and a message that fails the schema", async () => {
-    const { client } = connect({
-      onRequest(method, _params, fake) {
-        if (method === "session/prompt") {
-          fake.sayRaw("not json at all");
-          fake.sayRaw('{"jsonrpc":"1.0","method":"x"}');
-          fake.sayRaw("[1,2]");
-          fake.update({
-            sessionUpdate: "agent_message_chunk",
-            content: {
-              type: "text",
-              text: "ok"
-            }
-          });
-        }
-
-        return undefined;
-      }
-    });
+    const { client } = connect(
+      duringPrompt(fake => {
+        fake.sayRaw("not json at all");
+        fake.sayRaw('{"jsonrpc":"1.0","method":"x"}');
+        fake.sayRaw("[1,2]");
+        fake.chunk("ok");
+      })
+    );
     const { signals, outcome } = run({ client });
 
     expect(await outcome).toEqual({

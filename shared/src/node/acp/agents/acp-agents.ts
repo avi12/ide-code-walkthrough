@@ -23,12 +23,6 @@ export function locateCommand(command: string) {
   return createLocator()(commandName(command));
 }
 
-export interface AcpAgentsOptions {
-  readonly read?: () => AcpConfigRead;
-  readonly locate?: (command: string) => string | undefined;
-  readonly now?: () => number;
-}
-
 /** Every agent this machine knows of: `acp.json`, Air's own, then the registry installs; the first of a name wins. */
 export function readKnownAgents() {
   const own = readAcpConfig(acpConfigPath(operatingSystem.homedir()));
@@ -46,7 +40,11 @@ export function createAcpAgents({
   read = readKnownAgents,
   locate = locateCommand,
   now = Date.now
-}: AcpAgentsOptions = {}) {
+}: {
+  read?: () => AcpConfigRead;
+  locate?: (command: string) => string | undefined;
+  now?: () => number;
+} = {}) {
   const pool = createAcpProcessPool();
   const config = createCachedRead({
     read,

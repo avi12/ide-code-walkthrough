@@ -22,8 +22,8 @@ export function configNameOf(agent: Pick<RegistryAgent, "name">) {
 
 /** The package runner that starts the agent, when this machine has it. */
 function packageLaunch({ agent, locate }: { agent: RegistryAgent; locate: (command: string) => string | undefined }) {
-  for (const { kind, command, leading } of PACKAGE_LAUNCHERS) {
-    const target = agent.distribution[kind];
+  for (const { command, leading } of PACKAGE_LAUNCHERS) {
+    const target = agent.distribution[command];
     if (target !== undefined && locate(command) !== undefined) {
       return {
         command,
@@ -35,14 +35,6 @@ function packageLaunch({ agent, locate }: { agent: RegistryAgent; locate: (comma
   return undefined;
 }
 
-export interface AddAgentOptions {
-  readonly agent: RegistryAgent;
-  readonly home?: string;
-  readonly locate?: (command: string) => string | undefined;
-  /** Stops an add that is still downloading: nothing is written and it throws. */
-  readonly signal?: AbortSignal | undefined;
-}
-
 /**
  * Writes the agent into `~/.jetbrains/acp.json`, where IntelliJ reads it too. A package is fetched by its runner on the
  * first start; a binary is downloaded now.
@@ -52,7 +44,13 @@ export async function addRegistryAgent({
   home = operatingSystem.homedir(),
   locate = locateCommand,
   signal
-}: AddAgentOptions) {
+}: {
+  agent: RegistryAgent;
+  home?: string;
+  locate?: (command: string) => string | undefined;
+  /** Stops an add that is still downloading: nothing is written and it throws. */
+  signal?: AbortSignal | undefined;
+}) {
   const name = configNameOf(agent);
   if (name === undefined) {
     throw new Error(`The registry gives agent ${agent.id} no name`);
@@ -77,7 +75,7 @@ export async function addRegistryAgent({
   }
 
   if (launch === undefined) {
-    const runners = PACKAGE_LAUNCHERS.filter(({ kind }) => agent.distribution[kind] !== undefined);
+    const runners = PACKAGE_LAUNCHERS.filter(({ command }) => agent.distribution[command] !== undefined);
     const missing = runners.map(runner => runner.command).join(", ");
     throw new Error(
       missing === "" ? `${agent.name} has no build for this system` : `${agent.name} needs ${missing} on PATH`

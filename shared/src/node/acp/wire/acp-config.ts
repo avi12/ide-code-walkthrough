@@ -22,11 +22,6 @@ export interface AcpConfigRead {
   readonly problem: string | undefined;
 }
 
-const NO_SERVERS: AcpConfigRead = {
-  servers: [],
-  problem: undefined
-};
-
 export function acpConfigPath(home: string) {
   return path.join(home, ".jetbrains", "acp.json");
 }
@@ -71,19 +66,12 @@ export function airAcpConfigPath(roaming: string) {
 
 /** Reads the file; a missing one is not a problem, there are just no agents. */
 export function readAcpConfig(file: string) {
-  let text: string;
   try {
-    text = readFileSync(file, "utf8");
+    return parseAcpConfig(readFileSync(file, "utf8"));
   } catch (error) {
-    if (isNotFound(error)) {
-      return NO_SERVERS;
-    }
-
     return {
       servers: [],
-      problem: `acp.json could not be read: ${errorText(error)}`
+      problem: isNotFound(error) ? undefined : `acp.json could not be read: ${errorText(error)}`
     } satisfies AcpConfigRead;
   }
-
-  return parseAcpConfig(text);
 }

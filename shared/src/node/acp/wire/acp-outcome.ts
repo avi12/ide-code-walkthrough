@@ -37,7 +37,7 @@ export type AcpOutcome =
       readonly message: string;
     };
 
-export type AcpFailure = Extract<AcpOutcome, { readonly kind: typeof AcpOutcomeKind.FAILED }>;
+type AcpFailure = Extract<AcpOutcome, { readonly kind: typeof AcpOutcomeKind.FAILED }>;
 
 /** The outcome of a wait that the agent's process did not live through. */
 export function exitedOutcome() {

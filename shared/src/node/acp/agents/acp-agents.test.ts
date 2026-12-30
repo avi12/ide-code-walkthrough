@@ -3,8 +3,10 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import type { AgentChoice, AgentEvent } from "@/shared/src/agent-contract.ts";
-import { acpAgentId, acpAgentName, acpNameOf, parseAgentId } from "@/shared/src/agent-contract.ts";
+import type { AcpAgentName, AgentChoice } from "@/shared/src/agent-contract.ts";
+import { acpAgentId, acpNameOf, parseAgentId } from "@/shared/src/agent-contract.ts";
+import { runToEnd } from "@/shared/src/agent/run/run-test-support.ts";
+import { brand } from "@/shared/src/brand.ts";
 import { parseAcpConfig } from "@/shared/src/node/acp/wire/acp-config.ts";
 import { chooseAgent, createAgentRegistry } from "@/shared/src/node/agents/agent-registry.ts";
 
@@ -12,17 +14,8 @@ import { createAcpAgents } from "./acp-agents.ts";
 
 const FAKE_AGENT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../fixtures/fake-agent.mjs");
 
-function nameOf(name: string) {
-  const parsed = acpAgentName(name);
-  if (parsed === undefined) {
-    throw new Error("blank name");
-  }
-
-  return parsed;
-}
-
 function agentId(name: string) {
-  return acpAgentId(nameOf(name));
+  return acpAgentId(brand<AcpAgentName>(name));
 }
 
 describe("acp.json", () => {
@@ -149,19 +142,19 @@ describe("choosing an ACP agent", () => {
 });
 
 describe("AcpAgents", () => {
-  function agents(command: string) {
+  function agents() {
     return createAcpAgents({
       read: () => ({
         servers: [
           {
-            name: nameOf("fake"),
+            name: brand<AcpAgentName>("fake"),
             command: process.execPath,
             args: [FAKE_AGENT],
             env: {}
           },
           {
-            name: nameOf("missing"),
-            command,
+            name: brand<AcpAgentName>("missing"),
+            command: "not-installed",
             args: [],
             env: {}
           }
@@ -173,11 +166,11 @@ describe("AcpAgents", () => {
   }
 
   it("offers only the agents whose command resolves", () => {
-    expect(agents("not-installed").installed()).toEqual([agentId("fake")]);
+    expect(agents().installed()).toEqual([agentId("fake")]);
   });
 
   it("runs a prompt through a real process and ends with the streamed answer", async () => {
-    const acp = agents("not-installed");
+    const acp = agents();
     const registry = createAgentRegistry({
       acp,
       detect: () => new Map()
@@ -189,26 +182,10 @@ describe("AcpAgents", () => {
       },
       preferred: undefined
     });
-    const events: AgentEvent[] = [];
-    const finished = new Promise<void>(resolve => {
-      backend?.start({
-        request: {
-          projectRoot: process.cwd(),
-          prompt: "hi",
-          resumeSessionId: undefined,
-          model: undefined,
-          effort: undefined
-        },
-        onEvent(event) {
-          events.push(event);
-
-          if (event.type === "finished" || event.type === "failed") {
-            resolve();
-          }
-        }
-      });
+    const events = await runToEnd({
+      backend,
+      projectRoot: process.cwd()
     });
-    await finished;
     registry.dispose();
 
     expect(events.at(-1)).toMatchObject({
@@ -218,20 +195,8 @@ describe("AcpAgents", () => {
     });
   });
 
-  it("explains an agent that left the config", () => {
-    const events: AgentEvent[] = [];
-    agents("not-installed")
-      .backend(agentId("gone"))
-      .start({
-        request: {
-          projectRoot: process.cwd(),
-          prompt: "hi",
-          resumeSessionId: undefined,
-          model: undefined,
-          effort: undefined
-        },
-        onEvent: event => events.push(event)
-      });
+  it("explains an agent that left the config", async () => {
+    const events = await runToEnd({ backend: agents().backend(agentId("gone")) });
 
     expect(events).toMatchObject([
       {

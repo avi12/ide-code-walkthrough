@@ -15,11 +15,6 @@ import {
 import { acpInstalledSchema, acpPackageSchema, acpRegistrySchema } from "@/shared/src/walkthrough/contracts/acp.ts";
 import { jsonObjectSchema } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 
-export interface RegistryTexts {
-  readonly installed: string;
-  readonly registry: string;
-}
-
 /** Read leniently: an install's own record of how it starts is outside what the files' contracts check. */
 const packageTargetSchema = acpPackageSchema.pick({ package: true }).extend({
   args: lenientList(z.string()),
@@ -37,7 +32,7 @@ function pinned({ spec, version, separator }: { spec: string; version: string; s
  * The agents installed from the ACP registry through AI Assistant or Air, as ones `acp.json` could name. Those the
  * registry ships only as a downloaded binary are left out: where the IDE unpacks it is not written down.
  */
-export function parseRegistryAgents({ installed, registry }: RegistryTexts) {
+export function parseRegistryAgents({ installed, registry }: { installed: string; registry: string }) {
   const installedRoot = acpInstalledSchema.safeParse(parseJson(installed)).data;
   const entries = acpRegistrySchema.safeParse(parseJson(registry)).data?.agents ?? [];
   const disabled = installedRoot?.disabledAgents ?? [];
@@ -49,7 +44,7 @@ export function parseRegistryAgents({ installed, registry }: RegistryTexts) {
     const { id, name, version } = agent;
     // The install's own record says how that version starts; the registry may since have renamed the package
     const own = optionalJsonObjectSchema.parse(agent["distribution"]);
-    const isSelfDescribed = PACKAGE_LAUNCHERS.some(({ kind }) => jsonObjectSchema.safeParse(own?.[kind]).success);
+    const isSelfDescribed = PACKAGE_LAUNCHERS.some(({ command }) => jsonObjectSchema.safeParse(own?.[command]).success);
     const distribution = isSelfDescribed ? own : entries.find(candidate => candidate.id === id)?.distribution;
     const agentName = acpAgentName(`${name} (JetBrains)`);
     if (agentName === undefined) {
@@ -57,7 +52,7 @@ export function parseRegistryAgents({ installed, registry }: RegistryTexts) {
     }
 
     return PACKAGE_LAUNCHERS.flatMap(launcher => {
-      const target = packageTargetSchema.safeParse(distribution?.[launcher.kind]).data;
+      const target = packageTargetSchema.safeParse(distribution?.[launcher.command]).data;
       if (target === undefined) {
         return [];
       }

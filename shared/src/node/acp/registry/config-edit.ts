@@ -13,17 +13,13 @@ const isConfig = createGuard(z.looseObject({ agent_servers: z.record(z.string(),
 const INDENT = 4;
 
 async function readRoot(file: string) {
-  let text: string;
-  try {
-    text = await readFile(file, "utf8");
-  } catch (error) {
+  const text = await readFile(file, "utf8").catch((error: unknown) => {
     if (isNotFound(error)) {
-      return {};
+      return "{}";
     }
 
     throw error;
-  }
-
+  });
   const root: unknown = JSON.parse(text);
   if (!isConfig(root)) {
     throw new Error(`${file} is not an agent config; fix it by hand`);
@@ -32,48 +28,42 @@ async function readRoot(file: string) {
   return root;
 }
 
-async function writeServers({ file, servers }: { file: string; servers: Record<string, unknown> }) {
+/** Writes the file with what `change` makes of its agents. */
+async function changeServers({
+  file,
+  change
+}: {
+  file: string;
+  change: (servers: Readonly<Record<string, unknown>>) => Readonly<Record<string, unknown>>;
+}) {
   const root = await readRoot(file);
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(
-    file,
-    `${JSON.stringify(
-      {
-        ...root,
-        agent_servers: servers
-      },
-      null,
-      INDENT
-    )}\n`
-  );
-}
-
-async function serversIn(file: string) {
-  const root = await readRoot(file);
-  return "agent_servers" in root ? { ...root.agent_servers } : {};
+  const changed = {
+    ...root,
+    agent_servers: change(root.agent_servers ?? {})
+  };
+  await writeFile(file, `${JSON.stringify(changed, null, INDENT)}\n`);
 }
 
 export async function writeAcpServer({ file, server }: { file: string; server: AcpServer }) {
   const { name, command, args, env } = server;
-  const servers = await serversIn(file);
-  await writeServers({
+  await changeServers({
     file,
-    servers: {
+    change: servers => ({
       ...servers,
       [name]: {
         command,
         args,
         env
       }
-    }
+    })
   });
 }
 
 export async function removeAcpServer({ file, name }: { file: string; name: AcpAgentName }) {
-  const others = Object.entries(await serversIn(file)).filter(([other]) => other !== name);
-  await writeServers({
+  await changeServers({
     file,
-    servers: Object.fromEntries(others)
+    change: servers => Object.fromEntries(Object.entries(servers).filter(([other]) => other !== name))
   });
 }
 
@@ -82,9 +72,9 @@ export async function ensureAcpConfig(file: string) {
   try {
     await readFile(file);
   } catch {
-    await writeServers({
+    await changeServers({
       file,
-      servers: {}
+      change: servers => servers
     });
   }
 }

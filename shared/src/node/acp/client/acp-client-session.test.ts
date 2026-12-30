@@ -3,45 +3,29 @@ import { describe, expect, it } from "vitest";
 import { brand } from "@/shared/src/brand.ts";
 import type { SessionId } from "@/shared/src/model.ts";
 
-import { run, useAcpProject } from "./acp-client-test-support.ts";
+import { CAN_LOAD, duringPrompt, run, useAcpProject } from "./acp-client-test-support.ts";
 
 describe("AcpClient", () => {
   const { connect, root } = useAcpProject();
 
   it("initializes, starts a session and streams the answer", async () => {
-    const { agent, client } = connect({
-      onRequest(method, _params, fake) {
-        if (method === "session/prompt") {
-          fake.update({
-            sessionUpdate: "agent_thought_chunk",
-            content: {
-              type: "text",
-              text: "hmm"
-            }
-          });
-          fake.update({
-            sessionUpdate: "tool_call",
-            title: "Reading src/a.txt"
-          });
-          fake.update({
-            sessionUpdate: "agent_message_chunk",
-            content: {
-              type: "text",
-              text: "Hel"
-            }
-          });
-          fake.update({
-            sessionUpdate: "agent_message_chunk",
-            content: {
-              type: "text",
-              text: "lo"
-            }
-          });
-        }
-
-        return undefined;
-      }
-    });
+    const { agent, client } = connect(
+      duringPrompt(fake => {
+        fake.update({
+          sessionUpdate: "agent_thought_chunk",
+          content: {
+            type: "text",
+            text: "hmm"
+          }
+        });
+        fake.update({
+          sessionUpdate: "tool_call",
+          title: "Reading src/a.txt"
+        });
+        fake.chunk("Hel");
+        fake.chunk("lo");
+      })
+    );
     const { signals, outcome } = run({ client });
 
     expect(await outcome).toEqual({
@@ -133,22 +117,11 @@ describe("AcpClient", () => {
     const { agent, client } = connect({
       onRequest(method, params, fake) {
         if (method === "initialize") {
-          return {
-            protocolVersion: 1,
-            agentCapabilities: {
-              loadSession: true
-            }
-          };
+          return CAN_LOAD;
         }
 
         if (method === "session/load") {
-          fake.update({
-            sessionUpdate: "agent_message_chunk",
-            content: {
-              type: "text",
-              text: "OLD"
-            }
-          });
+          fake.chunk("OLD");
           expect(params["sessionId"]).toBe("old");
         }
 
@@ -185,12 +158,7 @@ describe("AcpClient", () => {
     const fails = connect({
       onRequest(method) {
         if (method === "initialize") {
-          return {
-            protocolVersion: 1,
-            agentCapabilities: {
-              loadSession: true
-            }
-          };
+          return CAN_LOAD;
         }
 
         return method === "session/load"

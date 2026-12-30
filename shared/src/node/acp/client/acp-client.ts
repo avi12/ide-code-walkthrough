@@ -21,9 +21,6 @@ import { sessionUpdateParamsSchema } from "./acp-client-schemas.ts";
 import type { AcpFileReader } from "./acp-files.ts";
 import { replyTo, signalsOfUpdate } from "./acp-incoming.ts";
 
-export { AcpFailureReason, AcpOutcomeKind, AcpStopReason } from "@/shared/src/node/acp/wire/acp-outcome.ts";
-export type { AcpOutcome } from "@/shared/src/node/acp/wire/acp-outcome.ts";
-
 const PROTOCOL_VERSION = 1;
 
 type Failed = Exclude<Waited, { readonly ok: true }>;

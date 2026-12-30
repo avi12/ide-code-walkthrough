@@ -5,7 +5,7 @@ import { RETRY_POLICIES, retryAfterMs, withRetry } from "@/shared/src/net/retry.
 import type { RetryPolicy, RetryVerdict } from "@/shared/src/net/retry.ts";
 import { readChunks } from "@/shared/src/node/web-stream.ts";
 
-const DOWNLOAD_IDLE_TIMEOUT_MS = 30_000;
+const IDLE_TIMEOUT_MS = 30_000;
 
 type Download =
   | {
@@ -19,19 +19,11 @@ type Download =
       readonly retry: RetryVerdict | undefined;
     };
 
-async function attemptDownload({
-  url,
-  idleMs,
-  signal
-}: {
-  url: string;
-  idleMs: number;
-  signal: AbortSignal | undefined;
-}) {
+async function attemptDownload({ url, signal }: { url: string; signal: AbortSignal | undefined }) {
   const controller = new AbortController();
   // A caller's stop ends the download at once, and is not tried again
   signal?.addEventListener("abort", () => controller.abort(), { once: true });
-  let idle = setTimeout(() => controller.abort(), idleMs);
+  let idle = setTimeout(() => controller.abort(), IDLE_TIMEOUT_MS);
   try {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok || response.body === null) {
@@ -49,7 +41,7 @@ async function attemptDownload({
     const chunks: Uint8Array[] = [];
     for await (const chunk of readChunks(response.body)) {
       clearTimeout(idle);
-      idle = setTimeout(() => controller.abort(), idleMs);
+      idle = setTimeout(() => controller.abort(), IDLE_TIMEOUT_MS);
       chunks.push(chunk);
     }
     return {
@@ -78,12 +70,10 @@ async function attemptDownload({
 export async function downloadBytes({
   url,
   policy = RETRY_POLICIES.request,
-  idleMs = DOWNLOAD_IDLE_TIMEOUT_MS,
   signal
 }: {
   url: string;
   policy?: RetryPolicy;
-  idleMs?: number;
   /** Stops the download; it then throws. */
   signal?: AbortSignal | undefined;
 }) {
@@ -91,7 +81,6 @@ export async function downloadBytes({
     attempt: () =>
       attemptDownload({
         url,
-        idleMs,
         signal
       }),
     judge: result => (result.isDone ? undefined : result.retry),
