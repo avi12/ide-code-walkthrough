@@ -1,52 +1,45 @@
-import { execFileSync } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { readFile } from "node:fs/promises";
 
-import { IS_WINDOWS } from "@/shared/src/host/os-audio/system/platform.ts";
+import { osPlatformOf } from "@/shared/src/host/os-audio/system/platform.ts";
+import { createSharedTurns } from "@/shared/src/node/turns/shared-turns.ts";
 
-// Windows seals data to the signed-in user with DPAPI, so a copied file is no use on another account or machine. Run
-// through PowerShell: the text goes in on stdin and the result comes out on stdout, so none of it reaches a command line
-// https://learn.microsoft.com/dotnet/api/system.security.cryptography.protecteddata
-const PROTECT_SCRIPT = `
-Add-Type -AssemblyName System.Security
-$bytes = [Text.Encoding]::UTF8.GetBytes([Console]::In.ReadToEnd())
-$sealed = [Security.Cryptography.ProtectedData]::Protect($bytes, $null, 'CurrentUser')
-[Console]::Out.Write([Convert]::ToBase64String($sealed))
-`;
+import { openWithKey, sealWithKey } from "./keyring/key-seal.ts";
+import { systemKeyrings } from "./keyring/system-keyrings.ts";
+import { createUserKey } from "./keyring/user-key.ts";
+import { writeOwnerFile } from "./owner-file.ts";
 
-const UNPROTECT_SCRIPT = `
-Add-Type -AssemblyName System.Security
-$sealed = [Convert]::FromBase64String([Console]::In.ReadToEnd())
-$bytes = [Security.Cryptography.ProtectedData]::Unprotect($sealed, $null, 'CurrentUser')
-[Console]::Out.Write([Text.Encoding]::UTF8.GetString($bytes))
-`;
+const userKey = createUserKey({
+  keyring: systemKeyrings[osPlatformOf(process.platform)],
+  inTurn: createSharedTurns("sign-in-key")
+});
 
-function runPowerShell({ script, input }: { script: string; input: string }) {
-  if (!IS_WINDOWS) {
-    throw new Error("Keeping a sign-in safe needs Windows (DPAPI); on another system there is no store for it yet");
-  }
+/** What the name of a protected file ends with. */
+export const PROTECTED_EXTENSION = ".sealed";
 
-  return execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], {
-    input,
-    encoding: "utf8",
-    windowsHide: true
-  });
-}
-
+/** Writes `text` so that only this user can read it back. */
 export async function writeProtectedFile({ file, text }: { file: string; text: string }) {
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(
+  await writeOwnerFile({
     file,
-    runPowerShell({
-      script: PROTECT_SCRIPT,
-      input: text
+    text: sealWithKey({
+      key: await userKey.findOrCreate(),
+      text
     })
-  );
+  });
 }
 
+/** The text of a protected file; fails when it is another user's, or was changed. */
 export async function readProtectedFile(file: string) {
-  return runPowerShell({
-    script: UNPROTECT_SCRIPT,
-    input: await readFile(file, "utf8")
-  });
+  const sealed = await readFile(file, "utf8");
+  const key = await userKey.find();
+  try {
+    return openWithKey({
+      key,
+      sealed
+    });
+  } catch {
+    return openWithKey({
+      key: await userKey.findAgain(),
+      sealed
+    });
+  }
 }
