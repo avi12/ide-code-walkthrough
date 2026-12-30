@@ -1,6 +1,5 @@
 import type { AgentId } from "@/shared/src/agent-contract.ts";
-import { EFFORTS, isAcpAgentId } from "@/shared/src/agent-contract.ts";
-import { Effort } from "@/shared/src/agent-contract.ts";
+import { Effort, EFFORTS, isAcpAgentId } from "@/shared/src/agent-contract.ts";
 import type { MessageKey } from "@/shared/src/i18n/catalogs.ts";
 
 /** The catalog key of each level's label; read it with `t`. */

@@ -1,4 +1,4 @@
-// What every agent backend (CLI, API, web) speaks, mirroring Kotlin `agent/AgentBackend.kt`.
+// What every agent backend (CLI, API, ACP, web) speaks.
 import { z } from "zod";
 
 import { NetworkLoss } from "@/shared/src/net/network-failure.ts";
@@ -14,12 +14,12 @@ export const Effort = {
   XHIGH: "xhigh",
   MAX: "max"
 } as const;
-export const effortSchema = z.enum(Effort);
+const effortSchema = z.enum(Effort);
 export type Effort = z.infer<typeof effortSchema>;
 /** Lowest first. */
 export const EFFORTS: readonly Effort[] = effortSchema.options;
 
-/** Every built-in agent: the CLIs, then the API agents (ids as in the Kotlin `AgentKind`). */
+/** Every built-in agent: the CLIs, then the API agents. */
 export const BuiltInAgentId = {
   CLAUDE: "claude",
   CODEX: "codex",
@@ -49,18 +49,18 @@ export const BuiltInAgentId = {
   OPENAI_COMPATIBLE: "openai-compatible",
   MICROSOFT_COPILOT: "microsoft-copilot"
 } as const;
-export const builtInAgentIdSchema = z.enum(BuiltInAgentId);
+const builtInAgentIdSchema = z.enum(BuiltInAgentId);
 export type BuiltInAgentId = z.infer<typeof builtInAgentIdSchema>;
 export const BUILT_IN_AGENT_IDS: readonly BuiltInAgentId[] = builtInAgentIdSchema.options;
 
 /** The key of an entry in `~/.jetbrains/acp.json`; never blank. */
-export const acpAgentNameSchema = z.string().trim().min(1).brand<"AcpAgentName">();
+const acpAgentNameSchema = z.string().trim().min(1).brand<"AcpAgentName">();
 export type AcpAgentName = z.infer<typeof acpAgentNameSchema>;
 
 const ACP_PREFIX = "acp:";
 
 /** An Agent Client Protocol agent from the shared config: `acp:` plus its {@link AcpAgentName}. */
-export const acpAgentIdSchema = z
+const acpAgentIdSchema = z
   .custom<`${typeof ACP_PREFIX}${string}`>(value => typeof value === "string" && value.startsWith(ACP_PREFIX))
   .brand<"AcpAgentId">();
 export type AcpAgentId = z.infer<typeof acpAgentIdSchema>;
@@ -68,7 +68,7 @@ export type AcpAgentId = z.infer<typeof acpAgentIdSchema>;
 const EDITOR_PREFIX = "lm:";
 
 /** The editor's own language models of one vendor (VS Code's Chat models): `lm:` plus the vendor. */
-export const editorAgentIdSchema = z
+const editorAgentIdSchema = z
   .custom<`${typeof EDITOR_PREFIX}${string}`>(value => typeof value === "string" && value.startsWith(EDITOR_PREFIX))
   .brand<"EditorAgentId">();
 export type EditorAgentId = z.infer<typeof editorAgentIdSchema>;
@@ -125,7 +125,7 @@ export const AgentChoiceKind = {
 } as const;
 
 /** The agent the user picked: one agent, or whichever installed CLI comes first. */
-export const agentChoiceSchema = z.discriminatedUnion("kind", [
+const agentChoiceSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal(AgentChoiceKind.AUTO)
   }),
@@ -137,7 +137,7 @@ export const agentChoiceSchema = z.discriminatedUnion("kind", [
 export type AgentChoice = Readonly<z.infer<typeof agentChoiceSchema>>;
 
 /** One headless invocation. `resumeSessionId` continues an earlier conversation of the same agent. */
-export const agentRequestSchema = z.object({
+const agentRequestSchema = z.object({
   projectRoot: z.string(),
   prompt: z.string(),
   resumeSessionId: undefinable(sessionIdSchema),
@@ -154,7 +154,7 @@ export const AgentEventType = {
   FAILED: "failed"
 } as const;
 
-export const agentEventSchema = z.discriminatedUnion("type", [
+const agentEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal(AgentEventType.SESSION),
     sessionId: sessionIdSchema
@@ -197,7 +197,7 @@ export const ChatReplyType = {
 } as const;
 
 /** One message to a chat service that cannot read files (an API): whole prompt in, whole reply out. */
-export const chatReplySchema = z.discriminatedUnion("type", [
+const chatReplySchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal(ChatReplyType.ANSWERED),
     text: z.string(),

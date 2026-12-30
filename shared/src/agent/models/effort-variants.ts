@@ -1,8 +1,7 @@
 // Some tools list a model once per effort level, as `x-low` "X (Low)", `x-high` "X (High)". Here such rows become one
 // model, and the level picked in the effort dropdown turns back into the id of its row.
-import { EFFORTS } from "@/shared/src/agent-contract.ts";
+import { Effort, EFFORTS } from "@/shared/src/agent-contract.ts";
 import type { AgentRequest } from "@/shared/src/agent-contract.ts";
-import { Effort } from "@/shared/src/agent-contract.ts";
 import type { ModelId } from "@/shared/src/model.ts";
 import { modelId } from "@/shared/src/walkthrough/index.ts";
 

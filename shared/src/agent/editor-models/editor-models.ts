@@ -1,7 +1,6 @@
 // The language models the editor itself offers (VS Code's Chat models), one agent per vendor.
-import type { ChatTransport } from "@/shared/src/agent-contract.ts";
+import type { AgentId, ChatTransport, EditorAgentId } from "@/shared/src/agent-contract.ts";
 import { editorAgentId, editorVendorOf } from "@/shared/src/agent-contract.ts";
-import type { AgentId, EditorAgentId } from "@/shared/src/agent-contract.ts";
 import type { ListedModel } from "@/shared/src/agent/models/model-catalog.ts";
 import type { ModelId } from "@/shared/src/model.ts";
 

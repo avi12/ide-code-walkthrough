@@ -22,7 +22,7 @@ export interface ListedModel {
 }
 
 /** What a tool's local data lists, newest first, as last read; never waits. */
-export type LocalModelList = (agent: AgentId) => readonly ListedModel[];
+type LocalModelList = (agent: AgentId) => readonly ListedModel[];
 
 /** Hosted APIs with no discovery; the CLIs' models come from their own local data. */
 const SUGGESTIONS: Readonly<Partial<Record<AgentId, readonly string[]>>> = {
@@ -38,7 +38,7 @@ const SUGGESTIONS: Readonly<Partial<Record<AgentId, readonly string[]>>> = {
 };
 
 /** The models a server lists, as last looked up (the host wires this to `ModelDiscovery`); never waits. */
-export type DiscoveredModels = (provider: ApiProvider) => readonly ModelId[] | undefined;
+type DiscoveredModels = (provider: ApiProvider) => readonly ModelId[] | undefined;
 
 function isDiscoverable(provider: ApiProvider) {
   return provider.isLocal || provider.id === BuiltInAgentId.OPENAI_COMPATIBLE;
