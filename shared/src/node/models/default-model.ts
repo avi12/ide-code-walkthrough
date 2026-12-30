@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import type { ListedModel } from "@/shared/src/agent/models/model-catalog.ts";
 // The model a tool answers with when none is asked for, as the tool itself tells it.
+import type { ListedModel } from "@/shared/src/agent/models/model-catalog.ts";
 import type { ModelId } from "@/shared/src/model.ts";
 import { modelSettingOf } from "@/shared/src/node/acp/wire/session-model-choice.ts";
 import type { ModelSetting } from "@/shared/src/node/acp/wire/session-model-choice.ts";
@@ -19,7 +19,7 @@ export interface DefaultModel {
 }
 
 export function defaultModelOf({ id, name }: { id: string | undefined; name?: string | undefined }) {
-  const model = modelId(id?.trim() ?? "");
+  const model = modelId(id);
   return (
     model === undefined
       ? undefined
@@ -81,7 +81,7 @@ export function parseSessionModel(session: JsonObject) {
 /** The models a new ACP session can be switched to. */
 export function parseSessionModels(session: JsonObject) {
   return sessionModelsOf(session).entries.flatMap(entry => {
-    const id = modelId(entry.id ?? "");
+    const id = modelId(entry.id);
     if (id === undefined) {
       return [];
     }

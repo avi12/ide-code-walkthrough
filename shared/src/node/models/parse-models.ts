@@ -45,7 +45,7 @@ function listedModel({
   family?: string | undefined;
   isListed: boolean;
 }) {
-  const parsedId = modelId(nonBlank(id));
+  const parsedId = modelId(id);
   if (parsedId === undefined) {
     return [] satisfies ListedModel[];
   }

@@ -83,8 +83,6 @@ const catalogModel = z.object({
   family: z.string().optional()
 });
 const catalogProvider = z.object({ name: z.string() });
-const isCatalogModel = createGuard(catalogModel);
-const isCatalogProvider = createGuard(catalogProvider);
 const isTable = createGuard(z.record(z.string(), z.unknown()));
 /** Safe in a URL's path, which is where a lab's or a provider's id goes. */
 const CATALOG_ID = /^[a-z0-9][a-z0-9._-]*$/i;
@@ -92,19 +90,12 @@ const CATALOG_ID = /^[a-z0-9][a-z0-9._-]*$/i;
 const logoCatalog = z.object({
   fetchedAt: z.number(),
   models: z.array(
-    z.object({
+    catalogModel.extend({
       lab: z.string().regex(CATALOG_ID),
-      id: z.string(),
-      name: z.string(),
-      family: z.string().optional()
+      id: z.string()
     })
   ),
-  providers: z.array(
-    z.object({
-      id: z.string().regex(CATALOG_ID),
-      name: z.string()
-    })
-  )
+  providers: z.array(catalogProvider.extend({ id: z.string().regex(CATALOG_ID) }))
 });
 
 /** What is kept of the two catalogs: a few percent of their size. */
@@ -122,25 +113,26 @@ export function parseCatalogs({ models, providers }: { models: string; providers
     fetchedAt: Date.now(),
     models: tableOf(models).flatMap(([key, entry]) => {
       const [lab = "", ...rest] = key.split("/");
-      const isUsable = CATALOG_ID.test(lab) && rest.length > 0 && isCatalogModel(entry);
+      const model = catalogModel.safeParse(entry).data;
+      const isUsable = CATALOG_ID.test(lab) && rest.length > 0 && model !== undefined;
       return isUsable
         ? [
             {
               lab,
               id: rest.join("/"),
-              name: entry.name,
-              ...(entry.family === undefined ? {} : { family: entry.family })
+              ...model
             }
           ]
         : [];
     }),
     providers: tableOf(providers).flatMap(([id, entry]) => {
-      const isUsable = CATALOG_ID.test(id) && isCatalogProvider(entry);
+      const provider = catalogProvider.safeParse(entry).data;
+      const isUsable = CATALOG_ID.test(id) && provider !== undefined;
       return isUsable
         ? [
             {
               id,
-              name: entry.name
+              ...provider
             }
           ]
         : [];

@@ -61,13 +61,13 @@ interface Named {
   readonly ids: readonly string[];
 }
 
-/** The entry with one of the names; else the one whose name holds all of its words with the fewest others. */
 /** How many words the name holds beyond the wanted ones; undefined where one of those is missing. */
 function extraWords({ id, words }: { id: string; words: readonly string[] }) {
   const held = coreOf(id);
   return words.every(word => held.includes(word)) ? held.length - words.length : undefined;
 }
 
+/** The entry with one of the names; else the one whose name holds all of its words with the fewest others. */
 function findNamed({ entries, names }: { entries: readonly Named[]; names: readonly string[] }) {
   const wanted = names.map(coreOf).filter(words => words.length > 0);
   for (const words of wanted) {
