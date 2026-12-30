@@ -53,7 +53,7 @@ function harness({ canStart = true }: { canStart?: boolean } = {}) {
   return {
     voiceTyping,
     written,
-    views,
+    view: () => views.at(-1),
     inserted,
     warnings,
     infos,
@@ -71,20 +71,20 @@ describe("VoiceTyping", () => {
     const test = harness();
     test.voiceTyping.press();
     expect(test.spawned[0]?.modelFolder).toBe("/data/speech");
-    expect(test.voiceTyping.view().state).toBe("starting");
+    expect(test.view()?.state).toBe("starting");
     test.say({ type: "listening" });
     test.say({
       type: "level",
       value: 0.5
     });
-    expect(test.voiceTyping.view()).toEqual({
+    expect(test.view()).toEqual({
       state: "listening",
       level: 0.5,
       downloadPercent: null
     });
     test.voiceTyping.press();
     test.say({ type: "transcribing" });
-    expect(test.voiceTyping.view().state).toBe("transcribing");
+    expect(test.view()?.state).toBe("transcribing");
     test.voiceTyping.press();
     test.say({
       type: "transcript",
@@ -93,7 +93,7 @@ describe("VoiceTyping", () => {
     });
     expect(test.written).toEqual([{ type: "start" }, { type: "stop" }]);
     expect(test.inserted).toEqual([{ text: "how does the parser work" }]);
-    expect(test.voiceTyping.view().state).toBe("idle");
+    expect(test.view()?.state).toBe("idle");
   });
 
   it("shows the first download's progress and clears it when done", () => {
@@ -104,13 +104,13 @@ describe("VoiceTyping", () => {
       receivedBytes: 40,
       totalBytes: 100
     });
-    expect(test.voiceTyping.view().downloadPercent).toBe(40);
+    expect(test.view()?.downloadPercent).toBe(40);
     test.say({
       type: "modelProgress",
       receivedBytes: 100,
       totalBytes: 100
     });
-    expect(test.voiceTyping.view().downloadPercent).toBeNull();
+    expect(test.view()?.downloadPercent).toBeNull();
   });
 
   it("says when nothing was heard, and types nothing", () => {
@@ -135,7 +135,7 @@ describe("VoiceTyping", () => {
       message: "denied"
     });
     expect(test.warnings).toHaveLength(1);
-    expect(test.voiceTyping.view().state).toBe("idle");
+    expect(test.view()?.state).toBe("idle");
   });
 
   it("warns when the engine cannot start", () => {
@@ -143,15 +143,6 @@ describe("VoiceTyping", () => {
     test.voiceTyping.press();
     expect(test.warnings).toHaveLength(1);
     expect(test.warnings[0]).toContain("missing binary");
-    expect(test.voiceTyping.view().state).toBe("idle");
-  });
-
-  it("cancels what runs and ignores a cancel at rest", () => {
-    const test = harness();
-    test.voiceTyping.cancel();
-    test.voiceTyping.press();
-    test.voiceTyping.cancel();
-    expect(test.written).toEqual([{ type: "start" }, { type: "cancel" }]);
-    expect(test.voiceTyping.view().state).toBe("idle");
+    expect(test.view()?.state).toBe("idle");
   });
 });

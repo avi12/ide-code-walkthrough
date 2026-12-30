@@ -29,7 +29,7 @@ A step's Mermaid diagram is never drawn by a web page. The one renderer is the R
 
 The chat's mic button uses the system's own voice typing where there is one: Windows (Win+H, `TextInputHost.exe`) and macOS (Edit > Start Dictation), opened by `shared/src/node/speech/system-dictation.ts` after focusing the prompt. Linux has none, so there it is our own offline engine, the Rust crate `shared/speech` (`speech-to-text`: cpal for the default microphone, candle running Whisper small, 8-bit, on the CPU; no `cfg` per OS, house lint config): `--model-dir <folder>`, JSON commands on stdin (`start`, `stop`, `cancel`), JSON events on stdout (`modelProgress`, `listening`, `level`, `transcribing`, `transcript`, `error`). It downloads the model (about 260 MB, pinned revisions, checked by size and SHA-256) into the host's folder on first use and touches the network for nothing else. The whole flow lives once in `shared/`; the two presenters stay thin:
 
-- `shared/src/node/speech/` runs the binary (a content-named copy, one long-lived process per host, Zod-parsed events); `shared/src/host/core/voice-typing.ts` is the state machine (press, stop, cancel, download progress, errors in words, the transcript) behind the `mic` message
+- `shared/src/node/speech/` runs the binary (a content-named copy, one long-lived process per host, Zod-parsed events); `shared/src/host/core/voice-typing.ts` is the state machine (press, stop, download progress, errors in words, the transcript) behind the `mic` message
 - The host tells the chat `voiceTyping` (the button's state, level and download) and `insertPrompt` (the text, put at the cursor by `insertAtSelection` in `shared/src/chat/insert-text.ts`); button wording and meter come from `shared/src/chat/voice.ts`
 - JetBrains: `Composer.svelte` with native `IconButton`, `Spinner` and `ProgressBar`; the model lives in the IDE's system folder. VS Code: `ChatComposer.svelte` in the webview; the model lives in `globalStorageUri`
 - `bun shared/scripts/build-renderer.ts <folder>` builds and ships the binary beside the diagram renderer on every OS. Rust checks as for `shared/native`, plus `cargo deny check`; `cargo test -- --ignored` with `SPEECH_MODEL_DIR` and `SPEECH_SAMPLE` transcribes a real recording
@@ -54,7 +54,7 @@ After a bunch of modifications (a feature, a fix, a refactor that touches what s
 # Checks
 
 - `shared/` and `vscode/`: `bun run check:shared`, `bun run check:vscode` (tsc, vitest, svelte-check), `bun run build:vscode`
-- `bun run lint` (`avi12-lint`: oxlint, oxfmt, stylelint and ESLint for the Svelte files; the shared setup is `avi12/lint-config` v0.13.2, so fix the code, never the rules); `bun run lint:fix` applies the fixers
+- `bun run lint` (`avi12-lint`: oxlint, oxfmt, stylelint and ESLint for the Svelte files; the shared setup is `avi12/lint-config`, pinned in `package.json`, so fix the code, never the rules); `bun run lint:fix` applies the fixers
 - Imports use `@/` from the repository root (`@/shared/src/model.ts`, `@/vscode/src/x.ts`), never `../`
 - Exemptions live in config with a reason, never as a disable comment
 - Type assertions are banned (`typescript/consistent-type-assertions`); the only exemptions are `shared/src/brand.ts` (`brand` and `brandOptional`, the one place a plain string or number becomes a brand) and `shared/src/trust.ts` (`trusted`, a host-built payload whose envelope alone is validated) and `vscode/test/support.ts` (fakes of VS Code's `ExtensionContext` and `WebviewView`); everything else uses guards, schemas, `satisfies` or typed helpers

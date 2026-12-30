@@ -22,26 +22,20 @@ import type { VoiceTypingView } from "@/shared/src/protocol/index.ts";
 
 const PERCENT = 100;
 
-/** What each failure tells the user; `true` where the engine's own reason is added. */
+/** What each failure tells the user; some of them add the engine's own reason. */
 const ERROR_MESSAGES = {
-  [SpeechErrorKind.NO_MICROPHONE]: ["voice_typing_error_no_microphone", false],
-  [SpeechErrorKind.MICROPHONE_BLOCKED]: ["voice_typing_error_microphone_blocked", false],
-  [SpeechErrorKind.MICROPHONE_FAILED]: ["voice_typing_error_microphone_failed", true],
-  [SpeechErrorKind.DOWNLOAD_FAILED]: ["voice_typing_error_download_failed", false],
-  [SpeechErrorKind.MODEL_CORRUPT]: ["voice_typing_error_model_corrupt", false],
-  [SpeechErrorKind.MODEL_FAILED]: ["voice_typing_error_model_failed", true],
-  [SpeechErrorKind.BAD_COMMAND]: ["voice_typing_error_unavailable", true],
-  [SpeechErrorKind.ENGINE_UNAVAILABLE]: ["voice_typing_error_unavailable", true]
-} as const satisfies Record<SpeechErrorKind, readonly [MessageKey, boolean]>;
-
-/** The user's words for a failure of the engine. */
-function voiceTypingError({ kind, message }: { kind: SpeechErrorKind; message: string }) {
-  const [key, hasReason] = ERROR_MESSAGES[kind];
-  return hasReason ? translate(key, message) : translate(key);
-}
+  [SpeechErrorKind.NO_MICROPHONE]: "voice_typing_error_no_microphone",
+  [SpeechErrorKind.MICROPHONE_BLOCKED]: "voice_typing_error_microphone_blocked",
+  [SpeechErrorKind.MICROPHONE_FAILED]: "voice_typing_error_microphone_failed",
+  [SpeechErrorKind.DOWNLOAD_FAILED]: "voice_typing_error_download_failed",
+  [SpeechErrorKind.MODEL_CORRUPT]: "voice_typing_error_model_corrupt",
+  [SpeechErrorKind.MODEL_FAILED]: "voice_typing_error_model_failed",
+  [SpeechErrorKind.BAD_COMMAND]: "voice_typing_error_unavailable",
+  [SpeechErrorKind.ENGINE_UNAVAILABLE]: "voice_typing_error_unavailable"
+} as const satisfies Record<SpeechErrorKind, MessageKey>;
 
 /** Where the engine runs from and keeps its model; absent in a host that ships no engine. */
-export interface SpeechSetup {
+interface SpeechSetup {
   /** The folder of the shipped native binaries. */
   readonly nativeFolder: string;
   /** A folder of the host's own that outlasts an update, for the model. */
@@ -50,7 +44,7 @@ export interface SpeechSetup {
   readonly spawn?: SpawnSpeech;
 }
 
-export interface VoiceTypingPorts {
+interface VoiceTypingPorts {
   readonly chat: Pick<ChatSurface, "showVoiceTyping" | "insertPrompt">;
   readonly notifier: Pick<HostPorts["notifier"], "info" | "warn">;
 }
@@ -67,17 +61,9 @@ export function createVoiceTyping({ ports, setup }: { ports: VoiceTypingPorts; s
     ports.chat.showVoiceTyping(view);
   }
 
-  function rest() {
-    show({
-      state: VoiceTypingState.IDLE,
-      level: 0,
-      downloadPercent: null
-    });
-  }
-
-  function fail(failure: { kind: SpeechErrorKind; message: string }) {
-    rest();
-    ports.notifier.warn(voiceTypingError(failure));
+  function fail({ kind, message }: { kind: SpeechErrorKind; message: string }) {
+    show(VOICE_TYPING_AT_REST);
+    ports.notifier.warn(translate(ERROR_MESSAGES[kind], message));
   }
 
   function hear(event: SpeechEvent) {
@@ -108,7 +94,7 @@ export function createVoiceTyping({ ports, setup }: { ports: VoiceTypingPorts; s
         });
         return;
       case SpeechEventType.TRANSCRIPT:
-        rest();
+        show(VOICE_TYPING_AT_REST);
 
         if (event.text === "") {
           ports.notifier.info(translate("voice_typing_nothing_heard"));
@@ -131,7 +117,7 @@ export function createVoiceTyping({ ports, setup }: { ports: VoiceTypingPorts; s
   });
 
   /** Sends `type`; an engine that cannot be reached is a failure the user is told about. */
-  function send(type: (typeof SpeechCommandType)[keyof typeof SpeechCommandType]) {
+  function send(type: typeof SpeechCommandType.START | typeof SpeechCommandType.STOP) {
     const sent = client.send({ type });
     if (sent.kind === SpeechSendKind.UNAVAILABLE) {
       fail({
@@ -144,7 +130,6 @@ export function createVoiceTyping({ ports, setup }: { ports: VoiceTypingPorts; s
   }
 
   return {
-    view: () => view,
     /** The mic button: starts listening, or stops and transcribes; a press while transcribing waits for the text. */
     press() {
       switch (view.state) {
@@ -162,19 +147,8 @@ export function createVoiceTyping({ ports, setup }: { ports: VoiceTypingPorts; s
           return;
       }
     },
-    /** Drops the recording or the transcription under way, without typing anything. */
-    cancel() {
-      if (view.state === VoiceTypingState.IDLE) {
-        return;
-      }
-
-      send(SpeechCommandType.CANCEL);
-      rest();
-    },
-    /** Ends the engine; a host being swapped or closed calls it. */
-    dispose() {
-      client.dispose();
-    }
+    /** Drops what is under way and ends the engine; a host being swapped or closed calls it. */
+    dispose: client.dispose
   };
 }
 
