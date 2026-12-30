@@ -1,6 +1,5 @@
 import type { AcpAgentId, AgentBackend, AgentChoice, AgentId, AgentRequest } from "@/shared/src/agent-contract.ts";
-import { isAcpAgentId } from "@/shared/src/agent-contract.ts";
-import { AgentChoiceKind } from "@/shared/src/agent-contract.ts";
+import { AgentChoiceKind, isAcpAgentId } from "@/shared/src/agent-contract.ts";
 import type { AcpAgents } from "@/shared/src/node/acp/agents/acp-agents.ts";
 import { isAcpCliTool } from "@/shared/src/node/cli/cli-acp-table.ts";
 import { createAcpCliAgents } from "@/shared/src/node/cli/cli-acp.ts";
@@ -11,7 +10,7 @@ import { CLI_TOOLS, isCliTool } from "@/shared/src/node/cli/cli-commands.ts";
 import { createCachedRead } from "./cached-read.ts";
 import { createLocator } from "./program-search.ts";
 
-export type InstalledClis = ReadonlyMap<CliTool, string>;
+type InstalledClis = ReadonlyMap<CliTool, string>;
 
 /**
  * Fixed: that agent if it is reachable (an API agent always is). Auto: `preferred` if installed, else the first
@@ -31,22 +30,19 @@ export function chooseAgent({
 }) {
   switch (choice.kind) {
     case AgentChoiceKind.FIXED: {
-      const agent = choice.agent;
-      if (isAcpAgentId(agent)) {
-        return (installedAcp.includes(agent) ? agent : undefined) satisfies AgentId | undefined;
-      }
-
-      const isAvailable = !isCliTool(agent) || installed.includes(agent);
-      return (isAvailable ? agent : undefined) satisfies AgentId | undefined;
+      const { agent } = choice;
+      const isMissing =
+        (isAcpAgentId(agent) && !installedAcp.includes(agent)) || (isCliTool(agent) && !installed.includes(agent));
+      return isMissing ? undefined : agent;
     }
     case AgentChoiceKind.AUTO: {
       const isPreferredInstalled = preferred !== undefined && isCliTool(preferred) && installed.includes(preferred);
-      return (isPreferredInstalled ? preferred : installed[0]) satisfies AgentId | undefined;
+      return isPreferredInstalled ? preferred : installed[0];
     }
   }
 }
 
-export function detectInstalledClis() {
+function detectInstalledClis() {
   const locate = createLocator();
   const found = new Map<CliTool, string>();
   for (const tool of CLI_TOOLS) {
@@ -58,7 +54,7 @@ export function detectInstalledClis() {
   return found;
 }
 
-export interface AgentRegistryOptions {
+interface AgentRegistryOptions {
   readonly detect?: () => InstalledClis;
   readonly now?: () => number;
   /** The ACP agents of the shared config; absent where there is no such config. */
@@ -101,21 +97,16 @@ export function createAgentRegistry({
       return nonCliBackend(agent);
     }
 
-    const tool = agent;
-    function executable() {
-      return locations.get().get(tool);
-    }
-
     if (isAcpCliTool(agent)) {
       return acpClis.backend({
         tool: agent,
-        executable
+        executable: () => locations.get().get(agent)
       });
     }
 
     return createCliBackend({
       tool: agent,
-      executable
+      executable: () => locations.get().get(agent)
     });
   }
 

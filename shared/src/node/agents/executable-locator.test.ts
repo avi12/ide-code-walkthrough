@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { extraDirectories, findExecutable, launchCommand, packageRoots, spawnPlan } from "./executable-locator.ts";
+import { extraDirectories, findExecutable, packageRoots, spawnPlan } from "./executable-locator.ts";
 
 const win = path.win32;
 const links = win.join("C:/Users/me/AppData/Local/Microsoft/WinGet/Links");
@@ -108,19 +108,17 @@ describe("executable locator", () => {
 
   it("powershell shims launch through powershell", () => {
     const script = win.join(npm, "opencode.ps1");
-    const command = launchCommand({
-      executable: script,
-      args: ["--x"]
-    });
-    expect(command.slice(0, 5)).toEqual(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]);
-    expect(command.slice(-2)).toEqual([script, "--x"]);
-    const exe = win.join(links, "claude.exe");
     expect(
-      launchCommand({
-        executable: exe,
-        args: ["-p"]
+      spawnPlan({
+        executable: script,
+        args: ["--x"],
+        isWindows: true
       })
-    ).toEqual([exe, "-p"]);
+    ).toEqual({
+      command: "powershell.exe",
+      args: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "--x"],
+      isVerbatim: false
+    });
   });
 
   it("windows extra folders include winget links and npm", () => {
@@ -176,17 +174,19 @@ describe("executable locator", () => {
       args: ["/d", "/s", "/c", `"${shim} -p Read,Grep"`],
       isVerbatim: true
     });
-    expect(
-      spawnPlan({
-        executable: "/bin/claude",
+    for (const executable of ["/bin/claude", win.join(links, "claude.exe")]) {
+      expect(
+        spawnPlan({
+          executable,
+          args: ["-p"],
+          isWindows: !executable.startsWith("/")
+        })
+      ).toEqual({
+        command: executable,
         args: ["-p"],
-        isWindows: false
-      })
-    ).toEqual({
-      command: "/bin/claude",
-      args: ["-p"],
-      isVerbatim: false
-    });
+        isVerbatim: false
+      });
+    }
     expect(
       spawnPlan({
         executable: shim,

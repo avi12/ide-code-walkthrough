@@ -1,9 +1,7 @@
 import path from "node:path";
 
-export type PathFlavor = path.PlatformPath;
-
-export function pathFlavor(isWindows: boolean) {
-  return (isWindows ? path.win32 : path.posix) satisfies PathFlavor;
+function pathFlavor(isWindows: boolean) {
+  return isWindows ? path.win32 : path.posix;
 }
 
 /** Where the search for CLIs looks, captured once so the lookup itself is pure. */
@@ -20,17 +18,13 @@ export interface FileProbe {
   readonly children: (folder: string) => readonly string[];
 }
 
-export const WINDOWS_EXTENSIONS = [".exe", ".cmd", ".bat", ".ps1"] as const;
+const WINDOWS_EXTENSIONS = [".exe", ".cmd", ".bat", ".ps1"] as const;
 
 const PROGRAM_EXTENSION = /\.(?:exe|cmd|bat|ps1)$/i;
 
 /** What a program is called without the extension its file has on Windows. */
 export function commandName(file: string) {
   return file.replace(PROGRAM_EXTENSION, "");
-}
-
-function fileNames({ name, isWindows }: { name: string; isWindows: boolean }) {
-  return (isWindows ? WINDOWS_EXTENSIONS.map(extension => name + extension) : [name]) satisfies readonly string[];
 }
 
 /** Finds an executable by name, Windows shims (.exe, .cmd, .bat, .ps1) included. */
@@ -44,32 +38,14 @@ export function findExecutable({
   probe: FileProbe;
 }) {
   const flavor = pathFlavor(environment.isWindows);
-  const candidates = fileNames({
-    name,
-    isWindows: environment.isWindows
-  });
+  const candidates = environment.isWindows ? WINDOWS_EXTENSIONS.map(extension => name + extension) : [name];
   const lowered = name.toLowerCase();
   const packageDirectories = environment.packageRoots.flatMap(root =>
     probe.children(root).filter(child => flavor.basename(child).toLowerCase().includes(lowered))
   );
-  for (const directory of [...environment.directories, ...packageDirectories]) {
-    for (const candidate of candidates) {
-      const file = flavor.join(directory, candidate);
-      if (probe.isFile(file)) {
-        return file;
-      }
-    }
-  }
-  return undefined;
-}
-
-/** The command line that starts `executable`: PowerShell shims go through `powershell -File`. */
-export function launchCommand({ executable, args }: { executable: string; args: readonly string[] }) {
-  const isPowerShellScript = executable.toLowerCase().endsWith(".ps1");
-  const launcher = isPowerShellScript
-    ? ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", executable]
-    : [executable];
-  return [...launcher, ...args] satisfies readonly string[];
+  return [...environment.directories, ...packageDirectories]
+    .flatMap(directory => candidates.map(candidate => flavor.join(directory, candidate)))
+    .find(file => probe.isFile(file));
 }
 
 /** Folders CLIs install into that a GUI-launched IDE often lacks on PATH. */
@@ -83,9 +59,6 @@ export function extraDirectories({
   isWindows: boolean;
 }) {
   const flavor = pathFlavor(isWindows);
-  function under({ base, child }: { base: string | undefined; child: string }) {
-    return (base === undefined ? [] : [flavor.join(base, child)]) satisfies readonly string[];
-  }
   const common = [
     flavor.join(home, ".local/bin"),
     flavor.join(home, ".opencode/bin"),
@@ -103,25 +76,16 @@ export function extraDirectories({
 
   const localAppData = environmentVariable("LOCALAPPDATA");
   const appData = environmentVariable("APPDATA");
+  const inAppData = [
+    [localAppData, "Microsoft/WinGet/Links"],
+    [appData, "npm"],
+    [localAppData, "pnpm"],
+    [localAppData, "Programs/opencode"]
+  ] as const;
   return [
     ...common,
     flavor.join(home, "scoop/shims"),
-    ...under({
-      base: localAppData,
-      child: "Microsoft/WinGet/Links"
-    }),
-    ...under({
-      base: appData,
-      child: "npm"
-    }),
-    ...under({
-      base: localAppData,
-      child: "pnpm"
-    }),
-    ...under({
-      base: localAppData,
-      child: "Programs/opencode"
-    })
+    ...inAppData.flatMap(([base, child]) => (base === undefined ? [] : [flavor.join(base, child)]))
   ] satisfies readonly string[];
 }
 
@@ -132,15 +96,11 @@ export function packageRoots({
   environmentVariable: (name: string) => string | undefined;
   isWindows: boolean;
 }) {
-  const localAppData = environmentVariable("LOCALAPPDATA");
-  if (!isWindows || localAppData === undefined) {
-    return [] satisfies readonly string[];
-  }
-
-  return [path.win32.join(localAppData, "Microsoft/WinGet/Packages")] satisfies readonly string[];
+  const localAppData = isWindows ? environmentVariable("LOCALAPPDATA") : undefined;
+  return localAppData === undefined ? [] : [path.win32.join(localAppData, "Microsoft/WinGet/Packages")];
 }
 
-export interface LaunchPlan {
+interface LaunchPlan {
   readonly command: string;
   readonly args: readonly string[];
   /** Windows `.cmd`/`.bat` shims only start through `cmd.exe`, whose command line Node must not re-quote. */
@@ -153,7 +113,10 @@ function quoteForCmd(value: string) {
   return /[\s&|<>^()]/.test(value) ? `"${value}"` : value;
 }
 
-/** What to hand to `spawn`, or the reason the arguments cannot be passed safely. */
+/**
+ * What to hand to `spawn`, or the reason the arguments cannot be passed safely. PowerShell shims go through
+ * `powershell -File`.
+ */
 export function spawnPlan({
   executable,
   args,
@@ -163,24 +126,27 @@ export function spawnPlan({
   args: readonly string[];
   isWindows: boolean;
 }) {
+  const isPowerShellScript = executable.toLowerCase().endsWith(".ps1");
+  if (isPowerShellScript) {
+    return {
+      command: "powershell.exe",
+      args: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", executable, ...args],
+      isVerbatim: false
+    } satisfies LaunchPlan;
+  }
+
   const isShim = isWindows && /\.(cmd|bat)$/i.test(executable);
   if (!isShim) {
-    const [command = executable, ...rest] = launchCommand({
-      executable,
-      args
-    });
     return {
-      command,
-      args: rest,
+      command: executable,
+      args,
       isVerbatim: false
-    } satisfies LaunchPlan | { readonly error: string };
+    } satisfies LaunchPlan;
   }
 
   const unsafe = [executable, ...args].find(part => CMD_UNSAFE.test(part));
   if (unsafe !== undefined) {
-    return { error: `Cannot pass ${JSON.stringify(unsafe)} to a .cmd shim safely` } satisfies
-      | LaunchPlan
-      | { readonly error: string };
+    return { error: `Cannot pass ${JSON.stringify(unsafe)} to a .cmd shim safely` };
   }
 
   const line = [executable, ...args].map(quoteForCmd).join(" ");
@@ -188,5 +154,5 @@ export function spawnPlan({
     command: "cmd.exe",
     args: ["/d", "/s", "/c", `"${line}"`],
     isVerbatim: true
-  } satisfies LaunchPlan | { readonly error: string };
+  } satisfies LaunchPlan;
 }
