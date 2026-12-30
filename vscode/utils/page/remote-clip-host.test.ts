@@ -1,4 +1,5 @@
-import type { WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
+import { STEP_CLIP } from "@ide-code-walkthrough/shared/protocol";
+import type { ClipStateView, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
 import { describe, expect, it } from "vitest";
 
 import { createRemoteClipHost } from "@/vscode/utils/page/remote-clip-host.ts";
@@ -16,12 +17,23 @@ function setUp() {
     clip.addEventListener(type, () => events.push(type));
   }
 
+  /** The host's report of the clip, playing 400 ms into it unless told otherwise. */
+  function report(state: Partial<ClipStateView> = {}) {
+    host.receive({
+      clip: STEP_CLIP,
+      isPlaying: true,
+      isEnded: false,
+      positionMs: 400,
+      ...state
+    });
+  }
+
   return {
     sent,
     time,
-    host,
     clip,
-    events
+    events,
+    report
   };
 }
 
@@ -54,13 +66,8 @@ describe("RemoteClipHost", () => {
   });
 
   it("mirrors the host's report, adding the time since it while the clip plays", () => {
-    const { time, host, clip, events } = setUp();
-    host.receive({
-      clip: "step",
-      isPlaying: true,
-      isEnded: false,
-      positionMs: 400
-    });
+    const { time, clip, events, report } = setUp();
+    report();
     time.now += 150;
     expect(clip.paused).toBe(false);
     expect(clip.currentTime).toBeCloseTo(0.55);
@@ -68,17 +75,10 @@ describe("RemoteClipHost", () => {
   });
 
   it("holds the position when paused and says so once", () => {
-    const { time, host, clip, events } = setUp();
-    host.receive({
-      clip: "step",
-      isPlaying: true,
-      isEnded: false,
-      positionMs: 400
-    });
-    host.receive({
-      clip: "step",
+    const { time, clip, events, report } = setUp();
+    report();
+    report({
       isPlaying: false,
-      isEnded: false,
       positionMs: 700
     });
     time.now += 5000;
@@ -87,31 +87,19 @@ describe("RemoteClipHost", () => {
   });
 
   it("says it ended, not paused, when the host says so", () => {
-    const { host, clip, events } = setUp();
-    host.receive({
-      clip: "step",
-      isPlaying: true,
-      isEnded: false,
-      positionMs: 900
-    });
-    host.receive({
-      clip: "step",
+    const { clip, events, report } = setUp();
+    report();
+    report({
       isPlaying: false,
-      isEnded: true,
-      positionMs: 1000
+      isEnded: true
     });
     expect(clip.ended).toBe(true);
     expect(events).toEqual(["play", "ended"]);
   });
 
   it("ignores the report of another clip", () => {
-    const { host, clip, events } = setUp();
-    host.receive({
-      clip: "answer-1",
-      isPlaying: true,
-      isEnded: false,
-      positionMs: 400
-    });
+    const { clip, events, report } = setUp();
+    report({ clip: "answer-1" });
     expect(clip.paused).toBe(true);
     expect(events).toEqual([]);
   });

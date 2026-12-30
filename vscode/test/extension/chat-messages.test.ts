@@ -1,51 +1,35 @@
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { isRecord } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 import { asExtensionContext, attachChat, fakeNarration, holdingBackend, registryFor } from "@/vscode/test/support.ts";
-import { fake, FakeContext, fieldOf } from "@/vscode/test/vscode-mock.ts";
+import { fake, FakeContext } from "@/vscode/test/vscode-mock.ts";
 import { createWalkthroughHost } from "@/vscode/utils/host/walkthrough-host.ts";
 
-/** A host with what it sends its surfaces recorded. */
-function hosted() {
-  const host = createWalkthroughHost({
+/** The chat page of a new host, with what the host sends its surfaces recorded. */
+function hostedPage() {
+  createWalkthroughHost({
     context: asExtensionContext(new FakeContext()),
     options: {
       registry: registryFor(holdingBackend()),
       narration: fakeNarration()
     }
   });
-  const page = attachChat();
-  return {
-    host,
-    page
-  };
+  return attachChat();
 }
-function stateMessages(page: ReturnType<typeof attachChat>) {
-  return page.postedOfType("state").map(message => {
-    const data = fieldOf({
-      item: message,
-      key: "data"
-    });
-    return isRecord(data) ? data : {};
-  });
-}
+
 beforeEach(() => {
   fake.reset();
 });
 
-const speech = vi.hoisted(() => {
-  const written: string[] = [];
-  return { written };
-});
+const speech = vi.hoisted(() => ({ written: new Array<string>() }));
 
-// The real engine would record the microphone of whoever's machine runs the tests
 // As on Linux, where our speech engine does the voice typing; the real thing would open the system's on this screen
 vi.mock("@/shared/src/node/speech/system-dictation.ts", async importOriginal => ({
   ...(await importOriginal<object>()),
   systemDictation: () => undefined
 }));
 
+// The real engine would record the microphone of whoever's machine runs the tests
 vi.mock("@/shared/src/node/speech/speech-process.ts", async importOriginal => ({
   ...(await importOriginal<object>()),
   spawnSpeechProcess: () => ({
@@ -57,28 +41,29 @@ vi.mock("@/shared/src/node/speech/speech-process.ts", async importOriginal => ({
     onExit() {}
   })
 }));
+
 describe("the chat's messages", () => {
   it("publishes the state on ready, and the state follows a changed setting", async () => {
-    const { page } = hosted();
+    const page = hostedPage();
     page.receive({ type: "ready" });
-    await vi.waitFor(() => expect(stateMessages(page).length).toBeGreaterThan(0));
-    expect(stateMessages(page).at(-1)).toMatchObject({
+    await vi.waitFor(() => expect(page.dataOfType("state").length).toBeGreaterThan(0));
+    expect(page.dataOfType("state").at(-1)).toMatchObject({
       turns: [],
       isBusy: false,
       isMicEnabled: true,
       stepCount: 0
     });
-    const before = stateMessages(page).length;
+    const before = page.dataOfType("state").length;
     fake.setConfig({
       key: "micMode",
       value: "off"
     });
-    expect(stateMessages(page).length).toBeGreaterThan(before);
-    expect(stateMessages(page).at(-1)?.["isMicEnabled"]).toBe(false);
+    expect(page.dataOfType("state").length).toBeGreaterThan(before);
+    expect(page.dataOfType("state").at(-1)?.["isMicEnabled"]).toBe(false);
   });
 
   it("drops invalid and unknown page messages without acting or answering", () => {
-    const { page } = hosted();
+    const page = hostedPage();
     const before = page.posted.length;
     for (const bad of [
       { type: "launchMissiles" },
@@ -97,11 +82,10 @@ describe("the chat's messages", () => {
     }
     expect(page.posted).toHaveLength(before);
     expect(fake.externalOpened).toEqual([]);
-    expect(fake.panels).toEqual([]);
   });
 
   it("opens a diagram as text beside the editor, with a warning, when the renderer cannot draw it", async () => {
-    const { page } = hosted();
+    const page = hostedPage();
     page.receive({
       type: "openDiagram",
       source: "gantt\n  title Plan"
@@ -114,7 +98,7 @@ describe("the chat's messages", () => {
   });
 
   it("opens web links the page asks for, and nothing else", () => {
-    const { page } = hosted();
+    const page = hostedPage();
     page.receive({
       type: "openLink",
       url: "https://example.com/docs"
@@ -131,7 +115,7 @@ describe("the chat's messages", () => {
   });
 
   it("stores the model and the effort the page picks, per agent", async () => {
-    const { page } = hosted();
+    const page = hostedPage();
     page.receive({
       type: "setModel",
       agent: "claude",
@@ -148,7 +132,7 @@ describe("the chat's messages", () => {
   });
 
   it("starts voice typing when the mic button is pressed, and shows the button listening", async () => {
-    const { page } = hosted();
+    const page = hostedPage();
     page.receive({ type: "mic" });
     await vi.waitFor(() => expect(speech.written.map(line => JSON.parse(line))).toEqual([{ type: "start" }]));
     await vi.waitFor(() => expect(page.postedOfType("voiceTyping")).toHaveLength(1));

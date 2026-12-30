@@ -1,8 +1,7 @@
 import type { DecorationType, FakeDocument } from "@/vscode/test/mock/api/editor.ts";
 import { FakeTextEditor } from "@/vscode/test/mock/api/editor.ts";
 import { fake } from "@/vscode/test/mock/api/state.ts";
-import type { FakeStatusItem, ViewProvider } from "@/vscode/test/mock/api/state.ts";
-import { FakeWebviewPanel } from "@/vscode/test/mock/api/webview.ts";
+import type { ViewProvider } from "@/vscode/test/mock/api/state.ts";
 import { ColorThemeKind } from "@/vscode/test/mock/types/enums.ts";
 import type { Disposable } from "@/vscode/test/mock/types/values.ts";
 
@@ -34,24 +33,6 @@ export const window = {
   get activeTextEditor() {
     return fake.activeTextEditor;
   },
-  onDidChangeWindowState(listener: (state: { focused: boolean }) => void) {
-    fake.windowStateListeners.push(listener);
-    return {
-      dispose() {
-        fake.windowStateListeners = fake.windowStateListeners.filter(candidate => candidate !== listener);
-      }
-    } satisfies Disposable;
-  },
-  createTreeView(id: string) {
-    fake.treeViews.add(id);
-    return {
-      visible: false,
-      onDidChangeVisibility: () => ({ dispose: () => undefined }),
-      onDidChangeCheckboxState: () => ({ dispose: () => undefined }),
-      reveal: () => Promise.resolve(),
-      dispose: () => fake.treeViews.delete(id)
-    };
-  },
   createInputBox() {
     const hidden: (() => void)[] = [];
     const accepted: (() => void)[] = [];
@@ -76,45 +57,20 @@ export const window = {
     };
     return box;
   },
-  createStatusBarItem(id: string) {
-    const item: FakeStatusItem = {
-      text: "",
-      tooltip: undefined,
-      command: undefined,
-      isShown: false,
-      show() {
-        item.isShown = true;
-      },
-      hide() {
-        item.isShown = false;
-      },
-      dispose() {
-        fake.statusItems.delete(id);
-      }
-    };
-    fake.statusItems.set(id, item);
-    return item;
-  },
+  createStatusBarItem: () => ({
+    show: () => undefined,
+    hide: () => undefined,
+    dispose: () => undefined
+  }),
   registerWebviewViewProvider(id: string, provider: ViewProvider) {
     fake.viewProviders.set(id, provider);
     return { dispose: () => fake.viewProviders.delete(id) } satisfies Disposable;
   },
-  createWebviewPanel(viewType: string, title: string, _show: unknown, options: unknown) {
-    const panel = new FakeWebviewPanel(viewType, title);
-    panel.webview.options = options;
-    fake.panels.push(panel);
-    return panel;
-  },
   createTextEditorDecorationType(options: Readonly<Record<string, unknown>>) {
-    const type: DecorationType = {
+    return {
       options,
-      isDisposed: false,
-      dispose() {
-        type.isDisposed = true;
-      }
-    };
-    fake.decorationTypes.push(type);
-    return type;
+      dispose: () => undefined
+    } satisfies DecorationType;
   },
   onDidChangeVisibleTextEditors() {
     return { dispose: () => undefined };
@@ -190,9 +146,5 @@ export const window = {
       dispose: () => undefined
     };
     return picker;
-  },
-  showInputBox(options: unknown) {
-    fake.recorded.inputBoxes.push(options);
-    return Promise.resolve(fake.inputAnswers.shift());
   }
 };

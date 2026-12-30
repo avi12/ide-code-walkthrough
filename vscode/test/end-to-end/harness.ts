@@ -1,7 +1,6 @@
 import type { AgentBackend } from "@ide-code-walkthrough/shared";
 import { expect, vi } from "vitest";
 
-import { isRecord } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 import {
   APP_LINES,
   asExtensionContext,
@@ -13,7 +12,7 @@ import {
   WALKTHROUGH_ANSWER
 } from "@/vscode/test/support.ts";
 import type { FakeBackend } from "@/vscode/test/support.ts";
-import { fake, FakeContext, fieldOf } from "@/vscode/test/vscode-mock.ts";
+import { fake, FakeContext } from "@/vscode/test/vscode-mock.ts";
 import type { FakeTextEditor, FakeWebview } from "@/vscode/test/vscode-mock.ts";
 import { createWalkthroughHost } from "@/vscode/utils/host/walkthrough-host.ts";
 import type { WalkthroughHost } from "@/vscode/utils/host/walkthrough-host.ts";
@@ -47,10 +46,10 @@ export function startHostWith<Backend extends AgentBackend>(backend: Backend) {
       audio: audio.audio
     }
   });
-  currentChat = attachChat();
   return {
     host,
-    chat: currentChat,
+    // The step messages are recorded with the chat's
+    chat: attachChat(),
     backend,
     narration,
     audio
@@ -62,39 +61,12 @@ export function startHost() {
 }
 
 export function lastState(chat: FakeWebview) {
-  const last = chat.postedOfType("state").at(-1);
-  if (!isRecord(last)) {
+  const last = chat.dataOfType("state").at(-1);
+  if (last === undefined) {
     throw new Error("The chat got no state");
   }
 
-  const { data } = last;
-  if (!isRecord(data)) {
-    throw new Error("The state has no data");
-  }
-
-  return data;
-}
-
-/** The step messages are recorded with the chat's; this is the chat of the host `startHost` made last. */
-let currentChat: FakeWebview | undefined;
-export function stepPanel() {
-  if (currentChat === undefined) {
-    throw new Error("No chat was attached");
-  }
-
-  return { webview: currentChat };
-}
-
-export function stepViews() {
-  return stepPanel()
-    .webview.postedOfType("step")
-    .map(message => {
-      const data: unknown = fieldOf({
-        item: message,
-        key: "data"
-      });
-      return isRecord(data) ? data : {};
-    });
+  return last;
 }
 
 /** The editor the latest step opened in. */

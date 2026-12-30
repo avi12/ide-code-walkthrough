@@ -15,8 +15,7 @@ import { chooseNarrationVoice } from "@/vscode/utils/host/voice-command.ts";
 import { showVoicePreview } from "@/vscode/utils/host/voice-preview.ts";
 import { workspaceConfig } from "@/vscode/utils/host/vscode-adapters.ts";
 import { createWalkthroughHost } from "@/vscode/utils/host/walkthrough-host.ts";
-import type { WalkthroughHost } from "@/vscode/utils/host/walkthrough-host.ts";
-import type { HostOptions } from "@/vscode/utils/host/walkthrough-host.ts";
+import type { HostOptions, WalkthroughHost } from "@/vscode/utils/host/walkthrough-host.ts";
 import { Command, VsCodeCommand } from "@/vscode/utils/ids.ts";
 import { chatPlaceSchema, hideLegacyViews, restoreChat } from "@/vscode/utils/native/chat-placement.ts";
 import type { PlacementPorts } from "@/vscode/utils/native/chat-placement.ts";
@@ -205,13 +204,8 @@ async function chooseOutput({
   }
 }
 
-/** VS Code's entry: it passes the context alone, as one positional argument. */
-export function activate(context: vscode.ExtensionContext) {
-  activateWith({ context });
-}
-
 /** Starts the extension; `options` is for tests. */
-export function activateWith({ context, options = {} }: { context: vscode.ExtensionContext; options?: HostOptions }) {
+export function activate({ context, options = {} }: { context: vscode.ExtensionContext; options?: HostOptions }) {
   setLocale(vscode.env.language);
   const placement = placementPorts(context);
   // An earlier version moved VS Code's Chat view into this extension's container: give it back
@@ -272,5 +266,3 @@ export function activateWith({ context, options = {} }: { context: vscode.Extens
     ...Object.entries(commands).map(([id, run]) => vscode.commands.registerCommand(id, run))
   );
 }
-
-export function deactivate() {}

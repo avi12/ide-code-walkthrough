@@ -1,3 +1,4 @@
+import { PROVIDER_NAMES } from "@ide-code-walkthrough/shared";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import type { SignInRequest } from "@ide-code-walkthrough/shared/node";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -9,8 +10,8 @@ import type { VoiceListing } from "@/shared/src/narration/index.ts";
 import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 import { DEFAULT_VOICE } from "@/shared/src/walkthrough/model/brands.ts";
 import { fakeNarration } from "@/vscode/test/support.ts";
-import { fake, fieldOf } from "@/vscode/test/vscode-mock.ts";
-import { chooseNarrationVoice, voicesUnavailable } from "@/vscode/utils/host/voice-command.ts";
+import { fake } from "@/vscode/test/vscode-mock.ts";
+import { chooseNarrationVoice } from "@/vscode/utils/host/voice-command.ts";
 
 /** One of the voices Claude's sign-in brings. */
 const CLAUDE_VOICE = {
@@ -18,104 +19,110 @@ const CLAUDE_VOICE = {
   locale: "en"
 } as const;
 
+const { voices: MICROSOFT_VOICES } = await fakeNarration().voices();
+const WITH_GOOGLE: VoiceListing = {
+  voices: [...MICROSOFT_VOICES, ...GOOGLE_VOICES],
+  signedIn: []
+};
+const GOOGLE_SIGNED_IN: VoiceListing = {
+  ...WITH_GOOGLE,
+  signedIn: ["google"]
+};
+
+/** The picker's ports over one listing, and another once an account is signed in or out, with what they are asked. */
+function setUp({
+  listing = {
+    voices: MICROSOFT_VOICES,
+    signedIn: []
+  },
+  later = listing
+}: {
+  listing?: VoiceListing;
+  later?: VoiceListing;
+} = {}) {
+  const saved: string[] = [];
+  const signIns: SignInRequest[] = [];
+  const signOuts: string[] = [];
+  return {
+    saved,
+    signIns,
+    signOuts,
+    ports: {
+      voices: () => Promise.resolve(signIns.length + signOuts.length === 0 ? listing : later),
+      current: () => DEFAULT_VOICE,
+      signIn(request: SignInRequest) {
+        signIns.push(request);
+        return Promise.resolve({ kind: "signedIn" as const });
+      },
+      signOut(provider: string) {
+        signOuts.push(provider);
+        return Promise.resolve({ kind: "signedOut" as const });
+      },
+      logo: () => ({
+        id: "logo",
+        dataUrl: `data:image/svg+xml;base64,${btoa('<svg viewBox="0 0 1 1"><path fill="currentColor"/></svg>')}`
+      }),
+      save(voice: string) {
+        saved.push(voice);
+        return Promise.resolve();
+      }
+    }
+  };
+}
+
+/** Presses a button of Google's row, by its place there. */
+function pressAccountButton(place: number) {
+  fake.quickPickAnswers.push(([, item]) => ({
+    item,
+    button: z.object({ buttons: z.array(z.unknown()) }).parse(item).buttons[place]
+  }));
+}
+
 beforeEach(() => {
   fake.reset();
 });
 
 describe("the voice picker", () => {
-  function ports(voices: Promise<VoiceListing> = fakeNarration().voices()) {
-    const saved: string[] = [];
-    return {
-      saved,
-      ports: {
-        voices: () => voices,
-        current: () => DEFAULT_VOICE,
-        signIn: () => Promise.resolve({ kind: "signedIn" as const }),
-        signOut: () => Promise.resolve({ kind: "signedOut" as const }),
-        logo: () => ({
-          id: "logo",
-          dataUrl: `data:image/svg+xml;base64,${btoa('<svg viewBox="0 0 1 1"><path fill="currentColor"/></svg>')}`
-        }),
-        save(voice: string) {
-          saved.push(voice);
-          return Promise.resolve();
-        }
-      }
-    };
-  }
-
   it("says so when the picked provider's voices cannot be had", async () => {
-    const { ports: unavailable, saved } = ports(
-      Promise.resolve({
+    const { ports, saved } = setUp({
+      listing: {
         voices: [],
         signedIn: []
-      })
-    );
+      }
+    });
     fake.quickPickAnswers.push(items => items[0]);
-    expect(await chooseNarrationVoice(unavailable)).toBeUndefined();
-    expect(fake.recorded.warnings).toEqual([voicesUnavailable("microsoft")]);
+    expect(await chooseNarrationVoice(ports)).toBeUndefined();
+    expect(fake.recorded.warnings).toEqual([translate("voices_unavailable", PROVIDER_NAMES.microsoft)]);
     expect(saved).toEqual([]);
   });
 
   it("signs in to a provider that needs it once it is picked, then lists its voices", async () => {
-    const { voices } = await fakeNarration().voices();
-    const signedOut: VoiceListing = {
-      voices,
-      signedIn: []
-    };
-    const listed: VoiceListing = {
-      voices: [...voices, CLAUDE_VOICE],
-      signedIn: ["claude"]
-    };
-    const signedIn: string[] = [];
-    fake.quickPickAnswers.push(items => items[2]);
-    await chooseNarrationVoice({
-      ...ports().ports,
-      voices: () => Promise.resolve(signedIn.length === 0 ? signedOut : listed),
-      signIn({ provider }) {
-        signedIn.push(provider);
-        return Promise.resolve({ kind: "signedIn" });
+    const { ports, signIns } = setUp({
+      later: {
+        voices: [...MICROSOFT_VOICES, CLAUDE_VOICE],
+        signedIn: ["claude"]
       }
     });
-    expect(signedIn).toEqual(["claude"]);
+    fake.quickPickAnswers.push(items => items[2]);
+    await chooseNarrationVoice(ports);
+    expect(signIns).toMatchObject([{ provider: "claude" }]);
     // It has voices of one language, so none is asked for
     expect(fake.recorded.quickPicks).toHaveLength(2);
     expect(fake.recorded.quickPicks[1]?.items).toHaveLength(1);
     expect(fake.recorded.warnings).toEqual([]);
   });
 
-  /** Presses a button of Google's row, by its place there. */
-  function pressAccountButton(place: number) {
-    fake.quickPickAnswers.push(([, item]) => ({
-      item,
-      button: z.object({ buttons: z.array(z.unknown()) }).parse(item).buttons[place]
-    }));
-  }
-
   it("asks no one to sign in for Google's voices, and lets who wants its newest list", async () => {
-    const { voices } = await fakeNarration().voices();
-    const asked: SignInRequest[] = [];
-    const google = {
-      ...ports(
-        Promise.resolve({
-          voices: [...voices, ...GOOGLE_VOICES],
-          signedIn: []
-        })
-      ).ports,
-      signIn(request: SignInRequest) {
-        asked.push(request);
-        return Promise.resolve({ kind: "signedIn" as const });
-      }
-    };
+    const { ports, signIns } = setUp({ listing: WITH_GOOGLE });
     fake.quickPickAnswers.push(items => items[1]);
-    await chooseNarrationVoice(google);
-    expect(asked).toEqual([]);
+    await chooseNarrationVoice(ports);
+    expect(signIns).toEqual([]);
     // Google's voices read any language, so none is asked for
     expect(fake.recorded.quickPicks[1]?.items).toHaveLength(GOOGLE_VOICES.length);
 
     pressAccountButton(0);
-    await chooseNarrationVoice(google);
-    expect(asked).toMatchObject([
+    await chooseNarrationVoice(ports);
+    expect(signIns).toMatchObject([
       {
         provider: "google",
         isAnotherAccount: false
@@ -124,22 +131,10 @@ describe("the voice picker", () => {
   });
 
   it("signs in with another account from a company's row, then lists its voices", async () => {
-    const { voices } = await fakeNarration().voices();
-    const asked: SignInRequest[] = [];
+    const { ports, signIns } = setUp({ listing: GOOGLE_SIGNED_IN });
     pressAccountButton(0);
-    await chooseNarrationVoice({
-      ...ports(
-        Promise.resolve({
-          voices: [...voices, ...GOOGLE_VOICES],
-          signedIn: ["google"]
-        })
-      ).ports,
-      signIn(request) {
-        asked.push(request);
-        return Promise.resolve({ kind: "signedIn" });
-      }
-    });
-    expect(asked).toEqual([
+    await chooseNarrationVoice(ports);
+    expect(signIns).toEqual([
       {
         provider: "google",
         isAnotherAccount: true
@@ -149,52 +144,30 @@ describe("the voice picker", () => {
   });
 
   it("disconnects a company from its row and shows the list again without its account", async () => {
-    const { voices } = await fakeNarration().voices();
-    const signedOut: string[] = [];
+    const { ports, signOuts } = setUp({
+      listing: GOOGLE_SIGNED_IN,
+      later: WITH_GOOGLE
+    });
     pressAccountButton(1);
     fake.quickPickAnswers.push(() => undefined);
-    await chooseNarrationVoice({
-      ...ports().ports,
-      voices: () =>
-        Promise.resolve(
-          signedOut.length === 0
-            ? {
-                voices: [...voices, ...GOOGLE_VOICES],
-                signedIn: ["google"]
-              }
-            : {
-                voices: [...voices, ...GOOGLE_VOICES],
-                signedIn: []
-              }
-        ),
-      signOut(provider) {
-        signedOut.push(provider);
-        return Promise.resolve({ kind: "signedOut" });
-      }
-    });
-    expect(signedOut).toEqual(["google"]);
+    await chooseNarrationVoice(ports);
+    expect(signOuts).toEqual(["google"]);
     const [, google] = fake.recorded.quickPicks[1]?.items ?? [];
     expect(google).toMatchObject({ buttons: [{ tooltip: translate("sign_in", "Google") }] });
   });
 
   it("saves nothing when a list is dismissed", async () => {
-    const { ports: picker, saved } = ports();
+    const { ports, saved } = setUp();
     fake.quickPickAnswers.push(() => undefined);
-    expect(await chooseNarrationVoice(picker)).toBeUndefined();
+    expect(await chooseNarrationVoice(ports)).toBeUndefined();
     fake.quickPickAnswers.push(items => items[0]);
-    expect(await chooseNarrationVoice(picker)).toBeUndefined();
+    expect(await chooseNarrationVoice(ports)).toBeUndefined();
     expect(saved).toEqual([]);
   });
 
   it("marks the provider in use", async () => {
-    const { ports: picker } = ports();
     fake.quickPickAnswers.push(() => undefined);
-    await chooseNarrationVoice(picker);
-    expect(
-      fieldOf({
-        item: fake.recorded.quickPicks[0]?.items[0],
-        key: "description"
-      })
-    ).toBe(translate("voice_in_use"));
+    await chooseNarrationVoice(setUp().ports);
+    expect(fake.recorded.quickPicks[0]?.items[0]).toMatchObject({ description: translate("voice_in_use") });
   });
 });

@@ -25,10 +25,6 @@ export class Uri {
     return new Uri(base.scheme, joined);
   }
 
-  static from({ scheme, path }: { scheme: string; path: string }) {
-    return new Uri(scheme, path);
-  }
-
   with({ path }: { path: string }) {
     return new Uri(this.scheme, path);
   }

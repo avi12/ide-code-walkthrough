@@ -60,6 +60,11 @@ export const ContextKey = {
 } as const;
 export type ContextKey = (typeof ContextKey)[keyof typeof ContextKey];
 
+/** The chat's view, and the pages in `entrypoints` that it and the step's card show. */
+export const CHAT_VIEW_ID = `${EXTENSION_NAMESPACE}.chatView`;
+export const CHAT_PAGE = "chat";
+export const STEP_PAGE = "step";
+
 /** The comment controller and status bar item of the step. */
 export const STEP_THREAD_ID = `${EXTENSION_NAMESPACE}.step`;
 export const PLAYBACK_STATUS_ID = `${EXTENSION_NAMESPACE}.playback`;

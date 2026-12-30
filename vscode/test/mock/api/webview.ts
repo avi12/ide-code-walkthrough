@@ -31,63 +31,19 @@ export class FakeWebview {
   }
 
   postedOfType(type: string) {
-    return this.posted.filter(
-      message =>
-        fieldOf({
-          item: message,
-          key: "type"
-        }) === type
-    );
+    return this.posted.filter(isRecord).filter(message => message["type"] === type);
+  }
+
+  /** What each message of the type carried. */
+  dataOfType(type: string) {
+    return this.postedOfType(type)
+      .map(message => message["data"])
+      .filter(isRecord);
   }
 }
 
 export class FakeWebviewView {
   readonly webview = new FakeWebview();
-  #onDispose: (() => void) | undefined;
-
   /** An arrow, as VS Code's events can be passed around on their own. */
-  readonly onDidDispose = (handler: () => void) => {
-    this.#onDispose = handler;
-    return { dispose: () => undefined } satisfies Disposable;
-  };
-
-  close() {
-    this.#onDispose?.();
-  }
-}
-
-export class FakeWebviewPanel {
-  readonly webview = new FakeWebview();
-  readonly viewType: string;
-  title: string;
-  readonly revealed: {
-    column: number | undefined;
-    preserveFocus: boolean | undefined;
-  }[] = [];
-  #onDispose: (() => void) | undefined;
-
-  constructor(viewType: string, title: string) {
-    this.viewType = viewType;
-    this.title = title;
-  }
-
-  reveal(column?: number, preserveFocus?: boolean) {
-    this.revealed.push({
-      column,
-      preserveFocus
-    });
-  }
-
-  onDidDispose(handler: () => void) {
-    this.#onDispose = handler;
-    return { dispose: () => undefined } satisfies Disposable;
-  }
-
-  dispose() {
-    this.#onDispose?.();
-  }
-}
-
-export function fieldOf({ item, key }: { item: unknown; key: string }) {
-  return isRecord(item) ? item[key] : undefined;
+  readonly onDidDispose = () => ({ dispose: () => undefined }) satisfies Disposable;
 }

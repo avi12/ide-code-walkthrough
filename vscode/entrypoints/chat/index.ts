@@ -1,8 +1,7 @@
 import { defineBackground } from "vscode-svelte/entrypoints";
 
-import { activate, deactivate } from "@/vscode/utils/extension.ts";
+import { activate } from "@/vscode/utils/extension.ts";
 
 export default defineBackground({
-  main: activate,
-  onStop: deactivate
+  main: context => activate({ context })
 });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { editor, focusRanges, startAnsweredHost, stepPanel, stepViews } from "@/vscode/test/end-to-end/harness.ts";
+import { editor, focusRanges, startAnsweredHost } from "@/vscode/test/end-to-end/harness.ts";
 import type { Harness } from "@/vscode/test/end-to-end/harness.ts";
 import { fake } from "@/vscode/test/vscode-mock.ts";
 
@@ -17,13 +17,13 @@ describe("a question answered with a walkthrough, end to end", () => {
 
   it("lights the sentence being spoken, and reveals it", async () => {
     await vi.waitFor(() => expect(editor().decorationCalls.length).toBeGreaterThan(0));
-    stepPanel().webview.receive({
+    harness.chat.receive({
       type: "narrationFocus",
       sentence: 1
     });
     await vi.waitFor(() => expect(editor().revealed.at(-1)?.start.line).toBe(4));
     expect(focusRanges(editor()).at(-1)).toEqual([[4, 5]]);
-    stepPanel().webview.receive({
+    harness.chat.receive({
       type: "narrationFocus",
       sentence: -1
     });
@@ -31,14 +31,14 @@ describe("a question answered with a walkthrough, end to end", () => {
   });
 
   it("narrates the step on request and posts the clip under the step's key", async () => {
-    await vi.waitFor(() => expect(stepViews().length).toBeGreaterThan(0));
-    stepPanel().webview.receive({ type: "narrate" });
-    await vi.waitFor(() => expect(stepPanel().webview.postedOfType("narration")).toHaveLength(1));
+    await vi.waitFor(() => expect(harness.chat.dataOfType("step").length).toBeGreaterThan(0));
+    harness.chat.receive({ type: "narrate" });
+    await vi.waitFor(() => expect(harness.chat.postedOfType("narration")).toHaveLength(1));
     expect(harness.narration.texts).toEqual(["First sentence. Second sentence."]);
-    expect(stepPanel().webview.postedOfType("narration")[0]).toMatchObject({
+    expect(harness.chat.postedOfType("narration")[0]).toMatchObject({
       type: "narration",
       data: {
-        key: stepViews().at(-1)?.["key"],
+        key: harness.chat.dataOfType("step").at(-1)?.["key"],
         mimeType: "audio/mpeg",
         // The host plays it: the card gets the words and timing, not the audio
         audio: ""
@@ -53,12 +53,12 @@ describe("a question answered with a walkthrough, end to end", () => {
   });
 
   it("plays, pauses and seeks the narration when the card asks, without the card playing anything", async () => {
-    await vi.waitFor(() => expect(stepViews().length).toBeGreaterThan(0));
-    stepPanel().webview.receive({
+    await vi.waitFor(() => expect(harness.chat.dataOfType("step").length).toBeGreaterThan(0));
+    harness.chat.receive({
       type: "clipPlay",
       clip: "step"
     });
-    stepPanel().webview.receive({
+    harness.chat.receive({
       type: "clipSeek",
       clip: "step",
       seconds: 1.5
@@ -78,7 +78,7 @@ describe("a question answered with a walkthrough, end to end", () => {
 
   it("plays the narration itself and marks the spoken sentence in the thread", async () => {
     await vi.waitFor(() => expect(fake.threads).toHaveLength(1));
-    stepPanel().webview.receive({ type: "narrate" });
+    harness.chat.receive({ type: "narrate" });
     await vi.waitFor(() =>
       expect(harness.audio.commands).toContainEqual({
         type: "clipPlay",

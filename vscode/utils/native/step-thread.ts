@@ -98,13 +98,13 @@ export class StepThread implements StepSurface, vscode.Disposable {
         [ThreadCommand.FORWARD_SENTENCE]: () => this.#playback.skip(SkipDirection.FORWARD),
         [ThreadCommand.MODEL]: () =>
           pickModel({
-            model: this.#step?.model ?? null,
+            model: this.#step?.model,
             send,
             scope: ChoiceScope.STEP
           }),
         [ThreadCommand.EFFORT]: () =>
           pickEffort({
-            effort: this.#step?.effort ?? null,
+            effort: this.#step?.effort,
             send,
             scope: ChoiceScope.STEP
           }),

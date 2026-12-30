@@ -2,9 +2,9 @@
 // lines. An inset's height is fixed once it is made, so a card of another height gets a new inset.
 import * as vscode from "vscode";
 
+/** The height until the page has measured itself. */
+export const FIRST_INSET_LINES = 12;
 const LINES = {
-  /** Until the page has measured itself. */
-  FIRST: 12,
   MINIMUM: 4,
   /** A card taller than this scrolls inside. */
   MAXIMUM: 40
@@ -15,8 +15,6 @@ const LINE_HEIGHT = {
   SMALLEST_IN_PIXELS: 8
 } as const;
 const DEFAULT_FONT_SIZE = 14;
-
-export const FIRST_INSET_LINES: number = LINES.FIRST;
 
 function editorLineHeight(uri: vscode.Uri) {
   const config = vscode.workspace.getConfiguration("editor", uri);

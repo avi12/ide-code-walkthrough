@@ -10,6 +10,6 @@ export type { FakeCommentThread } from "@/vscode/test/mock/api/state.ts";
 export * from "@/vscode/test/mock/types/text.ts";
 export * from "@/vscode/test/mock/types/uri.ts";
 export * from "@/vscode/test/mock/types/values.ts";
-export { FakeWebview, FakeWebviewPanel, FakeWebviewView, fieldOf } from "@/vscode/test/mock/api/webview.ts";
+export { FakeWebview, FakeWebviewView } from "@/vscode/test/mock/api/webview.ts";
 export { window } from "@/vscode/test/mock/api/window.ts";
 export { workspace } from "@/vscode/test/mock/api/workspace.ts";

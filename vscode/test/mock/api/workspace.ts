@@ -69,10 +69,7 @@ export const workspace = {
   },
   fs: {
     createDirectory: () => Promise.resolve(),
-    writeFile(uri: Uri, bytes: Uint8Array) {
-      fake.writtenFiles.set(uri.path, new TextDecoder().decode(bytes));
-      return Promise.resolve();
-    },
+    writeFile: () => Promise.resolve(),
     readDirectory: () => Promise.resolve([]),
     stat: () =>
       Promise.resolve({

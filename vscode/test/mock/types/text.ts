@@ -8,15 +8,6 @@ export class Position {
   }
 }
 
-export class Selection {
-  constructor(
-    readonly anchorLine: number,
-    readonly anchorCharacter: number,
-    readonly activeLine: number,
-    readonly activeCharacter: number
-  ) {}
-}
-
 export class Range {
   readonly start: Position;
   readonly end: Position;

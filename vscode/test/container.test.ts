@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { manifest } from "@/vscode/test/manifest.ts";
-import { CHAT_VIEW_ID } from "@/vscode/utils/chat/names.ts";
+import { CHAT_VIEW_ID } from "@/vscode/utils/ids.ts";
 
 const { contributes } = manifest;
 

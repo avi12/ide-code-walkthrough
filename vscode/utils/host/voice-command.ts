@@ -34,7 +34,7 @@ interface ProviderRow extends ProviderChoice, Omit<vscode.QuickPickItem, keyof P
 }
 
 /** What the voice picker needs: the voices there are, the one in use, and where a choice is kept. */
-export interface VoicePickerPorts {
+interface VoicePickerPorts {
   voices(): Promise<VoiceListing>;
   current(): VoiceName;
   save(voice: VoiceName): Promise<void>;
@@ -44,11 +44,6 @@ export interface VoicePickerPorts {
   signOut(provider: VoiceProvider): Promise<SignOutResult>;
   /** The company's logo, once it is downloaded. */
   logo(provider: VoiceProvider): Logo | undefined;
-}
-
-/** The warning when a company's voices cannot be listed, in the current locale. */
-export function voicesUnavailable(provider: VoiceProvider) {
-  return translate("voices_unavailable", PROVIDER_NAMES[provider]);
 }
 
 /** Signs in, then lists the voices there are now; undefined, once the reason is said, when nobody signed in. */
@@ -91,27 +86,21 @@ async function readChoices(ports: VoicePickerPorts) {
   });
 }
 
-function logoUri({ logo, color }: { logo: Logo; color: string }) {
-  return svgUri(
-    themedLogo({
-      logo: logo.dataUrl,
-      size: ICON_SIZE,
-      color
-    })
-  );
-}
-
 /** The logo in the icon color of each kind of theme. */
 function logoIcon(logo: Logo) {
+  function drawnIn(color: string) {
+    return svgUri(
+      themedLogo({
+        logo: logo.dataUrl,
+        size: ICON_SIZE,
+        color
+      })
+    );
+  }
+
   return {
-    light: logoUri({
-      logo,
-      color: IconColor.LIGHT
-    }),
-    dark: logoUri({
-      logo,
-      color: IconColor.DARK
-    })
+    light: drawnIn(IconColor.LIGHT),
+    dark: drawnIn(IconColor.DARK)
   };
 }
 
@@ -145,13 +134,8 @@ function accountButtons({ account, label }: ProviderChoice) {
 }
 
 /** Shows the companies, each with buttons for the account there; undefined when dismissed. */
-function askProvider({
-  ports,
-  choices
-}: {
-  ports: VoicePickerPorts;
-  choices: Awaited<ReturnType<typeof readChoices>>;
-}) {
+async function askProvider(ports: VoicePickerPorts) {
+  const choices = await readChoices(ports);
   const rows = choices.providers().map(choice => {
     const logo = ports.logo(choice.provider);
     return {
@@ -165,6 +149,7 @@ function askProvider({
   picker.items = rows;
   return new Promise<
     | {
+        choices: typeof choices;
         company: ProviderChoice;
         action: ProviderAction;
       }
@@ -173,6 +158,7 @@ function askProvider({
     function answer({ row, action }: { row: ProviderRow | undefined; action: ProviderAction }) {
       resolve(
         row && {
+          choices,
           company: row,
           action
         }
@@ -202,28 +188,20 @@ function askProvider({
 
 /** Picks whose voice, signing in first where it takes that; undefined when dismissed or when there are none to pick. */
 async function chooseProvider(ports: VoicePickerPorts) {
-  let choices = await readChoices(ports);
-  let answer = await askProvider({
-    ports,
-    choices
-  });
+  let answer = await askProvider(ports);
   while (answer?.action === ProviderAction.DISCONNECT) {
     await signOut({
       provider: answer.company.provider,
       ports
     });
-    choices = await readChoices(ports);
-    answer = await askProvider({
-      ports,
-      choices
-    });
+    answer = await askProvider(ports);
   }
 
   if (answer === undefined) {
     return undefined;
   }
 
-  const { company, action } = answer;
+  const { choices, company, action } = answer;
   const { provider, account, hasVoices } = company;
   const isSignIn = action !== ProviderAction.PICK || account === AccountState.REQUIRED;
   if (isSignIn) {
@@ -237,7 +215,7 @@ async function chooseProvider(ports: VoicePickerPorts) {
   }
 
   if (!hasVoices) {
-    void vscode.window.showWarningMessage(voicesUnavailable(provider));
+    void vscode.window.showWarningMessage(translate("voices_unavailable", PROVIDER_NAMES[provider]));
     return undefined;
   }
 

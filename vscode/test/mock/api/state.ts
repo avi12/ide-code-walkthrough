@@ -1,5 +1,4 @@
-import type { DecorationType, FakeTextEditor } from "@/vscode/test/mock/api/editor.ts";
-import type { FakeWebviewPanel } from "@/vscode/test/mock/api/webview.ts";
+import type { FakeTextEditor } from "@/vscode/test/mock/api/editor.ts";
 import { FakeWebviewView } from "@/vscode/test/mock/api/webview.ts";
 import type { Range } from "@/vscode/test/mock/types/text.ts";
 import { Uri } from "@/vscode/test/mock/types/uri.ts";
@@ -55,28 +54,13 @@ function emptyRecorded() {
   } satisfies Recorded;
 }
 
-/** A status bar item as the fake keeps it, to read what it shows. */
-export interface FakeStatusItem {
-  text: string;
-  tooltip: unknown;
-  command: unknown;
-  isShown: boolean;
-  show(): void;
-  hide(): void;
-  dispose(): void;
-}
-
 /** The fake's state and its controls; `reset()` returns everything to a window with one open folder and no files. */
 class Fake {
   commands = new Map<string, Handler>();
   viewProviders = new Map<string, ViewProvider>();
   views = new Map<string, FakeWebviewView>();
-  treeViews = new Set<string>();
-  statusItems = new Map<string, FakeStatusItem>();
   threads: FakeCommentThread[] = [];
-  panels: FakeWebviewPanel[] = [];
   editors: FakeTextEditor[] = [];
-  decorationTypes: DecorationType[] = [];
   files = new Map<string, readonly string[]>();
   config = new Map<string, unknown>();
   configListeners: ConfigListener[] = [];
@@ -87,19 +71,13 @@ class Fake {
   inputAnswers: (string | undefined)[] = [];
   externalOpened: string[] = [];
   contentProviders = new Map<string, { provideTextDocumentContent(uri: Uri): string }>();
-  writtenFiles = new Map<string, string>();
-  windowStateListeners: ((state: { focused: boolean }) => void)[] = [];
 
   reset() {
     this.commands = new Map();
     this.viewProviders = new Map();
     this.views = new Map();
-    this.treeViews = new Set();
-    this.statusItems = new Map();
     this.threads = [];
-    this.panels = [];
     this.editors = [];
-    this.decorationTypes = [];
     this.files = new Map();
     this.config = new Map();
     this.configListeners = [];
@@ -110,8 +88,6 @@ class Fake {
     this.inputAnswers = [];
     this.externalOpened = [];
     this.contentProviders = new Map();
-    this.writtenFiles = new Map();
-    this.windowStateListeners = [];
     this.setConfig({
       key: "padeReply.enabled",
       value: false

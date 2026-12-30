@@ -45,7 +45,6 @@ export class StepCard implements StepSurface, vscode.Disposable {
   /** Where the card sends what the user does, once the host that takes it is built. */
   connect(send: Send) {
     this.#send = send;
-    this.#thread?.connect(send);
     this.#inset?.connect(send);
 
     if (this.#inset === undefined) {

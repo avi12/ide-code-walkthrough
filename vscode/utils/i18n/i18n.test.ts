@@ -28,20 +28,6 @@ describe("manifest", () => {
   });
 });
 
-/**
- * Where a user-visible literal in a template is allowed, with the reason: glyphs and entities a locale does not
- * translate.
- */
-const LITERAL_EXEMPTIONS: readonly {
-  readonly pattern: RegExp;
-  readonly reason: string;
-}[] = [
-  {
-    pattern: /^(&#x[0-9A-Fa-f]+;|\s)+$/u,
-    reason: "a glyph entity (chevron, reload arrow) is a symbol, not words"
-  }
-];
-
 function templateOf(source: string) {
   return source
     .replace(/<script[\s\S]*?<\/script>/gu, "")
@@ -55,22 +41,16 @@ function literalsIn(source: string) {
   const attributes = [
     ...template.matchAll(/\s(?:title|placeholder|alt|label|aria-label)="([^"{}]*[A-Za-z][^"{}]*)"/gu)
   ].map(match => match[1] ?? "");
-  return [...textNodes, ...attributes].filter(
-    text => text !== "" && !LITERAL_EXEMPTIONS.some(({ pattern }) => pattern.test(text))
-  );
+  return [...textNodes, ...attributes].filter(Boolean);
 }
 
 describe("components", () => {
-  const svelte = [
-    ...filesUnder({
-      directory: path.join(ROOT, "webview"),
-      extension: /\.svelte$/u
-    }),
-    ...filesUnder({
-      directory: path.join(ROOT, "components"),
+  const svelte = ["webview", "components"].flatMap(folder =>
+    filesUnder({
+      directory: path.join(ROOT, folder),
       extension: /\.svelte$/u
     })
-  ];
+  );
 
   it.each(svelte.map(file => path.relative(ROOT, file)))("%s has no hard-coded user-visible text", file => {
     expect(literalsIn(read(path.join(ROOT, file)))).toEqual([]);

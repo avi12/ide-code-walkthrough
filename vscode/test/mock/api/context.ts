@@ -26,11 +26,5 @@ export class FakeContext {
       return Promise.resolve();
     }
   };
-  readonly workspaceState = {
-    get: (key: string) => this.#state.get(key),
-    update: (key: string, value: unknown) => {
-      this.#state.set(key, value);
-      return Promise.resolve();
-    }
-  };
+  readonly workspaceState = this.globalState;
 }

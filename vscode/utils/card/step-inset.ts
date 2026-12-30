@@ -15,20 +15,26 @@ import { InsetPlacement, showPageInset } from "vscode-svelte/inset";
 import type { ShownInset } from "vscode-svelte/inset";
 
 import { FIRST_INSET_LINES, insetLines } from "@/vscode/utils/card/inset-lines.ts";
-import { STEP_PAGE } from "@/vscode/utils/chat/names.ts";
 import { pageWiring } from "@/vscode/utils/chat/page-wiring.ts";
+import { STEP_PAGE } from "@/vscode/utils/ids.ts";
 import { askNoHost } from "@/vscode/utils/native/pickers.ts";
 import type { Send } from "@/vscode/utils/native/pickers.ts";
 import type { StepPlace } from "@/vscode/utils/native/step-thread.ts";
 
+interface StepInsetOptions {
+  readonly extensionUri: vscode.Uri;
+  /** Runs after each try that put the inset up. */
+  onShown(): void;
+  /** Runs after each try that VS Code refused. */
+  onRefused(): void;
+}
+
 /** The step's card as a webview inset below the lines of the step. */
 export class StepInset implements StepSurface, vscode.Disposable {
-  readonly #extensionUri: vscode.Uri;
+  readonly #options: StepInsetOptions;
   readonly #page = webviewStepSurface(message => this.#post(message));
   readonly showNarrationFailed = this.#page.showNarrationFailed;
   readonly focusReply = this.#page.focusReply;
-  readonly #onShown: () => void;
-  readonly #onRefused: () => void;
   #isDisposed = false;
   #send: Send = askNoHost;
   #inset: ShownInset | undefined;
@@ -55,19 +61,8 @@ export class StepInset implements StepSurface, vscode.Disposable {
   #clip: ClipStateView | undefined;
   #isNarrationOwed = false;
 
-  /** Told after each try whether VS Code made the inset. */
-  constructor({
-    extensionUri,
-    onShown,
-    onRefused
-  }: {
-    extensionUri: vscode.Uri;
-    onShown: () => void;
-    onRefused: () => void;
-  }) {
-    this.#extensionUri = extensionUri;
-    this.#onShown = onShown;
-    this.#onRefused = onRefused;
+  constructor(options: StepInsetOptions) {
+    this.#options = options;
   }
 
   connect(send: Send) {
@@ -249,19 +244,19 @@ export class StepInset implements StepSurface, vscode.Disposable {
       lines: place.range,
       placement: InsetPlacement.BELOW,
       height,
-      extensionUri: this.#extensionUri,
+      extensionUri: this.#options.extensionUri,
       page: STEP_PAGE,
       ...pageWiring(message => this.#receive(message))
     });
     if (inset === undefined) {
-      this.#onRefused();
+      this.#options.onRefused();
       return;
     }
 
     this.#inset = inset;
     this.#askedHeight = height;
     this.#shownFor = wanted;
-    this.#onShown();
+    this.#options.onShown();
     inset.onDidDispose(() => {
       if (this.#inset === inset) {
         this.#inset = undefined;

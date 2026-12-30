@@ -12,10 +12,9 @@ import { ChoiceScope } from "@ide-code-walkthrough/shared/protocol";
 import * as vscode from "vscode";
 import { showPage } from "vscode-svelte/webview";
 
-import { CHAT_PAGE, CHAT_VIEW_ID } from "@/vscode/utils/chat/names.ts";
 import { pageWiring } from "@/vscode/utils/chat/page-wiring.ts";
 import { setContext } from "@/vscode/utils/host/vscode-adapters.ts";
-import { ContextKey } from "@/vscode/utils/ids.ts";
+import { CHAT_PAGE, CHAT_VIEW_ID, ContextKey } from "@/vscode/utils/ids.ts";
 import { askNoHost, pickEffort, pickModel } from "@/vscode/utils/native/pickers.ts";
 import type { Send } from "@/vscode/utils/native/pickers.ts";
 
@@ -107,7 +106,7 @@ export class ChatPane implements ChatSurface, vscode.WebviewViewProvider, vscode
 
   pickModel() {
     return pickModel({
-      model: this.#state?.model ?? null,
+      model: this.#state?.model,
       send: this.#send,
       scope: ChoiceScope.CHAT
     });
@@ -115,7 +114,7 @@ export class ChatPane implements ChatSurface, vscode.WebviewViewProvider, vscode
 
   pickEffort() {
     return pickEffort({
-      effort: this.#state?.effort ?? null,
+      effort: this.#state?.effort,
       send: this.#send,
       scope: ChoiceScope.CHAT
     });

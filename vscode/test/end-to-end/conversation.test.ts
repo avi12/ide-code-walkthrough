@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { isRecord } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
-import { lastState, startAnsweredHost, stepPanel, stepViews } from "@/vscode/test/end-to-end/harness.ts";
+import { lastState, startAnsweredHost } from "@/vscode/test/end-to-end/harness.ts";
 import type { Harness } from "@/vscode/test/end-to-end/harness.ts";
-import { fieldOf } from "@/vscode/test/vscode-mock.ts";
 
 describe("a question answered with a walkthrough, end to end", () => {
   let harness: Harness;
@@ -52,21 +51,15 @@ describe("a question answered with a walkthrough, end to end", () => {
   });
 
   it("shows busy progress while the agent works", () => {
-    const busy = harness.chat.postedOfType("state").map(message => {
-      const data = fieldOf({
-        item: message,
-        key: "data"
-      });
-      return isRecord(data) ? data : {};
-    });
+    const busy = harness.chat.dataOfType("state");
     expect(busy.find(state => state["isBusy"] === true)?.["progress"]).toBe("Asking ollama");
     expect(busy.some(state => state["progress"] === "Reading the code")).toBe(true);
     expect(busy.some(state => state["streamingText"] === "Here is")).toBe(true);
   });
 
   it("asks the agent again, resuming the same conversation, on a step reply", async () => {
-    await vi.waitFor(() => expect(stepViews().length).toBeGreaterThan(0));
-    stepPanel().webview.receive({
+    await vi.waitFor(() => expect(harness.chat.dataOfType("step").length).toBeGreaterThan(0));
+    harness.chat.receive({
       type: "stepReply",
       text: "Why here?"
     });

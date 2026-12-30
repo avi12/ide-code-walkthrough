@@ -4,9 +4,7 @@ import { activated, run } from "@/vscode/test/extension/harness.ts";
 import { manifest } from "@/vscode/test/manifest.ts";
 import { APP_LINES, fakeBackend, fakeNarration, registryFor, WALKTHROUGH_ANSWER } from "@/vscode/test/support.ts";
 import { fake } from "@/vscode/test/vscode-mock.ts";
-import { CHAT_VIEW_ID } from "@/vscode/utils/chat/names.ts";
-import { deactivate } from "@/vscode/utils/extension.ts";
-import { ContextKey, EXTENSION_NAMESPACE } from "@/vscode/utils/ids.ts";
+import { CHAT_VIEW_ID, ContextKey, EXTENSION_NAMESPACE } from "@/vscode/utils/ids.ts";
 
 beforeEach(() => {
   fake.reset();
@@ -31,13 +29,11 @@ describe("activation", () => {
   it("makes the chat its one view", () => {
     activated();
     expect([...fake.viewProviders.keys()]).toEqual([CHAT_VIEW_ID]);
-    expect(fake.treeViews.size).toBe(0);
   });
 
-  it("hands everything it created to the context, and deactivate releases nothing of its own", () => {
+  it("hands everything it created to the context", () => {
     const context = activated();
     expect(context.subscriptions.length).toBeGreaterThan(10);
-    expect(deactivate()).toBeUndefined();
   });
 
   it("releases commands and the settings listener when the context disposes", () => {

@@ -5,10 +5,9 @@ import type { Disposable } from "@/vscode/test/mock/types/values.ts";
 
 export interface DecorationType extends Disposable {
   readonly options: Readonly<Record<string, unknown>>;
-  isDisposed: boolean;
 }
 
-export interface DecorationCall {
+interface DecorationCall {
   readonly options: Readonly<Record<string, unknown>>;
   readonly ranges: readonly Range[];
 }

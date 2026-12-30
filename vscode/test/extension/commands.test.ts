@@ -3,15 +3,20 @@ import { translate } from "@ide-code-walkthrough/shared/i18n";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { outputDevice } from "@/shared/src/walkthrough/model/brands.ts";
+import { isRecord } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 import { activated, run } from "@/vscode/test/extension/harness.ts";
 import { APP_LINES, fakeNarration, holdingBackend, registryFor } from "@/vscode/test/support.ts";
-import { fake, FakeDocument, FakeTextEditor, fieldOf, Position, Uri } from "@/vscode/test/vscode-mock.ts";
-import { CHAT_VIEW_ID } from "@/vscode/utils/chat/names.ts";
-import { ContextKey } from "@/vscode/utils/ids.ts";
+import { fake, FakeDocument, FakeTextEditor, Position, Uri } from "@/vscode/test/vscode-mock.ts";
+import { CHAT_VIEW_ID, ContextKey } from "@/vscode/utils/ids.ts";
 
 beforeEach(() => {
   fake.reset();
 });
+
+/** Answers a quick pick with the item whose `key` is `value`. */
+function itemWith({ key, value }: { key: string; value: string }) {
+  return (items: readonly unknown[]) => items.filter(isRecord).find(item => item[key] === value);
+}
 
 describe("commands", () => {
   function selectIn({ start, end }: { start: Position; end: Position }) {
@@ -55,7 +60,6 @@ describe("commands", () => {
       }
     });
     expect(fake.recorded.inputBoxes).toEqual([]);
-    expect(fake.panels).toEqual([]);
   });
 
   it("next, previous, cancel, reset and the like run safely with no walkthrough", async () => {
@@ -72,7 +76,6 @@ describe("commands", () => {
     ]) {
       await expect(run(name)).resolves.toBeUndefined();
     }
-    expect(fake.panels).toEqual([]);
     expect(fake.recorded.contexts.get(ContextKey.CAN_NEXT)).toBe(false);
   });
 
@@ -90,28 +93,22 @@ describe("commands", () => {
 
   it("stores an API key in secret storage, never in settings, and clears it again", async () => {
     const context = activated();
-    fake.quickPickAnswers.push(items =>
-      items.find(
-        item =>
-          fieldOf({
-            item,
-            key: "id"
-          }) === "openai-api"
-      )
+    fake.quickPickAnswers.push(
+      itemWith({
+        key: "id",
+        value: "openai-api"
+      })
     );
     fake.inputAnswers.push("sk-secret");
     await run("setApiKey");
     expect(await context.secrets.get(secretNameOf("openai-api"))).toBe("sk-secret");
     expect(JSON.stringify([...fake.config])).not.toContain("sk-secret");
     expect(fake.recorded.info.at(-1)).toContain("key saved");
-    fake.quickPickAnswers.push(items =>
-      items.find(
-        item =>
-          fieldOf({
-            item,
-            key: "id"
-          }) === "openai-api"
-      )
+    fake.quickPickAnswers.push(
+      itemWith({
+        key: "id",
+        value: "openai-api"
+      })
     );
     await run("clearApiKey");
     expect(await context.secrets.get(secretNameOf("openai-api"))).toBeUndefined();
@@ -140,16 +137,7 @@ describe("commands", () => {
     await run("chooseOutput");
     expect(fake.config.get("narration.outputDevice")).toBe("");
     const [first, second] = fake.recorded.quickPicks.map(({ items }) =>
-      items.map(item => [
-        fieldOf({
-          item,
-          key: "label"
-        }),
-        fieldOf({
-          item,
-          key: "description"
-        })
-      ])
+      items.filter(isRecord).map(item => [item["label"], item["description"]])
     );
     expect(first).toEqual([
       ["System default", "In use"],
@@ -173,32 +161,16 @@ describe("commands", () => {
     activated({ narration: fakeNarration() });
     fake.quickPickAnswers.push(
       items => items[0],
-      items =>
-        items.find(
-          item =>
-            fieldOf({
-              item,
-              key: "group"
-            }) === "microsoft/fr-FR"
-        ),
+      itemWith({
+        key: "group",
+        value: "microsoft/fr-FR"
+      }),
       items => items[0]
     );
     await run("chooseVoice");
     expect(fake.config.get("narration.voice")).toBe("fr-FR-DeniseNeural");
     const [, languagePick, voicePick] = fake.recorded.quickPicks;
-    expect(
-      languagePick?.items.map(item =>
-        fieldOf({
-          item,
-          key: "label"
-        })
-      )
-    ).toEqual(["English (United States)", "French (France)"]);
-    expect(
-      fieldOf({
-        item: voicePick?.items[0],
-        key: "label"
-      })
-    ).toBe("Denise · Female");
+    expect(languagePick?.items).toMatchObject([{ label: "English (United States)" }, { label: "French (France)" }]);
+    expect(voicePick?.items[0]).toMatchObject({ label: "Denise · Female" });
   });
 });
