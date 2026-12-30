@@ -64,3 +64,12 @@ After a bunch of modifications (a feature, a fix, a refactor that touches what s
 - Positional parameters (`house/positional-parameters`): 2+ parameters take one destructured object; the one exemption is the fake of the VS Code API (`vscode/test/mock/api/editor.ts`, `vscode/test/mock/api/webview.ts`, `vscode/test/mock/types/uri.ts`), whose `Uri.joinPath`, `TextEditor.reveal`, `setDecorations` and `select` must keep the real API's positional signatures so the extension code under test calls them unchanged
 - `shared/src/i18n/translator.ts` is exempt from `house/positional-parameters`: `translate(name, substitutions)` keeps the shape of `chrome.i18n.getMessage`, which every call site reads
 - Cross-plugin imports (`no-restricted-imports`): nothing outside `vscode/` imports `@/vscode/**`; shared code lives in `shared/` and is imported as `@ide-code-walkthrough/shared/<entry>`. There is no exemption
+
+# Dependencies
+
+Updated by hand; Dependabot is off. Held back, each for its reason:
+
+- `typescript` 5: the lint and check toolchain is pinned to it
+- `@types/node` 24: the engine is Node 24
+- `svelte` 5.58.0 in `jetbrains/`: the peer range of the published `intellij-svelte` ends there
+- `oxfmt` 0.83: 0.84 formats `.svelte` files itself, which would rewrite nearly all of them
