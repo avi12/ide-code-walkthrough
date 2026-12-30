@@ -1,17 +1,17 @@
 import { translate } from "@/shared/src/i18n/index.ts";
 import { PROVIDER_NAMES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import type { SignInPage } from "@/shared/src/node/browser/sign-in-profile.ts";
 import { errorText } from "@/shared/src/text.ts";
 
-import { chatGptSession } from "./chatgpt/service.ts";
-import { chatGptVoices, signInToChatGpt } from "./chatgpt/voices.ts";
-import { claudeSession } from "./claude/service.ts";
-import { signInToClaude } from "./claude/sign-in.ts";
-import { claudeVoices } from "./claude/voices.ts";
-import { googleSession } from "./google/voice-list.ts";
-import { googleVoices, signInToGoogle } from "./google/voices.ts";
-import type { SiteSession } from "./site/site-session.ts";
-import { forgetSignIns } from "./site/site-sign-in.ts";
-import type { SignInOptions } from "./site/site-sign-in.ts";
+import { CHATGPT_SIGN_IN_URL, CHATGPT_SIGNED_IN_URL, chatGptSession } from "./chatgpt/service.ts";
+import { chatGptVoices, fetchChatGptVoices } from "./chatgpt/voices.ts";
+import { CLAUDE_SIGN_IN_URL, CLAUDE_SIGNED_IN_URL, claudeSession } from "./claude/service.ts";
+import { claudeVoices, fetchClaudeVoices } from "./claude/voices.ts";
+import { GEMINI_URL, GOOGLE_SIGN_IN_URL, googleSession, readGoogleVoices } from "./google/voice-list.ts";
+import { googleVoices } from "./google/voices.ts";
+import { forgetSignIns, signInInBrowser } from "./site/site-sign-in.ts";
+import type { SignIn, SignInOptions } from "./site/site-sign-in.ts";
+import type { ServerVoice } from "./voice-lists/server-voice.ts";
 import type { VoiceListStore } from "./voice-lists/voice-list-store.ts";
 
 export const SignInResultKind = {
@@ -43,29 +43,34 @@ export interface SignInRequest extends SignInOptions {
   readonly provider: VoiceProvider;
 }
 
-interface VoiceAccount {
-  readonly signIn: (options: SignInOptions) => Promise<void>;
-  /** What is kept of it on this computer. */
-  readonly session: Pick<SiteSession, "forget">;
-  readonly voices: Pick<VoiceListStore, "forget">;
+/** The company's own sign-in page, and what is kept on this computer of who signed in there. */
+interface VoiceAccount extends SignInPage, SignIn<ServerVoice[]> {
+  readonly voices: Pick<VoiceListStore, "keep" | "forget">;
 }
 
 /** The account at each company there is one to have at. */
 const ACCOUNTS: Partial<Record<VoiceProvider, VoiceAccount>> = {
   [VoiceProvider.CLAUDE]: {
-    signIn: signInToClaude,
+    url: CLAUDE_SIGN_IN_URL,
+    signedInUrl: CLAUDE_SIGNED_IN_URL,
     session: claudeSession,
-    voices: claudeVoices
+    voices: claudeVoices,
+    read: fetchClaudeVoices,
+    isReadInBrowser: true
   },
   [VoiceProvider.GOOGLE]: {
-    signIn: signInToGoogle,
+    url: GOOGLE_SIGN_IN_URL,
+    signedInUrl: GEMINI_URL,
     session: googleSession,
-    voices: googleVoices
+    voices: googleVoices,
+    read: readGoogleVoices
   },
   [VoiceProvider.CHATGPT]: {
-    signIn: signInToChatGpt,
+    url: CHATGPT_SIGN_IN_URL,
+    signedInUrl: CHATGPT_SIGNED_IN_URL,
     session: chatGptSession,
-    voices: chatGptVoices
+    voices: chatGptVoices,
+    read: fetchChatGptVoices
   }
 };
 
@@ -74,8 +79,14 @@ const ACCOUNTS: Partial<Record<VoiceProvider, VoiceAccount>> = {
  * same browser profile, so Google's sign-in made for one is already there for the next.
  */
 export async function signInToProvider({ provider, ...options }: SignInRequest) {
+  const account = ACCOUNTS[provider];
   try {
-    await ACCOUNTS[provider]?.signIn(options);
+    await account?.voices.keep(
+      await signInInBrowser({
+        ...options,
+        ...account
+      })
+    );
     return { kind: SignInResultKind.SIGNED_IN } satisfies SignInResult;
   } catch (error) {
     return {

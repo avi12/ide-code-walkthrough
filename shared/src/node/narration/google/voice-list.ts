@@ -4,7 +4,7 @@
 import { z } from "zod";
 
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
-import { DEFAULT_LOCALE } from "@/shared/src/i18n/index.ts";
+import { DEFAULT_LOCALE, getLocale } from "@/shared/src/i18n/index.ts";
 import { ANY_LANGUAGE, DESCRIPTION_SEPARATOR } from "@/shared/src/narration/speech/types.ts";
 import { VOICE_PREFIXES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { createSiteSession } from "@/shared/src/node/narration/site/site-session.ts";
@@ -111,8 +111,8 @@ function answerLine(body: string) {
   return body.split("\n").find(line => line.startsWith(`[["${ANSWER_ROW}","${LIST_CALL}"`)) ?? "";
 }
 
-/** Asks Google for its voices; undefined when nobody is signed in. */
-export async function readGoogleVoices({ session = googleSession, locale }: { session?: SiteSession; locale: string }) {
+/** Asks Google for its voices, described in the listener's language; undefined when nobody is signed in. */
+export async function readGoogleVoices(session: SiteSession = googleSession) {
   async function ask(request: SiteRequest) {
     const response = await session.request(request);
     if (response?.ok === false) {
@@ -148,7 +148,7 @@ export async function readGoogleVoices({ session = googleSession, locale }: { se
     rt: "c"
   });
   const answers = await Promise.all(
-    listsFor(locale).map(async list => {
+    listsFor(getLocale()).map(async list => {
       const call = JSON.stringify([[[LIST_CALL, JSON.stringify(list), null, "generic"]]]);
       const body = await ask({
         path: `${CALL_PATH}?${query}`,

@@ -1,11 +1,9 @@
 import { ANY_LANGUAGE, DESCRIPTION_SEPARATOR } from "@/shared/src/narration/speech/types.ts";
 import { VOICE_PREFIXES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import { signInInBrowser } from "@/shared/src/node/narration/site/site-sign-in.ts";
-import type { SignInOptions } from "@/shared/src/node/narration/site/site-sign-in.ts";
 import { serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
-import { AnswerKind, askChatGpt, CHATGPT_SIGN_IN_URL, CHATGPT_SIGNED_IN_URL, chatGptSession } from "./service.ts";
+import { AnswerKind, askChatGpt, chatGptSession } from "./service.ts";
 import type { ChatGptAnswer } from "./service.ts";
 
 /**
@@ -30,7 +28,8 @@ export function chatGptVoicesFrom({
   return listed.length === 0 ? undefined : listed;
 }
 
-async function readVoices() {
+/** The account's voices; undefined when nobody is signed in. A failure is thrown as its reason. */
+export async function fetchChatGptVoices() {
   const answer = await askChatGpt();
   switch (answer.kind) {
     case AnswerKind.ANSWERED:
@@ -46,18 +45,5 @@ async function readVoices() {
 export const chatGptVoices = createVoiceListStore({
   provider: VoiceProvider.CHATGPT,
   isSignedIn: chatGptSession.isSignedIn,
-  fetch: readVoices
+  fetch: fetchChatGptVoices
 });
-
-/** Signs in at ChatGPT's own page and keeps the voices beside the sign-in. */
-export async function signInToChatGpt(options: SignInOptions) {
-  await chatGptVoices.keep(
-    await signInInBrowser({
-      ...options,
-      url: CHATGPT_SIGN_IN_URL,
-      signedInUrl: CHATGPT_SIGNED_IN_URL,
-      session: chatGptSession,
-      read: readVoices
-    })
-  );
-}

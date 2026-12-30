@@ -67,20 +67,10 @@ describe("Google's own list", () => {
       answer: ({ method }) =>
         new Response(method === "POST" ? `)]}'\n\n123\n${answer([glow])}\n` : '{"SNlM0e":"proof","cfb2h":"build"}')
     });
-    expect(
-      await readGoogleVoices({
-        session: signedIn.session,
-        locale: "he"
-      })
-    ).toHaveLength(1);
+    expect(await readGoogleVoices(signedIn.session)).toHaveLength(1);
     expect(signedIn.asked[1]?.path).toContain("bl=build");
     expect(String(signedIn.asked[1]?.body)).toContain("at=proof");
     const signedOut = fakeSession({ answer: () => new Response("<html></html>") });
-    expect(
-      await readGoogleVoices({
-        session: signedOut.session,
-        locale: "he"
-      })
-    ).toBeUndefined();
+    expect(await readGoogleVoices(signedOut.session)).toBeUndefined();
   });
 });

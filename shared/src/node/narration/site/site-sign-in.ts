@@ -31,7 +31,8 @@ const profile = createSignInProfile({
   args: ["--disable-sync"]
 });
 
-interface SignIn<Result> {
+/** The session a sign-in is for, and what is asked of the service with it. */
+export interface SignIn<Result> {
   readonly session: SiteSession;
   /** Asks the service what the sign-in was for; undefined when it knows nobody. */
   readonly read: (session: SiteSession) => Promise<Result | undefined>;

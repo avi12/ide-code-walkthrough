@@ -164,9 +164,9 @@ async function askAccepted({ session, text, voice }: ChatGptRequest & { session:
 }
 
 /**
- * The account's voices, and `text` read in `voice` or, without one, in the voice the account has. The service has no per-text voice, so a picked voice is set in the
- * account first, and only when it is another one; that switch changes the voice across all of ChatGPT, which is why the
- * listener chose it here.
+ * The account's voices, and `text` read in `voice` or, without one, in the voice the account has. The service has no
+ * per-text voice, so a picked voice is set in the account first, and only when it is another one; that switch changes the
+ * voice across all of ChatGPT, which is why the listener chose it here.
  */
 export async function askChatGpt({
   session = chatGptSession,
