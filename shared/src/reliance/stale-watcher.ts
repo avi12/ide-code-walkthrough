@@ -1,4 +1,4 @@
-import { earliestStepByPath, findStale } from "@/shared/src/index.ts";
+import { findStale } from "@/shared/src/index.ts";
 import type { ContentHash, ReliedPath, Stale, WalkthroughStep } from "@/shared/src/index.ts";
 
 import type { Locator } from "./locator.ts";
@@ -8,7 +8,7 @@ import type { AbsolutePath, FileChanges, FileHasher } from "./reliance-ports.ts"
 export const DEBOUNCE_MS = 800;
 const HASH_CONCURRENCY = 16;
 
-export interface StaleWatcherDeps {
+interface StaleWatcherDeps {
   readonly hasher: FileHasher;
   readonly locator: Locator;
   readonly changes: FileChanges;
@@ -48,7 +48,7 @@ function findGone({
 }
 
 /**
- * Watches every file the current walkthrough relies on. A file event looks the path up in an index, rehashes
+ * Watches every file the current walkthrough relies on. A file event looks the path up in a set, rehashes
  * only that file and compares content hashes, so a save that leaves the bytes alone flags nothing.
  */
 export function createStaleWatcher(deps: StaleWatcherDeps) {
@@ -56,7 +56,8 @@ export function createStaleWatcher(deps: StaleWatcherDeps) {
   let steps: readonly WalkthroughStep[] = [];
   /** From the first step whose own file is gone, as of the last report. */
   let gone: Stale | undefined;
-  let index: ReadonlyMap<ReliedPath, number> = new Map();
+  /** Every path the steps rely on. */
+  let relied: ReadonlySet<ReliedPath> = new Set();
   let hashes = new Map<ReliedPath, ContentHash>();
   const dirty = new Set<ReliedPath>();
   let subscription: { dispose(): void } | undefined;
@@ -75,7 +76,7 @@ export function createStaleWatcher(deps: StaleWatcherDeps) {
     hashes = new Map();
     steps = [];
     gone = undefined;
-    index = new Map();
+    relied = new Set();
   }
 
   async function rehash(paths: readonly ReliedPath[]) {
@@ -125,7 +126,7 @@ export function createStaleWatcher(deps: StaleWatcherDeps) {
 
   function onChange(file: AbsolutePath) {
     const path = locator.relied(file);
-    if (!index.has(path)) {
+    if (!relied.has(path)) {
       return;
     }
 
@@ -141,8 +142,8 @@ export function createStaleWatcher(deps: StaleWatcherDeps) {
     async track(next: readonly WalkthroughStep[]) {
       reset();
       steps = next;
-      index = earliestStepByPath(next);
-      const paths = [...index.keys()];
+      relied = new Set(next.flatMap(step => (step.reliesOn ?? []).map(reliance => reliance.path)));
+      const paths = [...relied];
       const trackGeneration = generation;
       if (paths.length === 0) {
         onStale(undefined);
@@ -163,7 +164,7 @@ export function createStaleWatcher(deps: StaleWatcherDeps) {
     /** Rehashes `paths` now and reports, for a change that no file event told of. */
     async recheck(paths: readonly ReliedPath[]) {
       for (const path of paths) {
-        if (index.has(path)) {
+        if (relied.has(path)) {
           dirty.add(path);
         }
       }

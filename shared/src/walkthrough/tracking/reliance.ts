@@ -17,7 +17,7 @@ export interface Stale {
 }
 
 /** What each relied-on path holds now; a path that is missing (deleted or unreadable) is absent. */
-export type CurrentHashes = ReadonlyMap<ReliedPath, ContentHash>;
+type CurrentHashes = ReadonlyMap<ReliedPath, ContentHash>;
 
 function changedFiles({ step, currentHashes }: { step: WalkthroughStep; currentHashes: CurrentHashes }) {
   return (step.reliesOn ?? [])
@@ -59,32 +59,16 @@ export function findStale({
     return undefined;
   }
 
-  const changed = new Set<ReliedPath>();
-  for (const step of steps.slice(stepIndex)) {
-    for (const path of changedFiles({
+  const changed = steps.slice(stepIndex).flatMap(step =>
+    changedFiles({
       step,
       currentHashes
-    })) {
-      changed.add(path);
-    }
-  }
+    })
+  );
   return {
     stepIndex,
-    changed: [...changed]
-  } satisfies Stale | undefined;
-}
-
-/** Each relied-on path with the earliest step that relies on it: the index a file event looks a path up in. */
-export function earliestStepByPath(steps: readonly WalkthroughStep[]) {
-  const index = new Map<ReliedPath, number>();
-  for (const [stepIndex, step] of steps.entries()) {
-    for (const { path } of step.reliesOn ?? []) {
-      if (!index.has(path)) {
-        index.set(path, stepIndex);
-      }
-    }
-  }
-  return index satisfies ReadonlyMap<ReliedPath, number>;
+    changed: [...new Set(changed)]
+  } satisfies Stale;
 }
 
 /**

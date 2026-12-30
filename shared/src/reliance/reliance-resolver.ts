@@ -1,13 +1,13 @@
 import { UNKNOWN_HASH } from "@/shared/src/index.ts";
-import type { ContentHash, Reliance, WalkthroughStep } from "@/shared/src/index.ts";
+import type { WalkthroughStep } from "@/shared/src/index.ts";
 
 import type { Locator } from "./locator.ts";
 import type { AbsolutePath, FileHasher, ReferenceFinder } from "./reliance-ports.ts";
 
-export const MAX_DEPTH = 3;
+const MAX_DEPTH = 3;
 export const MAX_FILES = 80;
 
-export interface ResolverDeps {
+interface ResolverDeps {
   readonly references: ReferenceFinder;
   readonly hasher: FileHasher;
   readonly locator: Locator;
@@ -41,25 +41,29 @@ async function closure({
   start: AbsolutePath;
   referencesOf: (file: AbsolutePath) => Promise<readonly AbsolutePath[]>;
 }) {
-  const seen = new Set<AbsolutePath>([start]);
-  const ordered: AbsolutePath[] = [start];
+  const files = new Set([start]);
   let frontier: readonly AbsolutePath[] = [start];
-  for (let depth = 0; depth < MAX_DEPTH && frontier.length > 0 && ordered.length < MAX_FILES; depth += 1) {
-    const found = new Set<AbsolutePath>();
-    const referenceLists = await Promise.all(frontier.map(referencesOf));
-    for (const file of referenceLists.flat()) {
-      if (!seen.has(file)) {
-        found.add(file);
-      }
+  for (let depth = 0; depth < MAX_DEPTH && frontier.length > 0 && files.size < MAX_FILES; depth += 1) {
+    const referenced = new Set((await Promise.all(frontier.map(referencesOf))).flat());
+    frontier = [...referenced]
+      .filter(file => !files.has(file))
+      .toSorted()
+      .slice(0, MAX_FILES - files.size);
+    for (const file of frontier) {
+      files.add(file);
     }
-    const next = [...found].toSorted().slice(0, MAX_FILES - ordered.length);
-    for (const file of next) {
-      seen.add(file);
-      ordered.push(file);
-    }
-    frontier = next;
   }
-  return ordered;
+  return [...files];
+}
+
+/** `run` with its answer kept, so that each file is asked about once. */
+function oncePerFile<Output>(run: (file: AbsolutePath) => Promise<Output>) {
+  const answers = new Map<AbsolutePath, Promise<Output>>();
+  return (file: AbsolutePath) => {
+    const answer = answers.get(file) ?? run(file);
+    answers.set(file, answer);
+    return answer;
+  };
 }
 
 /** The files each step relies on: its own file and what the language server says it references, to depth 3. */
@@ -69,29 +73,19 @@ export function createRelianceResolver(deps: ResolverDeps) {
    * hashed once for the whole call.
    */
   async function resolve({ steps, askedAt }: { steps: readonly WalkthroughStep[]; askedAt: number }) {
-    const referenceCache = new Map<AbsolutePath, Promise<readonly AbsolutePath[]>>();
-    const hashCache = new Map<AbsolutePath, Promise<ContentHash | undefined>>();
-    function referencesOf(file: AbsolutePath) {
-      const cached =
-        referenceCache.get(file) ??
-        referencedBy({
-          references: deps.references,
-          file
-        });
-      referenceCache.set(file, cached);
-      return cached;
-    }
-    function hashOf(file: AbsolutePath) {
-      const cached =
-        hashCache.get(file) ??
-        hashAsRead({
-          hasher: deps.hasher,
-          file,
-          askedAt
-        });
-      hashCache.set(file, cached);
-      return cached;
-    }
+    const referencesOf = oncePerFile(file =>
+      referencedBy({
+        references: deps.references,
+        file
+      })
+    );
+    const hashOf = oncePerFile(file =>
+      hashAsRead({
+        hasher: deps.hasher,
+        file,
+        askedAt
+      })
+    );
 
     const resolved: WalkthroughStep[] = [];
     for (const step of steps) {
@@ -100,16 +94,17 @@ export function createRelianceResolver(deps: ResolverDeps) {
         referencesOf
       });
       const hashes = await Promise.all(files.map(hashOf));
-      const reliesOn: Reliance[] = [];
-      for (const [index, file] of files.entries()) {
+      const reliesOn = files.flatMap((file, index) => {
         const hash = hashes[index];
-        if (hash !== undefined) {
-          reliesOn.push({
-            path: deps.locator.relied(file),
-            hash
-          });
-        }
-      }
+        return hash === undefined
+          ? []
+          : [
+              {
+                path: deps.locator.relied(file),
+                hash
+              }
+            ];
+      });
       resolved.push({
         ...step,
         reliesOn

@@ -5,7 +5,7 @@ import { contentHash, lineRange, projectPath, reliedPath, turnId } from "@/share
 import { reloadPrompt } from "@/shared/src/walkthrough/parsing/walkthrough-prompt.ts";
 
 import { decodeChat, encodeChat } from "./recents.ts";
-import { earliestStaleStep, earliestStepByPath, findStale, spliceSteps } from "./reliance.ts";
+import { earliestStaleStep, findStale, spliceSteps } from "./reliance.ts";
 
 function required<T>(value: T | undefined) {
   if (value === undefined) {
@@ -168,26 +168,6 @@ describe("earliestStaleStep", () => {
         currentHashes: new Map()
       })
     ).toBeUndefined();
-  });
-});
-
-describe("earliestStepByPath", () => {
-  it("maps each path to the first step that relies on it", () => {
-    const shared = [
-      stepOf({
-        file: "a.js",
-        relies: {
-          "lib.js": "a"
-        }
-      }),
-      stepOf({
-        file: "b.js",
-        relies: {
-          "lib.js": "a"
-        }
-      })
-    ];
-    expect(earliestStepByPath(shared).get(pathOf("lib.js"))).toBe(0);
   });
 });
 
