@@ -5,15 +5,13 @@ import { z } from "zod";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 
 /** A Whisper language code (`en`, `he`). */
-export const speechLanguageSchema = z
+const speechLanguageSchema = z
   .string()
   .regex(/^[a-z]{2,3}$/u)
   .brand<"SpeechLanguage">();
-export type SpeechLanguage = z.infer<typeof speechLanguageSchema>;
 
 /** How loud the microphone is, from 0 (silence) to 1 (full scale). */
-export const speechLevelSchema = z.number().min(0).max(1).brand<"SpeechLevel">();
-export type SpeechLevel = z.infer<typeof speechLevelSchema>;
+const speechLevelSchema = z.number().min(0).max(1).brand<"SpeechLevel">();
 
 export const SpeechCommandType = {
   START: "start",
@@ -21,7 +19,7 @@ export const SpeechCommandType = {
   CANCEL: "cancel"
 } as const;
 
-export const speechCommandSchema = z.discriminatedUnion("type", [
+const speechCommandSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal(SpeechCommandType.START),
     /** One forces the language, several narrow the detection to them, none lets Whisper pick. */
@@ -57,7 +55,7 @@ export const SpeechEventType = {
 
 const byteCountSchema = z.number().int().nonnegative();
 
-export const speechEventSchema = z.discriminatedUnion("type", [
+const speechEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal(SpeechEventType.MODEL_PROGRESS),
     receivedBytes: byteCountSchema,
@@ -83,7 +81,7 @@ export const speechEventSchema = z.discriminatedUnion("type", [
 ]);
 export type SpeechEvent = Readonly<z.infer<typeof speechEventSchema>>;
 
-/** One stdout line as an event; `undefined` for a line that is not one (logged by the caller). */
+/** One stdout line as an event; `undefined` for a line that is not one. */
 export function parseSpeechEvent(line: string) {
   return speechEventSchema.safeParse(parseJson(line)).data;
 }

@@ -12,44 +12,38 @@ export const SpeechSendKind = {
 } as const;
 
 /** Whether a command reached the engine; when it could not be started, why (for a log). */
-export type SpeechSendResult =
+type SpeechSendResult =
   | { readonly kind: typeof SpeechSendKind.SENT }
   | {
       readonly kind: typeof SpeechSendKind.UNAVAILABLE;
       readonly reason: string;
     };
 
-export interface SpeechClientOptions {
+interface SpeechClientOptions {
   /** The absolute path of the `speech-to-text` binary the host ships. */
   readonly binary: string;
   /** Where the engine keeps the model it downloads on first use: a folder of the host's own. */
   readonly modelFolder: string;
   /** Hears every event; an engine that dies reports as an `engineUnavailable` error. */
   readonly onEvent: (event: SpeechEvent) => void;
-  /** Lines that are not events, for a log. */
-  readonly onStrayLine?: (line: string) => void;
   /** The process; replaced by a fake under test. */
   readonly spawn?: SpawnSpeech;
 }
 
 /** The host's line to the speech engine: started on the first command, restarted after a crash. */
-export function createSpeechClient(options: SpeechClientOptions) {
+export function createSpeechClient({ binary, modelFolder, onEvent, spawn = spawnSpeechProcess }: SpeechClientOptions) {
   let running: SpeechProcess | undefined;
 
   function start() {
-    const { binary, modelFolder, onEvent, onStrayLine, spawn = spawnSpeechProcess } = options;
     const started = spawn({
       binary,
       modelFolder
     });
     started.onLine(line => {
       const event = parseSpeechEvent(line);
-      if (event === undefined) {
-        onStrayLine?.(line);
-        return;
+      if (event !== undefined) {
+        onEvent(event);
       }
-
-      onEvent(event);
     });
     started.onExit(reason => {
       if (running !== started) {
@@ -90,6 +84,3 @@ export function createSpeechClient(options: SpeechClientOptions) {
     }
   };
 }
-
-/** A speech client made by `createSpeechClient`. */
-export type SpeechClient = ReturnType<typeof createSpeechClient>;

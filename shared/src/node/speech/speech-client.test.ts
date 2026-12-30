@@ -47,13 +47,11 @@ function fakeProcess() {
 
 function clientWith(fakes: ReturnType<typeof fakeProcess>[]) {
   const events: SpeechEvent[] = [];
-  const stray: string[] = [];
   const spawns: Parameters<SpawnSpeech>[0][] = [];
   const client = createSpeechClient({
     binary: "/plugin/native/speech-to-text",
     modelFolder: "/data/speech",
     onEvent: event => events.push(event),
-    onStrayLine: line => stray.push(line),
     spawn(call) {
       spawns.push(call);
       const next = fakes[spawns.length - 1];
@@ -67,7 +65,6 @@ function clientWith(fakes: ReturnType<typeof fakeProcess>[]) {
   return {
     client,
     events,
-    stray,
     spawns
   };
 }
@@ -87,9 +84,9 @@ describe("SpeechClient", () => {
     expect(fake.written.map(line => JSON.parse(line))).toEqual([{ type: "start" }, { type: "stop" }]);
   });
 
-  it("parses events and sets aside lines that are not", () => {
+  it("parses events and skips lines that are not", () => {
     const fake = fakeProcess();
-    const { client, events, stray } = clientWith([fake]);
+    const { client, events } = clientWith([fake]);
     client.send({ type: "start" });
     fake.say('{"type":"listening"}');
     fake.say('{"type":"level","value":0.4}');
@@ -108,7 +105,6 @@ describe("SpeechClient", () => {
         language: "en"
       }
     ]);
-    expect(stray).toEqual(['{"type":"level","value":7}', "not json"]);
   });
 
   it("reports an engine that exits, and starts a new one for the next command", () => {

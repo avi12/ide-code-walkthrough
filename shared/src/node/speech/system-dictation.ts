@@ -10,7 +10,7 @@ export const DictationOutcomeKind = {
   FAILED: "failed"
 } as const;
 
-export type DictationOutcome =
+type DictationOutcome =
   | { readonly kind: typeof DictationOutcomeKind.STARTED }
   | {
       readonly kind: typeof DictationOutcomeKind.FAILED;
