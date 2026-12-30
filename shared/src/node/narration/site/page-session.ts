@@ -3,8 +3,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 
 import { translate } from "@/shared/src/i18n/index.ts";
-import type { openTab } from "@/shared/src/node/copilot/page/tab.ts";
-import type { SiteSession } from "@/shared/src/node/narration/site-session.ts";
+import type { openTab } from "@/shared/src/node/browser/tab.ts";
+import type { SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 
 /** A page of any site that runs no script and shows nothing. */
 export const PLAIN_PAGE = "/robots.txt";

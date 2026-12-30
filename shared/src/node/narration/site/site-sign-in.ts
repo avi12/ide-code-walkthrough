@@ -6,17 +6,17 @@ import path from "node:path";
 import { z } from "zod";
 
 import { translate } from "@/shared/src/i18n/index.ts";
-import { browserFolder, everyBrowserFolder, findCopilotBrowser } from "@/shared/src/node/copilot/page/browser.ts";
-import { launchDevtools } from "@/shared/src/node/copilot/page/devtools.ts";
-import { BLANK_PAGE, HEADLESS_ARGS, openTab, PROFILE_ARGS, UNSEEN_ARGS } from "@/shared/src/node/copilot/page/tab.ts";
-import { siteCookiesSchema } from "@/shared/src/node/narration/site-session.ts";
-import type { SiteSession } from "@/shared/src/node/narration/site-session.ts";
+import { browserFolder, everyBrowserFolder, findCopilotBrowser } from "@/shared/src/node/browser/browser.ts";
+import { launchDevtools } from "@/shared/src/node/browser/devtools.ts";
+import { BLANK_PAGE, HEADLESS_ARGS, openTab, PROFILE_ARGS, UNSEEN_ARGS } from "@/shared/src/node/browser/tab.ts";
+import { closerArgs } from "@/shared/src/node/browser/window/closer.ts";
+import { forgetVisits, hasVisited } from "@/shared/src/node/browser/window/visits.ts";
+import { browserWindowClosed } from "@/shared/src/node/browser/window/window.ts";
+import { siteCookiesSchema } from "@/shared/src/node/narration/site/site-session.ts";
+import type { SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 import { createSharedTurns } from "@/shared/src/node/turns/shared-turns.ts";
 
-import { closerArgs } from "./closer.ts";
 import { pageSession, PLAIN_PAGE } from "./page-session.ts";
-import { forgetVisits, hasVisited } from "./visits.ts";
-import { browserWindowClosed } from "./window.ts";
 
 /** Edge signs a new profile in by itself and brings the user's extensions along, which open pages over the sign-in. */
 const SIGN_IN_ARGS = [...PROFILE_ARGS, "--disable-sync", "--disable-background-mode"] as const;

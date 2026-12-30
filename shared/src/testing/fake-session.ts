@@ -1,4 +1,4 @@
-import type { SiteRequest, SiteSession } from "@/shared/src/node/narration/site-session.ts";
+import type { SiteRequest, SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 
 /** A signed-in session for tests: `answer` stands in for the site, and what it was asked is kept. */
 export function fakeSession({

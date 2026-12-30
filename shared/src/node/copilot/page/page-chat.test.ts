@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { browserFolder, everyBrowserFolder, findCopilotBrowser } from "@/shared/src/node/browser/browser.ts";
+import type { BrowserLaunch, Devtools, DevtoolsEvent } from "@/shared/src/node/browser/devtools.ts";
 import { RECORD_END } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
 import type { SharedTurns } from "@/shared/src/node/turns/shared-turns.ts";
 
-import { browserFolder, everyBrowserFolder, findCopilotBrowser } from "./browser.ts";
-import type { BrowserLaunch, Devtools, DevtoolsEvent } from "./devtools.ts";
 import { createPageChat, NEEDS_BROWSER, NEEDS_SIGN_IN } from "./page-chat.ts";
 import { PageState, PRESS_SEND } from "./page-script.ts";
 

@@ -1,5 +1,5 @@
-import { signInInBrowser } from "@/shared/src/node/narration/browser-sign-in/browser-sign-in.ts";
-import type { SignInOptions } from "@/shared/src/node/narration/browser-sign-in/browser-sign-in.ts";
+import { signInInBrowser } from "@/shared/src/node/narration/site/site-sign-in.ts";
+import type { SignInOptions } from "@/shared/src/node/narration/site/site-sign-in.ts";
 
 import { SIGN_IN_URL, SIGNED_IN_URL } from "./constants.ts";
 import { claudeSession } from "./service.ts";

@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
-import type { BrowserLaunch } from "@/shared/src/node/copilot/page/devtools.ts";
+import type { BrowserLaunch } from "@/shared/src/node/browser/devtools.ts";
 
 import { macPagesClosed } from "./mac-pages.ts";
 

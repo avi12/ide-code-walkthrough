@@ -7,8 +7,8 @@ import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { DEFAULT_LOCALE } from "@/shared/src/i18n/index.ts";
 import { ANY_LANGUAGE, DESCRIPTION_SEPARATOR } from "@/shared/src/narration/speech/types.ts";
 import { VOICE_PREFIXES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import { createSiteSession } from "@/shared/src/node/narration/site-session.ts";
-import type { SiteRequest, SiteSession } from "@/shared/src/node/narration/site-session.ts";
+import { createSiteSession } from "@/shared/src/node/narration/site/site-session.ts";
+import type { SiteRequest, SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 import {
   genderOf,
   listOf,

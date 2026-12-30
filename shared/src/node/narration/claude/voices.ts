@@ -1,6 +1,6 @@
 import { translate } from "@/shared/src/i18n/index.ts";
 import { VOICE_PREFIXES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import type { SiteSession } from "@/shared/src/node/narration/site-session.ts";
+import type { SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 import { genderOf, serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import type { ServerVoice, ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";

@@ -5,8 +5,8 @@ import { z } from "zod";
 import { HttpStatus, isRobotCheck } from "@/shared/src/agent/api/transports/http.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import { createSiteSession } from "@/shared/src/node/narration/site-session.ts";
-import type { SiteRequest, SiteSession } from "@/shared/src/node/narration/site-session.ts";
+import { createSiteSession } from "@/shared/src/node/narration/site/site-session.ts";
+import type { SiteRequest, SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 import { listOf, serverVoiceIdSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import type { ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 

@@ -3,18 +3,18 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { z } from "zod";
 
+import { findCopilotBrowser } from "@/shared/src/node/browser/browser.ts";
+import { launchDevtools, openBrowserWindow } from "@/shared/src/node/browser/devtools.ts";
+import type { BrowserLaunch, Devtools, DevtoolsEvent } from "@/shared/src/node/browser/devtools.ts";
+import { HEADLESS_ARGS, openTab } from "@/shared/src/node/browser/tab.ts";
 // One message asked on the real copilot.com page, in a hidden browser with a profile of its own, as PADE does in a
 // hidden web view. The page passes the service's bot check; the reply is read off its chat hub socket.
 import type { HubOutcome } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
 import { hubFailure, HubFrameKind, hubFrames, HubOutcomeKind } from "@/shared/src/node/copilot/hub/hub-protocol.ts";
 import type { SharedTurns } from "@/shared/src/node/turns/shared-turns.ts";
 
-import { findCopilotBrowser } from "./browser.ts";
-import { launchDevtools, openBrowserWindow } from "./devtools.ts";
-import type { BrowserLaunch, Devtools, DevtoolsEvent } from "./devtools.ts";
 import { PageState, PRESS_SEND, READ_PAGE_STATE } from "./page-script.ts";
 import { copilotProfileArgs, inCopilotProfile } from "./profile.ts";
-import { HEADLESS_ARGS, openTab } from "./tab.ts";
 
 const CHAT_PAGE = "https://copilot.com/chat";
 const CHAT_HUB_PATH = "/m365Copilot/Chathub/";

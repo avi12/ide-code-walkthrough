@@ -2,8 +2,6 @@ import { translate } from "@/shared/src/i18n/index.ts";
 import { PROVIDER_NAMES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { errorText } from "@/shared/src/text.ts";
 
-import { forgetSignIns } from "./browser-sign-in/browser-sign-in.ts";
-import type { SignInOptions } from "./browser-sign-in/browser-sign-in.ts";
 import { chatGptSession } from "./chatgpt/service.ts";
 import { chatGptVoices, signInToChatGpt } from "./chatgpt/voices.ts";
 import { claudeSession } from "./claude/service.ts";
@@ -11,7 +9,9 @@ import { signInToClaude } from "./claude/sign-in.ts";
 import { claudeVoices } from "./claude/voices.ts";
 import { googleSession } from "./google/voice-list.ts";
 import { googleVoices, signInToGoogle } from "./google/voices.ts";
-import type { SiteSession } from "./site-session.ts";
+import type { SiteSession } from "./site/site-session.ts";
+import { forgetSignIns } from "./site/site-sign-in.ts";
+import type { SignInOptions } from "./site/site-sign-in.ts";
 import type { VoiceListStore } from "./voice-lists/voice-list-store.ts";
 
 export const SignInResultKind = {

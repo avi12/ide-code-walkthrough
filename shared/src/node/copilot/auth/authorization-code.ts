@@ -1,11 +1,11 @@
 import { homedir } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { findCopilotBrowser } from "@/shared/src/node/copilot/page/browser.ts";
-import { launchDevtools } from "@/shared/src/node/copilot/page/devtools.ts";
-import type { Devtools } from "@/shared/src/node/copilot/page/devtools.ts";
+import { findCopilotBrowser } from "@/shared/src/node/browser/browser.ts";
+import { launchDevtools } from "@/shared/src/node/browser/devtools.ts";
+import type { Devtools } from "@/shared/src/node/browser/devtools.ts";
+import { BLANK_PAGE, HEADLESS_ARGS, openTab } from "@/shared/src/node/browser/tab.ts";
 import { copilotProfileArgs, inCopilotProfile } from "@/shared/src/node/copilot/page/profile.ts";
-import { BLANK_PAGE, HEADLESS_ARGS, openTab } from "@/shared/src/node/copilot/page/tab.ts";
 
 const TIMEOUT_MS = 20_000;
 const STEP_MS = 200;
