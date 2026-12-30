@@ -5,8 +5,7 @@
   import type { VoiceCatalog, VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
   import { CONFIG_KEYS } from "@ide-code-walkthrough/shared/settings";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
-  import { textHtml } from "@/jetbrains/src/view/html.ts";
-  import { CheckBox, HtmlPane, Label, Panel, Reveal, Slider, TextField } from "intellij-svelte/components";
+  import { CheckBox, Label, Panel, Slider, TextField } from "intellij-svelte/components";
   import { PreviewKind } from "@/jetbrains/src/settings/settings-form.ts";
   import type { FormValues, Preview, ProviderIcons, SaveSetting, SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 
@@ -14,6 +13,7 @@
   import PreviewPlayer from "@/jetbrains/entrypoints/shared/common/PreviewPlayer.svelte";
   import OutputField from "@/jetbrains/entrypoints/shared/settings/OutputField.svelte";
   import SectionHeader from "@/jetbrains/entrypoints/shared/settings/SectionHeader.svelte";
+  import SlidingNote from "@/jetbrains/entrypoints/shared/settings/SlidingNote.svelte";
   import VoiceFields from "@/jetbrains/entrypoints/shared/settings/VoiceFields.svelte";
 
   // Reading the steps aloud: whether, in which voice, how fast, and a sample to hear it by
@@ -165,11 +165,7 @@
         <IconButton icon={IdeIcon.PLAY} onclick={playSample} tooltip={translate("jb_play_preview")} />
       {/if}
     </Panel>
-    <Reveal isOpen={failure !== undefined}>
-      <Panel class="voice-block">
-        <HtmlPane class="help beside-name" html={textHtml(failure ?? "")} />
-      </Panel>
-    </Reveal>
+    <SlidingNote text={failure} />
   </Panel>
 {/snippet}
 

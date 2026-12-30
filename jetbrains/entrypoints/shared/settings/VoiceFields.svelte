@@ -9,15 +9,18 @@
   import { browsedProviders } from "@/jetbrains/src/view/memory/swap-memory.ts";
   import { onDestroy } from "svelte";
   import type { Snippet } from "svelte";
-  import { Button, ComboBox, HtmlPane, Label, Panel, Reveal, TextField } from "intellij-svelte/components";
+  import { Button, ComboBox, HtmlPane, Label, Panel, TextField } from "intellij-svelte/components";
   import type { ProviderIcons, SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
+
+  import KeptReveal from "@/jetbrains/entrypoints/shared/common/KeptReveal.svelte";
+  import SlidingNote from "@/jetbrains/entrypoints/shared/settings/SlidingNote.svelte";
 
   const BROWSED = "settings";
 
   // Whose voice, as Edge+ asks it in Edge: a provider with its logo, then that provider's voices alone. Any provider
   // can be picked; a signed-out one asks for its sign-in and nothing else, and the voice in use stays until it has one.
   // A provider with voices in many languages has too many to scroll through, so its fields are typed in
-  const { form, voice: saved, catalog, providerIcons, onpick, reloadCatalog, children }: {
+  const { form, voice: saved, catalog, providerIcons, onpick, reloadCatalog, children: voiceSettings }: {
     form: SettingsForm;
     /** The saved one. */
     voice: VoiceName;
@@ -83,20 +86,6 @@
       ]
       : listedVoices
   );
-
-  interface SignInBlock {
-    readonly company: VoiceProvider;
-    readonly note: string;
-  }
-
-  interface VoiceBlock {
-    readonly account: AccountState;
-    readonly accountNote: string | undefined;
-    readonly languages: typeof languages;
-    readonly hasLanguageField: boolean;
-    readonly choices: typeof voices;
-    readonly note: string;
-  }
 
   interface AccountFailure {
     readonly company: VoiceProvider;
@@ -173,52 +162,6 @@
   /** Until then the provider has no voice, and nothing else to set. */
   const isSignInNeeded = $derived(account === AccountState.REQUIRED);
 
-  // The sign-in and all there is about the voice change places as two whole blocks. The one that slides away keeps what
-  // it showed: the provider picked meanwhile has nothing to put in it
-  let lastSignIn: SignInBlock = {
-    company: VoiceProvider.CLAUDE,
-    note: ""
-  };
-  const signInBlock = $derived.by(() => {
-    if (isSignInNeeded) {
-      lastSignIn = {
-        company: provider,
-        note: accountNote ?? ""
-      };
-    }
-
-    return lastSignIn;
-  });
-
-  let lastVoice: VoiceBlock = {
-    account: AccountState.NONE,
-    accountNote: undefined,
-    languages: [],
-    hasLanguageField: false,
-    choices: [],
-    note: ""
-  };
-  const voiceBlock = $derived.by(() => {
-    if (!isSignInNeeded) {
-      lastVoice = {
-        account,
-        accountNote,
-        languages,
-        hasLanguageField,
-        choices: voices,
-        note: voiceNote(provider)
-      };
-    }
-
-    return lastVoice;
-  });
-
-
-  function iconOf(company: VoiceProvider) {
-    const iconSrc = providerIcons?.get(company);
-    return iconSrc === undefined ? {} : { iconSrc };
-  }
-
   /** How the provider's sign-in goes, why the last one or its sign-out failed, or what a sign-in is. */
   const accountNote = $derived.by(() => {
     if (signingIn === provider) {
@@ -227,6 +170,44 @@
 
     return accountFailure?.company === provider ? accountFailure.message : company?.signInNote;
   });
+
+  // The sign-in and all there is about the voice change places as two whole blocks, and a part of the voice's comes and
+  // goes with what the provider has. Each is made of what it shows, which it keeps while it slides away
+  const signInBlock = $derived(
+    isSignInNeeded
+      ? {
+        company: provider,
+        note: accountNote ?? ""
+      }
+      : undefined
+  );
+  const voiceBlock = $derived(
+    isSignInNeeded
+      ? undefined
+      : {
+        languageField: hasLanguageField
+          ? {
+            languages,
+            value: languages.find(language => language.id === group)?.label ?? ""
+          }
+          : undefined,
+        choices: voices,
+        selectedIndex: voices.findIndex(choice => choice.name === voice),
+        note: voiceNote(provider),
+        account: account === AccountState.NONE
+          ? undefined
+          : {
+            company: provider,
+            state: account,
+            note: accountNote
+          }
+      }
+  );
+
+  function iconOf(company: VoiceProvider) {
+    const iconSrc = providerIcons?.get(company);
+    return iconSrc === undefined ? {} : { iconSrc };
+  }
 
   /** Where the text is sent, or why there is no voice to send it to. */
   function voiceNote(company: VoiceProvider) {
@@ -302,88 +283,92 @@
   />
 </Panel>
 <Panel class="voice-fields">
-  <Reveal isOpen={isSignInNeeded}>
-    <Panel class="voice-block">
-      <Panel class="row">
-        <Label class="name" />
-        {#if signingIn === undefined}
-          {@render signInButton(signInBlock.company)}
-        {:else}
-          {@render cancelButton()}
-        {/if}
-      </Panel>
-      <HtmlPane class="help beside-name" html={textHtml(signInBlock.note)} />
-    </Panel>
-  </Reveal>
-  <Reveal isOpen={!isSignInNeeded}>
-    <Panel class="voice-block">
-      <Reveal isOpen={voiceBlock.hasLanguageField}>
-        <Panel class="row above-field">
-          <Label class="name">{translate("jb_language")}:</Label>
-          <TextField
-            class="field"
-            label={translate("jb_language")}
-            onsubmit={({ value }) => pickLanguage(voiceBlock.languages.find(language => language.label === value))}
-            placeholder={translate("voice_language_placeholder")}
-            suggestions={voiceBlock.languages.map(language => language.label)}
-            value={voiceBlock.languages.find(language => language.id === group)?.label ?? ""}
-          />
-        </Panel>
-      </Reveal>
-      {#if voiceBlock.choices.length > 0}
+  <KeptReveal value={signInBlock}>
+    {#snippet children({ company, note })}
+      <Panel class="voice-block">
         <Panel class="row">
-          <Label class="name">{translate("jb_voice")}:</Label>
-          <ComboBox
-            class="field"
-            isCutOffValueInTooltip
-            items={voiceBlock.choices.map(choice => choice.item)}
-            label={translate("jb_voice")}
-            onchange={({ selectedIndex }) => {
-              const picked = voiceBlock.choices[selectedIndex];
-              if (picked !== undefined) {
-                pickVoice(picked.name);
-              }
-            }}
-            selectedIndex={voiceBlock.choices.findIndex(choice => choice.name === voice)}
-          />
+          <Label class="name" />
+          {#if signingIn === undefined}
+            {@render signInButton(company)}
+          {:else}
+            {@render cancelButton()}
+          {/if}
         </Panel>
-      {/if}
-      <HtmlPane class="help beside-name" html={textHtml(voiceBlock.note)} />
-      <Reveal isOpen={voiceBlock.account !== AccountState.NONE}>
-        <Panel class="voice-block below-field">
-          <Panel class="row">
-            <Label class="name">{translate("voices_account")}:</Label>
-            {#if signingIn !== undefined}
-              {@render cancelButton()}
-            {:else if voiceBlock.account === AccountState.OPTIONAL}
-              {@render signInButton(provider)}
-            {:else}
-              <Button
-                iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SWITCH))}
-                isEnabled={!isSigningOut}
-                onclick={() => signIn({ company: provider, isAnotherAccount: true })}
-                tooltip={translate("voices_switch_account_note")}
-              >
-                {translate("voices_switch_account")}
-              </Button>
-              <Button
-                iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SIGN_OUT))}
-                isEnabled={!isSigningOut}
-                onclick={() => signOut(provider)}
-                tooltip={translate("voices_disconnect_note")}
-              >
-                {translate("voices_disconnect")}
-              </Button>
-            {/if}
-          </Panel>
-          <Reveal isOpen={voiceBlock.accountNote !== undefined}>
-            <Panel class="voice-block">
-              <HtmlPane class="help beside-name" html={textHtml(voiceBlock.accountNote ?? "")} />
+        <HtmlPane class="help beside-name" html={textHtml(note)} />
+      </Panel>
+    {/snippet}
+  </KeptReveal>
+  <KeptReveal value={voiceBlock}>
+    {#snippet children({ languageField, choices, selectedIndex, note, account })}
+      <Panel class="voice-block">
+        <KeptReveal value={languageField}>
+          {#snippet children(field)}
+            <Panel class="row above-field">
+              <Label class="name">{translate("jb_language")}:</Label>
+              <TextField
+                class="field"
+                label={translate("jb_language")}
+                onsubmit={({ value }) => pickLanguage(field.languages.find(language => language.label === value))}
+                placeholder={translate("voice_language_placeholder")}
+                suggestions={field.languages.map(language => language.label)}
+                value={field.value}
+              />
             </Panel>
-          </Reveal>
-        </Panel>
-      </Reveal>
-      {@render children()}
-    </Panel>
-  </Reveal>
+          {/snippet}
+        </KeptReveal>
+        {#if choices.length > 0}
+          <Panel class="row">
+            <Label class="name">{translate("jb_voice")}:</Label>
+            <ComboBox
+              class="field"
+              isCutOffValueInTooltip
+              items={choices.map(choice => choice.item)}
+              label={translate("jb_voice")}
+              onchange={event => {
+                const picked = choices[event.selectedIndex];
+                if (picked !== undefined) {
+                  pickVoice(picked.name);
+                }
+              }}
+              {selectedIndex}
+            />
+          </Panel>
+        {/if}
+        <HtmlPane class="help beside-name" html={textHtml(note)} />
+        <KeptReveal value={account}>
+          {#snippet children({ company, state, note })}
+            <Panel class="voice-block below-field">
+              <Panel class="row">
+                <Label class="name">{translate("voices_account")}:</Label>
+                {#if signingIn !== undefined}
+                  {@render cancelButton()}
+                {:else if state === AccountState.OPTIONAL}
+                  {@render signInButton(company)}
+                {:else}
+                  <Button
+                    iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SWITCH))}
+                    isEnabled={!isSigningOut}
+                    onclick={() => signIn({ company, isAnotherAccount: true })}
+                    tooltip={translate("voices_switch_account_note")}
+                  >
+                    {translate("voices_switch_account")}
+                  </Button>
+                  <Button
+                    iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SIGN_OUT))}
+                    isEnabled={!isSigningOut}
+                    onclick={() => signOut(company)}
+                    tooltip={translate("voices_disconnect_note")}
+                  >
+                    {translate("voices_disconnect")}
+                  </Button>
+                {/if}
+              </Panel>
+              <SlidingNote text={note} />
+            </Panel>
+          {/snippet}
+        </KeptReveal>
+        {@render voiceSettings()}
+      </Panel>
+    {/snippet}
+  </KeptReveal>
 </Panel>
