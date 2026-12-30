@@ -27,6 +27,7 @@ function storeWith(kept: ServerVoice[] | undefined) {
   let voices = kept;
   return {
     load: () => Promise.resolve(voices),
+    hasExpired: () => Promise.resolve(voices !== undefined),
     keep(next: ServerVoice[]) {
       voices = next;
       return Promise.resolve();
@@ -138,11 +139,7 @@ describe("ChatGPT's voices", () => {
     expect(kept?.map(({ displayName }) => displayName)).toEqual(["Cove"]);
   });
 
-  it("says to sign in before and after a sign-in is there, and why a text failed", async () => {
-    const signedOut = {
-      kind: "failed",
-      reason: "Sign in to OpenAI to use its voices"
-    };
+  it("says to sign in, that a sign-in has expired, and why a text failed", async () => {
     const picked = brand<VoiceName>("chatgpt-cove");
     const neverSignedIn = clientWith({
       voices: storeWith(undefined)
@@ -153,7 +150,10 @@ describe("ChatGPT's voices", () => {
         text: "Hello",
         voice: picked
       })
-    ).toEqual(signedOut);
+    ).toEqual({
+      kind: "failed",
+      reason: "Sign in to OpenAI to use its voices"
+    });
     expect(
       await clientWith({
         voices: storeWith(SIGNED_IN),
@@ -164,7 +164,10 @@ describe("ChatGPT's voices", () => {
         text: "Hello",
         voice: picked
       })
-    ).toEqual(signedOut);
+    ).toEqual({
+      kind: "signInExpired",
+      reason: "Your sign-in to OpenAI has expired"
+    });
     expect(
       await clientWith({
         voices: storeWith(SIGNED_IN),

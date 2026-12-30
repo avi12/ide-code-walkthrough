@@ -6,6 +6,7 @@ import { createStaleSteps } from "@/shared/src/host/core/stale-steps.ts";
 import { createVoiceTyping } from "@/shared/src/host/core/voice-typing.ts";
 import type { HostPorts } from "@/shared/src/host/host-ports.ts";
 import { narrateCurrentStep } from "@/shared/src/host/narration/step-narrator.ts";
+import { createVoiceAccounts } from "@/shared/src/host/narration/voice-accounts.ts";
 import type { PadeChanges } from "@/shared/src/host/pade/pade-changes.ts";
 import { createPadeChanges } from "@/shared/src/host/pade/pade-link.ts";
 import { createPublisher } from "@/shared/src/host/publisher.ts";
@@ -22,6 +23,10 @@ import { CONFIG_KEYS, inheritFrom, readSettings, stepSettingsOf } from "@/shared
 /** Builds a host's parts; `onPadeChange` is what they ask of the host itself. */
 export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onPadeChange: () => void }) {
   const narration = ports.options?.narration ?? createNarrationService();
+  const voiceAccounts = createVoiceAccounts({
+    narration,
+    notifier: ports.notifier
+  });
   const apiKeys = createApiKeys({
     vault: ports.vault,
     environment: ports.environment
@@ -164,6 +169,7 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
 
   return {
     narration,
+    voiceAccounts,
     apiKeys,
     recents,
     openChat,
@@ -177,7 +183,7 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     narrateCurrentStep: () =>
       narrateCurrentStep({
         ports,
-        narration,
+        narration: voiceAccounts,
         snapshot: () => session.current,
         settings
       }),

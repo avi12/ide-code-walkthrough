@@ -177,7 +177,7 @@ describe("asking Claude over HTTPS", () => {
         session,
         openSocket
       })
-    ).toEqual({ kind: ClaudeAnswerKind.CHALLENGED });
+    ).toEqual({ kind: ClaudeAnswerKind.TURNED_DOWN });
     expect(await session.isSignedIn()).toBe(false);
   });
 

@@ -1437,6 +1437,29 @@
       }
     }
   },
+  "voices_sign_in_expired": {
+    "message": "Your sign-in to $COMPANY$ has expired",
+    "description": "Shown by itself, and as the reason in voices_stand_in",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Anthropic"
+      }
+    }
+  },
+  "narration_claude_expired": {
+    "message": "Your sign-in to Anthropic has probably expired: its site answered with a check for robots",
+    "description": "Shown by itself, and as the reason in voices_stand_in"
+  },
+  "voices_stand_in": {
+    "message": "$REASON$. A Microsoft voice is reading in the meantime.",
+    "description": "A notice with a sign_in button; the reason is voices_sign_in_expired or narration_claude_expired",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
   "sign_in_no_browser": {
     "message": "it needs Microsoft Edge, Google Chrome, Chromium or Brave",
     "description": "The reason at the end of sign_in_failed"

@@ -18,7 +18,7 @@ export async function narrateCurrentStep({
 }: {
   /** Without `audio`, the host's own playback, the step card gets the audio to play itself. */
   ports: Pick<HostPorts, "step" | "hints" | "notifier" | "audio">;
-  narration: NarrationService;
+  narration: Pick<NarrationService, "narrate">;
   snapshot: () => SessionSnapshot;
   settings: () => WalkthroughSettings;
 }) {

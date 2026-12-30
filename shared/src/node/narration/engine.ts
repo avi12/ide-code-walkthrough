@@ -48,7 +48,7 @@ export function createSpeechEngine(client: VoiceClient) {
         }))
       );
       for (const { chunk, outcome } of answers) {
-        if (outcome.kind === SynthesisKind.FAILED) {
+        if (outcome.kind !== SynthesisKind.SPOKEN) {
           return outcome;
         }
 

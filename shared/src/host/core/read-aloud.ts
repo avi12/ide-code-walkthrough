@@ -21,7 +21,7 @@ export async function readAnswerAloud({
   ports: Pick<HostPorts, "chat" | "audio">;
   turn: TurnId;
   snapshot: SessionSnapshot;
-  narration: NarrationService;
+  narration: Pick<NarrationService, "narrate">;
   settings: WalkthroughSettings["narration"];
 }) {
   const answer = snapshot.turns.find(candidate => candidate.id === turn);

@@ -51,7 +51,7 @@ export function createNarrationService(engines: NarrationEngines = createNarrati
       outcome: pending
     });
     void pending.then(outcome => {
-      const isFailedClipKept = outcome.kind === SynthesisKind.FAILED && clips.get(key)?.outcome === pending;
+      const isFailedClipKept = outcome.kind !== SynthesisKind.SPOKEN && clips.get(key)?.outcome === pending;
       if (isFailedClipKept) {
         clips.delete(key);
       }

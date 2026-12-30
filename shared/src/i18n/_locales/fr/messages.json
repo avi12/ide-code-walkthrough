@@ -1424,6 +1424,26 @@
       }
     }
   },
+  "voices_sign_in_expired": {
+    "message": "Votre connexion à $COMPANY$ a expiré",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Anthropic"
+      }
+    }
+  },
+  "narration_claude_expired": {
+    "message": "Votre connexion à Anthropic a probablement expiré : son site a répondu par une vérification anti-robot"
+  },
+  "voices_stand_in": {
+    "message": "$REASON$. En attendant, une voix de Microsoft lit à sa place.",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
   "sign_in_no_browser": {
     "message": "il faut Microsoft Edge, Google Chrome, Chromium ou Brave"
   },

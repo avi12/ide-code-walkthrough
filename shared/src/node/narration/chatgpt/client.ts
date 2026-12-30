@@ -4,7 +4,7 @@ import { decodeMp3 } from "@/shared/src/audio/index.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { createAccountClient, spokenWav } from "@/shared/src/node/narration/account-client.ts";
-import { failedOutcome, signedOutOutcome } from "@/shared/src/node/narration/voice-client.ts";
+import { failedOutcome } from "@/shared/src/node/narration/voice-client.ts";
 import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
 import { AnswerKind, askChatGpt } from "./service.ts";
@@ -23,7 +23,7 @@ export function createChatGptClient({
   voices = chatGptVoices,
   ask = askChatGpt
 }: {
-  voices?: Pick<VoiceListStore, "load" | "keep">;
+  voices?: Pick<VoiceListStore, "load" | "hasExpired" | "keep">;
   /** The seam tests fake. */
   ask?: (request: ChatGptRequest) => Promise<ChatGptAnswer>;
 } = {}) {
@@ -48,7 +48,7 @@ export function createChatGptClient({
         ...(isPicked ? { voice } : {})
       });
       if (answer.kind === AnswerKind.SIGNED_OUT) {
-        return signedOutOutcome(VoiceProvider.CHATGPT);
+        return undefined;
       }
 
       if (answer.kind === AnswerKind.FAILED) {

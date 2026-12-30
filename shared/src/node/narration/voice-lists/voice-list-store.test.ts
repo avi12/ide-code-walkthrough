@@ -47,10 +47,13 @@ describe("the kept list", () => {
     });
     await store.keep(GOOGLE_VOICES);
     expect(await store.load()).toEqual(GOOGLE_VOICES);
+    expect(await store.hasExpired()).toBe(false);
     isSignedIn = false;
     expect(await store.load()).toBeUndefined();
-    isSignedIn = true;
+    expect(await store.hasExpired()).toBe(true);
     await store.signedOut();
+    expect(await store.hasExpired()).toBe(false);
+    isSignedIn = true;
     expect(await store.load()).toBeUndefined();
   });
 

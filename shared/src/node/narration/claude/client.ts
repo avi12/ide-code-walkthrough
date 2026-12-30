@@ -6,7 +6,7 @@ import { translate } from "@/shared/src/i18n/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { createAccountClient, spokenWav } from "@/shared/src/node/narration/account-client.ts";
 import { NORMAL_CLOSE_CODE } from "@/shared/src/node/narration/speech-socket.ts";
-import { failedOutcome, signedOutOutcome } from "@/shared/src/node/narration/voice-client.ts";
+import { expiredOutcome, failedOutcome } from "@/shared/src/node/narration/voice-client.ts";
 import type { VoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
 import { askClaudeToSpeak, ClaudeAnswerKind, refusalReason } from "./service.ts";
@@ -26,7 +26,7 @@ export function createClaudeClient({
   voices = claudeVoices,
   ask = askClaudeToSpeak
 }: {
-  voices?: Pick<VoiceListStore, "load">;
+  voices?: Pick<VoiceListStore, "load" | "hasExpired">;
   /** The seam tests fake. */
   ask?: (request: SpeechRequest) => Promise<ClaudeSpeech>;
 } = {}) {
@@ -41,7 +41,11 @@ export function createClaudeClient({
         voice
       });
       if (answer.kind === ClaudeAnswerKind.SIGNED_OUT) {
-        return signedOutOutcome(VoiceProvider.CLAUDE);
+        return undefined;
+      }
+
+      if (answer.kind === ClaudeAnswerKind.TURNED_DOWN) {
+        return expiredOutcome(translate("narration_claude_expired"));
       }
 
       if (answer.kind !== ClaudeAnswerKind.SPOKEN) {

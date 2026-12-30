@@ -13,7 +13,7 @@ export type ChunkOutcome =
       readonly audio: Uint8Array;
       readonly words: readonly SpokenWord[];
     }
-  | Extract<SynthesisOutcome, { kind: typeof SynthesisKind.FAILED }>;
+  | Exclude<SynthesisOutcome, { kind: typeof SynthesisKind.SPOKEN }>;
 
 export interface ChunkAttempt {
   readonly outcome: ChunkOutcome;
@@ -25,6 +25,14 @@ export interface ChunkAttempt {
 export function failedOutcome(reason: string) {
   return {
     kind: SynthesisKind.FAILED,
+    reason
+  } satisfies ChunkOutcome;
+}
+
+/** No speech, because the listener's sign-in is no longer good; `reason` says so. */
+export function expiredOutcome(reason: string) {
+  return {
+    kind: SynthesisKind.SIGN_IN_EXPIRED,
     reason
   } satisfies ChunkOutcome;
 }

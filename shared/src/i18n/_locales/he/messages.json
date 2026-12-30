@@ -1418,6 +1418,26 @@
       }
     }
   },
+  "voices_sign_in_expired": {
+    "message": "ההתחברות שלכם ל-$COMPANY$ פגה",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Anthropic"
+      }
+    }
+  },
+  "narration_claude_expired": {
+    "message": "ההתחברות שלכם ל-Anthropic כנראה פגה: האתר ענה בבקשה לוודא שלא רובוט פונה אליו"
+  },
+  "voices_stand_in": {
+    "message": "$REASON$. בינתיים מקריא קול של Microsoft.",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
   "sign_in_no_browser": {
     "message": "נדרש Microsoft Edge, Google Chrome, Chromium או Brave"
   },

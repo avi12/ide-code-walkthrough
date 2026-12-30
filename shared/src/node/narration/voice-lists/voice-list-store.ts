@@ -32,6 +32,8 @@ type KeptList = z.infer<typeof keptListSchema>;
 export interface VoiceListStore {
   /** Undefined until there is one, and once nobody is signed in to a company that speaks for no one else. An old list is given all the same, and replaced behind it. */
   load(): Promise<ServerVoice[] | undefined>;
+  /** Whether the sign-in the list came with is no longer good. One the listener let go of took its list along. */
+  hasExpired(): Promise<boolean>;
   /** Puts a list just fetched in the place of the one before. */
   keep(voices: ServerVoice[]): Promise<void>;
   /** After a sign-out: the list goes with the account its voices need, and stays where they speak for anybody. */
@@ -149,6 +151,10 @@ export function createVoiceListStore({
       const isDue = Date.now() - kept.fetchedAt > LIST_LIFETIME_MS || kept.locale !== getLocale();
       void (isDue ? refresh() : listen(kept));
       return kept.voices;
+    },
+    async hasExpired() {
+      const isSignedOut = isSignedIn !== undefined && !(await isSignedIn());
+      return isSignedOut && (await read()) !== undefined;
     },
     keep,
     async signedOut() {

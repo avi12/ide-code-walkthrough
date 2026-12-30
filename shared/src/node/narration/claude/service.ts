@@ -44,6 +44,8 @@ export const ClaudeAnswerKind = {
   SIGNED_OUT: "signedOut",
   /** The site asked for a check that no robot is calling, which is never answered or worked around. */
   CHALLENGED: "challenged",
+  /** The same check in the place of speech, which a good sign-in is not met with: this one was let go of. */
+  TURNED_DOWN: "turnedDown",
   /** Signed in, but to an account with more than one organization that chats and none marked the one in use. */
   SEVERAL_ORGANIZATIONS: "severalOrganizations",
   /** Signed in to an account that cannot chat, so it has no voices. */
@@ -118,6 +120,7 @@ export type ClaudeSpeech =
       /** A text frame that is not the one saying the clip is complete: the service refused the text. */
       readonly message?: string;
     }
+  | { readonly kind: typeof ClaudeAnswerKind.TURNED_DOWN }
   | Unanswered;
 
 export interface SpeechRequest {
@@ -320,6 +323,7 @@ async function speakOnce({
   if (refusal?.kind === ClaudeAnswerKind.CHALLENGED) {
     // The socket takes a good sign-in and meets any other with this check, so a new one is what may help
     await session.forget();
+    return { kind: ClaudeAnswerKind.TURNED_DOWN } satisfies ClaudeSpeech;
   }
 
   const isExplained = refusal !== undefined && refusal.kind !== ClaudeAnswerKind.FAILED;

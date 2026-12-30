@@ -110,7 +110,9 @@ export type VoiceListing = z.infer<typeof voiceListingSchema>;
 
 export const SynthesisKind = {
   SPOKEN: "spoken",
-  FAILED: "failed"
+  FAILED: "failed",
+  /** The voice needs an account, and the listener's sign-in to it is no longer good. */
+  SIGN_IN_EXPIRED: "signInExpired"
 } as const;
 
 export type SynthesisOutcome =
@@ -119,6 +121,6 @@ export type SynthesisOutcome =
       readonly clip: NarrationClip;
     }
   | {
-      readonly kind: typeof SynthesisKind.FAILED;
+      readonly kind: typeof SynthesisKind.FAILED | typeof SynthesisKind.SIGN_IN_EXPIRED;
       readonly reason: string;
     };

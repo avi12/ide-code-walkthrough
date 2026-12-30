@@ -23,7 +23,10 @@ const AIRY = serverVoiceSchema.parse({
 });
 
 function storeWith(voices: ServerVoice[] | undefined) {
-  return { load: () => Promise.resolve(voices) };
+  return {
+    load: () => Promise.resolve(voices),
+    hasExpired: () => Promise.resolve(voices !== undefined)
+  };
 }
 
 function clientWith({ answer, voices }: { answer?: ClaudeSpeech; voices: ReturnType<typeof storeWith> }) {
@@ -110,10 +113,13 @@ describe("Claude's voices", () => {
         voices: storeWith([AIRY]),
         answer
       }).synthesize(request);
-      return outcome.kind === SynthesisKind.FAILED ? outcome.reason : outcome.kind;
+      return outcome.kind === SynthesisKind.SPOKEN ? outcome.kind : `${outcome.kind}: ${outcome.reason}`;
     }
-    expect(await reasonOf({ kind: ClaudeAnswerKind.SIGNED_OUT })).toContain("Sign in");
-    expect(await reasonOf({ kind: ClaudeAnswerKind.CHALLENGED })).toContain("robot");
+    expect(await reasonOf({ kind: ClaudeAnswerKind.SIGNED_OUT })).toBe(
+      "signInExpired: Your sign-in to Anthropic has expired"
+    );
+    expect(await reasonOf({ kind: ClaudeAnswerKind.TURNED_DOWN })).toMatch(/^signInExpired: .*robots/u);
+    expect(await reasonOf({ kind: ClaudeAnswerKind.CHALLENGED })).toMatch(/^failed: .*robot/u);
     expect(
       await reasonOf({
         kind: ClaudeAnswerKind.SPOKEN,
