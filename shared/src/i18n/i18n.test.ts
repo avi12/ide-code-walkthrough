@@ -94,37 +94,18 @@ describe("getMessage", () => {
     expect(createI18n({ locale: "fr" }).getMessage("busy_cancel")).toBe("Annuler");
   });
 
-  it("picks plural forms by the locale's rules", () => {
-    expect(
-      createI18n({ locale: "en" }).getPluralMessage({
-        name: "streaming_steps",
-        count: 1
-      })
-    ).toContain("1 step so far");
-    expect(
-      createI18n({ locale: "en" }).getPluralMessage({
-        name: "streaming_steps",
-        count: 2
-      })
-    ).toContain("2 steps so far");
-    expect(
-      createI18n({ locale: "he" }).getPluralMessage({
-        name: "streaming_steps",
-        count: 1
-      })
-    ).toContain("שלב אחד");
-    expect(
-      createI18n({ locale: "he" }).getPluralMessage({
-        name: "streaming_steps",
-        count: 5
-      })
-    ).toContain("5 שלבים");
-    expect(
-      createI18n({ locale: "fr" }).getPluralMessage({
-        name: "streaming_steps",
-        count: 0
-      })
-    ).toContain("0 étape");
+  it.each([
+    ["en", 1, "1 step so far"],
+    ["en", 2, "2 steps so far"],
+    ["he", 1, "שלב אחד"],
+    ["he", 5, "5 שלבים"],
+    ["fr", 0, "0 étape"]
+  ])("picks plural forms by the locale's rules: %s, %i", (locale, count, form) => {
+    const text = createI18n({ locale }).getPluralMessage({
+      name: "streaming_steps",
+      count
+    });
+    expect(text).toContain(form);
   });
 });
 
@@ -141,28 +122,17 @@ describe("locale", () => {
     expect(directionOf("en-US")).toBe("ltr");
   });
 
-  it("words relative times through Intl", () => {
+  it.each([
+    ["en", 2, "2 hours ago"],
+    ["fr", 2, "il y a 2 heures"],
+    ["he", 0, expect.stringContaining("דקה")]
+  ])("words relative times through Intl: %s, %i hours", (locale, hours, words) => {
     const now = 10 * HOUR;
-    expect(
-      formatRelativeTime({
-        time: now - 2 * HOUR,
-        now,
-        locale: "en"
-      })
-    ).toBe("2 hours ago");
-    expect(
-      formatRelativeTime({
-        time: now - 2 * HOUR,
-        now,
-        locale: "fr"
-      })
-    ).toBe("il y a 2 heures");
-    expect(
-      formatRelativeTime({
-        time: now,
-        now,
-        locale: "he"
-      })
-    ).toContain("דקה");
+    const text = formatRelativeTime({
+      time: now - hours * HOUR,
+      now,
+      locale
+    });
+    expect(text).toEqual(words);
   });
 });

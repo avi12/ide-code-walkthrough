@@ -50,6 +50,16 @@ function claudeModel({ id, name, section }: { id: string; name: string; section:
   };
 }
 
+function claudeCatalog(models: readonly object[]) {
+  return JSON.stringify({
+    catalog: {
+      config: {
+        models
+      }
+    }
+  });
+}
+
 describe("LocalModels", () => {
   it("names Claude models and aliases from the catalog under CLAUDE_CONFIG_DIR", async () => {
     const config = path.join(home, "config");
@@ -67,13 +77,7 @@ describe("LocalModels", () => {
     ];
     await put({
       file: path.join(config, "cache", "model-catalog", "a.json"),
-      content: JSON.stringify({
-        catalog: {
-          config: {
-            models
-          }
-        }
-      })
+      content: claudeCatalog(models)
     });
     const local = localModels({ CLAUDE_CONFIG_DIR: config });
     await local.refresh("claude");
@@ -110,13 +114,7 @@ describe("LocalModels", () => {
       const file = path.join(folder, name);
       await put({
         file,
-        content: JSON.stringify({
-          catalog: {
-            config: {
-              models: [model]
-            }
-          }
-        })
+        content: claudeCatalog([model])
       });
       await utimes(file, writtenAt, writtenAt);
     }

@@ -136,106 +136,100 @@ describe("webview messages", () => {
 });
 
 const chatState = {
-  type: "state",
-  data: {
-    turns: [
-      {
-        id: 1,
-        role: "user",
-        text: "how",
-        walkthrough: null
-      },
-      {
-        id: 2,
-        role: "agent",
-        text: "so",
-        walkthrough: {
-          title: "T",
-          summary: "S",
-          steps: [
-            {
-              title: "a",
-              location: "src/a.ts:1-2",
-              area: {
-                id: "frontend",
-                label: "Frontend"
-              }
-            }
-          ]
-        }
-      }
-    ],
-    cursor: {
-      turn: 2,
-      stepIndex: 0
+  turns: [
+    {
+      id: 1,
+      role: "user",
+      text: "how",
+      walkthrough: null
     },
-    stepCount: 1,
-    currentStepTitle: "a",
-    isBusy: false,
-    progress: null,
-    streamingText: "",
-    agentName: "Claude",
-    model: {
-      current: {
+    {
+      id: 2,
+      role: "agent",
+      text: "so",
+      walkthrough: {
+        title: "T",
+        summary: "S",
+        steps: [
+          {
+            title: "a",
+            location: "src/a.ts:1-2",
+            area: {
+              id: "frontend",
+              label: "Frontend"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  cursor: {
+    turn: 2,
+    stepIndex: 0
+  },
+  stepCount: 1,
+  currentStepTitle: "a",
+  isBusy: false,
+  progress: null,
+  streamingText: "",
+  agentName: "Claude",
+  model: {
+    current: {
+      agent: "auto",
+      agentName: "Auto",
+      model: "",
+      modelName: ""
+    },
+    options: [
+      {
         agent: "auto",
         agentName: "Auto",
         model: "",
         modelName: ""
-      },
-      options: [
-        {
-          agent: "auto",
-          agentName: "Auto",
-          model: "",
-          modelName: ""
-        }
-      ]
-    },
-    effort: {
-      current: "",
-      levels: [
-        {
-          id: "low",
-          label: "Low"
-        }
-      ]
-    },
-    recents: [
-      {
-        id: "c1",
-        title: "x",
-        updatedAt: 1,
-        agentName: null
       }
-    ],
-    isAutoRegenerate: false,
-    padeStatus: null,
-    isMicEnabled: true
-  }
+    ]
+  },
+  effort: {
+    current: "",
+    levels: [
+      {
+        id: "low",
+        label: "Low"
+      }
+    ]
+  },
+  recents: [
+    {
+      id: "c1",
+      title: "x",
+      updatedAt: 1,
+      agentName: null
+    }
+  ],
+  isAutoRegenerate: false,
+  padeStatus: null,
+  isMicEnabled: true
 };
 
 describe("host messages", () => {
   it("accepts a chat state", () => {
-    expect(chatViewSchema.safeParse(chatState.data).success).toBe(true);
+    expect(chatViewSchema.safeParse(chatState).success).toBe(true);
   });
 
   it("accepts a narration", () => {
     const narration = {
-      type: "narration",
-      data: {
-        key: "1:0:9",
-        mimeType: "audio/mpeg",
-        audio: "AAAA",
-        spans: [
-          {
-            text: "Hi",
-            word: 0
-          }
-        ],
-        starts: [0]
-      }
+      key: "1:0:9",
+      mimeType: "audio/mpeg",
+      audio: "AAAA",
+      spans: [
+        {
+          text: "Hi",
+          word: 0
+        }
+      ],
+      starts: [0]
     };
-    expect(narrationViewSchema.safeParse(narration.data).success).toBe(true);
+    expect(narrationViewSchema.safeParse(narration).success).toBe(true);
   });
 });
 
@@ -310,35 +304,21 @@ describe("the page's messaging", () => {
 
 describe("clip state", () => {
   const state = {
-    type: "clipState",
-    data: {
-      clip: "answer-2",
-      isPlaying: true,
-      isEnded: false,
-      positionMs: 120.5
-    }
+    clip: "answer-2",
+    isPlaying: true,
+    isEnded: false,
+    positionMs: 120.5
   };
 
   it("is read as sent", () => {
-    expect(clipStateSchema.safeParse(state.data).success).toBe(true);
+    expect(clipStateSchema.safeParse(state).success).toBe(true);
   });
 
-  it("is refused when the clip is unknown or the position is no number", () => {
-    const unknownClip = {
+  it.each([{ clip: "song" }, { positionMs: "soon" }])("is refused with %j", wrong => {
+    const refused = {
       ...state,
-      data: {
-        ...state.data,
-        clip: "song"
-      }
+      ...wrong
     };
-    const badPosition = {
-      ...state,
-      data: {
-        ...state.data,
-        positionMs: "soon"
-      }
-    };
-    expect(clipStateSchema.safeParse(unknownClip.data).success).toBe(false);
-    expect(clipStateSchema.safeParse(badPosition.data).success).toBe(false);
+    expect(clipStateSchema.safeParse(refused).success).toBe(false);
   });
 });

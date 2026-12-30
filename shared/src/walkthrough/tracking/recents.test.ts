@@ -99,27 +99,22 @@ describe("recent chat codec", () => {
 });
 
 describe("recent list", () => {
-  it("a chat's title is its first question's first line, cut when long", () => {
+  it("a chat's title is its first question's first line, else a general one", () => {
     expect(titleOf(turns)).toBe('How does "startup" work?');
-    const long: ChatTurn[] = [
-      {
-        id: brand<TurnId>(0),
-        role: "user",
-        text: "x".repeat(600),
-        walkthrough: undefined
-      }
-    ];
-    expect(titleOf(long).length).toBe(501);
-    const medium: ChatTurn[] = [
-      {
-        id: brand<TurnId>(0),
-        role: "user",
-        text: "y".repeat(200),
-        walkthrough: undefined
-      }
-    ];
-    expect(titleOf(medium)).toBe("y".repeat(200));
     expect(titleOf([])).toBe("Chat");
+  });
+
+  it.each([
+    ["y".repeat(200), "y".repeat(200)],
+    ["x".repeat(600), `${"x".repeat(500)}…`]
+  ])("a title is cut only when it is long", (text, title) => {
+    const question: ChatTurn = {
+      id: brand<TurnId>(0),
+      role: "user",
+      text,
+      walkthrough: undefined
+    };
+    expect(titleOf([question])).toBe(title);
   });
 
   it("a chat moves to the front when it is kept again, and the oldest are dropped", () => {

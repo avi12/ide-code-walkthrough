@@ -46,43 +46,24 @@ describe("cli agent backend", () => {
     expect(tail.text()).toHaveLength(4000);
   });
 
-  it("the WindowsApps folder is dropped from PATH only for the CLI that needs it, only on Windows", () => {
-    const parent = { Path: "C:\\a;C:\\Users\\x\\AppData\\Local\\Microsoft\\WindowsApps;C:\\b" };
-    expect(
-      childEnvironment({
-        parent,
-        extra: {
-          NO_COLOR: "1"
-        },
-        isWindowsAppsHidden: true,
-        isWindows: true
-      })["Path"]
-    ).toBe("C:\\a;C:\\b");
-    expect(
-      childEnvironment({
-        parent,
-        extra: {},
-        isWindowsAppsHidden: false,
-        isWindows: true
-      })["Path"]
-    ).toBe(parent.Path);
-    expect(
-      childEnvironment({
-        parent,
-        extra: {},
-        isWindowsAppsHidden: true,
-        isWindows: false
-      })["Path"]
-    ).toBe(parent.Path);
-    expect(
-      childEnvironment({
-        parent,
-        extra: {
-          NO_COLOR: "1"
-        },
-        isWindowsAppsHidden: false,
-        isWindows: true
-      })["NO_COLOR"]
-    ).toBe("1");
+  const allPaths = String.raw`C:\a;C:\Users\x\AppData\Local\Microsoft\WindowsApps;C:\b`;
+
+  it.each([
+    ["the CLI that needs it on Windows", true, true, String.raw`C:\a;C:\b`],
+    ["no other CLI", false, true, allPaths],
+    ["no CLI on another system", true, false, allPaths]
+  ])("the WindowsApps folder is dropped from PATH for %s", (_name, isWindowsAppsHidden, isWindows, paths) => {
+    const environment = childEnvironment({
+      parent: {
+        Path: allPaths
+      },
+      extra: {
+        NO_COLOR: "1"
+      },
+      isWindowsAppsHidden,
+      isWindows
+    });
+    expect(environment["Path"]).toBe(paths);
+    expect(environment["NO_COLOR"]).toBe("1");
   });
 });

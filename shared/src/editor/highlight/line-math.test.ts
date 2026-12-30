@@ -5,65 +5,40 @@ import type { LineNumber, LineRange } from "@/shared/src/index.ts";
 
 import { spanOf } from "./line-math.ts";
 
-function range({ start, end }: { start: number; end: number }) {
-  return {
+function spanIn({ start, end, lineCount }: { start: number; end: number; lineCount: number }) {
+  const range: LineRange = {
     start: brand<LineNumber>(start),
     end: brand<LineNumber>(end)
-  } satisfies LineRange;
+  };
+  return spanOf({
+    range,
+    lineCount
+  });
 }
 
 describe("spanOf", () => {
-  it("turns 1-based inclusive lines into 0-based ones", () => {
-    expect(
-      spanOf({
-        range: range({
-          start: 3,
-          end: 5
-        }),
-        lineCount: 100
-      })
-    ).toEqual({
-      startLine: 2,
-      endLine: 4
+  it.each([
+    ["turns 1-based inclusive lines into 0-based ones", 3, 5, 2, 4],
+    ["clamps the end to the document", 90, 200, 89, 99],
+    ["clamps lines past the document to its last one", 500, 600, 99, 99]
+  ])("%s", (_name, start, end, startLine, endLine) => {
+    const span = spanIn({
+      start,
+      end,
+      lineCount: 100
     });
-  });
-
-  it("clamps to the document", () => {
-    expect(
-      spanOf({
-        range: range({
-          start: 90,
-          end: 200
-        }),
-        lineCount: 100
-      })
-    ).toEqual({
-      startLine: 89,
-      endLine: 99
-    });
-    expect(
-      spanOf({
-        range: range({
-          start: 500,
-          end: 600
-        }),
-        lineCount: 100
-      })
-    ).toEqual({
-      startLine: 99,
-      endLine: 99
+    expect(span).toEqual({
+      startLine,
+      endLine
     });
   });
 
   it("has no span in an empty document", () => {
-    expect(
-      spanOf({
-        range: range({
-          start: 1,
-          end: 2
-        }),
-        lineCount: 0
-      })
-    ).toBeUndefined();
+    const span = spanIn({
+      start: 1,
+      end: 2,
+      lineCount: 0
+    });
+    expect(span).toBeUndefined();
   });
 });

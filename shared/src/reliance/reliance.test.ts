@@ -31,6 +31,8 @@ function abs(path: string) {
   return brand<AbsolutePath>(path.startsWith("/") ? path : `${ROOT}/${path}`);
 }
 
+const locator = createLocator(ROOT);
+
 /** A project in memory: file contents, and the language server's answers. */
 class FakeProject {
   readonly files = new Map<string, string>();
@@ -72,9 +74,30 @@ class FakeProject {
 
   write({ path, text }: { path: string; text: string }) {
     this.files.set(abs(path), text);
+    this.#tell(path);
+  }
+
+  remove(path: string) {
+    this.files.delete(abs(path));
+    this.#tell(path);
+  }
+
+  #tell(path: string) {
     for (const listener of this.listeners) {
       listener(abs(path));
     }
+  }
+
+  /** The steps of these files, with what each relies on. */
+  resolve(...files: readonly string[]) {
+    return createRelianceResolver({
+      references: this.finder,
+      hasher: this.hasher,
+      locator
+    }).resolve({
+      steps: files.map(stepOf),
+      askedAt: ASKED_AT
+    });
   }
 }
 
@@ -105,16 +128,6 @@ function stepOf(file: string) {
   } satisfies WalkthroughStep;
 }
 
-const locator = createLocator(ROOT);
-
-function resolverOf(fake: FakeProject) {
-  return createRelianceResolver({
-    references: fake.finder,
-    hasher: fake.hasher,
-    locator
-  });
-}
-
 function pathsOf(step: WalkthroughStep | undefined) {
   return step?.reliesOn?.map(reliance => reliance.path);
 }
@@ -122,10 +135,7 @@ function pathsOf(step: WalkthroughStep | undefined) {
 describe("the reliance resolver", () => {
   it("follows references transitively, library files included, as project-relative paths", async () => {
     const fake = project();
-    const [x, y] = await resolverOf(fake).resolve({
-      steps: [stepOf("x.js"), stepOf("y.js")],
-      askedAt: ASKED_AT
-    });
+    const [x, y] = await fake.resolve("x.js", "y.js");
     expect(pathsOf(x)).toEqual(["x.js", "xx.js"]);
     expect(pathsOf(y)).toEqual(["y.js", "node_modules/dep/index.js", "node_modules/dep/util.js"]);
   });
@@ -133,10 +143,7 @@ describe("the reliance resolver", () => {
   it("falls back to the own file when the language server says nothing", async () => {
     const fake = project();
     fake.references.clear();
-    const [x] = await resolverOf(fake).resolve({
-      steps: [stepOf("x.js")],
-      askedAt: ASKED_AT
-    });
+    const [x] = await fake.resolve("x.js");
     expect(pathsOf(x)).toEqual(["x.js"]);
   });
 
@@ -158,10 +165,7 @@ describe("the reliance resolver", () => {
   it("counts a file as changed when it was written after the agent was asked", async () => {
     const fake = project();
     fake.written.set(abs("xx.js"), ASKED_AT + 1);
-    const [x] = await resolverOf(fake).resolve({
-      steps: [stepOf("x.js")],
-      askedAt: ASKED_AT
-    });
+    const [x] = await fake.resolve("x.js");
     expect(x?.reliesOn?.map(({ hash }) => hash === UNKNOWN_HASH)).toEqual([false, true]);
   });
 
@@ -177,10 +181,7 @@ describe("the reliance resolver", () => {
       fake.files.set(abs(to), to);
       fake.references.set(abs(from), [to]);
     }
-    const [step] = await resolverOf(fake).resolve({
-      steps: [stepOf("a0")],
-      askedAt: ASKED_AT
-    });
+    const [step] = await fake.resolve("a0");
     expect(pathsOf(step)).toEqual(["a0", "a1", "a2", "a3"]);
   });
 
@@ -191,19 +192,13 @@ describe("the reliance resolver", () => {
       fake.files.set(abs(name), name);
     }
     fake.references.set(abs("x.js"), many);
-    const [step] = await resolverOf(fake).resolve({
-      steps: [stepOf("x.js")],
-      askedAt: ASKED_AT
-    });
+    const [step] = await fake.resolve("x.js");
     expect(step?.reliesOn).toHaveLength(MAX_FILES);
   });
 
   it("resolves and hashes a shared file once for all steps", async () => {
     const fake = project();
-    await resolverOf(fake).resolve({
-      steps: [stepOf("x.js"), stepOf("x.js")],
-      askedAt: ASKED_AT
-    });
+    await fake.resolve("x.js", "x.js");
     expect(fake.referenceCalls).toBe(2);
     expect(fake.hashCalls).toBe(2);
   });
@@ -211,10 +206,7 @@ describe("the reliance resolver", () => {
   it("skips a referenced file that cannot be hashed", async () => {
     const fake = project();
     fake.files.delete(abs("xx.js"));
-    const [x] = await resolverOf(fake).resolve({
-      steps: [stepOf("x.js")],
-      askedAt: ASKED_AT
-    });
+    const [x] = await fake.resolve("x.js");
     expect(pathsOf(x)).toEqual(["x.js"]);
   });
 });
@@ -227,10 +219,7 @@ async function watching(fake: FakeProject) {
     changes: fake.changes,
     onStale: stale => reports.push(stale)
   });
-  const steps = await resolverOf(fake).resolve({
-    steps: [stepOf("w.js"), stepOf("x.js"), stepOf("y.js")],
-    askedAt: ASKED_AT
-  });
+  const steps = await fake.resolve("w.js", "x.js", "y.js");
   await watcher.track(steps);
   return {
     watcher,
@@ -251,47 +240,28 @@ describe("StaleWatcher", () => {
     expect(last()).toBeUndefined();
   });
 
-  it("offers step 3 when y.js changed", async () => {
+  it.each([
+    ["y.js", 2],
+    ["xx.js", 1],
+    ["node_modules/dep/util.js", 2]
+  ])("offers the step that reaches %s when it changed", async (path, stepIndex) => {
     const fake = withW(project());
     const { watcher, last } = await watching(fake);
     fake.write({
-      path: "y.js",
+      path,
       text: "// changed"
     });
     await watcher.flush();
-    expect(last()?.stepIndex).toBe(2);
-    expect(last()?.changed).toEqual(["y.js"]);
-  });
-
-  it("offers step 2 when xx.js, imported by x.js, changed", async () => {
-    const fake = withW(project());
-    const { watcher, last } = await watching(fake);
-    fake.write({
-      path: "xx.js",
-      text: "// changed"
+    expect(last()).toEqual({
+      stepIndex,
+      changed: [path]
     });
-    await watcher.flush();
-    expect(last()?.stepIndex).toBe(1);
-  });
-
-  it("offers step 3 when a library file y.js reaches changed", async () => {
-    const fake = withW(project());
-    const { watcher, last } = await watching(fake);
-    fake.write({
-      path: "node_modules/dep/util.js",
-      text: "// changed"
-    });
-    await watcher.flush();
-    expect(last()?.stepIndex).toBe(2);
   });
 
   it("treats a deleted file as changed", async () => {
     const fake = withW(project());
     const { watcher, last } = await watching(fake);
-    fake.files.delete(abs("xx.js"));
-    for (const listener of fake.listeners) {
-      listener(abs("xx.js"));
-    }
+    fake.remove("xx.js");
     await watcher.flush();
     expect(last()?.stepIndex).toBe(1);
   });
@@ -300,10 +270,7 @@ describe("StaleWatcher", () => {
     const fake = withW(project());
     const { watcher } = await watching(fake);
     expect(watcher.gone()).toBeUndefined();
-    fake.files.delete(abs("x.js"));
-    for (const listener of fake.listeners) {
-      listener(abs("x.js"));
-    }
+    fake.remove("x.js");
     await watcher.flush();
     expect(watcher.gone()?.stepIndex).toBe(1);
     fake.write({

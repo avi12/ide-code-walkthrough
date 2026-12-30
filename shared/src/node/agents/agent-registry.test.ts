@@ -7,86 +7,41 @@ import { chooseAgent, createAgentRegistry } from "./agent-registry.ts";
 import { CACHE_LIFETIME_MS } from "./cached-read.ts";
 
 describe("agent registry", () => {
-  it("auto never picks an api agent", () => {
-    expect(
-      chooseAgent({
-        choice: {
-          kind: "auto"
-        },
-        preferred: undefined,
-        installed: []
-      })
-    ).toBeUndefined();
-    expect(
-      chooseAgent({
-        choice: {
-          kind: "auto"
-        },
-        preferred: "anthropic-api",
-        installed: []
-      })
-    ).toBeUndefined();
-    expect(
-      chooseAgent({
-        choice: {
-          kind: "auto"
-        },
-        preferred: "anthropic-api",
-        installed: ["codex"]
-      })
-    ).toBe("codex");
-    expect(
-      chooseAgent({
-        choice: {
-          kind: "auto"
-        },
-        preferred: "opencode",
-        installed: ["codex", "opencode"]
-      })
-    ).toBe("opencode");
-    expect(
-      chooseAgent({
-        choice: {
-          kind: "auto"
-        },
-        preferred: undefined,
-        installed: ["codex", "opencode"]
-      })
-    ).toBe("codex");
+  it.each([
+    [undefined, [], undefined],
+    ["anthropic-api", [], undefined],
+    ["anthropic-api", ["codex"], "codex"],
+    ["opencode", ["codex", "opencode"], "opencode"],
+    [undefined, ["codex", "opencode"], "codex"]
+  ] as const)("auto never picks an api agent: %s preferred, %j installed", (preferred, installed, chosen) => {
+    const agent = chooseAgent({
+      choice: {
+        kind: "auto"
+      },
+      preferred,
+      installed
+    });
+    expect(agent).toBe(chosen);
   });
 
-  it("an api agent is reachable when picked, a missing cli is not", () => {
-    expect(
-      chooseAgent({
+  it.each([
+    ["ollama", [], "ollama"],
+    ["claude", [], undefined],
+    ["claude", ["claude"], "claude"]
+  ] as const)(
+    "an api agent is reachable when picked, a missing cli is not: %s, %j installed",
+    (picked, installed, chosen) => {
+      const agent = chooseAgent({
         choice: {
           kind: "fixed",
-          agent: "ollama"
+          agent: picked
         },
         preferred: undefined,
-        installed: []
-      })
-    ).toBe("ollama");
-    expect(
-      chooseAgent({
-        choice: {
-          kind: "fixed",
-          agent: "claude"
-        },
-        preferred: undefined,
-        installed: []
-      })
-    ).toBeUndefined();
-    expect(
-      chooseAgent({
-        choice: {
-          kind: "fixed",
-          agent: "claude"
-        },
-        preferred: undefined,
-        installed: ["claude"]
-      })
-    ).toBe("claude");
-  });
+        installed
+      });
+      expect(agent).toBe(chosen);
+    }
+  );
 
   it("every cli tool is an agent id with its own backend", () => {
     const registry = createAgentRegistry({ detect: () => new Map() });

@@ -12,28 +12,17 @@ describe("areaHue", () => {
 
 describe("agoText", () => {
   const now = 10 * 86_400_000;
-  it("words the largest whole unit", () => {
-    expect(
-      agoText({
-        time: now - 2 * 3_600_000,
-        now,
-        locale: "en"
-      })
-    ).toBe("2 hours ago");
-    expect(
-      agoText({
-        time: now - 86_400_000,
-        now,
-        locale: "en"
-      })
-    ).toBe("yesterday");
-    expect(
-      agoText({
-        time: now - 5_000,
-        now,
-        locale: "en"
-      })
-    ).toBe("this minute");
+  it.each([
+    [2 * 3_600_000, "2 hours ago"],
+    [86_400_000, "yesterday"],
+    [5_000, "this minute"]
+  ])("words the largest whole unit of %i ms", (elapsed, words) => {
+    const text = agoText({
+      time: now - elapsed,
+      now,
+      locale: "en"
+    });
+    expect(text).toBe(words);
   });
 });
 
@@ -57,34 +46,17 @@ describe("splitStreaming", () => {
 });
 
 describe("isSendKey", () => {
-  it("sends on plain Enter only", () => {
-    expect(
-      isSendKey({
-        key: "Enter",
-        shiftKey: false,
-        isComposing: false
-      })
-    ).toBe(true);
-    expect(
-      isSendKey({
-        key: "Enter",
-        shiftKey: true,
-        isComposing: false
-      })
-    ).toBe(false);
-    expect(
-      isSendKey({
-        key: "Enter",
-        shiftKey: false,
-        isComposing: true
-      })
-    ).toBe(false);
-    expect(
-      isSendKey({
-        key: "a",
-        shiftKey: false,
-        isComposing: false
-      })
-    ).toBe(false);
+  it.each([
+    ["Enter", false, false, true],
+    ["Enter", true, false, false],
+    ["Enter", false, true, false],
+    ["a", false, false, false]
+  ])("sends on plain Enter only: %s, shift %s, composing %s", (key, shiftKey, isComposing, isSent) => {
+    const isSending = isSendKey({
+      key,
+      shiftKey,
+      isComposing
+    });
+    expect(isSending).toBe(isSent);
   });
 });

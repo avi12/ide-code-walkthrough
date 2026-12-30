@@ -66,25 +66,16 @@ describe("drawDiagram", () => {
 });
 
 describe("opaqueColor", () => {
-  it("drops an alpha channel and refuses what is no hex colour", () => {
-    expect(
-      opaqueColor({
-        color: "#12345678",
-        fallback: "#000000"
-      })
-    ).toBe("#123456");
-    expect(
-      opaqueColor({
-        color: "#abcdef",
-        fallback: "#000000"
-      })
-    ).toBe("#abcdef");
-    expect(
-      opaqueColor({
-        color: "red",
-        fallback: "#000000"
-      })
-    ).toBe("#000000");
+  it.each([
+    ["#12345678", "#123456"],
+    ["#abcdef", "#abcdef"],
+    ["red", "#000000"]
+  ])("drops an alpha channel and refuses what is no hex colour: %s", (color, drawn) => {
+    const opaque = opaqueColor({
+      color,
+      fallback: "#000000"
+    });
+    expect(opaque).toBe(drawn);
   });
 });
 

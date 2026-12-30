@@ -3,70 +3,34 @@ import { describe, expect, it } from "vitest";
 import { selectedLines, selectionQuestion } from "./ask-prefill.ts";
 
 describe("ask prefill", () => {
-  it("counts lines from 1", () => {
-    expect(
-      selectedLines({
-        startLine: 0,
-        endLine: 0,
-        isEndAtLineStart: false
-      })
-    ).toEqual({
-      start: 1,
-      end: 1
+  it.each([
+    ["counts lines from 1", 0, 0, false, 1, 1],
+    ["counts lines from 1", 2, 5, false, 3, 6],
+    ["leaves out a line the selection only touches the start of", 2, 5, true, 3, 5],
+    ["keeps the one line of an empty selection at its start", 2, 2, true, 3, 3]
+  ])("%s: %i to %i", (_name, startLine, endLine, isEndAtLineStart, start, end) => {
+    const lines = selectedLines({
+      startLine,
+      endLine,
+      isEndAtLineStart
     });
-    expect(
-      selectedLines({
-        startLine: 2,
-        endLine: 5,
-        isEndAtLineStart: false
-      })
-    ).toEqual({
-      start: 3,
-      end: 6
+    expect(lines).toEqual({
+      start,
+      end
     });
   });
 
-  it("leaves out a line the selection only touches the start of", () => {
-    expect(
-      selectedLines({
-        startLine: 2,
-        endLine: 5,
-        isEndAtLineStart: true
-      })
-    ).toEqual({
-      start: 3,
-      end: 5
+  it.each([
+    [4, "How does this work? (src/a.ts, line 4)"],
+    [9, "How does this work? (src/a.ts, lines 4-9)"]
+  ])("words the question for lines 4 to %i", (end, question) => {
+    const asked = selectionQuestion({
+      file: "src/a.ts",
+      lines: {
+        start: 4,
+        end
+      }
     });
-    expect(
-      selectedLines({
-        startLine: 2,
-        endLine: 2,
-        isEndAtLineStart: true
-      })
-    ).toEqual({
-      start: 3,
-      end: 3
-    });
-  });
-
-  it("words the question for one line and for several", () => {
-    expect(
-      selectionQuestion({
-        file: "src/a.ts",
-        lines: {
-          start: 4,
-          end: 4
-        }
-      })
-    ).toBe("How does this work? (src/a.ts, line 4)");
-    expect(
-      selectionQuestion({
-        file: "src/a.ts",
-        lines: {
-          start: 4,
-          end: 9
-        }
-      })
-    ).toBe("How does this work? (src/a.ts, lines 4-9)");
+    expect(asked).toBe(question);
   });
 });

@@ -60,23 +60,12 @@ describe("parseAnswer", () => {
     expect(parsed.prose).toBe(text.trim());
   });
 
-  it("untagged or json fence with steps is accepted", () => {
-    expect(
-      parseAnswer(
-        answer({
-          block: `{"steps":[${step}]}`,
-          fence: "```"
-        })
-      ).walkthrough
-    ).toBeDefined();
-    expect(
-      parseAnswer(
-        answer({
-          block: `{"steps":[${step}]}`,
-          fence: "```json"
-        })
-      ).walkthrough
-    ).toBeDefined();
+  it.each(["```", "```json"])("a %s fence with steps is accepted", fence => {
+    const text = answer({
+      block: `{"steps":[${step}]}`,
+      fence
+    });
+    expect(parseAnswer(text).walkthrough).toBeDefined();
   });
 
   it("untagged fence without steps is ignored", () => {
@@ -168,7 +157,7 @@ describe("parseAnswer", () => {
     }
   });
 
-  it("the example in the prompt matches the schema", () => {
+  it("the example in the prompt parses with the parser", () => {
     const prompt = questionPrompt("How does it start?");
     const example = findFencedBlocks(splitLines(prompt)).filter(block => block.tag === BLOCK_TAG);
     expect(example.length).toBe(1);
@@ -273,11 +262,5 @@ describe("prompts", () => {
         step: undefined
       })
     ).not.toContain("replying about");
-  });
-
-  it("the example in the prompt parses with the parser", () => {
-    const prompt = questionPrompt("q");
-    const example = prompt.split("## Answer format")[1]?.split("Rules for the block")[0] ?? "";
-    expect(parseAnswer(example).walkthrough?.steps.length).toBe(1);
   });
 });
