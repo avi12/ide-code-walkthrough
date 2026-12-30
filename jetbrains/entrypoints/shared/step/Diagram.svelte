@@ -73,4 +73,8 @@
   .mono {
     font-family: monospace;
   }
+
+  .muted {
+    color: var(--muted);
+  }
 </style>
