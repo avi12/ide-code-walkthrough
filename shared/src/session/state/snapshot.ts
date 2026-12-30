@@ -40,49 +40,28 @@ export const EMPTY_SNAPSHOT: SessionSnapshot = {
   chatId: undefined
 };
 
-function stepsOf(place: { snapshot: SessionSnapshot; turn: TurnId }) {
-  return (walkthroughOf(place)?.steps ?? []) satisfies readonly WalkthroughStep[];
+/** The steps of the walkthrough the cursor is in. */
+function openSteps({ turns, cursor }: SessionSnapshot) {
+  const open = turns.find(turn => turn.id === cursor?.turn);
+  return (open?.walkthrough?.steps ?? []) satisfies readonly WalkthroughStep[];
 }
 
 export function currentStep(snapshot: SessionSnapshot) {
   const { cursor } = snapshot;
-  if (cursor === undefined) {
-    return undefined;
-  }
-
-  return stepsOf({
-    snapshot,
-    turn: cursor.turn
-  })[cursor.stepIndex];
+  return cursor === undefined ? undefined : openSteps(snapshot)[cursor.stepIndex];
 }
 
 export function stepCount(snapshot: SessionSnapshot) {
-  return snapshot.cursor === undefined
-    ? 0
-    : stepsOf({
-        snapshot,
-        turn: snapshot.cursor.turn
-      }).length;
+  return openSteps(snapshot).length;
 }
 
 /** The snapshot reading `target`, or unchanged when `target` names no step. */
 export function moveTo({ snapshot, target }: { snapshot: SessionSnapshot; target: StepCursor }) {
-  const isInRange =
-    Number.isInteger(target.stepIndex) &&
-    target.stepIndex >= 0 &&
-    target.stepIndex <
-      stepsOf({
-        snapshot,
-        turn: target.turn
-      }).length;
-  return (
-    isInRange
-      ? {
-          ...snapshot,
-          cursor: target
-        }
-      : snapshot
-  ) satisfies SessionSnapshot;
+  const moved = {
+    ...snapshot,
+    cursor: target
+  } satisfies SessionSnapshot;
+  return currentStep(moved) === undefined ? snapshot : moved;
 }
 
 export function moveBy({ snapshot, delta }: { snapshot: SessionSnapshot; delta: number }) {
@@ -223,9 +202,5 @@ export function cleared(snapshot: SessionSnapshot) {
 }
 
 export function nextTurnNumber(turns: readonly ChatTurn[]) {
-  let highest = -1;
-  for (const turn of turns) {
-    highest = Math.max(highest, turn.id);
-  }
-  return highest + 1;
+  return Math.max(-1, ...turns.map(turn => turn.id)) + 1;
 }

@@ -83,30 +83,28 @@ describe("snapshot reducer", () => {
   it("moves within range only", () => {
     expect(currentStep(base)?.title).toBe("one");
     expect(stepCount(base)).toBe(3);
+    const second = moveBy({
+      snapshot: base,
+      delta: 1
+    });
+    expect(second.cursor?.stepIndex).toBe(1);
+    const last = moveBy({
+      snapshot: second,
+      delta: 1
+    });
+    expect(last.cursor?.stepIndex).toBe(2);
     expect(
       moveBy({
-        snapshot: base,
+        snapshot: last,
         delta: 1
-      }).cursor?.stepIndex
-    ).toBe(1);
+      })
+    ).toBe(last);
     expect(
       moveBy({
         snapshot: base,
         delta: -1
       })
     ).toBe(base);
-    expect(
-      moveBy({
-        snapshot: moveBy({
-          snapshot: moveBy({
-            snapshot: base,
-            delta: 1
-          }),
-          delta: 1
-        }),
-        delta: 1
-      }).cursor?.stepIndex
-    ).toBe(2);
     expect(
       moveTo({
         snapshot: base,

@@ -3,6 +3,7 @@ import { startResumableRun } from "@/shared/src/agent/resume/resumable-run.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { parseAnswer, spliceSteps } from "@/shared/src/index.ts";
 import type {
+  AgentBackend,
   AgentChoice,
   AgentEvent,
   AgentId,
@@ -18,7 +19,6 @@ import { IDLE, walkthroughOf } from "@/shared/src/session/state/snapshot.ts";
 import type { SessionSnapshot } from "@/shared/src/session/state/snapshot.ts";
 import type { WalkthroughSettings } from "@/shared/src/settings/index.ts";
 
-import type { AgentDirectory } from "./agent-ports.ts";
 import { createRunRelay, isOwnRelay, isRunHandover, type RunRelay } from "./run-relay.ts";
 import type { RunHandover } from "./run-relay.ts";
 
@@ -28,7 +28,7 @@ export const AnswerTargetKind = {
 } as const;
 
 /** Where an answer goes instead of becoming a turn of its own. */
-export type AnswerTarget =
+type AnswerTarget =
   /** Replaces the steps of a walkthrough turn from `fromIndex` on; `isInPlace` leaves the user on their step. */
   | {
       readonly kind: typeof AnswerTargetKind.RELOAD;
@@ -58,10 +58,14 @@ export interface Answered {
     | undefined;
 }
 
-export interface ConversationDeps {
+interface ConversationDeps {
   readonly store: SessionStore;
   readonly projectRoot: string | undefined;
-  readonly directory: AgentDirectory;
+  /** Which agents are here and which one a prompt goes to. */
+  readonly directory: {
+    resolve(choice: AgentChoice): Promise<AgentBackend | undefined>;
+    offered(): Promise<readonly AgentId[]>;
+  };
   readonly settings: () => WalkthroughSettings;
   /** What questions about a step are asked with; absent means the same as the chat's. */
   readonly stepSettings?: () => WalkthroughSettings;
@@ -70,7 +74,14 @@ export interface ConversationDeps {
 }
 
 /** Runs the agent one prompt at a time and folds its events into the store. Only the newest run may write. */
-export function createAgentConversation(deps: ConversationDeps) {
+export function createAgentConversation({
+  store,
+  projectRoot,
+  directory,
+  settings,
+  stepSettings = settings,
+  onAnswered
+}: ConversationDeps) {
   let ownSessionId: SessionId | undefined;
   /** The agent that owns the session; undefined for a reopened chat, whose agent is the chosen one. */
   let sessionAgent: AgentId | undefined;
@@ -80,25 +91,26 @@ export function createAgentConversation(deps: ConversationDeps) {
   let activeRelay: RunRelay | undefined;
   let askedAt = 0;
 
+  /** Says why the agent cannot be asked, in its place. */
+  function refuse(text: string) {
+    store.addTurn({
+      role: Role.AGENT,
+      text
+    });
+  }
+
   async function send({ prompt, into }: { prompt: string; into?: AnswerTarget }) {
-    const { store, projectRoot, settings } = deps;
     if (projectRoot === undefined) {
-      store.addTurn({
-        role: Role.AGENT,
-        text: translate("no_folder")
-      });
+      refuse(translate("no_folder"));
       return;
     }
 
     const isAboutStep = into?.kind === AnswerTargetKind.THREAD;
-    const current = isAboutStep ? (deps.stepSettings ?? settings)() : settings();
+    const current = isAboutStep ? stepSettings() : settings();
     // A step's own agent answers it without becoming the chat's
-    const backend = isAboutStep ? await deps.directory.resolve(current.agent) : await resolveAgent(current.agent);
+    const backend = isAboutStep ? await directory.resolve(current.agent) : await resolveAgent(current.agent);
     if (backend === undefined) {
-      store.addTurn({
-        role: Role.AGENT,
-        text: translate("no_agent")
-      });
+      refuse(translate("no_agent"));
       return;
     }
 
@@ -111,7 +123,6 @@ export function createAgentConversation(deps: ConversationDeps) {
     }
 
     sessionAgent = backend.agent;
-    generation += 1;
     store.update(snapshot => ({
       ...snapshot,
       isBusy: true,
@@ -178,7 +189,7 @@ export function createAgentConversation(deps: ConversationDeps) {
 
   /** Works out which agent the next prompt goes to, so the chat can offer its models. */
   async function refreshAgent() {
-    await resolveAgent(deps.settings().agent);
+    await resolveAgent(settings().agent);
   }
 
   /** Continues an earlier chat's agent session (undefined starts a new one) on the next prompt. */
@@ -186,7 +197,6 @@ export function createAgentConversation(deps: ConversationDeps) {
     cancel();
     ownSessionId = sessionId;
     sessionAgent = undefined;
-    generation += 1;
   }
 
   function cancel() {
@@ -195,14 +205,7 @@ export function createAgentConversation(deps: ConversationDeps) {
     generation += 1;
   }
 
-  /** Forgets the conversation; the next prompt starts a new agent session. */
-  function forget() {
-    cancel();
-    ownSessionId = undefined;
-  }
-
   async function resolveAgent(choice: AgentChoice) {
-    const { directory, store } = deps;
     const [backend, offeredAgents] = await Promise.all([directory.resolve(choice), directory.offered()]);
     store.update(snapshot => ({
       ...snapshot,
@@ -223,11 +226,9 @@ export function createAgentConversation(deps: ConversationDeps) {
   }
 
   function onEvent(event: AgentEvent) {
-    const { store } = deps;
     switch (event.type) {
       case AgentEventType.SESSION:
         ownSessionId = event.sessionId;
-
         return;
       case AgentEventType.PROGRESS:
         store.update(snapshot => ({
@@ -245,17 +246,13 @@ export function createAgentConversation(deps: ConversationDeps) {
         finish(translate("agent_failed", event.message));
         return;
       case AgentEventType.FINISHED:
-        if (event.sessionId !== undefined) {
-          ownSessionId = event.sessionId;
-        }
-
+        ownSessionId = event.sessionId ?? ownSessionId;
         finish(event.text);
         return;
     }
   }
 
   function finish(agentText: string) {
-    const { store } = deps;
     activeRun = undefined;
     store.update(snapshot => ({
       ...snapshot,
@@ -308,8 +305,8 @@ export function createAgentConversation(deps: ConversationDeps) {
   }
 
   function reportAnswer(rewritten?: Answered["rewritten"]) {
-    deps.onAnswered({
-      snapshot: deps.store.current,
+    onAnswered({
+      snapshot: store.current,
       sessionId: ownSessionId,
       askedAt,
       rewritten
@@ -324,7 +321,6 @@ export function createAgentConversation(deps: ConversationDeps) {
     reload: Extract<AnswerTarget, { kind: typeof AnswerTargetKind.RELOAD }>;
     replacement: Walkthrough | null | undefined;
   }) {
-    const { store } = deps;
     const walkthrough = walkthroughOf({
       snapshot: store.current,
       turn: reload.turn
@@ -376,8 +372,7 @@ export function createAgentConversation(deps: ConversationDeps) {
     adopt,
     refreshAgent,
     resume,
-    cancel,
-    forget
+    cancel
   };
 }
 

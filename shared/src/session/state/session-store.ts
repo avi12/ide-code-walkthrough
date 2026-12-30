@@ -11,10 +11,10 @@ import {
 } from "./snapshot.ts";
 import type { SessionSnapshot } from "./snapshot.ts";
 
-export type SessionListener = (snapshot: SessionSnapshot) => void;
+type SessionListener = (snapshot: SessionSnapshot) => void;
 
 /** How the store mints ids; the extension supplies shared's brand constructors. */
-export interface SessionIds {
+interface SessionIds {
   turnId(value: number): TurnId | undefined;
   newChatId(): ChatId;
 }
@@ -38,9 +38,6 @@ export function createSessionStore(ids: SessionIds) {
     },
     subscribe(listener: SessionListener) {
       listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
     },
     update,
     addTurn({ role, text, walkthrough }: { role: Role; text: string; walkthrough?: Walkthrough | undefined }) {
