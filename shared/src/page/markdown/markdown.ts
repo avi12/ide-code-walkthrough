@@ -13,16 +13,12 @@ export const InlineKind = {
 
 export type Inline =
   | {
-      readonly kind: typeof InlineKind.TEXT;
+      readonly kind: typeof InlineKind.TEXT | typeof InlineKind.CODE;
       readonly text: string;
     }
   | {
       readonly kind: typeof InlineKind.STRONG | typeof InlineKind.EM | typeof InlineKind.DEL;
       readonly children: readonly Inline[];
-    }
-  | {
-      readonly kind: typeof InlineKind.CODE;
-      readonly text: string;
     }
   | {
       readonly kind: typeof InlineKind.LINK;

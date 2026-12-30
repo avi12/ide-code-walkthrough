@@ -41,13 +41,6 @@ function lookup({ locale, name }: { locale: string; name: string }) {
   return CATALOGS[resolveLocale(locale)][name] ?? CATALOGS[DEFAULT_LOCALE][name];
 }
 
-export interface I18n {
-  /** The text of a message with its substitutions in; "" for a key no catalog has. */
-  getMessage(name: MessageKey, substitutions?: Substitutions): string;
-  /** The plural form of `name` for `count`: `name_one`, `name_few`... falling back to `name_other`. */
-  getPluralMessage(options: { name: PluralBase; count: number }): string;
-}
-
 /** The `chrome.i18n`-shaped reader of the catalog for one UI locale. */
 export function createI18n({ locale }: { locale: string }) {
   function read({ name, substitutions }: { name: string; substitutions?: Substitutions | undefined }) {
@@ -64,12 +57,14 @@ export function createI18n({ locale }: { locale: string }) {
   }
 
   return {
-    getMessage: (name, substitutions?) =>
+    /** The text of a message with its substitutions in; "" for a key no catalog has. */
+    getMessage: (name: MessageKey, substitutions?: Substitutions) =>
       read({
         name,
         substitutions
       }),
-    getPluralMessage({ name, count }) {
+    /** The plural form of `name` for `count`: `name_one`, `name_few`... falling back to `name_other`. */
+    getPluralMessage({ name, count }: { name: PluralBase; count: number }) {
       const category = new Intl.PluralRules(locale).select(count);
       const hasForm =
         lookup({
@@ -81,5 +76,7 @@ export function createI18n({ locale }: { locale: string }) {
         substitutions: count
       });
     }
-  } satisfies I18n;
+  };
 }
+
+export type I18n = ReturnType<typeof createI18n>;

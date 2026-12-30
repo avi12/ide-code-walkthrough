@@ -35,19 +35,6 @@ const Mode = {
   STATUS: "status"
 } as const;
 
-type Mode = (typeof Mode)[keyof typeof Mode];
-
-/** Runs `bun` in a folder, with its output on this terminal; whether it succeeded. */
-function runBun({ folder, args }: { folder: string; args: string[] }) {
-  return (
-    spawnSync("bun", args, {
-      cwd: folder,
-      stdio: "inherit",
-      shell: true
-    }).status === 0
-  );
-}
-
 /** The workspace's `node_modules` entry for the framework. */
 function installedPathOf(framework: Framework) {
   return path.join(REPOSITORY, framework.workspace, "node_modules", framework.name);
@@ -93,21 +80,18 @@ function linkLocal() {
   });
 }
 
-/** Puts the npm releases from `bun.lock` back. */
+/** Puts the npm releases from `bun.lock` back, with bun's output on this terminal; whether it succeeded. */
 function installFromLock() {
-  return runBun({
-    folder: REPOSITORY,
-    args: ["install"]
+  const { status } = spawnSync("bun", ["install"], {
+    cwd: REPOSITORY,
+    stdio: "inherit",
+    shell: true
   });
+  return status === 0;
 }
 
-/** Reads the mode from the command line. */
-function readMode() {
-  const argument = process.argv[COMMAND_ARGUMENT] ?? Mode.STATUS;
-  return Object.values(Mode).find((mode): mode is Mode => mode === argument);
-}
-
-const mode = readMode();
+const argument = process.argv[COMMAND_ARGUMENT] ?? Mode.STATUS;
+const mode = Object.values(Mode).find(known => known === argument);
 if (mode === undefined) {
   console.error("Usage: bun shared/scripts/frameworks.ts local|npm|status");
   process.exitCode = 1;

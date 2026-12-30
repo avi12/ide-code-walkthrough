@@ -172,8 +172,8 @@ export function createStepPresenter<File extends EditorFile>(port: EditorPort<Fi
       })
       .catch(() => undefined);
 
-    const isScrollDue: boolean = focus !== undefined && !isSuperseded();
-    if (isScrollDue && focus !== undefined) {
+    const isScrollDue = focus !== undefined && !isSuperseded();
+    if (isScrollDue) {
       await port.scrollToTop({
         file,
         line: focus.startLine
