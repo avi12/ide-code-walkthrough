@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import type { KeyValueStore } from "@ide-code-walkthrough/shared/host/recents";
 
 import type { JsonObject } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
-import { readObject, withEntry } from "@/visualstudio/host/src/ports/json-entries.ts";
+import { readObject } from "@/visualstudio/host/src/ports/read-object.ts";
 
 const NAME_HEX_LENGTH = 16;
 
@@ -25,11 +25,10 @@ export function mementoFile(path: string) {
   return {
     get: key => values[key],
     update(key, value) {
-      values = withEntry({
-        values,
-        key,
-        value
-      });
+      values = {
+        ...values,
+        [key]: value
+      };
       const text = JSON.stringify(values);
       async function write() {
         await mkdir(dirname(path), { recursive: true });

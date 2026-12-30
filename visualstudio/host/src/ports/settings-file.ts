@@ -5,7 +5,7 @@ import { basename, dirname } from "node:path";
 import type { ConfigKey, ConfigReader, ConfigWriter } from "@ide-code-walkthrough/shared/settings";
 
 import type { JsonObject } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
-import { readObject, withEntry } from "@/visualstudio/host/src/ports/json-entries.ts";
+import { readObject } from "@/visualstudio/host/src/ports/read-object.ts";
 import type { Log } from "@/visualstudio/host/src/rpc/rpc-channel.ts";
 
 const INDENT = 2;
@@ -30,26 +30,18 @@ export function createSettingsFile({ path, log }: { path: string; log: Log }) {
     return isChanged;
   }
 
-  function write({ key, value }: { key: ConfigKey; value: unknown }) {
-    values = withEntry({
-      values: readObject(path) ?? values,
-      key,
-      value
-    });
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, JSON.stringify(values, null, INDENT) + "\n");
-  }
-
   return {
     reader: {
       get: (key: ConfigKey) => values[key]
     } satisfies ConfigReader,
     writer: {
       update(key, value) {
-        write({
-          key,
-          value
-        });
+        values = {
+          ...(readObject(path) ?? values),
+          [key]: value
+        };
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, JSON.stringify(values, null, INDENT) + "\n");
         return Promise.resolve();
       }
     } satisfies ConfigWriter,

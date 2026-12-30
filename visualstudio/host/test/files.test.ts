@@ -8,9 +8,11 @@ import { mementoFile, mementoPath } from "@/visualstudio/host/src/ports/memento-
 import { createSettingsFile } from "@/visualstudio/host/src/ports/settings-file.ts";
 
 let folder = "";
+let path = "";
 
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "walkthrough-host-"));
+  path = join(folder, "settings.json");
 });
 
 afterEach(() => {
@@ -20,17 +22,16 @@ afterEach(() => {
   });
 });
 
-function ignore() {
-  return undefined;
+function settingsFile() {
+  return createSettingsFile({
+    path,
+    log() {}
+  });
 }
 
 describe("SettingsFile", () => {
   it("reads a missing file as empty and writes keys without the prefix", async () => {
-    const path = join(folder, "settings.json");
-    const settings = createSettingsFile({
-      path,
-      log: ignore
-    });
+    const settings = settingsFile();
     expect(settings.reader.get("narration.voice")).toBeUndefined();
 
     await settings.writer.update("narration.voice", "en-US-AriaNeural");
@@ -41,22 +42,12 @@ describe("SettingsFile", () => {
   });
 
   it("reads the values already on disk", () => {
-    const path = join(folder, "settings.json");
     writeFileSync(path, '{"agent":"codex"}');
-    expect(
-      createSettingsFile({
-        path,
-        log: ignore
-      }).reader.get("agent")
-    ).toBe("codex");
+    expect(settingsFile().reader.get("agent")).toBe("codex");
   });
 
   it("tells when the file is edited from outside, and keeps the last good values through a broken edit", async () => {
-    const path = join(folder, "settings.json");
-    const settings = createSettingsFile({
-      path,
-      log: ignore
-    });
+    const settings = settingsFile();
     const onChange = vi.fn();
     settings.watch(onChange);
     writeFileSync(path, '{"agent":"gemini"}');
@@ -76,30 +67,30 @@ describe("SettingsFile", () => {
 
 describe("mementoFile", () => {
   it("names each root's file by the first 16 hex of its SHA-256", () => {
-    const path = mementoPath({
+    const appPath = mementoPath({
       folder,
       root: "C:/src/app"
     });
-    expect(path).toMatch(/[\\/][0-9a-f]{16}\.json$/);
+    expect(appPath).toMatch(/[\\/][0-9a-f]{16}\.json$/);
     expect(
       mementoPath({
         folder,
         root: "C:/src/other"
       })
-    ).not.toBe(path);
+    ).not.toBe(appPath);
   });
 
   it("writes every update through and reads it back in a new store", async () => {
-    const path = mementoPath({
+    const statePath = mementoPath({
       folder: join(folder, "state"),
       root: "C:/src/app"
     });
-    const store = mementoFile(path);
+    const store = mementoFile(statePath);
     await store.update("recents", [{ id: "a" }]);
     await store.update("gone", 1);
     await store.update("gone", undefined);
     expect(store.get("recents")).toEqual([{ id: "a" }]);
-    expect(mementoFile(path).get("recents")).toEqual([{ id: "a" }]);
-    expect(mementoFile(path).get("gone")).toBeUndefined();
+    expect(mementoFile(statePath).get("recents")).toEqual([{ id: "a" }]);
+    expect(mementoFile(statePath).get("gone")).toBeUndefined();
   });
 });
