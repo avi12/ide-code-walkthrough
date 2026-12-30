@@ -13,25 +13,11 @@
     model: ModelView;
     scope?: ChoiceScope;
   } = $props();
-  /** The key of the row that adds an agent; no agent's key lacks the space. */
-  const ADD_AGENT_KEY = "add-agent";
-  const MANAGE_MODELS_KEY = "manage-models";
-  type ActionMessage = typeof WalkthroughMessage.ADD_AGENT | typeof WalkthroughMessage.MANAGE_MODELS;
-  /** The codicon of each action row, as WebStorm's menu marks its add row. */
-  const ACTION_ICONS: ReadonlyMap<string, string> = new Map([
-    [ADD_AGENT_KEY, "add"],
-    [MANAGE_MODELS_KEY, "settings-gear"]
-  ]);
-  const ACTION_MESSAGES: ReadonlyMap<string, ActionMessage> = new Map<string, ActionMessage>([
-    [ADD_AGENT_KEY, WalkthroughMessage.ADD_AGENT],
-    [MANAGE_MODELS_KEY, WalkthroughMessage.MANAGE_MODELS]
-  ]);
-
   // Each agent heads its own models, with a row that leaves the choice to it; an agent with that row alone is a row
   const agentEntries = $derived(
     Object.values(Object.groupBy(model.options, option => option.agent)).map((options = []) => {
-      const agentName = options[0]?.agentName ?? "";
       const [only, ...others] = options;
+      const agentName = only?.agentName ?? "";
       return only && others.length === 0 && only.model === AGENT_DEFAULT_MODEL
         ? choiceOf({
           option: only,
@@ -48,28 +34,33 @@
     })
   );
 
-  /** The rows after the models, which open something instead of picking one. */
-  const actionRows = $derived([
-    ...(model.canManageModels
-      ? [
-        {
-          value: MANAGE_MODELS_KEY,
-          label: translate("picker_manage_models"),
-          isAction: true
-        }
-      ]
-      : []),
-    ...(model.canAddAgent
-      ? [
-        {
-          value: ADD_AGENT_KEY,
-          label: translate("picker_add_agent"),
-          isAction: true
-        }
-      ]
-      : [])
+  /** The rows after the models, which open something instead of picking one; no model's key lacks the space. */
+  const actions = $derived(
+    [
+      {
+        key: "manage-models",
+        isOffered: model.canManageModels,
+        label: translate("picker_manage_models"),
+        icon: "settings-gear",
+        message: WalkthroughMessage.MANAGE_MODELS
+      },
+      {
+        key: "add-agent",
+        isOffered: model.canAddAgent,
+        label: translate("picker_add_agent"),
+        icon: "add",
+        message: WalkthroughMessage.ADD_AGENT
+      }
+    ].filter(({ isOffered }) => isOffered)
+  );
+  const entries = $derived([
+    ...agentEntries,
+    ...actions.map(({ key, label }) => ({
+      value: key,
+      label,
+      isAction: true
+    }))
   ]);
-  const entries = $derived([...agentEntries, ...actionRows]);
 
   function choiceOf({ option, label }: { option: ModelOption; label: string }) {
     return {
@@ -85,10 +76,14 @@
     return model.options.find(option => modelOptionKey(option) === key);
   }
 
+  function actionOf(key: string) {
+    return actions.find(action => action.key === key);
+  }
+
   function choose(key: string) {
-    const action = ACTION_MESSAGES.get(key);
+    const action = actionOf(key);
     if (action) {
-      sendMessage(action);
+      sendMessage(action.message);
       return;
     }
 
@@ -121,9 +116,9 @@
 
 {#snippet optionIcon({ value }: Option)}
   {@const option = optionOf(value)}
-  {@const actionIcon = ACTION_ICONS.get(value)}
-  {#if actionIcon}
-    <ButtonIcon name={actionIcon} />
+  {@const action = actionOf(value)}
+  {#if action}
+    <ButtonIcon name={action.icon} />
   {:else if option}
     <ModelIcon badge={option.badge} logo={option.icon === undefined ? undefined : model.icons?.[option.icon]} />
   {/if}
