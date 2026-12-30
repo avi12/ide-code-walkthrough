@@ -77,6 +77,19 @@
   "picker_default_model": {
     "message": "Default model"
   },
+  "picker_default_effort": {
+    "message": "Default effort"
+  },
+  "picker_effort_level": {
+    "message": "$LEVEL$ effort",
+    "description": "The effort picker's button; the level is one of the effort_* words",
+    "placeholders": {
+      "level": {
+        "content": "$1",
+        "example": "High"
+      }
+    }
+  },
   "picker_manage_models": {
     "message": "Manage models…"
   },

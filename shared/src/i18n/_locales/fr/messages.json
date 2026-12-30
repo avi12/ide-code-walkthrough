@@ -77,6 +77,18 @@
   "picker_default_model": {
     "message": "Modèle par défaut"
   },
+  "picker_default_effort": {
+    "message": "Effort par défaut"
+  },
+  "picker_effort_level": {
+    "message": "Effort : $LEVEL$",
+    "placeholders": {
+      "level": {
+        "content": "$1",
+        "example": "High"
+      }
+    }
+  },
   "picker_manage_models": {
     "message": "Gérer les modèles…"
   },

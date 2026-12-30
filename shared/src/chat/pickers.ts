@@ -21,24 +21,26 @@ export function modelOptionLabel({ modelName, defaultName }: ModelOption) {
   return modelName || [translate("picker_default_model"), defaultName && `(${defaultName})`].filter(Boolean).join(" ");
 }
 
-const DEFAULT_LEVEL: EffortLevel = {
-  id: DEFAULT_EFFORT_ID,
-  label: "Default effort"
-};
+function defaultLevel() {
+  return {
+    id: DEFAULT_EFFORT_ID,
+    label: translate("picker_default_effort")
+  } satisfies EffortLevel;
+}
 
 /** Highest first, because the menu opens upward and the default then ends up beside the button. */
 export function effortMenuLevels(effort: EffortView) {
-  return [...effort.levels.toReversed(), DEFAULT_LEVEL] satisfies readonly EffortLevel[];
+  return [...effort.levels.toReversed(), defaultLevel()] satisfies readonly EffortLevel[];
 }
 
 export function currentEffortLevel(effort: EffortView) {
-  const current = effortMenuLevels(effort).find(level => level.id === effort.current) ?? DEFAULT_LEVEL;
+  const level = effort.levels.find(({ id }) => id === effort.current);
   return (
-    current.id === DEFAULT_EFFORT_ID
-      ? current
+    level === undefined
+      ? defaultLevel()
       : {
-          ...current,
-          label: `${current.label} effort`
+          ...level,
+          label: translate("picker_effort_level", level.label)
         }
   ) satisfies EffortLevel;
 }

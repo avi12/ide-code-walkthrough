@@ -77,6 +77,18 @@
   "picker_default_model": {
     "message": "מודל ברירת מחדל"
   },
+  "picker_default_effort": {
+    "message": "מאמץ ברירת מחדל"
+  },
+  "picker_effort_level": {
+    "message": "מאמץ $LEVEL$",
+    "placeholders": {
+      "level": {
+        "content": "$1",
+        "example": "High"
+      }
+    }
+  },
   "picker_manage_models": {
     "message": "ניהול מודלים…"
   },
