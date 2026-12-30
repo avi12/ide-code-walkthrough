@@ -6,7 +6,7 @@ The Visual Studio extension has two halves:
   Studio: the two tool windows (Chat, Step) hosting WebView2, the commands and their keys, the editor (opening a file,
   lighting lines, the selection), the theme, secrets (DPAPI) and the dialogs.
 - `visualstudio/host/` - the TypeScript host, compiled with `bun build --compile` to `CodeWalkthroughHost.exe` and
-  shipped inside the VSIX. It runs the very same `CoreHost` as VS Code (`vscode/utils/host/core-host.ts`) behind a
+  shipped inside the VSIX. It runs the very same `CoreHost` as VS Code (`shared/src/host/core-host.ts`) behind a
   `HostPorts` built from the messages below. Everything that is not Visual Studio (agents, walkthrough logic,
   narration, PADE, recents, settings) lives here and is shared with VS Code.
 
