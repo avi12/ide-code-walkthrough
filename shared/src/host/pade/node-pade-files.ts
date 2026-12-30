@@ -1,4 +1,5 @@
-import { open, readdir, readFile, stat } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
 import { epochMillis } from "@/shared/src/node/index.ts";
@@ -6,9 +7,24 @@ import type { PadeFileSystem } from "@/shared/src/node/index.ts";
 
 const MAXIMUM_SMALL_FILE_BYTES = 64 * 1024;
 /** A Codex `session_meta` line carries the whole base prompt; past this it is not a rollout worth reading. */
-const MAXIMUM_FIRST_LINE_CHARACTERS = 1024 * 1024;
-const READ_CHUNK_BYTES = 16 * 1024;
+const MAXIMUM_FIRST_LINE_BYTES = 1024 * 1024;
+const LINE_FEED = 0x0a;
 const JSON_EXTENSION = ".json";
+
+async function firstLine(file: string) {
+  const parts: Buffer[] = [];
+  let total = 0;
+  for await (const chunk of createReadStream(file, { end: MAXIMUM_FIRST_LINE_BYTES - 1 })) {
+    const lineEnd = chunk.indexOf(LINE_FEED);
+    if (lineEnd >= 0) {
+      return Buffer.concat([...parts, chunk.subarray(0, lineEnd)]).toString("utf8");
+    }
+
+    parts.push(chunk);
+    total += chunk.length;
+  }
+  return total < MAXIMUM_FIRST_LINE_BYTES ? Buffer.concat(parts).toString("utf8") : undefined;
+}
 
 async function orUndefined<T>(read: () => Promise<T>) {
   try {
@@ -33,38 +49,11 @@ export const nodePadeFiles: PadeFileSystem = {
     return isSmall ? orUndefined(() => readFile(file, "utf8")) : undefined;
   },
   async firstLine(file) {
-    const handle = await orUndefined(() => open(file, "r"));
-    if (handle === undefined) {
-      return undefined;
-    }
-
-    try {
-      const buffer = Buffer.alloc(READ_CHUNK_BYTES);
-      const chunks: Buffer[] = [];
-      let total = 0;
-      while (total < MAXIMUM_FIRST_LINE_CHARACTERS) {
-        const { bytesRead } = await handle.read(buffer, 0, READ_CHUNK_BYTES, null);
-        const chunk = Buffer.from(buffer.subarray(0, bytesRead));
-        const lineEnd = chunk.indexOf(0x0a);
-        const isReadDone = bytesRead === 0 || lineEnd >= 0;
-        if (isReadDone) {
-          chunks.push(lineEnd >= 0 ? chunk.subarray(0, lineEnd) : chunk);
-          const line = Buffer.concat(chunks).toString("utf8");
-          return line === "" ? undefined : line;
-        }
-
-        chunks.push(chunk);
-        total += bytesRead;
-      }
-      return undefined;
-    } catch {
-      return undefined;
-    } finally {
-      await handle.close();
-    }
+    const line = await orUndefined(() => firstLine(file));
+    return line === "" ? undefined : line;
   },
   async modifiedAt(file) {
     const info = await orUndefined(() => stat(file));
-    return epochMillis(info === undefined ? 0 : info.mtimeMs);
+    return epochMillis(info?.mtimeMs ?? 0);
   }
 };

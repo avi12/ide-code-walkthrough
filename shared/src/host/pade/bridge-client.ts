@@ -39,76 +39,32 @@ async function open({ endpoint, isWindows }: { endpoint: PadeEndpoint; isWindows
   }
 }
 
+async function* linesOf(socket: net.Socket) {
+  const splitter = createLineSplitter();
+  for await (const chunk of socket) {
+    yield* splitter.push(chunk);
+  }
+}
+
 /** Lines in, lines out, over one socket. A line past the cap or a socket error ends the read with a rejection. */
 function connectionOf(socket: net.Socket) {
-  const splitter = createLineSplitter();
-  const lines: string[] = [];
-  let waiting:
-    | {
-        resolve: (line: string | undefined) => void;
-        reject: (error: Error) => void;
-      }
-    | undefined;
-  let isEnded = false;
-  let failure: Error | undefined;
-
-  function settle() {
-    if (waiting === undefined) {
-      return;
-    }
-
-    const next = lines.shift();
-    if (next !== undefined) {
-      waiting.resolve(next);
-    } else if (failure !== undefined) {
-      waiting.reject(failure);
-    } else if (isEnded) {
-      waiting.resolve(undefined);
-    } else {
-      return;
-    }
-
-    waiting = undefined;
-  }
-
-  socket.on("data", (chunk: Buffer) => {
-    try {
-      lines.push(...splitter.push(chunk));
-    } catch (error) {
-      failure = error instanceof Error ? error : new Error("PADE sent an unreadable line");
-    }
-    settle();
-  });
-  function onEnd() {
-    isEnded = true;
-    settle();
-  }
-  socket.on("end", onEnd);
-  socket.on("close", onEnd);
-  socket.on("error", error => {
-    failure = error;
-    settle();
-  });
-
+  const lines = linesOf(socket);
   return {
     write: text =>
       new Promise((resolve, reject) => {
         socket.write(text, "utf8", error => {
-          if (error === null || error === undefined) {
-            resolve();
-          } else {
+          if (error) {
             reject(error);
+            return;
           }
+
+          resolve();
         });
       }),
-    readLine: () =>
-      new Promise((resolve, reject) => {
-        waiting = {
-          resolve,
-          reject
-        };
-        settle();
-      })
+    async readLine() {
+      const { value } = await lines.next();
+      return value ?? undefined;
+    }
   } satisfies BridgeConnection;
 }
 

@@ -5,7 +5,8 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { brand } from "@/shared/src/brand.ts";
-import { closedSessionNote, createPadeChangeLink } from "@/shared/src/host/pade/pade-changes.ts";
+import { createPadeChangeLink } from "@/shared/src/host/pade/pade-changes.ts";
+import { translate } from "@/shared/src/i18n/index.ts";
 import type { LineNumber, ProjectPath, SessionId, WalkthroughStep } from "@/shared/src/index.ts";
 import { padeEndpoint, padeSessionId, PadeToken } from "@/shared/src/node/index.ts";
 import type { BridgeLink, PadeLink, PadeReplyOutcome, ResumeLink } from "@/shared/src/node/index.ts";
@@ -100,7 +101,7 @@ describe("PADE change requests", () => {
     await request();
 
     expect(sent).toEqual([]);
-    expect(recorded.at(-1)).toBe(`agent:${closedSessionNote()}`);
+    expect(recorded.at(-1)).toBe(`agent:${translate("pade_closed")}`);
     expect(changes.status()).toBe("found");
   });
 

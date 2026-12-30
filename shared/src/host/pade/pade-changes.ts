@@ -6,11 +6,7 @@ import type { BridgeLink, PadeLink, PadeReplyOutcome } from "@/shared/src/node/i
 import { PadeLinkKind, PadeReplyOutcomeKind } from "@/shared/src/node/pade/types.ts";
 import { PadeStatus } from "@/shared/src/protocol/index.ts";
 
-export function closedSessionNote() {
-  return translate("pade_closed");
-}
-
-export interface PadeChangePorts {
+interface PadeChangePorts {
   detect(): Promise<PadeLink | undefined>;
   send(link: BridgeLink, text: string): Promise<PadeReplyOutcome>;
   /** Reports each time PADE offers or withdraws a session; returns how to stop. */
@@ -25,7 +21,7 @@ function outcomeNote(outcome: PadeReplyOutcome) {
     case PadeReplyOutcomeKind.DELIVERED:
       return translate("pade_sent");
     case PadeReplyOutcomeKind.SESSION_GONE:
-      return closedSessionNote();
+      return translate("pade_closed");
     case PadeReplyOutcomeKind.FAILED:
       return translate("pade_unreachable", outcome.message);
   }
@@ -78,9 +74,7 @@ export function createPadeChangeLink(ports: PadeChangePorts) {
   });
 
   return {
-    dispose() {
-      stopWatching();
-    },
+    dispose: stopWatching,
     status,
     /** The PADE session's agent, model and effort, until the user picks their own. */
     inherited() {
@@ -121,7 +115,7 @@ export function createPadeChangeLink(ports: PadeChangePorts) {
       if (link?.kind !== PadeLinkKind.BRIDGE) {
         record({
           role: Role.AGENT,
-          text: link === undefined ? translate("pade_no_session") : closedSessionNote()
+          text: translate(link === undefined ? "pade_no_session" : "pade_closed")
         });
         return;
       }
