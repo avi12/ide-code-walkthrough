@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
-import { Dispatcher } from "@/visualstudio/host/src/host/dispatcher.ts";
+import { createDispatcher } from "@/visualstudio/host/src/host/dispatcher.ts";
 import { createSettingsFile } from "@/visualstudio/host/src/ports/settings-file.ts";
 import { RpcChannel } from "@/visualstudio/host/src/rpc/rpc-channel.ts";
 
@@ -19,10 +19,8 @@ function appData(variable: "APPDATA" | "LOCALAPPDATA") {
 }
 
 const channel = new RpcChannel({
-  sink: {
-    write(line) {
-      process.stdout.write(line);
-    }
+  writeLine(line) {
+    process.stdout.write(line);
   },
   log
 });
@@ -41,7 +39,7 @@ async function exit() {
   leave();
 }
 
-const dispatcher = new Dispatcher({
+const dispatcher = createDispatcher({
   channel,
   locations: {
     settings: createSettingsFile({

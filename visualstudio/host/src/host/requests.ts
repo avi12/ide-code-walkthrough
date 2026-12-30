@@ -6,32 +6,8 @@ import { voicePicker } from "@/visualstudio/host/src/host/voice-picker.ts";
 import { INCOMING_REQUESTS, textParam } from "@/visualstudio/host/src/rpc/protocol.ts";
 import type { IncomingRequest } from "@/visualstudio/host/src/rpc/protocol.ts";
 
-/** `value`, or a failure of the request when the params did not hold it. */
-function required<Value>({ value, method }: { value: Value | undefined; method: IncomingRequest }) {
-  if (value === undefined) {
-    throw new Error(`Invalid params for ${method}`);
-  }
-
-  return value;
-}
-
-function filledText({ params, name }: { params: JsonObject; name: string }) {
-  const text = textParam({
-    params,
-    name
-  });
-  return text === undefined || text.trim() === "" ? undefined : text;
-}
-
-function providerOf({ params, method }: { params: JsonObject; method: IncomingRequest }) {
-  const id = textParam({
-    params,
-    name: "provider"
-  });
-  return required({
-    value: apiProviderById(id ?? ""),
-    method
-  });
+function filledText(text: string) {
+  return text.trim() === "" ? undefined : text;
 }
 
 /** Every extension-to-host request of `visualstudio/PROTOCOL.md`, applied to the `CoreHost` of the open solution. */
@@ -44,67 +20,67 @@ export async function answerRequest({
   method: IncomingRequest;
   params: JsonObject;
 }) {
+  /** What `parse` reads in the param `name`; the request fails when that is nothing. */
+  function required<Value>({ name, parse }: { name: string; parse: (text: string) => Value | undefined }) {
+    const text = textParam({
+      params,
+      name
+    });
+    const value = parse(text ?? "");
+    if (value === undefined) {
+      throw new Error(`Invalid params for ${method}`);
+    }
+
+    return value;
+  }
+
+  function provider() {
+    return required({
+      name: "provider",
+      parse: apiProviderById
+    });
+  }
+
   switch (method) {
     case INCOMING_REQUESTS.API_PROVIDERS:
       return KEY_PROVIDERS.map(({ id, displayName }) => ({
         id,
         displayName
       }));
-    case INCOMING_REQUESTS.API_KEY_SET: {
-      const provider = providerOf({
-        params,
-        method
-      });
-      const key = required({
-        value: filledText({
-          params,
-          name: "key"
-        }),
-        method
-      });
+    case INCOMING_REQUESTS.API_KEY_SET:
       await host.apiKeys.set({
-        provider,
-        key
+        provider: provider(),
+        key: required({
+          name: "key",
+          parse: filledText
+        })
       });
       await host.refreshAgents();
       return null;
-    }
-    case INCOMING_REQUESTS.API_KEY_CLEAR: {
-      const provider = providerOf({
-        params,
-        method
-      });
-      await host.apiKeys.clear(provider);
+    case INCOMING_REQUESTS.API_KEY_CLEAR:
+      await host.apiKeys.clear(provider());
       await host.refreshAgents();
       return null;
-    }
     case INCOMING_REQUESTS.VOICES:
       return voicePicker({
         listing: await host.narrationVoices(),
         current: host.settings().narration.voice
       });
-    case INCOMING_REQUESTS.VOICE_CHOOSE: {
-      const name = textParam({
-        params,
-        name: "voice"
-      });
-      const voice = required({
-        value: voiceName(name),
-        method
-      });
-      await host.chooseVoice(voice);
+    case INCOMING_REQUESTS.VOICE_CHOOSE:
+      await host.chooseVoice(
+        required({
+          name: "voice",
+          parse: voiceName
+        })
+      );
       return null;
-    }
-    case INCOMING_REQUESTS.REPLY_TO_STEP: {
-      const text = required({
-        value: filledText({
-          params,
-          name: "text"
-        }),
-        method
-      });
-      await host.session.reply(text);
+    case INCOMING_REQUESTS.REPLY_TO_STEP:
+      await host.session.reply(
+        required({
+          name: "text",
+          parse: filledText
+        })
+      );
       return null;
-    }
   }
 }

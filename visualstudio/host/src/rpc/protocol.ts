@@ -1,6 +1,6 @@
+// The methods of `visualstudio/PROTOCOL.md` and the checks on what the extension sends
 import type { LineSpan } from "@ide-code-walkthrough/shared/editor";
 
-// The methods of `visualstudio/PROTOCOL.md` and the checks on what the extension sends
 import type { JsonObject } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 
 /** Extension to host notifications. */
@@ -13,7 +13,6 @@ export const INCOMING_NOTIFICATIONS = {
   COMMAND: "command",
   SHUTDOWN: "shutdown"
 } as const;
-export type IncomingNotification = (typeof INCOMING_NOTIFICATIONS)[keyof typeof INCOMING_NOTIFICATIONS];
 
 /** Extension to host requests. */
 export const INCOMING_REQUESTS = {
@@ -51,10 +50,6 @@ export interface EditorShow {
   readonly file: string;
   readonly step: LineSpan | null;
   readonly focus: LineSpan | null;
-}
-
-export function isIncomingNotification(method: string): method is IncomingNotification {
-  return Object.values(INCOMING_NOTIFICATIONS).some(known => known === method);
 }
 
 export function isIncomingRequest(method: string): method is IncomingRequest {

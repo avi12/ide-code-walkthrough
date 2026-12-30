@@ -6,7 +6,7 @@ interface CommandTarget {
 }
 
 /** The `CommandName`s of `visualstudio/PROTOCOL.md` and what each runs. */
-const COMMANDS = new Map<unknown, (target: CommandTarget) => unknown>([
+export const COMMANDS = new Map<unknown, (target: CommandTarget) => unknown>([
   ["next", ({ host }) => host.next()],
   ["previous", ({ host }) => host.previous()],
   ["cancel", ({ host }) => host.cancel()],
@@ -17,8 +17,3 @@ const COMMANDS = new Map<unknown, (target: CommandTarget) => unknown>([
   ["refreshAgents", ({ host }) => host.refreshAgents()],
   ["clearRecents", ({ host }) => host.clearRecents()]
 ]);
-
-/** What the command called `name` runs; undefined when there is none. */
-export function commandOf(name: unknown) {
-  return COMMANDS.get(name);
-}

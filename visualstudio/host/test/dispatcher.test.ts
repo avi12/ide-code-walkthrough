@@ -7,13 +7,13 @@ import { fakeNarration, holdingBackend, registryFor } from "@ide-code-walkthroug
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { isRecord } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
-import { Dispatcher } from "@/visualstudio/host/src/host/dispatcher.ts";
+import { createDispatcher } from "@/visualstudio/host/src/host/dispatcher.ts";
 import { createSettingsFile } from "@/visualstudio/host/src/ports/settings-file.ts";
 import { RpcChannel } from "@/visualstudio/host/src/rpc/rpc-channel.ts";
 
 let folder = "";
 let written: unknown[] = [];
-let dispatcher: Dispatcher | undefined;
+let dispatcher: ReturnType<typeof createDispatcher> | undefined;
 let channel: RpcChannel | undefined;
 const exit = vi.fn();
 
@@ -48,25 +48,23 @@ beforeEach(() => {
   written = [];
   exit.mockClear();
   channel = new RpcChannel({
-    sink: {
-      write(line) {
-        const message: unknown = JSON.parse(line);
-        written.push(message);
-        // Visual Studio holds no secrets here: every secrets request is answered with null
-        const isRequest = isRecord(message) && typeof message.id === "number" && typeof message.method === "string";
-        if (isRequest) {
-          queueMicrotask(() => {
-            send({
-              id: message.id,
-              result: null
-            });
+    writeLine(line) {
+      const message: unknown = JSON.parse(line);
+      written.push(message);
+      // Visual Studio holds no secrets here: every secrets request is answered with null
+      const isRequest = isRecord(message) && typeof message.id === "number" && typeof message.method === "string";
+      if (isRequest) {
+        queueMicrotask(() => {
+          send({
+            id: message.id,
+            result: null
           });
-        }
+        });
       }
     },
     log: ignore
   });
-  dispatcher = new Dispatcher({
+  dispatcher = createDispatcher({
     channel,
     locations: {
       settings: createSettingsFile({
@@ -101,7 +99,7 @@ afterEach(() => {
   });
 });
 
-describe("Dispatcher", () => {
+describe("createDispatcher", () => {
   it("builds a host on start and routes a page's ready to it", async () => {
     expect(dispatcher?.host).toBeDefined();
     send({

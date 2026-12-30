@@ -9,10 +9,8 @@ function channelWith(handler: MessageHandler) {
   const written: string[] = [];
   const logged: string[] = [];
   const channel = new RpcChannel({
-    sink: {
-      write(line) {
-        written.push(line);
-      }
+    writeLine(line) {
+      written.push(line);
     },
     log(message) {
       logged.push(message);
