@@ -60,7 +60,7 @@ export type ChatGptAnswer =
 export interface ChatGptRequest {
   /** Absent when only the voices are wanted. */
   readonly text?: string;
-  /** The voice to set in the account first; absent to leave the account as it is. */
+  /** The voice to set in the account first, if ChatGPT still has it; absent to leave the account as it is. */
   readonly voice?: ServerVoiceId;
 }
 
@@ -119,7 +119,8 @@ async function askAccepted({ session, text, voice }: ChatGptRequest & { session:
     }
   });
   const { selected, voices } = voiceListSchema.parse(await list.json());
-  const accountVoice = voice ?? selected;
+  // One that ChatGPT dropped since it was picked gives way to the account's own, and nothing is set
+  const accountVoice = voices.find(listed => listed.voice === voice)?.voice ?? selected;
   if (accountVoice !== selected) {
     const query = new URLSearchParams({
       feature: "voice_name",

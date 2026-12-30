@@ -89,6 +89,17 @@ describe("asking ChatGPT over HTTPS", () => {
     expect(namesOf(unnamed.asked).some(name => name.startsWith("PATCH"))).toBe(false);
   });
 
+  it("reads in the account's own voice when the picked one is gone, and sets nothing", async () => {
+    const { session, asked } = chatGpt();
+    const answer = await askChatGpt({
+      session,
+      text: "Hi",
+      voice: serverVoiceIdSchema.parse("retired")
+    });
+    expect(namesOf(asked).slice(2)).toEqual(["POST /backend-api/read-aloud/synthesize?format=mp3"]);
+    expect(answer).toMatchObject({ accountVoice: "cove" });
+  });
+
   it("drops a sign-in that is no longer good, and keeps it when only the request failed", async () => {
     const ended = chatGpt({
       access: {}

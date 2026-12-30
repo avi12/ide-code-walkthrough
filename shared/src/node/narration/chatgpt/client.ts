@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import { decodeMp3 } from "@/shared/src/audio/index.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
@@ -25,13 +27,12 @@ export function createChatGptClient({
   /** The seam tests fake. */
   ask?: (request: ChatGptRequest) => Promise<ChatGptAnswer>;
 } = {}) {
-  /** The pickers show the account's voice from the kept list, and it may have been changed since: here, or in ChatGPT. */
-  async function keepAccountVoice(answer: Parameters<typeof chatGptVoicesFrom>[0]) {
-    const kept = await voices.load();
-    const known = kept?.find(({ isAccountVoice = false }) => isAccountVoice)?.serverId;
-    const changed = known === answer.accountVoice ? undefined : chatGptVoicesFrom(answer);
-    if (changed !== undefined) {
-      await voices.keep(changed);
+  /** The pickers show the kept list, and it may have changed since: the account's voice, or the voices ChatGPT has. */
+  async function keepCurrent(answer: Parameters<typeof chatGptVoicesFrom>[0]) {
+    const current = chatGptVoicesFrom(answer);
+    const isChanged = current !== undefined && !isDeepStrictEqual(current, await voices.load());
+    if (isChanged) {
+      await voices.keep(current);
     }
   }
 
@@ -54,9 +55,7 @@ export function createChatGptClient({
         return failed(answer.reason);
       }
 
-      await keepAccountVoice(answer).catch((error: unknown) =>
-        console.warn("ChatGPT's voices could not be kept", error)
-      );
+      await keepCurrent(answer).catch((error: unknown) => console.warn("ChatGPT's voices could not be kept", error));
       return spokenWav({
         clip: await decodeMp3(answer.audio ?? new Uint8Array()),
         text

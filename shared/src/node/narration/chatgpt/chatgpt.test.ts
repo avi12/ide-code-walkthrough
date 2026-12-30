@@ -120,6 +120,24 @@ describe("ChatGPT's voices", () => {
     }
   });
 
+  it("stops listing a voice that ChatGPT no longer has", async () => {
+    const voices = storeWith(SIGNED_IN);
+    await clientWith({
+      voices,
+      answer: {
+        kind: "answered",
+        voices: [COVE],
+        accountVoice: COVE.voice,
+        audio: base64ToBytes(TONE_MP3_BASE64)
+      }
+    }).synthesize({
+      text: "Hello",
+      voice: brand<VoiceName>("chatgpt-glimmer")
+    });
+    const kept = await voices.load();
+    expect(kept?.map(({ displayName }) => displayName)).toEqual(["Cove"]);
+  });
+
   it("says to sign in before and after a sign-in is there, and why a text failed", async () => {
     const signedOut = {
       kind: "failed",
