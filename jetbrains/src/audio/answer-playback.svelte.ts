@@ -5,7 +5,7 @@ import type { SendToHost } from "@ide-code-walkthrough/shared/page/step-session.
 import type { AnswerNarrationFailedView, AnswerNarrationView } from "@ide-code-walkthrough/shared/protocol";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 
-import { type ClipFailureHandler, createNativeClip } from "@/jetbrains/src/audio/native-clip.ts";
+import { createNativeClip } from "@/jetbrains/src/audio/native-clip.ts";
 import { ClipEventName } from "@/shared/src/page/clip-audio.ts";
 
 /** What a turn's listen button shows. */
@@ -22,11 +22,9 @@ export class AnswerPlayback {
   readonly #clips = new SvelteMap<TurnId, ClipAudio>();
   readonly #playing = new SvelteSet<TurnId>();
   readonly #send: SendToHost;
-  readonly #onFailure: ClipFailureHandler;
 
-  constructor({ send, onFailure }: { send: SendToHost; onFailure: ClipFailureHandler }) {
+  constructor(send: SendToHost) {
     this.#send = send;
-    this.#onFailure = onFailure;
   }
 
   get states() {
@@ -91,10 +89,7 @@ export class AnswerPlayback {
       return;
     }
 
-    const clip = createNativeClip({
-      clip: encoded,
-      onFailure: this.#onFailure
-    });
+    const clip = createNativeClip(encoded);
     clip.addEventListener(ClipEventName.PLAY, () => this.#playing.add(turn));
     clip.addEventListener(ClipEventName.PAUSE, () => this.#playing.delete(turn));
     clip.addEventListener(ClipEventName.ENDED, () => this.#playing.delete(turn));

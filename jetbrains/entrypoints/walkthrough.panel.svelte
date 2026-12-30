@@ -11,7 +11,7 @@
 <script lang="ts">
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { Label, Panel } from "intellij-svelte/components";
-  import type { Running } from "#core";
+  import type { Running } from "@/jetbrains/src/walkthrough.ts";
 
   import Chat from "@/jetbrains/entrypoints/shared/chat/Chat.svelte";
   import { walkthrough } from "@/jetbrains/entrypoints/shared/walkthrough.ts";

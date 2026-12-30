@@ -78,7 +78,7 @@ describe("a step session on the IDE's speakers", () => {
     const sent: unknown[] = [];
     const session = new StepSession({
       send: message => sent.push(message),
-      clipHost: nativeClipHost(vi.fn())
+      clipHost: nativeClipHost()
     });
     session.receive({
       type: "step",

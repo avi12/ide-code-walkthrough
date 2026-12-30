@@ -1,8 +1,8 @@
 <script lang="ts">
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { CheckBox, Panel } from "intellij-svelte/components";
-  import { CONFIG_KEYS, MicMode } from "#core";
-  import type { FormValues, SaveSetting } from "#core";
+  import { CONFIG_KEYS, MicMode } from "@ide-code-walkthrough/shared/settings";
+  import type { FormValues, SaveSetting } from "@/jetbrains/src/settings/settings-form.ts";
 
   import SectionHeader from "@/jetbrains/entrypoints/shared/settings/SectionHeader.svelte";
 

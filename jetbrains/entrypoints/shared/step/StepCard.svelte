@@ -3,9 +3,8 @@
   import { WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
   import { HtmlPane, Panel, ScrollPane } from "intellij-svelte/components";
   import { onDestroy, untrack } from "svelte";
-  import type { StepEmbedProps } from "#core";
+  import type { StepEmbedProps } from "@/jetbrains/src/ide/editor-calls.ts";
   import type { WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
-  import { reportClipFailure } from "@/jetbrains/src/audio/audio-notices.ts";
   import { nativeClipHost } from "@/jetbrains/src/audio/native-clip.ts";
   import { subtitlesHtml, textHtml } from "@/jetbrains/src/view/html.ts";
   import { shownSteps } from "@/jetbrains/src/view/memory/swap-memory.ts";
@@ -50,7 +49,7 @@
   // The narration plays on the IDE's own speakers; the session is the same one the VS Code page runs
   const session = new StepSession({
     send,
-    clipHost: nativeClipHost(reportClipFailure),
+    clipHost: nativeClipHost(),
     // A card swapped in for this one does not read the same step aloud again
     shownKey: untrack(() => step?.key)
   });

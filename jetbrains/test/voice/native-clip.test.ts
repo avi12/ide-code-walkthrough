@@ -12,6 +12,8 @@ import {
 
 vi.mock("intellij-svelte/audio", () => audioModule);
 vi.mock("@/jetbrains/src/config/plugin-settings.ts", () => settingsModule);
+const reportClipFailure = vi.hoisted(() => vi.fn());
+vi.mock("@/jetbrains/src/audio/audio-notices.ts", () => ({ reportClipFailure }));
 
 const { createNativeClip, nativeClipHost } = await import("@/jetbrains/src/audio/native-clip.ts");
 
@@ -26,16 +28,18 @@ beforeEach(() => {
   fakeSettings.choose({});
 });
 
+async function playedClip() {
+  const clip = createNativeClip({ audio: TONE_AUDIO });
+  await clip.play();
+  return {
+    clip,
+    player: FakePlayer.instances[0]
+  };
+}
+
 describe("createNativeClip", () => {
   it("decodes the MP3 to PCM and hands it to the player before it plays", async () => {
-    const clip = createNativeClip({
-      clip: {
-        audio: TONE_AUDIO
-      },
-      onFailure: vi.fn()
-    });
-    await clip.play();
-    const [player] = FakePlayer.instances;
+    const { clip, player } = await playedClip();
     expect(player?.loaded).toMatchObject({
       sampleRate: 24_000,
       channels: 1
@@ -45,14 +49,7 @@ describe("createNativeClip", () => {
   });
 
   it("follows the player's clock, pausing and the end", async () => {
-    const clip = createNativeClip({
-      clip: {
-        audio: TONE_AUDIO
-      },
-      onFailure: vi.fn()
-    });
-    await clip.play();
-    const [player] = FakePlayer.instances;
+    const { clip, player } = await playedClip();
     const heard: string[] = [];
     clip.addEventListener("pause", () => heard.push("pause"));
     clip.addEventListener("ended", () => heard.push("ended"));
@@ -71,33 +68,13 @@ describe("createNativeClip", () => {
   });
 
   it("reports a clip that cannot be decoded, and its play rejects", async () => {
-    const onFailure = vi.fn();
-    const clip = createNativeClip({
-      clip: {
-        audio: btoa("not audio")
-      },
-      onFailure
-    });
+    const clip = createNativeClip({ audio: btoa("not audio") });
     await expect(clip.play()).rejects.toThrow();
-    expect(onFailure).toHaveBeenCalledOnce();
+    expect(reportClipFailure).toHaveBeenCalledOnce();
   });
 });
 
 describe("the audio output", () => {
-  async function playedClip() {
-    const clip = createNativeClip({
-      clip: {
-        audio: TONE_AUDIO
-      },
-      onFailure: vi.fn()
-    });
-    await clip.play();
-    return {
-      clip,
-      player: FakePlayer.instances[0]
-    };
-  }
-
   it("is the chosen device, and moves with the choice while the clip plays", async () => {
     connectedDevices.add(HEADPHONES).add(SCREEN);
     fakeSettings.choose({ "narration.outputDevice": HEADPHONES });
@@ -129,7 +106,7 @@ describe("the audio output", () => {
 describe("nativeClipHost", () => {
   it("runs a frame later and not at all once cancelled", async () => {
     vi.useFakeTimers();
-    const host = nativeClipHost(vi.fn());
+    const host = nativeClipHost();
     const kept = vi.fn();
     const dropped = vi.fn();
     host.requestFrame(kept);

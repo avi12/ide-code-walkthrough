@@ -14,8 +14,8 @@
   import { createVoiceCatalog, voiceListingSchema } from "@ide-code-walkthrough/shared";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { CheckBox, Label, Panel } from "intellij-svelte/components";
-  import { CONFIG_KEYS } from "#core";
-  import type { SaveSetting, SettingsForm } from "#core";
+  import { CONFIG_KEYS } from "@ide-code-walkthrough/shared/settings";
+  import type { SaveSetting, SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 
   import AgentsSection from "@/jetbrains/entrypoints/shared/settings/AgentsSection.svelte";
   import NarrationSection from "@/jetbrains/entrypoints/shared/settings/NarrationSection.svelte";
@@ -66,17 +66,19 @@
       }
 
       // The rows follow a logo that arrives and a tool that is installed while the page is open
-      let stopWatch = running.settings.watchAgents(refreshAgents);
-      const stopSwaps = running.onSwap(() => {
-        stopWatch();
+      let stopWatch: (() => void) | undefined;
+      function follow() {
+        stopWatch?.();
         stopWatch = running.settings.watchAgents(refreshAgents);
         void load(running.settings);
-      });
+      }
+
+      follow();
+      const stopSwaps = running.onSwap(follow);
       stop = () => {
         stopSwaps();
-        stopWatch();
+        stopWatch?.();
       };
-      void load(running.settings);
     });
     return () => {
       isClosed = true;

@@ -15,10 +15,7 @@ function playback() {
   const sent: unknown[] = [];
   return {
     sent,
-    answers: new AnswerPlayback({
-      send: message => sent.push(message),
-      onFailure: vi.fn()
-    })
+    answers: new AnswerPlayback(message => sent.push(message))
   };
 }
 

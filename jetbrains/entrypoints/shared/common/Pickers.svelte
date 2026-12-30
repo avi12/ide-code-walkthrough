@@ -4,8 +4,7 @@
   import type { ChoiceScope, EffortView, ModelView, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
   import type { Icons } from "@/jetbrains/src/view/art/icons.ts";
   import { effortRows } from "@/jetbrains/src/view/menus.ts";
-  import { modelButtonLabel } from "@ide-code-walkthrough/shared/chat";
-  import { PICKER_COPY, TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
+  import { modelButtonLabel, PICKER_COPY, TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
 
   import ModelMenu from "@/jetbrains/entrypoints/shared/popup/ModelMenu.svelte";
   import PopupButton from "@/jetbrains/entrypoints/shared/popup/PopupButton.svelte";

@@ -8,8 +8,8 @@
   import { splitProgress } from "@/shared/src/search-progress.ts";
 
   // What the agent is doing, with the way to stop it
-  const { view, send, isDone = false }: {
-    isDone?: boolean;
+  const { view, send, isDone }: {
+    isDone: boolean;
     view: ChatView;
     send: (message: WebviewMessage) => void;
   } = $props();

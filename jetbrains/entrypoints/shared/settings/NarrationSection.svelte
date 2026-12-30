@@ -2,12 +2,13 @@
   import { directionOfText, translate } from "@ide-code-walkthrough/shared/i18n";
   import { TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
   import { MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE, voiceProvider } from "@ide-code-walkthrough/shared";
-  import type { VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
+  import type { VoiceCatalog, VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
+  import { CONFIG_KEYS } from "@ide-code-walkthrough/shared/settings";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { textHtml } from "@/jetbrains/src/view/html.ts";
   import { CheckBox, HtmlPane, Label, Panel, Reveal, Slider, TextField } from "intellij-svelte/components";
-  import { CONFIG_KEYS, PreviewKind } from "#core";
-  import type { FormValues, Preview, ProviderIcons, SaveSetting, SettingsForm, VoiceCatalog } from "#core";
+  import { PreviewKind } from "@/jetbrains/src/settings/settings-form.ts";
+  import type { FormValues, Preview, ProviderIcons, SaveSetting, SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 
   import IconButton from "@/jetbrains/entrypoints/shared/common/IconButton.svelte";
   import PreviewPlayer from "@/jetbrains/entrypoints/shared/common/PreviewPlayer.svelte";
@@ -39,7 +40,7 @@
   let request = 0;
 
   /** Why there is no clip. */
-  const failure = $derived(preview !== undefined && preview.kind !== PreviewKind.READY ? preview.message : undefined);
+  const failure = $derived(preview?.kind === PreviewKind.FAILED ? preview.message : undefined);
 
   /** What went wrong is about the voice, speed or sign-in it was tried with. */
   function forgetFailure() {
@@ -98,11 +99,7 @@
 
   async function saveAndReplay(change: Parameters<SaveSetting>[0]) {
     await save(change);
-
-    const isHeardAtOnce = change.key === CONFIG_KEYS.NARRATION_VOICE || change.key === CONFIG_KEYS.NARRATION_RATE;
-    if (isHeardAtOnce) {
-      replay();
-    }
+    replay();
   }
 
   function speedLabel(rate: number) {
@@ -180,7 +177,7 @@
 <Panel class="indented">
   <CheckBox
     isSelected={values.isNarrationEnabled}
-    onchange={({ isSelected }) => saveAndReplay({ key: CONFIG_KEYS.NARRATION_ENABLED, value: isSelected })}
+    onchange={({ isSelected }) => save({ key: CONFIG_KEYS.NARRATION_ENABLED, value: isSelected })}
   >
     {translate("jb_offer_narration")}
   </CheckBox>
@@ -188,7 +185,7 @@
     <CheckBox
       isEnabled={values.isNarrationEnabled}
       isSelected={values.isNarrationAutoPlay}
-      onchange={({ isSelected }) => saveAndReplay({ key: CONFIG_KEYS.NARRATION_AUTO_PLAY, value: isSelected })}
+      onchange={({ isSelected }) => save({ key: CONFIG_KEYS.NARRATION_AUTO_PLAY, value: isSelected })}
     >
       {translate("jb_auto_play")}
     </CheckBox>

@@ -3,7 +3,6 @@
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import IconButton from "@/jetbrains/entrypoints/shared/common/IconButton.svelte";
   import { createNativeClip } from "@/jetbrains/src/audio/native-clip.ts";
-  import { reportClipFailure } from "@/jetbrains/src/audio/audio-notices.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { ACCESSIBLE_NAMES, TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
   import type { ClipAudio } from "@ide-code-walkthrough/shared/page/clip-audio.ts";
@@ -29,12 +28,7 @@
   /** Makes the clip and plays it from its start: a new speaker line holds nothing of an old one to play first. */
   function playAfresh(sound: string) {
     stopClip?.();
-    const next = createNativeClip({
-      clip: {
-        audio: sound
-      },
-      onFailure: reportClipFailure
-    });
+    const next = createNativeClip({ audio: sound });
     clip = next;
     next.addEventListener(ClipEventName.PLAY, () => (isPlaying = true));
     next.addEventListener(ClipEventName.PAUSE, () => (isPlaying = false));

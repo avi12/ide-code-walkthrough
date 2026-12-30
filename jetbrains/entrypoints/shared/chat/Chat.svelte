@@ -4,10 +4,9 @@
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { Label, Panel, ScrollPane } from "intellij-svelte/components";
   import { onDestroy, untrack } from "svelte";
-  import type { Running } from "#core";
+  import type { Running } from "@/jetbrains/src/walkthrough.ts";
   import type { ChatView, TurnView, VoiceTypingView, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
   import { AnswerPlayback } from "@/jetbrains/src/audio/answer-playback.svelte.ts";
-  import { reportClipFailure } from "@/jetbrains/src/audio/audio-notices.ts";
 
   import "@/jetbrains/entrypoints/shared/palette.css";
   import "@/jetbrains/entrypoints/shared/walkthrough.css";
@@ -28,18 +27,11 @@
   let voiceTyping = $state.raw<VoiceTypingView>(VOICE_TYPING_AT_REST);
   let messages = $state<ScrollPane>();
   const keptScrollTop = untrack(() => binding.memory.read().chatScrollTop);
-  let isScrollRestored = false;
 
   // Once, as the messages first show: after that the scrolling is the user's
   $effect(() => {
-    if (!messages || isScrollRestored) {
-      return;
-    }
-
-    isScrollRestored = true;
-
     if (keptScrollTop !== undefined) {
-      messages.scrollTo({ top: keptScrollTop });
+      messages?.scrollTo({ top: keptScrollTop });
     }
   });
   // The newest answer, said by a screen reader once it is complete; the answers already there when the chat opens are not
@@ -70,10 +62,7 @@
   }
 
   // The answers read aloud use the IDE's own speakers
-  const answers = new AnswerPlayback({
-    send,
-    onFailure: reportClipFailure
-  });
+  const answers = new AnswerPlayback(send);
   onDestroy(() => answers.dispose());
 
   $effect(() => {
