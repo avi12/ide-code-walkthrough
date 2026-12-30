@@ -4,18 +4,18 @@
   import { open } from "intellij-svelte/web-apis";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import type { Snippet } from "svelte";
-  import type { AgentEntry } from "#core";
+  import type { AgentEntry } from "@/jetbrains/src/settings/settings-form.ts";
 
   // One agent: its logo, its name, its state in a word, and what sets it up, if anything
   const {
     entry,
-    isShown = true,
+    isShown,
     children
   }: {
     entry: AgentEntry;
     /** False folds the row away, as a search that no longer matches it does. */
-    isShown?: boolean;
-    children?: Snippet;
+    isShown: boolean;
+    children: Snippet;
   } = $props();
 </script>
 
@@ -30,5 +30,5 @@
   {#if entry.landingUrl !== undefined}
     <Link icon={IdeIcon.EXTERNAL} onclick={() => open(entry.landingUrl ?? "")} tooltip={entry.landingUrl}>{translate("agent_website")}</Link>
   {/if}
-  {@render children?.()}
+  {@render children()}
 </Panel>

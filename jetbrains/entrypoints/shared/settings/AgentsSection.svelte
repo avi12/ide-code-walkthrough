@@ -1,14 +1,14 @@
 <script lang="ts">
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
-  import { Button, Label, Link, Panel, Reveal, SearchField, TextField } from "intellij-svelte/components";
+  import { Button, Label, Link, Panel, Reveal, TextField } from "intellij-svelte/components";
   import { open } from "intellij-svelte/web-apis";
-  import { AgentKind } from "#core";
-  import type { AgentEntry, FormValues, SettingsForm, VerifyResult } from "#core";
+  import type { VerifyResult } from "@ide-code-walkthrough/shared/host";
+  import { AgentKind } from "@/jetbrains/src/settings/settings-form.ts";
+  import type { AgentEntry, FormValues, SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 
+  import AgentList from "@/jetbrains/entrypoints/shared/settings/AgentList.svelte";
   import AgentRow from "@/jetbrains/entrypoints/shared/settings/AgentRow.svelte";
-  import LazyRows from "@/jetbrains/entrypoints/shared/settings/LazyRows.svelte";
-  import SectionHeader from "@/jetbrains/entrypoints/shared/settings/SectionHeader.svelte";
 
   // The agents there are, as the IDE's AI Assistant lists them: the command line tools first, then the providers,
   // each a row with its state and one button that sets it up in place
@@ -22,21 +22,7 @@
 
   /** The ready ones first, each group in the catalog's order. */
   function readyFirst(entries: readonly AgentEntry[]) {
-    return [...entries.filter(entry => entry.isReady), ...entries.filter(entry => !entry.isReady)];
-  }
-
-  // What each list's search box holds
-  let toolQuery = $state("");
-  let providerQuery = $state("");
-
-  /** Whether an entry's name holds the query; a row that stops matching folds away rather than vanishing. */
-  function matcherOf(query: string) {
-    const wanted = query.trim().toLowerCase();
-    return wanted === "" ? undefined : (entry: AgentEntry) => entry.name.toLowerCase().includes(wanted);
-  }
-
-  function keyOf(entry: AgentEntry) {
-    return entry.agent;
+    return entries.toSorted((first, second) => Number(second.isReady) - Number(first.isReady));
   }
 
   // A row keeps the place it first had while the page is open, so adding or removing an agent never moves it (or
@@ -74,23 +60,17 @@
   }
 
   // Each provider's last check, shown in place of its status until the page reads the agents again
-  let checks = $state<Record<string, VerifyResult | "pending">>({});
+  const checks = $state<Record<string, VerifyResult | "pending">>({});
 
   async function verify(entry: AgentEntry) {
-    checks = {
-      ...checks,
-      [entry.agent]: "pending"
-    };
+    checks[entry.agent] = "pending";
     const result = await form.verify({
       agent: entry.agent,
       typedKey: apiKey
     });
-    checks = {
-      ...checks,
-      [entry.agent]: result ?? {
-        isOk: false,
-        message: ""
-      }
+    checks[entry.agent] = result ?? {
+      isOk: false,
+      message: ""
     };
   }
 
@@ -181,87 +161,79 @@
   }
 </script>
 
-<SectionHeader>{translate("jb_agents")}</SectionHeader>
-<Panel class="indented">
-  <Panel class="agent-head">
-    <Label class="help agent-help">{translate("jb_tools_help")}</Label>
-    <SearchField
-      class="agent-search" label={translate("jb_search_agents")}
-      placeholder={translate("jb_search_agents")} bind:value={toolQuery} />
-  </Panel>
-  <LazyRows hasMatch={matcherOf(toolQuery)} items={tools} {keyOf}>
-    {#snippet row(entry, isShown)}
-      <AgentRow {entry} {isShown}>
-        {@const toolButton = toolAction(entry)}
-        {#if toolButton !== undefined}
-          <Button icon={toolButton.icon} onclick={toolButton.run} tooltip={toolButton.tooltip}>{toolButton.title}</Button>
-        {/if}
-      </AgentRow>
-    {/snippet}
-  </LazyRows>
-</Panel>
+<AgentList
+  agents={tools}
+  help={translate("jb_tools_help")}
+  searchLabel={translate("jb_search_agents")}
+  title={translate("jb_agents")}
+>
+  {#snippet row(entry, isShown)}
+    <AgentRow {entry} {isShown}>
+      {@const toolButton = toolAction(entry)}
+      {#if toolButton !== undefined}
+        <Button icon={toolButton.icon} onclick={toolButton.run} tooltip={toolButton.tooltip}>{toolButton.title}</Button>
+      {/if}
+    </AgentRow>
+  {/snippet}
+</AgentList>
 
-<SectionHeader>{translate("jb_providers")}</SectionHeader>
-<Panel class="indented">
-  <Panel class="agent-head">
-    <Label class="help agent-help">{translate("jb_providers_help")}</Label>
-    <SearchField
-      class="agent-search" label={translate("jb_search_providers")}
-      placeholder={translate("jb_search_providers")} bind:value={providerQuery} />
-  </Panel>
-  <LazyRows hasMatch={matcherOf(providerQuery)} items={providers} {keyOf}>
-    {#snippet row(entry, isShown)}
-      {@const action = actionOf(entry)}
-      <AgentRow {entry} {isShown}>
-        <Button icon={action.icon} onclick={action.run}>{action.title}</Button>
-      </AgentRow>
-      <Reveal isOpen={openAgent === entry.agent && isShown}>
-        <Panel class="agent-fields">
-          {#if entry.setupPage !== undefined}
-            <Link icon={IdeIcon.EXTERNAL} onclick={() => open(entry.setupPage ?? "")} tooltip={entry.setupPage}>
-              {#if entry.hasKeyField}
-                {translate("api_key_get")}{:else}{translate("api_server_get")}{/if}
-            </Link>
-          {/if}
-          {#if entry.hasKeyField}
-            <Panel class="row">
-              <Label class="name">{translate("jb_api_key")}:</Label>
-              <TextField
-                class="field"
-                isPassword
-                label={translate("jb_api_key")}
-                onsubmit={() => saveApiKey(entry)}
-                bind:value={apiKey}
-              />
-              <Button icon={IdeIcon.SAVE} onclick={() => saveApiKey(entry)}>{translate("jb_save")}</Button>
-            </Panel>
-          {/if}
-          {#if entry.fallbackBaseUrl !== undefined}
-            <Panel class="row">
-              <Label class="name">{translate("jb_base_url")}:</Label>
-              <TextField
-                class="field"
-                label={translate("jb_base_url")}
-                oninput={({ value }) => onbaseurl({ agent: entry.agent, address: value })}
-                placeholder={entry.fallbackBaseUrl}
-                value={baseUrls[entry.agent] ?? ""}
-              />
-            </Panel>
-          {/if}
-          {@const check = checks[entry.agent]}
+<AgentList
+  agents={providers}
+  help={translate("jb_providers_help")}
+  searchLabel={translate("jb_search_providers")}
+  title={translate("jb_providers")}
+>
+  {#snippet row(entry, isShown)}
+    {@const action = actionOf(entry)}
+    <AgentRow {entry} {isShown}>
+      <Button icon={action.icon} onclick={action.run}>{action.title}</Button>
+    </AgentRow>
+    <Reveal isOpen={openAgent === entry.agent && isShown}>
+      <Panel class="agent-fields">
+        {#if entry.setupPage !== undefined}
+          <Link icon={IdeIcon.EXTERNAL} onclick={() => open(entry.setupPage ?? "")} tooltip={entry.setupPage}>
+            {#if entry.hasKeyField}
+              {translate("api_key_get")}{:else}{translate("api_server_get")}{/if}
+          </Link>
+        {/if}
+        {#if entry.hasKeyField}
           <Panel class="row">
-            <Button icon={IdeIcon.VERIFY} isEnabled={check !== "pending"} onclick={() => verify(entry)}>{translate("jb_verify")}</Button>
-            {#if entry.hasKeyField && entry.isReady}
-              <Button icon={IdeIcon.CANCEL} onclick={() => disconnect(entry)}>{translate("jb_disconnect")}</Button>
-            {/if}
-            {#if check === "pending"}
-              <Label class="agent-status">{translate("jb_verifying")}</Label>
-            {:else if check !== undefined}
-              <Label class={["agent-status", check.isOk ? "verified" : "failed"]}>{check.message}</Label>
-            {/if}
+            <Label class="name">{translate("jb_api_key")}:</Label>
+            <TextField
+              class="field"
+              isPassword
+              label={translate("jb_api_key")}
+              onsubmit={() => saveApiKey(entry)}
+              bind:value={apiKey}
+            />
+            <Button icon={IdeIcon.SAVE} onclick={() => saveApiKey(entry)}>{translate("jb_save")}</Button>
           </Panel>
+        {/if}
+        {#if entry.fallbackBaseUrl !== undefined}
+          <Panel class="row">
+            <Label class="name">{translate("jb_base_url")}:</Label>
+            <TextField
+              class="field"
+              label={translate("jb_base_url")}
+              oninput={({ value }) => onbaseurl({ agent: entry.agent, address: value })}
+              placeholder={entry.fallbackBaseUrl}
+              value={baseUrls[entry.agent] ?? ""}
+            />
+          </Panel>
+        {/if}
+        {@const check = checks[entry.agent]}
+        <Panel class="row">
+          <Button icon={IdeIcon.VERIFY} isEnabled={check !== "pending"} onclick={() => verify(entry)}>{translate("jb_verify")}</Button>
+          {#if entry.hasKeyField && entry.isReady}
+            <Button icon={IdeIcon.CANCEL} onclick={() => disconnect(entry)}>{translate("jb_disconnect")}</Button>
+          {/if}
+          {#if check === "pending"}
+            <Label class="agent-status">{translate("jb_verifying")}</Label>
+          {:else if check !== undefined}
+            <Label class={["agent-status", check.isOk ? "verified" : "failed"]}>{check.message}</Label>
+          {/if}
         </Panel>
-      </Reveal>
-    {/snippet}
-  </LazyRows>
-</Panel>
+      </Panel>
+    </Reveal>
+  {/snippet}
+</AgentList>
