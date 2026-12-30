@@ -31,7 +31,7 @@ const SNAP_FOLDER = "/snap/bin";
 /** Searched after PATH, which an IDE started from the desktop may have cut short. */
 const LINUX_FOLDERS = ["/usr/bin", "/usr/local/bin", SNAP_FOLDER] as const;
 
-export interface BrowserSearch {
+interface BrowserSearch {
   readonly platform: string;
   readonly environment: Environment;
   readonly home: string;

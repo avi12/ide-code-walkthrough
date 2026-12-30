@@ -36,7 +36,7 @@ export const BreakKind = {
 } as const;
 export type BreakKind = (typeof BreakKind)[keyof typeof BreakKind];
 
-export interface WeighedWord {
+interface WeighedWord {
   readonly text: string;
   /** Where it sits in the text. */
   readonly start: number;
@@ -46,7 +46,7 @@ export interface WeighedWord {
 }
 
 /** A place between two words where a voice is likely to pause. */
-export interface TextBreak {
+interface TextBreak {
   readonly kind: BreakKind;
   readonly weightBefore: number;
 }
