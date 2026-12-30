@@ -9,5 +9,5 @@ export default defineCommand({
   menus: ["walkthrough"],
   shortcut: "Ctrl+Alt+Shift+E",
   isToggle: true,
-  run: () => walkthrough.toggleEditor()
+  run: () => walkthrough.current.toggleEditor()
 });

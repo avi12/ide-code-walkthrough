@@ -56,34 +56,17 @@
     await Promise.all([reloadAgents(), reloadCatalog()]);
   }
 
-  // Read again after a hot swap, so the open page runs the new code
-  $effect(() => {
-    let isClosed = false;
-    let stop: (() => void) | undefined;
-    void walkthrough.ready().then(running => {
-      if (isClosed) {
-        return;
-      }
-
-      // The rows follow a logo that arrives and a tool that is installed while the page is open
-      let stopWatch: (() => void) | undefined;
-      function follow() {
-        stopWatch?.();
-        stopWatch = running.settings.watchAgents(refreshAgents);
-        void load(running.settings);
-      }
-
-      follow();
-      const stopSwaps = running.onSwap(follow);
-      stop = () => {
-        stopSwaps();
-        stopWatch?.();
-      };
-    });
-    return () => {
-      isClosed = true;
-      stop?.();
-    };
+  // The rows follow a logo that arrives and a tool that is installed while the page is open
+  let stopWatch: (() => void) | undefined;
+  // Told again after a hot swap, so the open page reads what the new code says
+  const stopFollowing = walkthrough.follow(running => {
+    stopWatch?.();
+    stopWatch = running.settings.watchAgents(refreshAgents);
+    void load(running.settings);
+  });
+  onDestroy(() => {
+    stopFollowing();
+    stopWatch?.();
   });
 
   async function save(change: Parameters<SaveSetting>[0]) {

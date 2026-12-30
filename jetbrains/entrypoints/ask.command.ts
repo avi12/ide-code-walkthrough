@@ -8,5 +8,5 @@ export default defineCommand({
   description: "__MSG_jb_action_ask_description__",
   menus: ["walkthrough"],
   shortcut: "Ctrl+Alt+Shift+W",
-  run: () => walkthrough.ask()
+  run: () => walkthrough.current.ask()
 });

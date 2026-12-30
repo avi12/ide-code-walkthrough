@@ -8,5 +8,5 @@ export default defineCommand({
   description: "__MSG_jb_action_next_description__",
   menus: ["walkthrough"],
   shortcut: "Ctrl+Alt+Shift+CloseBracket",
-  run: () => walkthrough.next()
+  run: () => walkthrough.current.next()
 });

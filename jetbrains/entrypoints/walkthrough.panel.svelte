@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { Label, Panel } from "intellij-svelte/components";
   import type { Running } from "@/jetbrains/src/walkthrough.ts";
@@ -16,11 +17,12 @@
   import Chat from "@/jetbrains/entrypoints/shared/chat/Chat.svelte";
   import { walkthrough } from "@/jetbrains/entrypoints/shared/walkthrough.ts";
 
-  let chat: Running["chat"] | undefined = $state();
-
-  void walkthrough.ready().then(running => {
-    chat = running.chat;
-  });
+  let chat = $state.raw<Running["chat"]>();
+  onDestroy(
+    walkthrough.follow(running => {
+      ({ chat } = running);
+    })
+  );
 </script>
 
 <Panel class="root">
