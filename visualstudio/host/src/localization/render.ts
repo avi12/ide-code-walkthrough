@@ -11,13 +11,7 @@ import type { Catalog, SupportedLocale } from "@ide-code-walkthrough/shared/i18n
 const VS_KEY_PREFIX = "vs_";
 
 /** Keys of the other hosts that the extension shows as they are, so the wording has one home. */
-const SHARED_KEYS = [
-  "manifest_display_name",
-  "manifest_description",
-  "reply_prompt",
-  "api_key_pick_set",
-  "api_key_pick_clear"
-] as const;
+const SHARED_KEYS = ["manifest_display_name", "reply_prompt", "api_key_pick_set", "api_key_pick_clear"] as const;
 
 /** The .NET culture of each catalog locale: what a `.vsixlangpack` folder is named by. */
 const CULTURES = {
@@ -109,21 +103,18 @@ function escapeXml(text: string) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
-const FIRST_PRINTABLE = 0x20;
-const LAST_PRINTABLE = 0x7e;
-const BACKSLASH = 0x5c;
-const QUOTE = 0x22;
+/** Each UTF-16 unit that is not printable ASCII, and what a C# string literal can't hold as it is. */
+const ESCAPED_UNIT = /[^ -~]|["\\]/g;
 const HEX = 16;
 const UNIT_DIGITS = 4;
 
-/** A C# string literal for any text: everything but printable ASCII is a `\u` escape of its UTF-16 unit. */
+/** A C# string literal for any text. */
 function csharpString(text: string) {
-  const escaped = Array.from({ length: text.length }, (_, index) => {
-    const code = text.charCodeAt(index);
-    const isPlain = code >= FIRST_PRINTABLE && code <= LAST_PRINTABLE && code !== BACKSLASH && code !== QUOTE;
-    return isPlain ? text.charAt(index) : `\\u${code.toString(HEX).padStart(UNIT_DIGITS, "0")}`;
-  });
-  return `"${escaped.join("")}"`;
+  const escaped = text.replaceAll(
+    ESCAPED_UNIT,
+    unit => `\\u${unit.charCodeAt(0).toString(HEX).padStart(UNIT_DIGITS, "0")}`
+  );
+  return `"${escaped}"`;
 }
 
 const GENERATED_HEADER = [

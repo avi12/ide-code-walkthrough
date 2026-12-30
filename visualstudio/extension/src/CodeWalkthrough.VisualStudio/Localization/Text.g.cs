@@ -11,7 +11,6 @@ internal static class Text
     public static string ApiKeyPickSet => UiText.Get("api_key_pick_set");
     public static string ApiKeyPickClear => UiText.Get("api_key_pick_clear");
     public static string ManifestDisplayName => UiText.Get("manifest_display_name");
-    public static string ManifestDescription => UiText.Get("manifest_description");
     public static string CmdAsk => UiText.Get("vs_cmd_ask");
     public static string CmdNext => UiText.Get("vs_cmd_next");
     public static string CmdPrevious => UiText.Get("vs_cmd_previous");

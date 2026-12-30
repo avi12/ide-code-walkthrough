@@ -16,11 +16,12 @@ import {
 
 const VISUAL_STUDIO = fileURLToPath(new URL("../..", import.meta.url));
 const CSHARP_SOURCES = join(VISUAL_STUDIO, "extension/src");
+const template = readFileSync(join(VISUAL_STUDIO, TEMPLATE_FILE), "utf8");
+const files = generatedFiles(template);
 
 describe("generated localization", () => {
   it("is what the catalog and the menu template make", () => {
-    const template = readFileSync(join(VISUAL_STUDIO, TEMPLATE_FILE), "utf8");
-    for (const { path, text } of generatedFiles(template)) {
+    for (const { path, text } of files) {
       expect(readFileSync(join(VISUAL_STUDIO, path), "utf8"), `${path} is stale: bun run i18n:generate`).toBe(text);
     }
   });
@@ -48,7 +49,6 @@ describe("generated localization", () => {
   });
 
   it("fills the menu from catalog keys that exist", () => {
-    const template = readFileSync(join(VISUAL_STUDIO, TEMPLATE_FILE), "utf8");
     const keys = [...template.matchAll(/@([a-z0-9_]+)@/gu)].map(match => match[1] ?? "");
     expect(keys.length).toBeGreaterThan(0);
     for (const key of keys) {
@@ -57,8 +57,7 @@ describe("generated localization", () => {
   });
 
   it("gives the English vsct and a language pack to every other language", () => {
-    const template = readFileSync(join(VISUAL_STUDIO, TEMPLATE_FILE), "utf8");
-    const paths = generatedFiles(template).map(file => file.path);
+    const paths = files.map(file => file.path);
     expect(paths).toContain(VSCT_FILE);
     expect(paths.filter(path => path.endsWith("Extension.vsixlangpack"))).toHaveLength(LOCALES.length - 1);
   });
