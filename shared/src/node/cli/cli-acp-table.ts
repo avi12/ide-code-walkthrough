@@ -2,7 +2,6 @@
 // client keeps them read-only by rejecting every permission request that is not for reading or searching.
 import { z } from "zod";
 
-import { BuiltInAgentId } from "@/shared/src/agent-contract.ts";
 import { createGuard } from "@/shared/src/guard.ts";
 
 export interface AcpCli {
@@ -62,16 +61,8 @@ export const ACP_CLIS = {
 
 export type AcpCliTool = keyof typeof ACP_CLIS;
 
-export const ACP_CLI_TOOLS = [
-  BuiltInAgentId.CURSOR_AGENT,
-  BuiltInAgentId.QWEN,
-  BuiltInAgentId.GROK,
-  BuiltInAgentId.KIMI,
-  BuiltInAgentId.GOOSE,
-  BuiltInAgentId.DROID,
-  BuiltInAgentId.KIRO_CLI,
-  BuiltInAgentId.CLINE,
-  BuiltInAgentId.VIBE_ACP
-] as const satisfies readonly AcpCliTool[];
+export const isAcpCliTool = createGuard(
+  z.custom<AcpCliTool>(value => typeof value === "string" && Object.hasOwn(ACP_CLIS, value))
+);
 
-export const isAcpCliTool = createGuard(z.enum(ACP_CLI_TOOLS));
+export const ACP_CLI_TOOLS = Object.keys(ACP_CLIS).filter(isAcpCliTool);

@@ -1,6 +1,7 @@
 // Runs the command line tools of `cli-acp-table.ts` through the ACP backend.
-import { acpAgentId, acpAgentName } from "@/shared/src/agent-contract.ts";
-import type { AgentBackend } from "@/shared/src/agent-contract.ts";
+import { acpAgentId } from "@/shared/src/agent-contract.ts";
+import type { AcpAgentName, AgentBackend } from "@/shared/src/agent-contract.ts";
+import { brand } from "@/shared/src/brand.ts";
 import { createAcpBackend, createAcpProcessPool } from "@/shared/src/node/acp/agents/acp-backend.ts";
 
 import { ACP_CLIS } from "./cli-acp-table.ts";
@@ -12,11 +13,7 @@ export function createAcpCliAgents() {
 
   function backend({ tool, executable }: { tool: AcpCliTool; executable: () => string | undefined }) {
     const cli: AcpCli = ACP_CLIS[tool];
-    const name = acpAgentName(cli.name);
-    if (name === undefined) {
-      return undefined;
-    }
-
+    const name = brand<AcpAgentName>(cli.name);
     const acp = createAcpBackend({
       agent: acpAgentId(name),
       server: () => ({

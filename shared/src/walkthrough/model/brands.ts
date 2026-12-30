@@ -22,7 +22,7 @@ import {
 export const MIN_RATE_PERCENT = -50;
 export const MAX_RATE_PERCENT = 100;
 /** A speaking rate offset in percent, -50..100 (0 is the voice's normal speed). */
-export const ratePercentSchema = z.number().int().min(MIN_RATE_PERCENT).max(MAX_RATE_PERCENT).brand<"RatePercent">();
+const ratePercentSchema = z.number().int().min(MIN_RATE_PERCENT).max(MAX_RATE_PERCENT).brand<"RatePercent">();
 export type RatePercent = z.infer<typeof ratePercentSchema>;
 
 export const DEFAULT_VOICE = brand<VoiceName>("en-US-AriaNeural");

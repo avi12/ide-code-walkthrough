@@ -8,15 +8,15 @@ export const viewAgentIdSchema = z.string().brand<"AgentId">();
 export type AgentId = z.infer<typeof viewAgentIdSchema>;
 /** A reasoning-effort level (`low`..`max`), or {@link DEFAULT_EFFORT_ID} for the agent's own default. */
 export const effortIdSchema = z.string().brand<"EffortId">();
-export type EffortId = z.infer<typeof effortIdSchema>;
+type EffortId = z.infer<typeof effortIdSchema>;
 /** Names the step on screen; echoed back by the page so late narration for an earlier step can be dropped. */
 export const stepKeySchema = z.string().min(1).brand<"StepKey">();
 export type StepKey = z.infer<typeof stepKeySchema>;
 /** A common area (`frontend`...) whose id picks the chip colour, or {@link OWN_AREA_ID} for a project's own. */
 export const areaIdSchema = z.string().brand<"AreaId">();
-export type AreaId = z.infer<typeof areaIdSchema>;
+type AreaId = z.infer<typeof areaIdSchema>;
 export const epochMillisecondsSchema = z.number().int().nonnegative().brand<"EpochMilliseconds">();
-export type EpochMilliseconds = z.infer<typeof epochMillisecondsSchema>;
+type EpochMilliseconds = z.infer<typeof epochMillisecondsSchema>;
 export const millisecondsSchema = z.number().int().nonnegative().brand<"Milliseconds">();
 export type Milliseconds = z.infer<typeof millisecondsSchema>;
 

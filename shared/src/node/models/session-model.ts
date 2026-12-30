@@ -1,9 +1,9 @@
 import operatingSystem from "node:os";
 
 // Asks an agent that speaks ACP which model it is on, by opening a session and sending it nothing.
-import { BuiltInAgentId } from "@/shared/src/agent-contract.ts";
-import { acpAgentId, acpAgentName, isAcpAgentId } from "@/shared/src/agent-contract.ts";
-import type { AgentId } from "@/shared/src/agent-contract.ts";
+import { acpAgentId, BuiltInAgentId, isAcpAgentId } from "@/shared/src/agent-contract.ts";
+import type { AcpAgentName, AgentId } from "@/shared/src/agent-contract.ts";
+import { brand } from "@/shared/src/brand.ts";
 import { locateCommand, readKnownAgents } from "@/shared/src/node/acp/agents/acp-agents.ts";
 import { createAcpProcessPool } from "@/shared/src/node/acp/agents/acp-backend.ts";
 import type { AcpServer } from "@/shared/src/node/acp/wire/acp-config.ts";
@@ -28,13 +28,12 @@ function serverOf(agent: AgentId) {
 
   const cli = isAcpCliTool(agent) ? ACP_CLIS[agent] : undefined;
   const args = cli?.args ?? TOOL_ARGUMENTS[agent];
-  const name = acpAgentName(agent);
-  if (args === undefined || name === undefined) {
+  if (args === undefined) {
     return undefined;
   }
 
   return {
-    name,
+    name: brand<AcpAgentName>(agent),
     command: agent,
     args,
     env: cli && "env" in cli ? cli.env : {}

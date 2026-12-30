@@ -25,7 +25,7 @@ export type DiagramDrawing =
     };
 
 /** What `drawDiagram` takes. `run` is the renderer process, replaced by a fake under test. */
-export interface DrawDiagramRequest {
+interface DrawDiagramRequest {
   readonly source: string;
   readonly palette: DiagramPalette;
   /** The absolute path of the `mermaid-svg` binary the host ships. */

@@ -4,10 +4,10 @@ import type { AreaName, ProjectPath } from "@/shared/src/model.ts";
 import { AREA_NAME_LIMIT } from "@/shared/src/model.ts";
 
 /** The common parts of a system, which a step's area is inferred from when the agent names none. */
-export const AREAS = ["frontend", "backend", "shared", "data", "infra", "tooling"] as const;
+const AREAS = ["frontend", "backend", "shared", "data", "infra", "tooling"] as const;
 export type Area = (typeof AREAS)[number];
 
-export const AREA_LABELS: Readonly<Record<Area, string>> = {
+const AREA_LABELS: Readonly<Record<Area, string>> = {
   frontend: "Frontend",
   backend: "Backend",
   shared: "Shared",

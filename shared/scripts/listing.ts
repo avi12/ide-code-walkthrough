@@ -6,13 +6,8 @@ import { parseArgs } from "node:util";
 
 import { z } from "zod";
 
-import {
-  jetbrainsChangeNotes,
-  jetbrainsDescription,
-  parseReleases,
-  vscodeChangelog,
-  vscodeReadme
-} from "@/shared/src/listing/index.ts";
+import { jetbrainsChangeNotes, parseReleases, vscodeChangelog } from "@/shared/src/listing/release-notes.ts";
+import { jetbrainsDescription, vscodeReadme } from "@/shared/src/listing/store-page.ts";
 
 /**
  * Writes what the two stores show about the product.

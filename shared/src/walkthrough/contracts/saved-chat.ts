@@ -9,7 +9,6 @@ const savedRangeSchema = z.looseObject({
   start: lineNumberSchema,
   end: lineNumberSchema
 });
-export type SavedRange = z.infer<typeof savedRangeSchema>;
 
 const savedRelianceSchema = z.strictObject({
   path: nonEmptyStringSchema,

@@ -32,7 +32,7 @@ export function registryCacheFile(folder: string) {
 /** Logos arrive one by one; the views are built once for those that arrive together. */
 const SETTLE_MS = 150;
 
-export interface LogoQuery {
+interface LogoQuery {
   /** The model's id and name; none for the agent itself. */
   readonly model: readonly string[];
   /** The names the agent goes by. */

@@ -29,7 +29,7 @@ export function slashedPath(raw: string) {
 const trimmedText = z.string().trim().min(1);
 
 /** Relative to the project root, forward slashes. */
-export const projectPathSchema = z
+const projectPathSchema = z
   .string()
   .refine(value => normalizedProjectPath(value) === value)
   .brand<"ProjectPath">();
@@ -63,7 +63,7 @@ export const outputDeviceSchema = trimmedText.brand<"OutputDevice">();
 export type OutputDevice = z.infer<typeof outputDeviceSchema>;
 
 /** "Frontend", "Content script"; at most {@link AREA_NAME_LIMIT} long, trimmed, never blank. */
-export const areaNameSchema = z
+const areaNameSchema = z
   .string()
   .max(AREA_NAME_LIMIT)
   .refine(value => value !== "" && value.trim() === value)
@@ -82,7 +82,7 @@ export const reliedPathSchema = z
 export type ReliedPath = z.infer<typeof reliedPathSchema>;
 
 /** A file a step relies on, and what it held when the walkthrough was written. */
-export const relianceSchema = z.object({
+const relianceSchema = z.object({
   path: reliedPathSchema,
   hash: contentHashSchema
 });
@@ -110,7 +110,7 @@ export const stepMessageSchema = z.object({
 });
 export type StepMessage = Readonly<z.infer<typeof stepMessageSchema>>;
 
-export const walkthroughStepSchema = z
+const walkthroughStepSchema = z
   .object({
     file: projectPathSchema,
     lines: lineRangeSchema.readonly(),
@@ -129,7 +129,7 @@ export const walkthroughStepSchema = z
   .refine(({ lines, focus }) => focus.every(range => range.start >= lines.start && range.end <= lines.end));
 export type WalkthroughStep = Readonly<z.infer<typeof walkthroughStepSchema>>;
 
-export const walkthroughSchema = z.object({
+const walkthroughSchema = z.object({
   title: z.string(),
   summary: z.string(),
   steps: z.array(walkthroughStepSchema).readonly()

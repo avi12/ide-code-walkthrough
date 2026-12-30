@@ -4,7 +4,7 @@ import { DEFAULT_LOCALE } from "./locale.ts";
 import type { SupportedLocale } from "./locale.ts";
 
 /** The prefix of the catalog keys a host's manifest names (`%manifest_...%` in `package.json`). */
-export const MANIFEST_KEY_PREFIX = "manifest_";
+const MANIFEST_KEY_PREFIX = "manifest_";
 
 /** The flat `package.nls[.locale].json` of a locale: every manifest key with its message. */
 export function manifestBundle(locale: SupportedLocale) {

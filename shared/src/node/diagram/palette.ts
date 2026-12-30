@@ -3,8 +3,8 @@ import { z } from "zod";
 import { createGuard } from "@/shared/src/guard.ts";
 
 /** A colour as the renderer reads it: `#rrggbb`, with no alpha. */
-export const hexColorSchema = z.templateLiteral(["#", z.string()]);
-export type HexColor = z.infer<typeof hexColorSchema>;
+const hexColorSchema = z.templateLiteral(["#", z.string()]);
+type HexColor = z.infer<typeof hexColorSchema>;
 
 /**
  * The colours one diagram is drawn in. The keys are those of the renderer's request, so the Rust `Palette`

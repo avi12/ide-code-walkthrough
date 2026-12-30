@@ -61,8 +61,3 @@ export function streamingNote(stepsSoFar: number) {
 export function isSendKey(event: { key: string; shiftKey: boolean; isComposing: boolean }) {
   return event.key === "Enter" && !event.shiftKey && !event.isComposing;
 }
-
-/** A step's `path:lines` without the folders: what fits on a narrow row. */
-export function fileNameOf(location: string) {
-  return location.slice(Math.max(location.lastIndexOf("/"), location.lastIndexOf("\\")) + 1);
-}

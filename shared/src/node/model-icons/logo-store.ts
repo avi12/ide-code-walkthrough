@@ -106,6 +106,3 @@ export function createLogoStore({ file, onArrival }: { file: string; onArrival: 
     }
   };
 }
-
-/** A logo store made by `createLogoStore`. */
-export type LogoStore = ReturnType<typeof createLogoStore>;

@@ -28,11 +28,11 @@ export const PadeStatus = {
   CONNECTED: "connected",
   FOUND: "found"
 } as const;
-export const padeStatusSchema = z.enum(PadeStatus);
+const padeStatusSchema = z.enum(PadeStatus);
 export type PadeStatus = z.infer<typeof padeStatusSchema>;
 
 /** An area as the page shows it: the id of a common one picks its colour (blank for a project's own). */
-export const areaViewSchema = z.object({
+const areaViewSchema = z.object({
   id: areaIdSchema,
   label: z.string().min(1)
 });
@@ -43,7 +43,7 @@ export const AgentBadge = {
   KEY: "key",
   LOCAL: "local"
 } as const;
-export const agentBadgeSchema = z.enum(AgentBadge);
+const agentBadgeSchema = z.enum(AgentBadge);
 export type AgentBadge = z.infer<typeof agentBadgeSchema>;
 
 /** The sentinel `model` id that means the agent picks its own default model. */
@@ -52,7 +52,7 @@ export const AGENT_DEFAULT_MODEL = "";
 const modelOrDefaultSchema = z.union([modelIdSchema, z.literal(AGENT_DEFAULT_MODEL)]);
 
 /** An agent with one of its models; `model` is blank for the agent's own default. */
-export const modelOptionSchema = z.object({
+const modelOptionSchema = z.object({
   agent: viewAgentIdSchema,
   agentName: z.string(),
   model: modelOrDefaultSchema,
@@ -66,7 +66,7 @@ export const modelOptionSchema = z.object({
 });
 export type ModelOption = Readonly<z.infer<typeof modelOptionSchema>>;
 
-export const modelViewSchema = z.object({
+const modelViewSchema = z.object({
   current: modelOptionSchema.readonly(),
   options: z.array(modelOptionSchema.readonly()).readonly(),
   /** The logos the options show, each once, as data URLs. */
@@ -78,19 +78,19 @@ export const modelViewSchema = z.object({
 });
 export type ModelView = Readonly<z.infer<typeof modelViewSchema>>;
 
-export const effortLevelSchema = z.object({
+const effortLevelSchema = z.object({
   id: effortIdSchema,
   label: z.string()
 });
 export type EffortLevel = Readonly<z.infer<typeof effortLevelSchema>>;
 
-export const effortViewSchema = z.object({
+const effortViewSchema = z.object({
   current: effortIdSchema,
   levels: z.array(effortLevelSchema.readonly()).readonly()
 });
 export type EffortView = Readonly<z.infer<typeof effortViewSchema>>;
 
-export const recentViewSchema = z.object({
+const recentViewSchema = z.object({
   id: chatIdSchema,
   title: z.string(),
   updatedAt: epochMillisecondsSchema,
@@ -98,21 +98,20 @@ export const recentViewSchema = z.object({
 });
 export type RecentView = Readonly<z.infer<typeof recentViewSchema>>;
 
-export const stepLinkViewSchema = z.object({
+const stepLinkViewSchema = z.object({
   title: z.string(),
   location: z.string(),
   area: areaViewSchema.readonly().nullable()
 });
-export type StepLinkView = Readonly<z.infer<typeof stepLinkViewSchema>>;
 
-export const walkthroughViewSchema = z.object({
+const walkthroughViewSchema = z.object({
   title: z.string(),
   summary: z.string(),
   steps: z.array(stepLinkViewSchema.readonly()).readonly()
 });
 export type WalkthroughView = Readonly<z.infer<typeof walkthroughViewSchema>>;
 
-export const turnViewSchema = z.object({
+const turnViewSchema = z.object({
   id: turnIdSchema,
   role: roleSchema,
   text: z.string(),
@@ -121,7 +120,7 @@ export const turnViewSchema = z.object({
 export type TurnView = Readonly<z.infer<typeof turnViewSchema>>;
 
 /** The earliest step whose code changed since the walkthrough was written; a reload starts here. */
-export const staleFromViewSchema = z.object({
+const staleFromViewSchema = z.object({
   turn: turnIdSchema,
   /** 0-based index of the step. */
   step: z.number().int().nonnegative(),
@@ -150,7 +149,7 @@ export const chatViewSchema = z.object({
 });
 export type ChatView = Readonly<z.infer<typeof chatViewSchema>>;
 
-export const stepViewSchema = z.object({
+const stepViewSchema = z.object({
   key: stepKeySchema,
   /** Which unsent reply the card's box holds. */
   draft: draftKeySchema.readonly(),
@@ -193,14 +192,14 @@ export const narrationViewSchema = z.object({
 });
 export type NarrationView = Readonly<z.infer<typeof narrationViewSchema>>;
 
-export const narrationFailedViewSchema = z.object({
+const narrationFailedViewSchema = z.object({
   key: stepKeySchema,
   message: z.string()
 });
 export type NarrationFailedView = Readonly<z.infer<typeof narrationFailedViewSchema>>;
 
 /** The audio of an answer's text, for the chat page to play under that answer. */
-export const answerNarrationViewSchema = z.object({
+const answerNarrationViewSchema = z.object({
   turn: turnIdSchema,
   mimeType: audioFormatSchema,
   /** Base64 of the audio. */
@@ -208,19 +207,19 @@ export const answerNarrationViewSchema = z.object({
 });
 export type AnswerNarrationView = Readonly<z.infer<typeof answerNarrationViewSchema>>;
 
-export const answerNarrationFailedViewSchema = z.object({
+const answerNarrationFailedViewSchema = z.object({
   turn: turnIdSchema,
   message: z.string()
 });
 export type AnswerNarrationFailedView = Readonly<z.infer<typeof answerNarrationFailedViewSchema>>;
 
-export const focusPromptViewSchema = z.object({
+const focusPromptViewSchema = z.object({
   text: z.string().nullable()
 });
 export type FocusPromptView = Readonly<z.infer<typeof focusPromptViewSchema>>;
 
 /** Text to put in the chat's prompt where the cursor is, replacing what is selected: what voice typing heard. */
-export const insertPromptViewSchema = z.object({
+const insertPromptViewSchema = z.object({
   text: z.string()
 });
 export type InsertPromptView = Readonly<z.infer<typeof insertPromptViewSchema>>;
@@ -235,7 +234,7 @@ export const VoiceTypingState = {
 } as const;
 export type VoiceTypingState = (typeof VoiceTypingState)[keyof typeof VoiceTypingState];
 
-export const voiceTypingViewSchema = z.object({
+const voiceTypingViewSchema = z.object({
   state: z.enum(VoiceTypingState),
   /** How loud the microphone is while listening, from 0 to 1, for a meter. */
   level: z.number().min(0).max(1),

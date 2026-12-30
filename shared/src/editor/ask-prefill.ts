@@ -1,11 +1,11 @@
-export interface SelectionEnds {
+interface SelectionEnds {
   /** 0-based lines of the selection's start and end. */
   readonly startLine: number;
   readonly endLine: number;
   readonly isEndAtLineStart: boolean;
 }
 
-export interface SelectedLines {
+interface SelectedLines {
   readonly start: number;
   readonly end: number;
 }

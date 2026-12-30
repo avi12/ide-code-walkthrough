@@ -23,7 +23,7 @@ export const HEADLESS_CLI_TOOLS = [
 ] as const satisfies readonly AgentId[];
 export type HeadlessCliTool = (typeof HEADLESS_CLI_TOOLS)[number];
 
-export const CLI_TOOLS = [...HEADLESS_CLI_TOOLS, ...ACP_CLI_TOOLS] as const satisfies readonly AgentId[];
+export const CLI_TOOLS = [...HEADLESS_CLI_TOOLS, ...ACP_CLI_TOOLS] satisfies readonly AgentId[];
 export type CliTool = (typeof CLI_TOOLS)[number];
 
 export const isCliTool = createGuard(z.enum(CLI_TOOLS));
@@ -54,7 +54,7 @@ export const CLI_REGISTRY_NAMES: Readonly<Partial<Record<CliTool, string>>> = {
 };
 
 /** The arguments and environment for one headless, read-only CLI run; the prompt always goes to stdin (`cliInput`). */
-export interface CliInvocation {
+interface CliInvocation {
   readonly arguments: readonly string[];
   readonly environment: Readonly<Record<string, string>>;
   /** Codex's Windows sandbox cannot start the Store `pwsh.exe` alias, so its folder is left off PATH. */
@@ -85,7 +85,7 @@ const CODEX_OPTIONS = [
 ];
 
 /** opencode merges this over the user's config: reading and searching allowed, everything else denied. */
-export const OPENCODE_PERMISSIONS = JSON.stringify({
+const OPENCODE_PERMISSIONS = JSON.stringify({
   permission: {
     "*": "deny",
     read: "allow",
@@ -135,7 +135,7 @@ function effortArguments({ tool, effort }: { tool: HeadlessCliTool; effort: Effo
   }
 }
 
-export interface InvocationOptions {
+interface InvocationOptions {
   readonly resume?: SessionId | undefined;
   readonly model?: ModelId | undefined;
   readonly effort?: Effort | undefined;
