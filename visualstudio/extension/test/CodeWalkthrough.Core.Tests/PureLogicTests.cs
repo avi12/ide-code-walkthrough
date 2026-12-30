@@ -15,9 +15,9 @@ public sealed class PureLogicTests {
   [Fact]
   public void StartCarriesTheRootTheVersionAndTheUiLanguage() {
     var parameters = ExtensionMessages.Start(@"C:/src/App", "1.2.3", "he-IL");
-    Assert.Equal("C:/src/App", parameters.Value<string>(ParameterNames.ROOT));
-    Assert.Equal("1.2.3", parameters.Value<string>(ParameterNames.VERSION));
-    Assert.Equal("he-IL", parameters.Value<string>(ParameterNames.LOCALE));
+    Assert.Equal("C:/src/App", parameters.Value<string>("root"));
+    Assert.Equal("1.2.3", parameters.Value<string>("version"));
+    Assert.Equal("he-IL", parameters.Value<string>("locale"));
   }
 
   [Theory]
@@ -33,24 +33,24 @@ public sealed class PureLogicTests {
   [Fact]
   public void AskCarriesForwardSlashedPathAndLines() {
     var selection = new EditorSelection(@"C:\src\App\Program.cs", 10, 40, 2, 5, 0);
-    var payload = ExtensionMessages.Ask(selection)[ParameterNames.SELECTION]!;
-    Assert.Equal("C:/src/App/Program.cs", payload.Value<string>(ParameterNames.FILE));
-    Assert.Equal(2, payload.Value<int>(ParameterNames.START_LINE));
-    Assert.Equal(5, payload.Value<int>(ParameterNames.END_LINE));
-    Assert.True(payload.Value<bool>(ParameterNames.IS_END_AT_LINE_START));
+    var payload = ExtensionMessages.Ask(selection)["selection"]!;
+    Assert.Equal("C:/src/App/Program.cs", payload.Value<string>("file"));
+    Assert.Equal(2, payload.Value<int>("startLine"));
+    Assert.Equal(5, payload.Value<int>("endLine"));
+    Assert.True(payload.Value<bool>("isEndAtLineStart"));
   }
 
   [Fact]
   public void AskWithoutSelectionIsNull() {
     Assert.Null(new EditorSelection(@"C:\a.cs", 4, 4, 1, 1, 3).ToJson());
     Assert.Null(new EditorSelection(null, 0, 4, 0, 0, 4).ToJson());
-    Assert.Equal(JTokenType.Null, ExtensionMessages.Ask(null)[ParameterNames.SELECTION]!.Type);
+    Assert.Equal(JTokenType.Null, ExtensionMessages.Ask(null)["selection"]!.Type);
   }
 
   [Fact]
   public void AskEndingMidLineIsNotAtLineStart() {
     var selection = new EditorSelection(@"C:\a.cs", 0, 9, 0, 1, 3).ToJson()!;
-    Assert.False(selection.Value<bool>(ParameterNames.IS_END_AT_LINE_START));
+    Assert.False(selection.Value<bool>("isEndAtLineStart"));
   }
 
   [Theory]
@@ -81,11 +81,10 @@ public sealed class PureLogicTests {
   [Fact]
   public void PageNamesRoundTrip() {
     foreach (var page in new[] { PageName.Chat, PageName.Step }) {
-      Assert.True(PageNames.TryParse(PageNames.ToWire(page), out var parsed));
-      Assert.Equal(page, parsed);
+      Assert.Equal(page, PageNames.Parse(PageNames.ToWire(page)));
     }
 
-    Assert.False(PageNames.TryParse("other", out _));
+    Assert.Null(PageNames.Parse("other"));
   }
 
   [Fact]
@@ -133,7 +132,7 @@ public sealed class PureLogicTests {
 
   [Fact]
   public void BridgeScriptListensForTheSentEvent() =>
-      Assert.Contains("\"walkthrough:sent\"", PageBridgeScript.Source);
+      Assert.Contains("\"walkthrough:sent\"", PageBridgeScript.SOURCE);
 
   [Fact]
   public void SecretFileNamesAreStableHashes() {

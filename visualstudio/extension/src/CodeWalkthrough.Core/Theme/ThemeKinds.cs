@@ -4,9 +4,9 @@ namespace CodeWalkthrough.Core.Theme;
 
 /// <summary>Picks the <see cref="ThemeKind"/> from the tool window background, and names its body class.</summary>
 public static class ThemeKinds {
-  public const string LIGHT_CLASS = "vscode-light";
-  public const string DARK_CLASS = "vscode-dark";
-  public const string HIGH_CONTRAST_CLASS = "vscode-high-contrast";
+  private const string LIGHT_CLASS = "vscode-light";
+  private const string DARK_CLASS = "vscode-dark";
+  private const string HIGH_CONTRAST_CLASS = "vscode-high-contrast";
 
   private const double DARK_LUMINANCE_LIMIT = 0.5;
   private const double RED_WEIGHT = 0.2126;

@@ -24,8 +24,6 @@ internal sealed class PageChannel(PageName page)
 
     public PageName Page { get; } = page;
 
-    public PageView? View => view;
-
     public void Attach(PageView pageView) => view = pageView;
 
     public void Post(string messageJson)

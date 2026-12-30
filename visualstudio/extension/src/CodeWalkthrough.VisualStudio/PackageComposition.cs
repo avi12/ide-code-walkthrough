@@ -1,5 +1,4 @@
 using System;
-using System.ComponentModel.Design;
 using System.IO;
 using System.Threading.Tasks;
 using CodeWalkthrough.Core.Protocol;
@@ -11,11 +10,7 @@ using CodeWalkthrough.VisualStudio.Infrastructure;
 using CodeWalkthrough.VisualStudio.Services;
 using CodeWalkthrough.VisualStudio.ToolWindows;
 using CodeWalkthrough.VisualStudio.WebPages;
-using Microsoft.VisualStudio.ComponentModelHost;
-using Microsoft.VisualStudio.Editor;
 using Microsoft.VisualStudio.Shell;
-using Microsoft.VisualStudio.Shell.Interop;
-using Microsoft.VisualStudio.TextManager.Interop;
 
 namespace CodeWalkthrough.VisualStudio;
 

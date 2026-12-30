@@ -6,18 +6,10 @@ namespace CodeWalkthrough.VisualStudio.WebPages;
 /// <summary>The Chat and Step channels.</summary>
 internal sealed class PageChannels
 {
-    public PageChannels()
-    {
-        Chat = new PageChannel(PageName.Chat);
-        Step = new PageChannel(PageName.Step);
-        All = new[] { Chat, Step };
-    }
+    private readonly PageChannel chat = new(PageName.Chat);
+    private readonly PageChannel step = new(PageName.Step);
 
-    public PageChannel Chat { get; }
+    public IEnumerable<PageChannel> All => [chat, step];
 
-    public PageChannel Step { get; }
-
-    public IReadOnlyList<PageChannel> All { get; }
-
-    public PageChannel Get(PageName page) => page == PageName.Chat ? Chat : Step;
+    public PageChannel Get(PageName page) => page == PageName.Chat ? chat : step;
 }

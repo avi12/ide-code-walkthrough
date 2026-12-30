@@ -10,26 +10,14 @@ using Microsoft.VisualStudio.TextManager.Interop;
 namespace CodeWalkthrough.VisualStudio;
 
 /// <summary>The Visual Studio services the package is built from, each resolved once.</summary>
-internal sealed class CompositionServices(
-    EditorServices editor,
-    HighlightStore highlights,
-    IVsFontAndColorStorage fontStorage,
-    IVsUIShell shell,
-    IVsStatusbar statusBar,
-    IVsSolution solution)
+internal sealed record CompositionServices(
+    EditorServices Editor,
+    HighlightStore Highlights,
+    IVsFontAndColorStorage FontStorage,
+    IVsUIShell Shell,
+    IVsStatusbar StatusBar,
+    IVsSolution Solution)
 {
-    public EditorServices Editor { get; } = editor;
-
-    public HighlightStore Highlights { get; } = highlights;
-
-    public IVsFontAndColorStorage FontStorage { get; } = fontStorage;
-
-    public IVsUIShell Shell { get; } = shell;
-
-    public IVsStatusbar StatusBar { get; } = statusBar;
-
-    public IVsSolution Solution { get; } = solution;
-
     public static async Task<CompositionServices> ResolveAsync(AsyncPackage package)
     {
         var componentModel = await RequireAsync<SComponentModel, IComponentModel>(package);

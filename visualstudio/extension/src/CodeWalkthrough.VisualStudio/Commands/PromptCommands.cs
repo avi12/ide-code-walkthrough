@@ -23,9 +23,9 @@ internal sealed class PromptCommands(AsyncPackage package, HostProcess host)
 
     public async Task ChooseVoiceAsync()
     {
-        var result = await RequestAsync(MethodNames.VOICES, ExtensionMessages.Empty());
+        var result = await RequestAsync(MethodNames.VOICES, []);
         await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
-        var voice = PickThrough(Text.VoiceTitle, PickerStep.From(result));
+        var voice = PickThrough(Text.VoiceTitle, JsonLine.Read<PickerStep>(result));
         if (voice is not null)
         {
             await RequestAsync(MethodNames.VOICE_CHOOSE, ExtensionMessages.VoiceChoose(voice.Value));
@@ -66,7 +66,7 @@ internal sealed class PromptCommands(AsyncPackage package, HostProcess host)
         PickerOption? picked = null;
         for (var step = first; step is not null; step = step.After(picked))
         {
-            picked = OptionPicker.Pick(title, step.Prompt, step.Options, step.Current, step.IsFilterable);
+            picked = OptionPicker.Pick(title, step);
             if (picked is null)
             {
                 return null;
@@ -79,9 +79,9 @@ internal sealed class PromptCommands(AsyncPackage package, HostProcess host)
     /// <summary>Picks a provider on the UI thread, and stays there for the key prompt that follows.</summary>
     private async Task<PickerOption?> PickProviderAsync(string prompt)
     {
-        var result = await RequestAsync(MethodNames.API_PROVIDERS, ExtensionMessages.Empty());
+        var result = await RequestAsync(MethodNames.API_PROVIDERS, []);
         await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
-        return OptionPicker.Pick(Text.ApiKeyTitle, prompt, PickerOption.FromProviders(result), null, false);
+        return OptionPicker.Pick(Text.ApiKeyTitle, new PickerStep(prompt, null, false, PickerOption.FromProviders(result!)));
     }
 
     private Task<JToken?> RequestAsync(string method, JObject parameters) =>

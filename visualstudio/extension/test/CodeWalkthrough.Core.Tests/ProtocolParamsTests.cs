@@ -6,21 +6,24 @@ using Xunit;
 namespace CodeWalkthrough.Core.Tests;
 
 public sealed class ProtocolParamsTests {
+  private static TPayload Read<TPayload>(string line) where TPayload : class => JsonLine.Read<TPayload>(JsonLine.Parse(line))!;
+
   [Fact]
   public void EditorShowReadsSpans() {
-    var request = EditorShowRequest.From(JObject.Parse("""
+    var request = Read<EditorShowRequest>("""
             {"file":"C:/src/a.cs","step":{"startLine":3,"endLine":9},"focus":{"startLine":5,"endLine":5}}
-            """))!;
+            """);
     Assert.Equal(@"C:\src\a.cs", request.File);
-    Assert.Equal(3, request.Step!.StartLine);
+    Assert.Equal(new LineSpan(3, 9), request.Step);
+    Assert.Equal(new LineSpan(5, 5), request.Focus);
     Assert.Same(request.Focus, request.Target);
   }
 
   [Fact]
   public void EditorShowWithoutFocusTargetsTheStep() {
-    var request = EditorShowRequest.From(JObject.Parse("""
+    var request = Read<EditorShowRequest>("""
             {"file":"C:/a.cs","step":{"startLine":1,"endLine":2},"focus":null}
-            """))!;
+            """);
     Assert.Null(request.Focus);
     Assert.Same(request.Step, request.Target);
     Assert.Null(EditorShowRequest.From([]));
@@ -36,34 +39,32 @@ public sealed class ProtocolParamsTests {
   }
 
   [Fact]
-  public void ContextDefaultsMissingFlagsToFalse() {
-    var context = WalkthroughContext.From(JObject.Parse("""{"canNext":true}"""));
-    Assert.True(context.CanNext);
-    Assert.False(context.CanPrevious);
-    Assert.False(context.IsEditorShown);
-  }
+  public void ContextDefaultsMissingFlagsToFalse() =>
+      Assert.Equal(new WalkthroughContext(true, false, false), Read<WalkthroughContext>("""{"canNext":true}"""));
 
   [Fact]
   public void NotificationLevels() {
-    Assert.Equal(NotifyLevel.Warn, Notification.From(JObject.Parse("""{"level":"warn","message":"m"}""")).Level);
-    Assert.Equal(NotifyLevel.Info, Notification.From(JObject.Parse("""{"level":"info","message":"m"}""")).Level);
+    Assert.Equal(new Notification(NotifyLevel.Warn, "m"), Read<Notification>("""{"level":"warn","message":"m"}"""));
+    Assert.Equal(new Notification(NotifyLevel.Info, "m"), Read<Notification>("""{"level":"info","message":"m"}"""));
   }
 
   [Fact]
   public void PickerReadsProviders() {
     var providers = PickerOption.FromProviders(JArray.Parse("""[{"id":"anthropic","displayName":"Anthropic"},{"displayName":"no id"}]"""));
-    Assert.Equal("anthropic", Assert.Single(providers).Value);
+    var anthropic = Assert.Single(providers);
+    Assert.Equal("anthropic", anthropic.Value);
+    Assert.Equal("Anthropic", anthropic.Text);
   }
 
   [Fact]
   public void PickerStepsLeadToTheVoice() {
-    var providers = PickerStep.From(JObject.Parse("""
+    var providers = Read<PickerStep>("""
             {"prompt":"Provider","current":"microsoft","isFilterable":false,"options":[
               {"value":"microsoft","label":"Microsoft","detail":"","isAvailable":true,"next":
                 {"prompt":"Voice","current":null,"isFilterable":true,"options":[
                   {"value":"en-US-AriaNeural","label":"Aria","detail":"English","isAvailable":true,"next":null}]}},
               {"value":"google","label":"Google","detail":"Sign in","isAvailable":false,"next":null}]}
-            """))!;
+            """);
     Assert.Equal("microsoft", providers.Current);
     Assert.False(providers.IsFilterable);
 
@@ -86,7 +87,7 @@ public sealed class ProtocolParamsTests {
     Assert.Equal("Sign in", again.Prompt);
     Assert.Equal("google", again.Current);
     Assert.Same(step.Options, again.Options);
-    Assert.Null(PickerStep.From(null));
+    Assert.Null(JsonLine.Read<PickerStep>(null));
   }
 
   [Fact]

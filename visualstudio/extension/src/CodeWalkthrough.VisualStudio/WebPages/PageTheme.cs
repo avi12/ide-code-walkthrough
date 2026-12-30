@@ -52,7 +52,7 @@ internal sealed class PageTheme : IDisposable
 
     private static CssColor ReadColor(ThemeVariable variable)
     {
-        var keyType = variable.KeyType == ThemeColorKeyType.Foreground
+        var keyType = variable.IsForeground
             ? ThemeResourceKeyType.ForegroundColor
             : ThemeResourceKeyType.BackgroundColor;
         return ToCss(VSColorTheme.GetThemedColor(new ThemeResourceKey(variable.Category, variable.KeyName, keyType)));

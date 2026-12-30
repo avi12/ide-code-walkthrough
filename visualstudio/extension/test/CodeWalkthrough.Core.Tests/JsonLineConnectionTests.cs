@@ -45,14 +45,14 @@ public sealed class JsonLineConnectionTests {
     var line = Assert.Single(Lines(output));
     Assert.Null(line[ProtocolFields.ID]);
     Assert.Equal(MethodNames.START, line.Value<string>(ProtocolFields.METHOD));
-    Assert.Equal("C:/src", line[ProtocolFields.PARAMS]![ParameterNames.ROOT]!.Value<string>());
+    Assert.Equal("C:/src", line[ProtocolFields.PARAMS]!["root"]!.Value<string>());
   }
 
   [Fact]
   public async Task RequestIdsIncreaseAndAnswersResolve() {
     var (connection, output, _, _) = Create();
-    var first = connection.RequestAsync(MethodNames.VOICES, ExtensionMessages.Empty(), CancellationToken.None);
-    var second = connection.RequestAsync(MethodNames.API_PROVIDERS, ExtensionMessages.Empty(), CancellationToken.None);
+    var first = connection.RequestAsync(MethodNames.VOICES, [], CancellationToken.None);
+    var second = connection.RequestAsync(MethodNames.API_PROVIDERS, [], CancellationToken.None);
     var ids = Lines(output).Select(line => line.Value<long>(ProtocolFields.ID)).ToArray();
     Assert.Equal([1L, 2L], ids);
 
@@ -65,7 +65,7 @@ public sealed class JsonLineConnectionTests {
   [Fact]
   public async Task ErrorAnswerFailsTheRequest() {
     var (connection, _, _, _) = Create();
-    var request = connection.RequestAsync(MethodNames.VOICES, ExtensionMessages.Empty(), CancellationToken.None);
+    var request = connection.RequestAsync(MethodNames.VOICES, [], CancellationToken.None);
     await connection.ReceiveLineAsync("""{"id":1,"error":"no voices"}""");
     var error = await Assert.ThrowsAsync<RemoteErrorException>(() => request);
     Assert.Equal("no voices", error.Message);
@@ -123,7 +123,7 @@ public sealed class JsonLineConnectionTests {
   [Fact]
   public async Task ClosingFailsPendingRequests() {
     var (connection, _, _, _) = Create();
-    var request = connection.RequestAsync(MethodNames.VOICES, ExtensionMessages.Empty(), CancellationToken.None);
+    var request = connection.RequestAsync(MethodNames.VOICES, [], CancellationToken.None);
     await connection.RunAsync();
     await Assert.ThrowsAsync<RemoteErrorException>(() => request);
   }

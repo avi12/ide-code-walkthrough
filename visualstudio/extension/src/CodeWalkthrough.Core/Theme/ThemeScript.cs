@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
+using System.Linq;
 using Newtonsoft.Json;
 
 namespace CodeWalkthrough.Core.Theme;
@@ -28,7 +28,7 @@ public static class ThemeScript {
     };
     var isHighContrast = kind == ThemeKind.HighContrast;
     foreach (var variable in ThemeVariableTable.Colors) {
-      var isIncluded = variable.Scope == ThemeScope.Always || isHighContrast;
+      var isIncluded = !variable.IsHighContrastOnly || isHighContrast;
       if (isIncluded) {
         values[variable.Name] = readColor(variable).ToString();
       }
@@ -37,14 +37,8 @@ public static class ThemeScript {
     return values;
   }
 
-  public static string RootCss(IReadOnlyDictionary<string, string> variables) {
-    var builder = new StringBuilder(":root {");
-    foreach (var pair in variables) {
-      builder.Append(' ').Append(pair.Key).Append(": ").Append(pair.Value).Append(';');
-    }
-
-    return builder.Append(" }").ToString();
-  }
+  public static string RootCss(IReadOnlyDictionary<string, string> variables) =>
+      $":root {{ {string.Join(" ", variables.Select(pair => $"{pair.Key}: {pair.Value};"))} }}";
 
   public static string Build(IReadOnlyDictionary<string, string> variables, ThemeKind kind) {
     var css = JsonConvert.ToString(RootCss(variables));

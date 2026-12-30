@@ -109,7 +109,7 @@ internal sealed class HostProcess(HostProcessOptions options) : IDisposable
     {
         try
         {
-            await current.NotifyAsync(MethodNames.SHUTDOWN, ExtensionMessages.Empty()).WithTimeout(ShutdownGrace);
+            await current.NotifyAsync(MethodNames.SHUTDOWN, []).WithTimeout(ShutdownGrace);
         }
         catch (Exception exception) when (exception is IOException or TimeoutException or ObjectDisposedException)
         {

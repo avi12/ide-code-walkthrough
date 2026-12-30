@@ -30,16 +30,11 @@ internal static class UiText
     /// </summary>
     public static void CaptureFromUiThread() => captured = CultureInfo.CurrentUICulture;
 
-    /// <summary>The text of a key in the UI language, in English when that language has none, empty for an unknown key.</summary>
+    /// <summary>The text of a key in the UI language, in English when the extension does not speak it.</summary>
     public static string Get(string key)
     {
-        var language = Culture.TwoLetterISOLanguageName;
-        if (TextTable.ByLanguage.TryGetValue(language, out var table) && table.TryGetValue(key, out var text))
-        {
-            return text;
-        }
-
-        return TextTable.ByLanguage[DefaultLanguage].TryGetValue(key, out var fallback) ? fallback : string.Empty;
+        var isTranslated = TextTable.ByLanguage.TryGetValue(Culture.TwoLetterISOLanguageName, out var texts);
+        return (isTranslated ? texts : TextTable.ByLanguage[DefaultLanguage])[key];
     }
 
     public static string Format(string key, params object[] arguments) =>

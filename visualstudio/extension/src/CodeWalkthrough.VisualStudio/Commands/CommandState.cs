@@ -10,7 +10,7 @@ internal sealed class CommandState(AsyncPackage package, IVsUIShell shell)
 {
     private const int UpdateImmediately = 0;
 
-    public WalkthroughContext Current { get; private set; } = WalkthroughContext.Initial;
+    public WalkthroughContext Current { get; private set; } = new(false, false, false);
 
     public async Task UpdateAsync(WalkthroughContext context)
     {

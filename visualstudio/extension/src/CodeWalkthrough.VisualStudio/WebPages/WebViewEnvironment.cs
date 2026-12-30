@@ -11,22 +11,15 @@ using Microsoft.Web.WebView2.Core;
 namespace CodeWalkthrough.VisualStudio.WebPages;
 
 /// <summary>The one WebView2 environment both pages share, with its user data folder under %LOCALAPPDATA%.</summary>
-internal sealed class WebViewEnvironment
+internal sealed class WebViewEnvironment(JoinableTaskFactory joinableTaskFactory, OutputLog log)
 {
-    private readonly AsyncLazy<CoreWebView2Environment> environment;
-    private readonly OutputLog log;
-
-    public WebViewEnvironment(JoinableTaskFactory joinableTaskFactory, OutputLog log)
-    {
-        this.log = log;
-        environment = new AsyncLazy<CoreWebView2Environment>(CreateAsync, joinableTaskFactory);
-    }
+    private readonly AsyncLazy<CoreWebView2Environment> environment = new(() => CreateAsync(log), joinableTaskFactory);
 
     public Task<CoreWebView2Environment> GetAsync() => environment.GetValueAsync();
 
-    private async Task<CoreWebView2Environment> CreateAsync()
+    private static async Task<CoreWebView2Environment> CreateAsync(OutputLog log)
     {
-        UseBundledLoader();
+        UseBundledLoader(log);
         var dataFolder = StorageLocations.WebViewDataFolder;
         Directory.CreateDirectory(dataFolder);
         var options = new CoreWebView2EnvironmentOptions { Language = UiText.LanguageTag };
@@ -34,7 +27,7 @@ internal sealed class WebViewEnvironment
     }
 
     /// <summary>The loader ships under runtimes\win-*\native; another extension may have loaded one first.</summary>
-    private void UseBundledLoader()
+    private static void UseBundledLoader(OutputLog log)
     {
         var isArm64 = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
         try

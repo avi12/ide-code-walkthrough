@@ -3,22 +3,12 @@ using System.Globalization;
 namespace CodeWalkthrough.Core.Theme;
 
 /// <summary>An ARGB colour printed the way CSS reads it: <c>#rrggbb</c>, or <c>#rrggbbaa</c> when not opaque.</summary>
-public readonly struct CssColor(byte alpha, byte red, byte green, byte blue) {
-  private const byte OPAQUE = 255;
+public readonly record struct CssColor(byte Alpha, byte Red, byte Green, byte Blue) {
   private const string CHANNEL_FORMAT = "x2";
-  private const string HEX_PREFIX = "#";
-
-  public byte Alpha { get; } = alpha;
-
-  public byte Red { get; } = red;
-
-  public byte Green { get; } = green;
-
-  public byte Blue { get; } = blue;
 
   public override string ToString() {
-    var rgb = HEX_PREFIX + Channel(Red) + Channel(Green) + Channel(Blue);
-    return Alpha == OPAQUE ? rgb : rgb + Channel(Alpha);
+    var rgb = "#" + Channel(Red) + Channel(Green) + Channel(Blue);
+    return Alpha == byte.MaxValue ? rgb : rgb + Channel(Alpha);
   }
 
   private static string Channel(byte value) => value.ToString(CHANNEL_FORMAT, CultureInfo.InvariantCulture);

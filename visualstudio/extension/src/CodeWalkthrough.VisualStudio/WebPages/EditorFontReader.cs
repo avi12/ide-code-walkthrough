@@ -3,16 +3,14 @@ using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Editor;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
-using Microsoft.VisualStudio.TextManager.Interop;
 
 namespace CodeWalkthrough.VisualStudio.WebPages;
 
 /// <summary>The text editor's font from Tools > Options > Fonts and Colors, for the pages' code.</summary>
 internal sealed class EditorFontReader(IVsFontAndColorStorage storage)
 {
-    private const string DefaultFamily = "Consolas";
-    private const double DefaultSize = 13;
     private const double PixelsPerPoint = 96.0 / 72.0;
+    private static readonly ThemeFont DefaultFont = new("Consolas", 13);
 
     public ThemeFont Read()
     {
@@ -21,7 +19,7 @@ internal sealed class EditorFontReader(IVsFontAndColorStorage storage)
         var flags = (uint)(__FCSTORAGEFLAGS.FCSF_LOADDEFAULTS | __FCSTORAGEFLAGS.FCSF_READONLY);
         if (ErrorHandler.Failed(storage.OpenCategory(ref category, flags)))
         {
-            return new ThemeFont(DefaultFamily, DefaultSize);
+            return DefaultFont;
         }
 
         try
@@ -31,7 +29,7 @@ internal sealed class EditorFontReader(IVsFontAndColorStorage storage)
             var isRead = ErrorHandler.Succeeded(storage.GetFont(logFont, fontInfo)) && fontInfo[0].bFaceNameValid != 0;
             return isRead
                 ? new ThemeFont(fontInfo[0].bstrFaceName, fontInfo[0].wPointSize * PixelsPerPoint)
-                : new ThemeFont(DefaultFamily, DefaultSize);
+                : DefaultFont;
         }
         finally
         {

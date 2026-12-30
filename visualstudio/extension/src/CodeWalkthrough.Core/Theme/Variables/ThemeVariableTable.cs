@@ -9,11 +9,6 @@ namespace CodeWalkthrough.Core.Theme;
 /// <c>TreeViewColors</c> <c>*ColorKey</c> properties carry (each row's comment names the property it stands for).
 /// </summary>
 public static class ThemeVariableTable {
-  private const ThemeColorKeyType BACKGROUND = ThemeColorKeyType.Background;
-  private const ThemeColorKeyType FOREGROUND = ThemeColorKeyType.Foreground;
-  private const ThemeScope ALWAYS = ThemeScope.Always;
-  private const ThemeScope HIGH_CONTRAST_ONLY = ThemeScope.HighContrastOnly;
-
   // The Visual Studio colour categories (EnvironmentColors.Category and friends)
   private static readonly Guid Environment = new("624ed9c3-bdfd-41fa-96c3-7c824ea32e3d");
   private static readonly Guid CommonControls = new("c01072a1-a915-4abf-89b7-e2f9e8ec4c7f");
@@ -21,60 +16,59 @@ public static class ThemeVariableTable {
 
   public static IReadOnlyList<ThemeVariable> Colors {
     get;
-  } = new[]
-  {
-        // EnvironmentColors.ToolWindowTextColorKey
-        new ThemeVariable("--vscode-foreground", Environment, "ToolWindowText", BACKGROUND, ALWAYS),
-        // EnvironmentColors.SystemGrayTextColorKey
-        new ThemeVariable("--vscode-descriptionForeground", Environment, "GrayText", BACKGROUND, ALWAYS),
-        // EnvironmentColors.ToolWindowBackgroundColorKey
-        new ThemeVariable("--vscode-editor-background", Environment, "ToolWindowBackground", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-sideBar-background", Environment, "ToolWindowBackground", BACKGROUND, ALWAYS),
-        // EnvironmentColors.ToolWindowBorderColorKey
-        new ThemeVariable("--vscode-panel-border", Environment, "ToolWindowBorder", BACKGROUND, ALWAYS),
-        // CommonControlsColors.TextBoxBorderColorKey
-        new ThemeVariable("--vscode-widget-border", CommonControls, "TextBoxBorder", BACKGROUND, ALWAYS),
-        // CommonControlsColors.ButtonDefaultColorKey, ButtonDefaultTextColorKey, ButtonHoverColorKey, ButtonBorderColorKey
-        new ThemeVariable("--vscode-button-background", CommonControls, "ButtonDefault", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-button-foreground", CommonControls, "ButtonDefault", FOREGROUND, ALWAYS),
-        new ThemeVariable("--vscode-button-hoverBackground", CommonControls, "ButtonHover", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-button-border", CommonControls, "ButtonBorder", BACKGROUND, HIGH_CONTRAST_ONLY),
-        // CommonControlsColors.FocusVisualColorKey
-        new ThemeVariable("--vscode-focusBorder", CommonControls, "FocusVisual", BACKGROUND, ALWAYS),
-        // EnvironmentColors.ControlLinkTextColorKey
-        new ThemeVariable("--vscode-textLink-foreground", Environment, "ControlLinkText", BACKGROUND, ALWAYS),
-        // CommonControlsColors.TextBoxBackgroundColorKey, TextBoxTextColorKey, TextBoxBorderColorKey, TextBoxWatermarkColorKey
-        new ThemeVariable("--vscode-input-background", CommonControls, "TextBoxBackground", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-input-foreground", CommonControls, "TextBoxText", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-input-border", CommonControls, "TextBoxBorder", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-input-placeholderForeground", CommonControls, "TextBoxWatermark", BACKGROUND, ALWAYS),
-        // CommonControlsColors.ComboBoxListItemBackgroundHoverColorKey
-        new ThemeVariable("--vscode-list-hoverBackground", CommonControls, "ComboBoxListItemBackgroundHover", BACKGROUND, ALWAYS),
-        // TreeViewColors.SelectedItemActiveColorKey, SelectedItemActiveTextColorKey
-        new ThemeVariable("--vscode-list-activeSelectionBackground", TreeView, "SelectedItemActive", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-list-activeSelectionForeground", TreeView, "SelectedItemActive", FOREGROUND, ALWAYS),
-        // EnvironmentColors.EnvironmentBackgroundColorKey
-        new ThemeVariable("--vscode-textCodeBlock-background", Environment, "EnvironmentBackground", BACKGROUND, ALWAYS),
-        // EnvironmentColors.ToolWindowValidationErrorTextColorKey
-        new ThemeVariable("--vscode-errorForeground", Environment, "ToolWindowValidationErrorText", BACKGROUND, ALWAYS),
-        // EnvironmentColors.CommandBarMenuBackgroundGradientBeginColorKey, CommandBarTextActiveColorKey, CommandBarMenuBorderColorKey
-        new ThemeVariable("--vscode-menu-background", Environment, "CommandBarMenuBackgroundGradientBegin", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-menu-foreground", Environment, "CommandBarTextActive", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-menu-border", Environment, "CommandBarMenuBorder", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-editorWidget-background", Environment, "CommandBarMenuBackgroundGradientBegin", BACKGROUND, ALWAYS),
-        // EnvironmentColors.DropShadowBackgroundColorKey
-        new ThemeVariable("--vscode-widget-shadow", Environment, "DropShadowBackground", BACKGROUND, ALWAYS),
-        // TreeViewColors.HighlightedSpanColorKey
-        new ThemeVariable("--vscode-editor-findMatchHighlightBackground", TreeView, "HighlightedSpan", BACKGROUND, ALWAYS),
-        // EnvironmentColors.VizSurface*MediumColorKey
-        new ThemeVariable("--vscode-charts-blue", Environment, "VizSurfaceSoftBlueMedium", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-charts-purple", Environment, "VizSurfacePlumMedium", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-charts-green", Environment, "VizSurfaceGreenMedium", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-charts-orange", Environment, "VizSurfaceBrownMedium", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-charts-yellow", Environment, "VizSurfaceGoldMedium", BACKGROUND, ALWAYS),
-        new ThemeVariable("--vscode-charts-red", Environment, "VizSurfaceRedMedium", BACKGROUND, ALWAYS),
-        // EnvironmentColors.SystemWindowFrameColorKey, SystemHighlightColorKey
-        new ThemeVariable("--vscode-contrastBorder", Environment, "WindowFrame", BACKGROUND, HIGH_CONTRAST_ONLY),
-        new ThemeVariable("--vscode-contrastActiveBorder", Environment, "Highlight", BACKGROUND, HIGH_CONTRAST_ONLY)
-    };
+  } = [
+    // EnvironmentColors.ToolWindowTextColorKey
+    new("--vscode-foreground", Environment, "ToolWindowText"),
+    // EnvironmentColors.SystemGrayTextColorKey
+    new("--vscode-descriptionForeground", Environment, "GrayText"),
+    // EnvironmentColors.ToolWindowBackgroundColorKey
+    new("--vscode-editor-background", Environment, "ToolWindowBackground"),
+    new("--vscode-sideBar-background", Environment, "ToolWindowBackground"),
+    // EnvironmentColors.ToolWindowBorderColorKey
+    new("--vscode-panel-border", Environment, "ToolWindowBorder"),
+    // CommonControlsColors.TextBoxBorderColorKey
+    new("--vscode-widget-border", CommonControls, "TextBoxBorder"),
+    // CommonControlsColors.ButtonDefaultColorKey, ButtonDefaultTextColorKey, ButtonHoverColorKey, ButtonBorderColorKey
+    new("--vscode-button-background", CommonControls, "ButtonDefault"),
+    new("--vscode-button-foreground", CommonControls, "ButtonDefault", IsForeground: true),
+    new("--vscode-button-hoverBackground", CommonControls, "ButtonHover"),
+    new("--vscode-button-border", CommonControls, "ButtonBorder", IsHighContrastOnly: true),
+    // CommonControlsColors.FocusVisualColorKey
+    new("--vscode-focusBorder", CommonControls, "FocusVisual"),
+    // EnvironmentColors.ControlLinkTextColorKey
+    new("--vscode-textLink-foreground", Environment, "ControlLinkText"),
+    // CommonControlsColors.TextBoxBackgroundColorKey, TextBoxTextColorKey, TextBoxBorderColorKey, TextBoxWatermarkColorKey
+    new("--vscode-input-background", CommonControls, "TextBoxBackground"),
+    new("--vscode-input-foreground", CommonControls, "TextBoxText"),
+    new("--vscode-input-border", CommonControls, "TextBoxBorder"),
+    new("--vscode-input-placeholderForeground", CommonControls, "TextBoxWatermark"),
+    // CommonControlsColors.ComboBoxListItemBackgroundHoverColorKey
+    new("--vscode-list-hoverBackground", CommonControls, "ComboBoxListItemBackgroundHover"),
+    // TreeViewColors.SelectedItemActiveColorKey, SelectedItemActiveTextColorKey
+    new("--vscode-list-activeSelectionBackground", TreeView, "SelectedItemActive"),
+    new("--vscode-list-activeSelectionForeground", TreeView, "SelectedItemActive", IsForeground: true),
+    // EnvironmentColors.EnvironmentBackgroundColorKey
+    new("--vscode-textCodeBlock-background", Environment, "EnvironmentBackground"),
+    // EnvironmentColors.ToolWindowValidationErrorTextColorKey
+    new("--vscode-errorForeground", Environment, "ToolWindowValidationErrorText"),
+    // EnvironmentColors.CommandBarMenuBackgroundGradientBeginColorKey, CommandBarTextActiveColorKey, CommandBarMenuBorderColorKey
+    new("--vscode-menu-background", Environment, "CommandBarMenuBackgroundGradientBegin"),
+    new("--vscode-menu-foreground", Environment, "CommandBarTextActive"),
+    new("--vscode-menu-border", Environment, "CommandBarMenuBorder"),
+    new("--vscode-editorWidget-background", Environment, "CommandBarMenuBackgroundGradientBegin"),
+    // EnvironmentColors.DropShadowBackgroundColorKey
+    new("--vscode-widget-shadow", Environment, "DropShadowBackground"),
+    // TreeViewColors.HighlightedSpanColorKey
+    new("--vscode-editor-findMatchHighlightBackground", TreeView, "HighlightedSpan"),
+    // EnvironmentColors.VizSurface*MediumColorKey
+    new("--vscode-charts-blue", Environment, "VizSurfaceSoftBlueMedium"),
+    new("--vscode-charts-purple", Environment, "VizSurfacePlumMedium"),
+    new("--vscode-charts-green", Environment, "VizSurfaceGreenMedium"),
+    new("--vscode-charts-orange", Environment, "VizSurfaceBrownMedium"),
+    new("--vscode-charts-yellow", Environment, "VizSurfaceGoldMedium"),
+    new("--vscode-charts-red", Environment, "VizSurfaceRedMedium"),
+    // EnvironmentColors.SystemWindowFrameColorKey, SystemHighlightColorKey
+    new("--vscode-contrastBorder", Environment, "WindowFrame", IsHighContrastOnly: true),
+    new("--vscode-contrastActiveBorder", Environment, "Highlight", IsHighContrastOnly: true)
+  ];
 }

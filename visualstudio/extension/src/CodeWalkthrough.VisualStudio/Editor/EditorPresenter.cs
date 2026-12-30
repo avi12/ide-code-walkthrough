@@ -2,7 +2,6 @@ using System;
 using System.Threading.Tasks;
 using CodeWalkthrough.Core.Protocol;
 using Microsoft.VisualStudio;
-using Microsoft.VisualStudio.Editor;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using Microsoft.VisualStudio.Text;

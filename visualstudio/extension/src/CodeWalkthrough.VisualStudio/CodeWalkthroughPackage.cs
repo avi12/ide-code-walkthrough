@@ -53,7 +53,7 @@ public sealed class CodeWalkthroughPackage : AsyncPackage
     protected override async Task<object?> InitializeToolWindowAsync(Type toolWindowType, int id, CancellationToken cancellationToken)
     {
         await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
-        var page = ToolWindowTypes.PageOf(toolWindowType);
+        var page = ToolWindowTypes.PageOf(toolWindowType.GUID);
         var current = composition;
         if (page is null || current is null)
         {

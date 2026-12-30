@@ -41,12 +41,7 @@ public sealed class JsonLineConnection(TextReader reader, TextWriter writer, IPr
 
   /// <summary>Reads until the other side closes its output, then fails every request still waiting.</summary>
   public async Task RunAsync() {
-    while (true) {
-      var line = await reader.ReadLineAsync().ConfigureAwait(false);
-      if (line is null) {
-        break;
-      }
-
+    while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line) {
       await ReceiveLineAsync(line).ConfigureAwait(false);
     }
 
@@ -58,7 +53,7 @@ public sealed class JsonLineConnection(TextReader reader, TextWriter writer, IPr
       return;
     }
 
-    if (!JsonLine.TryParse(line, out var token) || token is not JObject message) {
+    if (JsonLine.Parse(line) is not JObject message) {
       log($"Ignored a line that is not a JSON object: {line}");
       return;
     }

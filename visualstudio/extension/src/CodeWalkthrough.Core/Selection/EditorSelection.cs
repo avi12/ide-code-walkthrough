@@ -12,11 +12,11 @@ public sealed class EditorSelection(string? filePath, int startPosition, int end
       return null;
     }
 
-    return new() {
-      [ParameterNames.FILE] = PathFormat.ToProtocol(filePath!),
-      [ParameterNames.START_LINE] = startLine,
-      [ParameterNames.END_LINE] = endLine,
-      [ParameterNames.IS_END_AT_LINE_START] = endColumn == 0
-    };
+    return JsonLine.Write(new {
+      file = PathFormat.ToProtocol(filePath!),
+      startLine,
+      endLine,
+      isEndAtLineStart = endColumn == 0
+    });
   }
 }

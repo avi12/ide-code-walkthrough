@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -12,11 +13,6 @@ public static class SecretFileName {
   public static string For(string secretName) {
     using var hash = SHA256.Create();
     var digest = hash.ComputeHash(Encoding.UTF8.GetBytes(secretName));
-    var builder = new StringBuilder(digest.Length * 2);
-    foreach (var value in digest) {
-      builder.Append(value.ToString(BYTE_FORMAT, CultureInfo.InvariantCulture));
-    }
-
-    return builder.Append(EXTENSION).ToString();
+    return string.Concat(digest.Select(value => value.ToString(BYTE_FORMAT, CultureInfo.InvariantCulture))) + EXTENSION;
   }
 }

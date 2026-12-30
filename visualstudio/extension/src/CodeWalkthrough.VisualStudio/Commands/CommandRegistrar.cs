@@ -1,13 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.Threading.Tasks;
 using CodeWalkthrough.Core.Protocol;
-using CodeWalkthrough.VisualStudio.Editor;
-using CodeWalkthrough.VisualStudio.Host;
-using CodeWalkthrough.VisualStudio.Infrastructure;
 using CodeWalkthrough.VisualStudio.Localization;
-using CodeWalkthrough.VisualStudio.Services;
-using CodeWalkthrough.VisualStudio.ToolWindows;
 using Microsoft.VisualStudio.Shell;
 
 namespace CodeWalkthrough.VisualStudio.Commands;
@@ -15,10 +11,24 @@ namespace CodeWalkthrough.VisualStudio.Commands;
 /// <summary>Binds every command of CodeWalkthrough.vsct to its action (microsoft/VSSDK-Extensibility-Samples, Commands).</summary>
 internal sealed class CommandRegistrar(CommandServices services)
 {
+    /// <summary>The commands that are just a <c>command</c> notification to the host, and the name it carries.</summary>
+    private static readonly Dictionary<int, string> HostCommands = new()
+    {
+        [CommandIds.Next] = "next",
+        [CommandIds.Previous] = "previous",
+        [CommandIds.Cancel] = "cancel",
+        [CommandIds.Reset] = "reset",
+        [CommandIds.NarrateStep] = "narrate",
+        [CommandIds.ShowStep] = "showStep",
+        [CommandIds.ToggleEditorHighlight] = "toggleEditor",
+        [CommandIds.RefreshAgents] = "refreshAgents",
+        [CommandIds.ClearRecents] = "clearRecents"
+    };
+
     public void Register(OleMenuCommandService commandService)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        foreach (var command in HostCommandTable.Commands)
+        foreach (var command in HostCommands)
         {
             var name = command.Value;
             Add(commandService, command.Key, $"Command {name}", () => services.Host.NotifyAsync(MethodNames.COMMAND, ExtensionMessages.Command(name)));
@@ -58,11 +68,9 @@ internal sealed class CommandRegistrar(CommandServices services)
 
     private static void Query(OleMenuCommandService commandService, int id, Action<OleMenuCommand> update)
     {
-        if (commandService.FindCommand(new CommandID(PackageGuids.CommandSet, id)) is not OleMenuCommand command)
+        if (commandService.FindCommand(new CommandID(PackageGuids.CommandSet, id)) is OleMenuCommand command)
         {
-            return;
+            command.BeforeQueryStatus += (_, _) => update(command);
         }
-
-        command.BeforeQueryStatus += (_, _) => update(command);
     }
 }

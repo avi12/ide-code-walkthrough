@@ -1,5 +1,3 @@
-using Newtonsoft.Json;
-
 namespace CodeWalkthrough.Core.Web;
 
 /// <summary>
@@ -8,13 +6,11 @@ namespace CodeWalkthrough.Core.Web;
 /// bridged to <c>chrome.webview</c>.
 /// </summary>
 public static class PageBridgeScript {
-  public const string SENT_EVENT_NAME = "walkthrough:sent";
-
-  public static string Source { get; } = $$"""
+  public const string SOURCE = """
         (() => {
           const webview = window.chrome && window.chrome.webview;
           if (!webview) return;
-          window.addEventListener({{JsonConvert.ToString(SENT_EVENT_NAME)}}, event => webview.postMessage(event.detail));
+          window.addEventListener("walkthrough:sent", event => webview.postMessage(event.detail));
           webview.addEventListener("message", event => {
             window.dispatchEvent(new MessageEvent("message", { data: event.data }));
           });

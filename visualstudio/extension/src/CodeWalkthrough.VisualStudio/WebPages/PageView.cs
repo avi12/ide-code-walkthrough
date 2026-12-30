@@ -1,5 +1,4 @@
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using CodeWalkthrough.Core.Protocol;
@@ -7,7 +6,6 @@ using CodeWalkthrough.Core.Storage;
 using CodeWalkthrough.Core.Web;
 using CodeWalkthrough.VisualStudio.Infrastructure;
 using CodeWalkthrough.VisualStudio.Localization;
-using CodeWalkthrough.VisualStudio.Services;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -76,7 +74,7 @@ internal sealed class PageView : Border
             InstallLayout.PagesFolder(InstallFolder.Path),
             CoreWebView2HostResourceAccessKind.Allow);
         core.Settings.IsStatusBarEnabled = false;
-        await core.AddScriptToExecuteOnDocumentCreatedAsync(PageBridgeScript.Source);
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(PageBridgeScript.SOURCE);
         await core.AddScriptToExecuteOnDocumentCreatedAsync(
             PageLocaleScript.Build(UiText.LanguageTag, UiText.IsRightToLeft, ProductText.CaptionOf(channel.Page)));
         await ApplyThemeAsync(core);
@@ -122,7 +120,7 @@ internal sealed class PageView : Border
 
     private void Receive(string messageJson)
     {
-        if (!JsonLine.TryParse(messageJson, out var message) || message is null)
+        if (JsonLine.Parse(messageJson) is not { } message)
         {
             services.Log.Write($"Ignored a page message that is not JSON: {messageJson}");
             return;
