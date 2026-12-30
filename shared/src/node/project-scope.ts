@@ -5,17 +5,7 @@ import type { ProjectPath } from "@/shared/src/model.ts";
 import { splitLines } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 
 /** How much a tool may show the model, so one call cannot flood the conversation. */
-export interface ToolLimits {
-  readonly maxReadLines: number;
-  readonly maxListEntries: number;
-  readonly maxMatches: number;
-  readonly maxFilesSearched: number;
-  readonly maxFileBytes: number;
-  readonly maxLineLength: number;
-  readonly maxResultLength: number;
-}
-
-export const DEFAULT_TOOL_LIMITS: ToolLimits = {
+export const DEFAULT_TOOL_LIMITS = {
   maxReadLines: 300,
   maxListEntries: 200,
   maxMatches: 60,
@@ -23,7 +13,7 @@ export const DEFAULT_TOOL_LIMITS: ToolLimits = {
   maxFileBytes: 1024 * 1024,
   maxLineLength: 240,
   maxResultLength: 16_000
-};
+} as const;
 
 export const ResolvedPathKind = {
   INSIDE: "inside",
@@ -107,6 +97,20 @@ export const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
   "lock"
 ]);
 
+function refused(reason: string) {
+  return {
+    kind: ResolvedPathKind.REFUSED,
+    reason
+  } satisfies Resolved;
+}
+
+function unreadable(reason: string) {
+  return {
+    kind: FileTextKind.UNREADABLE,
+    reason
+  } satisfies FileText;
+}
+
 function isInside({ root, target }: { root: string; target: string }) {
   const relative = path.relative(root, target);
   const isEscaping = relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
@@ -133,10 +137,7 @@ function exists(target: string) {
 /** A file's bytes as lines; `isMarkKept` leaves a byte order mark in the text. */
 export function decodeLines({ bytes, isMarkKept = false }: { bytes: Uint8Array; isMarkKept?: boolean }) {
   if (bytes.subarray(0, BINARY_SAMPLE_BYTES).includes(0)) {
-    return {
-      kind: FileTextKind.UNREADABLE,
-      reason: "a binary file"
-    } satisfies FileText;
+    return unreadable("a binary file");
   }
 
   try {
@@ -152,10 +153,7 @@ export function decodeLines({ bytes, isMarkKept = false }: { bytes: Uint8Array; 
     } satisfies FileText;
   } catch (error) {
     if (error instanceof TypeError) {
-      return {
-        kind: FileTextKind.UNREADABLE,
-        reason: "not UTF-8 text (invalid bytes)"
-      } satisfies FileText;
+      return unreadable("not UTF-8 text (invalid bytes)");
     }
 
     throw error;
@@ -173,30 +171,20 @@ export function createProjectScope({ root: given, maxFileBytes }: { root: string
     realRootCache ??= realPathOrUndefined(root) ?? root;
     return realRootCache;
   }
-  function display(projectPath: ProjectPath | undefined) {
-    return projectPath ?? "the project root";
-  }
 
-  function resolve(projectPath: ProjectPath | undefined) {
-    const target = projectPath === undefined ? root : path.resolve(root, projectPath);
-    const shown = display(projectPath);
+  function resolve(projectPath: ProjectPath) {
+    const target = path.resolve(root, projectPath);
     if (
       !isInside({
         root,
         target
       })
     ) {
-      return {
-        kind: ResolvedPathKind.REFUSED,
-        reason: `${shown} is outside the project`
-      } satisfies Resolved;
+      return refused(`${projectPath} is outside the project`);
     }
 
     if (!exists(target)) {
-      return {
-        kind: ResolvedPathKind.REFUSED,
-        reason: `${shown} does not exist`
-      } satisfies Resolved;
+      return refused(`${projectPath} does not exist`);
     }
 
     const real = realPathOrUndefined(target);
@@ -207,10 +195,7 @@ export function createProjectScope({ root: given, maxFileBytes }: { root: string
         target: real
       });
     if (isOutsideRoot) {
-      return {
-        kind: ResolvedPathKind.REFUSED,
-        reason: `${shown} is outside the project`
-      } satisfies Resolved;
+      return refused(`${projectPath} is outside the project`);
     }
 
     const isHidden = path
@@ -218,10 +203,7 @@ export function createProjectScope({ root: given, maxFileBytes }: { root: string
       .split(path.sep)
       .some(segment => SKIPPED_NAMES.has(segment));
     if (isHidden) {
-      return {
-        kind: ResolvedPathKind.REFUSED,
-        reason: `${shown} is in a folder the tools skip (build output, dependencies or VCS)`
-      } satisfies Resolved;
+      return refused(`${projectPath} is in a folder the tools skip (build output, dependencies or VCS)`);
     }
 
     return {
@@ -234,17 +216,11 @@ export function createProjectScope({ root: given, maxFileBytes }: { root: string
     try {
       const stats = statSync(file);
       if (!stats.isFile()) {
-        return {
-          kind: FileTextKind.UNREADABLE,
-          reason: "not a file"
-        } satisfies FileText;
+        return unreadable("not a file");
       }
 
       if (stats.size > maxFileBytes) {
-        return {
-          kind: FileTextKind.UNREADABLE,
-          reason: `too large to show (${stats.size} bytes)`
-        } satisfies FileText;
+        return unreadable(`too large to show (${stats.size} bytes)`);
       }
 
       return decodeLines({
@@ -253,10 +229,7 @@ export function createProjectScope({ root: given, maxFileBytes }: { root: string
       });
     } catch (error) {
       if (error instanceof Error && "code" in error) {
-        return {
-          kind: FileTextKind.UNREADABLE,
-          reason: `could not be read (${error.message})`
-        } satisfies FileText;
+        return unreadable(`could not be read (${error.message})`);
       }
 
       throw error;
@@ -266,8 +239,6 @@ export function createProjectScope({ root: given, maxFileBytes }: { root: string
   return {
     root,
     resolve,
-    relative: (file: string) => path.relative(root, file).split(path.sep).join("/"),
-    display,
     readText
   } as const;
 }
