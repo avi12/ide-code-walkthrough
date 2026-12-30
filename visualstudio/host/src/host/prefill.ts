@@ -1,5 +1,3 @@
-import { posix } from "node:path";
-
 import { selectedLines, selectionQuestion } from "@ide-code-walkthrough/shared/editor";
 
 import type { Selection } from "@/shared/src/walkthrough/contracts/visual-studio.ts";
@@ -10,10 +8,10 @@ function relativeTo({ root, file }: { root: string | undefined; file: string }) 
     return file;
   }
 
-  const relative = posix.relative(root.toLowerCase(), file.toLowerCase());
-  const isInside = relative !== "" && !relative.startsWith("..") && !posix.isAbsolute(relative);
-  return isInside ? file.slice(root.length).replace(/^\/+/, "") : file;
+  const folder = root.endsWith("/") ? root : `${root}/`;
+  return file.toLowerCase().startsWith(folder.toLowerCase()) ? file.slice(folder.length) : file;
 }
+
 /** The question the prompt starts with when the user asks about a selection; null when nothing is selected. */
 export function prefillOf({ root, selection }: { root: string | undefined; selection: Selection | null }) {
   if (selection === null) {

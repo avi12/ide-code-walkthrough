@@ -4,20 +4,15 @@ import type { HostPresenter } from "@ide-code-walkthrough/shared/host";
 
 import type { EditorShow } from "@/visualstudio/host/src/rpc/protocol.ts";
 
-/** What the presenter asks of Visual Studio, and how it reads a file's lines. */
+/** What the presenter asks of Visual Studio, and how it counts a file's lines. */
 export interface EditorPorts {
   show(request: EditorShow): void;
   clear(): void;
   warn(message: string): void;
-  /** The lines of a step's file; undefined when it can't be read. */
-  readLines(file: string): Promise<readonly string[] | undefined>;
+  /** How many lines a step's file has; undefined when it can't be read. */
+  lineCountOf(file: string): Promise<number | undefined>;
   /** The step's file as Visual Studio opens it: absolute, forward slashes. */
   pathOf(step: WalkthroughStep): string;
-}
-
-interface Shown {
-  readonly step: WalkthroughStep;
-  readonly lineCount: number;
 }
 
 /**
@@ -26,18 +21,23 @@ interface Shown {
  */
 export function createEditorPresenter(ports: EditorPorts) {
   let current: WalkthroughStep | undefined;
-  let shown: Shown | undefined;
+  /** Of the current step's file; undefined until it is read. */
+  let lineCount: number | undefined;
   let isEnabled = true;
 
   /** Lights the step's lines, and those of narrated sentence `sentence` on top of them. */
-  function paint({ lit, sentence }: { lit: Shown; sentence: number | undefined }) {
+  function paint(sentence: number | undefined) {
+    if (current === undefined || lineCount === undefined) {
+      return;
+    }
+
     const { whole, focus } = highlightPlan({
-      step: lit.step,
-      lineCount: lit.lineCount,
+      step: current,
+      lineCount,
       sentence
     });
     ports.show({
-      file: ports.pathOf(lit.step),
+      file: ports.pathOf(current),
       step: whole ?? null,
       focus: focus ?? null
     });
@@ -45,31 +45,25 @@ export function createEditorPresenter(ports: EditorPorts) {
 
   async function show(step: WalkthroughStep) {
     current = step;
-    shown = undefined;
+    lineCount = undefined;
 
     if (!isEnabled) {
       return;
     }
 
-    const lines = await ports.readLines(ports.pathOf(step));
+    const count = await ports.lineCountOf(ports.pathOf(step));
     if (current !== step) {
       return;
     }
 
-    if (lines === undefined) {
+    if (count === undefined) {
       ports.clear();
       ports.warn(`Walkthrough step file not found: ${step.file}`);
       return;
     }
 
-    shown = {
-      step,
-      lineCount: lines.length
-    };
-    paint({
-      lit: shown,
-      sentence: undefined
-    });
+    lineCount = count;
+    paint(undefined);
   }
 
   return {
@@ -93,20 +87,13 @@ export function createEditorPresenter(ports: EditorPorts) {
     show,
     /** Lights the lines of narrated sentence `sentence` (-1 for none: the whole step). */
     focusSentence(sentence: number) {
-      const lit = shown;
-      if (!isEnabled || lit === undefined) {
-        return;
+      if (isEnabled) {
+        paint(sentence);
       }
-
-      paint({
-        lit,
-        sentence
-      });
     },
     /** Forgets the step and unlights its lines. */
     clear() {
       current = undefined;
-      shown = undefined;
       ports.clear();
     }
   } satisfies HostPresenter;

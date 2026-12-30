@@ -7,10 +7,10 @@ import type { FileChanges, ReferenceFinder, ReliancePorts } from "@ide-code-walk
 import { diskFileHasher } from "@/shared/src/node/files/disk-file-hasher.ts";
 import { splitLines } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 
-/** A file's lines as the editor counts them; undefined when it can't be read. */
-export async function readLinesOf(file: string) {
+/** How many lines a file has, as the editor counts them; undefined when it can't be read. */
+export async function lineCountOf(file: string) {
   try {
-    return splitLines(await readFile(file, "utf8"));
+    return splitLines(await readFile(file, "utf8")).length;
   } catch {
     return undefined;
   }
@@ -34,7 +34,6 @@ const fileChanges = {
         );
       } catch {
         // A missing file has no changes to report until a reload recreates the watch
-        continue;
       }
     }
     return {

@@ -13,19 +13,17 @@ function log() {}
 /** The host's notices, in a Visual Studio whose user answers every offer with `isTaken`. */
 function notifierAnswering(isTaken: boolean) {
   const channel = new RpcChannel({
-    sink: {
-      write(line) {
-        const message: unknown = JSON.parse(line);
-        if (isRecord(message)) {
-          queueMicrotask(() => {
-            channel.receive(
-              JSON.stringify({
-                id: message.id,
-                result: isTaken
-              })
-            );
-          });
-        }
+    writeLine(line) {
+      const message: unknown = JSON.parse(line);
+      if (isRecord(message)) {
+        queueMicrotask(() => {
+          channel.receive(
+            JSON.stringify({
+              id: message.id,
+              result: isTaken
+            })
+          );
+        });
       }
     },
     log

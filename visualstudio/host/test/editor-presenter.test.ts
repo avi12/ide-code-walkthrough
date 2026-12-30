@@ -19,10 +19,6 @@ function range({ start, end }: { start: number; end: number }) {
   };
 }
 
-function fileLines(count: number) {
-  return Array.from({ length: count }, () => "code");
-}
-
 const STEP: WalkthroughStep = {
   file: brand<ProjectPath>("src/app.ts"),
   lines: range({
@@ -42,7 +38,7 @@ const STEP: WalkthroughStep = {
   ]
 };
 
-function presenterWith(lines: readonly string[] | undefined) {
+function presenterWith(lineCount: number | undefined) {
   const shown: EditorShow[] = [];
   const events: string[] = [];
   const ports = {
@@ -56,7 +52,7 @@ function presenterWith(lines: readonly string[] | undefined) {
     warn(message) {
       events.push(`warn ${message}`);
     },
-    readLines: () => Promise.resolve(lines),
+    lineCountOf: () => Promise.resolve(lineCount),
     pathOf: step => `C:/repo/${step.file}`
   } satisfies EditorPorts;
   return {
@@ -68,7 +64,7 @@ function presenterWith(lines: readonly string[] | undefined) {
 
 describe("EditorPresenter", () => {
   it("lights the step's 0-based lines, centred, with no focus", async () => {
-    const { presenter, shown } = presenterWith(fileLines(FILE_LINE_COUNT));
+    const { presenter, shown } = presenterWith(FILE_LINE_COUNT);
     await presenter.show(STEP);
     expect(shown).toEqual([
       {
@@ -80,7 +76,7 @@ describe("EditorPresenter", () => {
   });
 
   it("adds the sentence's lines only when they narrow the step", async () => {
-    const { presenter, shown } = presenterWith(fileLines(FILE_LINE_COUNT));
+    const { presenter, shown } = presenterWith(FILE_LINE_COUNT);
     await presenter.show(STEP);
     presenter.focusSentence(0);
     presenter.focusSentence(1);
@@ -97,7 +93,7 @@ describe("EditorPresenter", () => {
   });
 
   it("clamps the step to a shorter file", async () => {
-    const { presenter, shown } = presenterWith(fileLines(4));
+    const { presenter, shown } = presenterWith(4);
     await presenter.show(STEP);
     expect(shown[0]?.step).toEqual({
       startLine: 2,
@@ -106,7 +102,7 @@ describe("EditorPresenter", () => {
   });
 
   it("keeps the step while switched off and lights it again when switched on", async () => {
-    const { presenter, events } = presenterWith(fileLines(FILE_LINE_COUNT));
+    const { presenter, events } = presenterWith(FILE_LINE_COUNT);
     await presenter.setEnabled(false);
     await presenter.show(STEP);
     presenter.focusSentence(0);
