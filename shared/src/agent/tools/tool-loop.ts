@@ -138,9 +138,6 @@ export function createToolLoop({
   };
 }
 
-/** One tool loop's state and moves. */
-export type ToolLoop = ReturnType<typeof createToolLoop>;
-
 /** A round as the prompt shows it: what was asked and what came back. */
 function recordedRound({ step, results }: { step: ExploreStep; results: readonly ToolResult[] }) {
   const calls = results.map(result => `### ${label(result.call)}\n\`\`\`text\n${result.text}\n\`\`\``).join(SEPARATOR);

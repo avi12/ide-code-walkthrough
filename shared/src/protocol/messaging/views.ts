@@ -1,4 +1,4 @@
-// What the host renders into the webviews, mirroring the Kotlin `ChatView` and `StepView`. Serialised as JSON. The pages
+// What the host renders into the pages. Serialised as JSON. The pages
 // trust what the host built (see `schemas.ts`), so these schemas declare the types and check them in tests.
 import { z } from "zod";
 

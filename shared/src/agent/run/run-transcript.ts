@@ -230,6 +230,3 @@ export function createRunTranscript() {
 function toEvents(events: readonly AgentEvent[]) {
   return events;
 }
-
-/** One run's transcript. */
-export type RunTranscript = ReturnType<typeof createRunTranscript>;

@@ -1,4 +1,4 @@
-// The walkthrough data, mirroring the Kotlin `model/` package, as zod schemas the types are read from. A bare string or
+// The walkthrough data, as zod schemas the types are read from. A bare string or
 // number never crosses a module boundary where one of these types says what it is.
 import { z } from "zod";
 
