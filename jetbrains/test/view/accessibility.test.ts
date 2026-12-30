@@ -66,7 +66,7 @@ function hasNamingProp({ attributes, namingProps }: { attributes: string; naming
 }
 
 /** Every use of a control in `source` that carries neither a naming prop nor text of its own. */
-export function findUnnamedUsages({
+function findUnnamedUsages({
   source,
   controls,
   namingProps

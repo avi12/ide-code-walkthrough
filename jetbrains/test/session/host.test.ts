@@ -1,23 +1,7 @@
 import { createCoreHost } from "@ide-code-walkthrough/shared/host";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { z } from "zod";
 
 import { fakeBackend, fakePorts, WALKTHROUGH_ANSWER } from "@/jetbrains/test/fakes.ts";
-import { createGuard } from "@/shared/src/guard.ts";
-
-const dataSchema = z.looseObject({ data: z.unknown() });
-
-function isOfType(type: string) {
-  return createGuard(z.looseObject({ type: z.literal(type) }));
-}
-
-function lastOfType({ messages, type }: { messages: readonly unknown[]; type: string }) {
-  return messages.filter(isOfType(type)).at(-1);
-}
-
-function dataOf(message: unknown) {
-  return dataSchema.safeParse(message).data?.data;
-}
 
 function startHost(values: Record<string, unknown> = { agent: "ollama" }) {
   const backend = fakeBackend({ answer: WALKTHROUGH_ANSWER });
@@ -28,7 +12,9 @@ function startHost(values: Record<string, unknown> = { agent: "ollama" }) {
   return {
     ...fake,
     backend,
-    host: createCoreHost({ ports: fake.ports })
+    host: createCoreHost({ ports: fake.ports }),
+    chatState: () => fake.chatMessages.findLast(message => message.type === "state")?.data,
+    stepShown: () => fake.stepMessages.findLast(message => message.type === "step")?.data
   };
 }
 
@@ -42,16 +28,7 @@ describe("a question answered with a walkthrough, through the IDE ports", () => 
       type: "ask",
       text: "How does login work?"
     });
-    await vi.waitFor(() =>
-      expect(
-        dataOf(
-          lastOfType({
-            messages: run.chatMessages,
-            type: "state"
-          })
-        )
-      ).toMatchObject({ stepCount: 2 })
-    );
+    await vi.waitFor(() => expect(run.chatState()).toMatchObject({ stepCount: 2 }));
   });
 
   afterEach(() => {
@@ -65,14 +42,7 @@ describe("a question answered with a walkthrough, through the IDE ports", () => 
   });
 
   it("publishes the first step to the chat and to the step card", () => {
-    expect(
-      dataOf(
-        lastOfType({
-          messages: run.chatMessages,
-          type: "state"
-        })
-      )
-    ).toMatchObject({
+    expect(run.chatState()).toMatchObject({
       isBusy: false,
       currentStepTitle: "Entry",
       cursor: {
@@ -80,14 +50,7 @@ describe("a question answered with a walkthrough, through the IDE ports", () => 
         stepIndex: 0
       }
     });
-    expect(
-      dataOf(
-        lastOfType({
-          messages: run.stepMessages,
-          type: "step"
-        })
-      )
-    ).toMatchObject({
+    expect(run.stepShown()).toMatchObject({
       title: "Entry",
       location: "src/app.ts:3-6",
       count: 2
@@ -103,16 +66,8 @@ describe("a question answered with a walkthrough, through the IDE ports", () => 
     await vi.waitFor(() => expect(run.editorLog).toContain("card after 5"));
     run.host.handle({ type: "next" });
     await vi.waitFor(() => expect(run.editorLog).toContain("card moves after 11"));
-    expect(
-      dataOf(
-        lastOfType({
-          messages: run.stepMessages,
-          type: "step"
-        })
-      )
-    ).toMatchObject({ title: "Then" });
+    expect(run.stepShown()).toMatchObject({ title: "Then" });
     expect(run.editorLog).toContain("unmark 2-5");
-    expect(run.editorLog).toContain("card moves after 11");
   });
 
   it("puts the lit lines and the card away when a new chat starts", async () => {
@@ -133,14 +88,7 @@ describe("a question answered with a walkthrough, through the IDE ports", () => 
 
   it("sends the narration of the step to the card", async () => {
     run.host.handle({ type: "narrate" });
-    await vi.waitFor(() =>
-      expect(
-        lastOfType({
-          messages: run.stepMessages,
-          type: "narration"
-        })
-      ).toBeDefined()
-    );
+    await vi.waitFor(() => expect(run.stepMessages.some(message => message.type === "narration")).toBe(true));
     expect(run.narration.texts).toEqual(["First sentence. Second sentence."]);
   });
 
@@ -164,16 +112,7 @@ describe("a question answered with a walkthrough, through the IDE ports", () => 
   });
 
   it("keeps the finished chat in the project's recents", async () => {
-    await vi.waitFor(() =>
-      expect(
-        dataOf(
-          lastOfType({
-            messages: run.chatMessages,
-            type: "state"
-          })
-        )
-      ).toMatchObject({ recents: [{ title: expect.any(String) }] })
-    );
+    await vi.waitFor(() => expect(run.chatState()).toMatchObject({ recents: [{ title: expect.any(String) }] }));
   });
 
   it("ignores a message that is not one a page can send", () => {
@@ -194,16 +133,7 @@ describe("narration turned off", () => {
       type: "ask",
       text: "q"
     });
-    await vi.waitFor(() =>
-      expect(
-        dataOf(
-          lastOfType({
-            messages: run.chatMessages,
-            type: "state"
-          })
-        )
-      ).toMatchObject({ stepCount: 2 })
-    );
+    await vi.waitFor(() => expect(run.chatState()).toMatchObject({ stepCount: 2 }));
     run.host.handle({ type: "narrate" });
     await vi.waitFor(() => expect(run.informed).toHaveLength(1));
     expect(run.narration.texts).toEqual([]);
@@ -214,19 +144,17 @@ describe("narration turned off", () => {
 describe("the chat prompt", () => {
   it("is focused with the text given, and again when the page reports ready", () => {
     const run = startHost();
-    run.host.focusPrompt("How does this work? (src/app.ts, line 3)");
-    expect(
-      lastOfType({
-        messages: run.chatMessages,
-        type: "focusPrompt"
-      })
-    ).toMatchObject({
+    const text = "How does this work? (src/app.ts, line 3)";
+    const focused = {
+      type: "focusPrompt",
       data: {
-        text: "How does this work? (src/app.ts, line 3)"
+        text
       }
-    });
+    };
+    run.host.focusPrompt(text);
+    expect(run.chatMessages).toEqual([focused]);
     run.host.handle({ type: "ready" });
-    expect(run.chatMessages.filter(isOfType("focusPrompt"))).toHaveLength(2);
+    expect(run.chatMessages.filter(message => message.type === "focusPrompt")).toEqual([focused, focused]);
     run.host.dispose();
   });
 });

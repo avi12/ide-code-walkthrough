@@ -18,7 +18,7 @@ const LAYER = {
 
 interface Highlight {
   readonly path: string;
-  readonly ranges: readonly LineSpan[];
+  readonly ranges: LineSpan[];
   readonly style: {
     readonly background: string;
     readonly gutterColor?: string;

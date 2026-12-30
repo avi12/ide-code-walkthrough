@@ -1,17 +1,16 @@
 <script lang="ts">
   import { AccountState, personName, PROVIDER_NAMES, voiceProvider, VoiceProvider } from "@ide-code-walkthrough/shared";
-  import type { VoiceName } from "@ide-code-walkthrough/shared";
+  import type { VoiceCatalog, VoiceName } from "@ide-code-walkthrough/shared";
   import { SignInResultKind, SignOutResultKind } from "@ide-code-walkthrough/shared/node";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { textHtml } from "@/jetbrains/src/view/html.ts";
-  import { ICON_FOLDER } from "@/jetbrains/src/view/art/icon-art.ts";
+  import { iconUrl } from "@/jetbrains/src/view/art/icons.ts";
   import { ACCOUNT_ICONS, themedIconFile } from "@/jetbrains/src/view/art/themed-art.ts";
   import { browsedProviders } from "@/jetbrains/src/view/memory/swap-memory.ts";
   import { onDestroy } from "svelte";
   import type { Snippet } from "svelte";
   import { Button, ComboBox, HtmlPane, Label, Panel, Reveal, TextField } from "intellij-svelte/components";
-  import { runtime } from "intellij-svelte/web-apis";
-  import type { ProviderIcons, SettingsForm, VoiceCatalog } from "#core";
+  import type { ProviderIcons, SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 
   const BROWSED = "settings";
 
@@ -244,13 +243,6 @@
     onpick(picked);
   }
 
-  /** Text that is no voice picks nothing: the field goes back to the one in use by itself. */
-  function pickListed(choice: (typeof voices)[number] | undefined) {
-    if (choice !== undefined) {
-      pickVoice(choice.name);
-    }
-  }
-
   function pickProvider(picked: VoiceProvider) {
     if (picked === providerInUse) {
       browsed = undefined;
@@ -280,7 +272,7 @@
 
 {#snippet signInButton(company: VoiceProvider)}
   <Button
-    iconSrc={runtime.getURL(`${ICON_FOLDER}/${themedIconFile(ACCOUNT_ICONS.SIGN_IN)}`)}
+    iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SIGN_IN))}
     isEnabled={!isSigningOut}
     onclick={() => signIn({ company })}
   >
@@ -335,7 +327,7 @@
               {@render signInButton(provider)}
             {:else}
               <Button
-                iconSrc={runtime.getURL(`${ICON_FOLDER}/${themedIconFile(ACCOUNT_ICONS.SWITCH)}`)}
+                iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SWITCH))}
                 isEnabled={!isSigningOut}
                 onclick={() => signIn({ company: provider, isAnotherAccount: true })}
                 tooltip={translate("voices_switch_account_note")}
@@ -343,7 +335,7 @@
                 {translate("voices_switch_account")}
               </Button>
               <Button
-                iconSrc={runtime.getURL(`${ICON_FOLDER}/${themedIconFile(ACCOUNT_ICONS.SIGN_OUT)}`)}
+                iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SIGN_OUT))}
                 isEnabled={!isSigningOut}
                 onclick={() => signOut(provider)}
                 tooltip={translate("voices_disconnect_note")}
@@ -378,7 +370,12 @@
             isCutOffValueInTooltip
             items={voiceBlock.choices.map(choice => choice.item)}
             label={translate("jb_voice")}
-            onchange={({ selectedIndex }) => pickListed(voiceBlock.choices[selectedIndex])}
+            onchange={({ selectedIndex }) => {
+              const picked = voiceBlock.choices[selectedIndex];
+              if (picked !== undefined) {
+                pickVoice(picked.name);
+              }
+            }}
             selectedIndex={voiceBlock.choices.findIndex(choice => choice.name === voice)}
           />
         </Panel>

@@ -62,50 +62,41 @@ describe("secret vault", () => {
 describe("selectionPrefill", () => {
   const text = "one\ntwo\nthree\nfour";
 
-  it("asks about the selected lines of a project file", () => {
+  it.each([
+    [
+      "asks about the selected lines of a project file",
+      "C:\\work\\src\\a.ts",
+      4,
+      9,
+      "How does this work? (src/a.ts, lines 2-3)"
+    ],
+    [
+      "leaves out the line a whole-line selection ends at the start of",
+      "C:/work/a.ts",
+      0,
+      8,
+      "How does this work? (a.ts, lines 1-2)"
+    ],
+    ["is null with nothing selected", "C:/work/a.ts", 2, 2, null]
+  ])("%s", (_, path, selectionStart, selectionEnd, prefill) => {
     expect(
       selectionPrefill({
         root: "C:/work",
         editor: {
-          path: "C:\\work\\src\\a.ts",
+          path,
           text,
-          selectionStart: 4,
-          selectionEnd: 9
+          selectionStart,
+          selectionEnd
         }
       })
-    ).toBe("How does this work? (src/a.ts, lines 2-3)");
+    ).toBe(prefill);
   });
 
-  it("leaves out the line a whole-line selection ends at the start of", () => {
-    expect(
-      selectionPrefill({
-        root: "C:/work",
-        editor: {
-          path: "C:/work/a.ts",
-          text,
-          selectionStart: 0,
-          selectionEnd: 8
-        }
-      })
-    ).toBe("How does this work? (a.ts, lines 1-2)");
-  });
-
-  it("is null with nothing selected or no editor", () => {
+  it("is null with no editor", () => {
     expect(
       selectionPrefill({
         root: undefined,
         editor: null
-      })
-    ).toBeNull();
-    expect(
-      selectionPrefill({
-        root: undefined,
-        editor: {
-          path: "a.ts",
-          text,
-          selectionStart: 2,
-          selectionEnd: 2
-        }
       })
     ).toBeNull();
   });
@@ -121,31 +112,18 @@ describe("selectionPrefill", () => {
 });
 
 describe("reliance over the IDE's workspace calls", () => {
-  function idle() {
-    return () => undefined;
-  }
-
   it("lists the referenced files once, without the file itself, and nothing when the IDE fails", async () => {
-    const finder = ideReferences({
-      resolveReferences: () => Promise.resolve(["C:\\w\\b.ts", "C:/w/b.ts", "C:/w/a.ts"]),
-      watchFile: idle
-    });
+    const finder = ideReferences(() => Promise.resolve(["C:\\w\\b.ts", "C:/w/b.ts", "C:/w/a.ts"]));
     expect(await finder.referencedFiles(absolutePath("C:/w/a.ts"))).toEqual(["C:/w/b.ts"]);
-    const failing = ideReferences({
-      resolveReferences: () => Promise.reject(new Error("indexing")),
-      watchFile: idle
-    });
+    const failing = ideReferences(() => Promise.reject(new Error("indexing")));
     expect(await failing.referencedFiles(absolutePath("C:/w/a.ts"))).toEqual([]);
   });
 
   it("watches each file by itself, reports the one that changed and stops all of them on dispose", () => {
     const listeners = new Map<string, () => void>();
-    const changes = ideFileChanges({
-      resolveReferences: () => Promise.resolve([]),
-      watchFile({ path, onChange }) {
-        listeners.set(path, onChange);
-        return () => listeners.delete(path);
-      }
+    const changes = ideFileChanges(({ path, onChange }) => {
+      listeners.set(path, onChange);
+      return () => listeners.delete(path);
     });
     const heard: string[] = [];
     const watch = changes.watch({

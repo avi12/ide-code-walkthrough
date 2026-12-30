@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { paletteFromTheme } from "@/jetbrains/src/diagram/diagram-palette.ts";
 import { RENDERER_FOLDER, rendererPublicPath } from "@/jetbrains/src/diagram/renderer-location.ts";
-import { watchTheme } from "@/jetbrains/src/diagram/theme-watch.ts";
 import { FIXED_PALETTES } from "@/shared/src/node/diagram/palette.ts";
 
 const COLORS = {
@@ -40,11 +39,5 @@ describe("paletteFromTheme", () => {
 describe("the renderer's place", () => {
   it("is a file of the plugin's public folder, named for the platform", () => {
     expect(rendererPublicPath().startsWith(`${RENDERER_FOLDER}/mermaid-svg`)).toBe(true);
-  });
-});
-
-describe("watchTheme", () => {
-  it("stops quietly where the host has no matchMedia", () => {
-    expect(watchTheme(() => undefined)()).toBeUndefined();
   });
 });

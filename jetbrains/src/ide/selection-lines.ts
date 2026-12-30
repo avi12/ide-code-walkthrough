@@ -1,13 +1,5 @@
 import { selectedLines, selectionQuestion } from "@ide-code-walkthrough/shared/editor";
 
-function lineOf({ text, offset }: { text: string; offset: number }) {
-  return text.slice(0, offset).split("\n").length - 1;
-}
-
-function isAtLineStart({ text, offset }: { text: string; offset: number }) {
-  return offset === 0 || text.charAt(offset - 1) === "\n";
-}
-
 /** A path relative to `root`, with forward slashes; the path itself when it lies outside `root`. */
 export function relativeTo({ root, path }: { root: string | undefined; path: string }) {
   const normalized = path.replaceAll("\\", "/");
@@ -33,24 +25,19 @@ export function selectionPrefill({
   }
 
   const { text, selectionStart, selectionEnd } = editor;
+  function lineAt(offset: number) {
+    return text.slice(0, offset).split("\n").length - 1;
+  }
+
   return selectionQuestion({
     file: relativeTo({
       root,
       path: editor.path
     }),
     lines: selectedLines({
-      startLine: lineOf({
-        text,
-        offset: selectionStart
-      }),
-      endLine: lineOf({
-        text,
-        offset: selectionEnd
-      }),
-      isEndAtLineStart: isAtLineStart({
-        text,
-        offset: selectionEnd
-      })
+      startLine: lineAt(selectionStart),
+      endLine: lineAt(selectionEnd),
+      isEndAtLineStart: text.slice(0, selectionEnd).endsWith("\n")
     })
   });
 }

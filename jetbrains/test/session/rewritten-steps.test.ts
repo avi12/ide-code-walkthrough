@@ -11,31 +11,18 @@ describe("rewrittenSteps", () => {
     changed: []
   };
 
-  it("reports the stale steps while the agent rewrites them", () => {
-    const view = {
-      isBusy: true,
-      staleFrom,
-      turns: [{ role: "agent" as const }]
-    };
-    expect(rewrittenSteps(view)).toBe(staleFrom);
-  });
-
-  it("reports nothing while the steps are only stale", () => {
-    const view = {
-      isBusy: false,
-      staleFrom,
-      turns: [{ role: "agent" as const }]
-    };
-    expect(rewrittenSteps(view)).toBeUndefined();
-  });
-
-  it("leaves the answer to a new question at the chat's end", () => {
-    const view = {
-      isBusy: true,
-      staleFrom,
-      turns: [{ role: "agent" as const }, { role: "user" as const }]
-    };
-    expect(rewrittenSteps(view)).toBeUndefined();
+  it.each([
+    ["reports the stale steps while the agent rewrites them", true, ["agent"], staleFrom],
+    ["reports nothing while the steps are only stale", false, ["agent"], undefined],
+    ["leaves the answer to a new question at the chat's end", true, ["agent", "user"], undefined]
+  ] as const)("%s", (_, isBusy, roles, rewritten) => {
+    expect(
+      rewrittenSteps({
+        isBusy,
+        staleFrom,
+        turns: roles.map(role => ({ role }))
+      })
+    ).toBe(rewritten);
   });
 });
 

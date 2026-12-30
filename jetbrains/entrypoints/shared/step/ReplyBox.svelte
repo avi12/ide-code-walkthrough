@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { CODICONS, ICON_FOLDER } from "@/jetbrains/src/view/art/icon-art.ts";
-  import { runtime } from "intellij-svelte/web-apis";
-  import type { Icons } from "@/jetbrains/src/view/art/icons.ts";
+  import { CODICONS } from "@/jetbrains/src/view/art/icon-art.ts";
+  import { type Icons, iconUrl } from "@/jetbrains/src/view/art/icons.ts";
   import { rememberTextBox } from "@/jetbrains/src/view/memory/text-box-memory.svelte.ts";
   import { TEXT_BOX, type UiMemory } from "@/jetbrains/src/view/memory/ui-memory.ts";
   import { onDestroy, untrack } from "svelte";
@@ -122,7 +121,7 @@
     />
     <Button
       class="primary"
-      iconSrc={runtime.getURL(`${ICON_FOLDER}/${(mode === REPLY_MODE.ASK ? CODICONS.SEND : CODICONS.EDIT).file}`)}
+      iconSrc={iconUrl((mode === REPLY_MODE.ASK ? CODICONS.SEND : CODICONS.EDIT).file)}
       isDefault
       onclick={() => submit(mode)}
     >

@@ -3,7 +3,7 @@ import type { KeyValueStore } from "@ide-code-walkthrough/shared/host/recents";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 
 /** The part of the IDE's per-project storage the recents use. */
-export interface StringStorage {
+interface StringStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }

@@ -1,6 +1,6 @@
 import type { AgentBackend } from "@ide-code-walkthrough/shared";
 import { createStepPresenter } from "@ide-code-walkthrough/shared/editor";
-import type { ContextState, HostPorts } from "@ide-code-walkthrough/shared/host";
+import type { ContextState, CoreHost, HostPorts } from "@ide-code-walkthrough/shared/host";
 import { webviewChatSurface, webviewStepSurface } from "@ide-code-walkthrough/shared/host/webview";
 import type { ChatHostMessage, StepHostMessage } from "@ide-code-walkthrough/shared/protocol";
 import { fakeNarration, registryFor, STEP_FILE } from "@ide-code-walkthrough/shared/testing";
@@ -9,12 +9,12 @@ import { ideEditorPort } from "@/jetbrains/src/ide/editor-port.ts";
 import type { EditorCalls } from "@/jetbrains/src/ide/editor-port.ts";
 import { HINTS } from "@/jetbrains/src/ide/hints.ts";
 import { memento } from "@/jetbrains/src/ide/memento.ts";
-import type { createSettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
+import { createSettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 
 export { fakeBackend, stepAt, WALKTHROUGH_ANSWER } from "@ide-code-walkthrough/shared/testing";
 
 const PROJECT_ROOT = "/work";
-export const APP_TEXT = Array.from({ length: 20 }, (_, index) => `line ${index + 1} of the app`).join("\n");
+const APP_TEXT = Array.from({ length: 20 }, (_, index) => `line ${index + 1} of the app`).join("\n");
 
 /** Editor calls that record what the presenter asked of the IDE. */
 export function recordingEditor() {
@@ -73,7 +73,7 @@ export function recordingEditor() {
 }
 
 /** The settings ports over plain values, by key. */
-export function valuesConfig(values: Record<string, unknown>) {
+function valuesConfig(values: Record<string, unknown>) {
   return {
     reader: {
       get: key => values[key]
@@ -87,22 +87,15 @@ export function valuesConfig(values: Record<string, unknown>) {
   } satisfies HostPorts["config"];
 }
 
-/** What a Settings page asks of the world outside it, when the test is about none of it. */
-export const IDLE_FORM_PORTS = {
-  signInToVoices: () => Promise.resolve({ kind: "signedIn" }),
-  signOutOfVoices: () => Promise.resolve({ kind: "signedOut" }),
-  offeredAgents: () => Promise.resolve([]),
-  agentIcon: () => undefined,
-  providerIcon: () => undefined,
-  logosLoaded: () => Promise.resolve(),
-  onLogosChange: () => () => {},
-  registryAgents: () => Promise.resolve([]),
-  installAgent: () => Promise.resolve(),
-  addedAgents: {
-    names: () => [],
-    remove: () => Promise.resolve()
-  }
-} satisfies Partial<Parameters<typeof createSettingsForm>[0]>;
+/** The Settings page's form over a host, for a test that is about none of its logos. */
+export function settingsFormOf({ host, config }: { host: CoreHost; config: HostPorts["config"] }) {
+  return createSettingsForm({
+    config,
+    host: () => host,
+    logoFolder: "",
+    modelFile: () => ""
+  });
+}
 
 /** The ports of a host whose IDE is a set of recordings. */
 export function fakePorts({ backend, values }: { backend: AgentBackend; values: Record<string, unknown> }) {

@@ -1,3 +1,5 @@
+import { homedir } from "node:os";
+
 import {
   acpNameOf,
   apiProviderById,
@@ -5,37 +7,31 @@ import {
   BUILT_IN_AGENT_IDS,
   isAcpAgentId,
   KEY_PROVIDERS,
-  SynthesisKind
+  SynthesisKind,
+  voiceProviderSchema
 } from "@ide-code-walkthrough/shared";
-import { voiceProviderSchema } from "@ide-code-walkthrough/shared";
-import type {
-  AcpAgentName,
-  AgentId,
-  OutputDevice,
-  VoiceListing,
-  VoiceName,
-  VoiceProvider
-} from "@ide-code-walkthrough/shared";
+import type { AgentId, VoiceProvider } from "@ide-code-walkthrough/shared";
 import { agentCatalog, installableAgents, landingPageOf, verifyProvider } from "@ide-code-walkthrough/shared/host";
-import type { InstallableAgent } from "@ide-code-walkthrough/shared/host";
-import type { ApiKeys } from "@ide-code-walkthrough/shared/host/secrets";
+import type { CoreHost, HostPorts, InstallableAgent } from "@ide-code-walkthrough/shared/host";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import {
+  acpConfigPath,
+  addRegistryAgent,
   CLI_REGISTRY_NAMES,
   isAcpCliTool,
   isCliTool,
+  readAcpConfig,
+  readPublicRegistry,
+  registryCacheFile,
+  removeAcpServer,
   stringRecordSchema,
   watchInstalls
 } from "@ide-code-walkthrough/shared/node";
-import type {
-  NarrationService,
-  RegistryAgent,
-  SignInRequest,
-  SignInResult,
-  SignOutResult
-} from "@ide-code-walkthrough/shared/node";
+import type { Logo, RegistryAgent, SignInRequest } from "@ide-code-walkthrough/shared/node";
 import { CONFIG_KEYS, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
-import type { ConfigKey, ConfigReader, ConfigWriter, MicMode } from "@ide-code-walkthrough/shared/settings";
+import type { ConfigKey } from "@ide-code-walkthrough/shared/settings";
+
+import type { ModelFile } from "@/jetbrains/src/view/art/model-art.ts";
 
 const MILLISECONDS = 1000;
 
@@ -45,35 +41,21 @@ export const PreviewKind = {
   READY: "ready"
 } as const;
 
-function agentStatus({ isOffered, isAcp, isApi }: { isOffered: boolean; isAcp: boolean; isApi: boolean }) {
+/** The messages for an agent's state: the word beside its name, and the tooltip's note. */
+function statusMessages({ isOffered, isAcp, isApi }: { isOffered: boolean; isAcp: boolean; isApi: boolean }) {
   if (isAcp) {
-    return {
-      label: translate("jb_status_acp"),
-      note: translate("jb_status_acp_note")
-    };
+    return ["jb_status_acp", "jb_status_acp_note"] as const;
   }
 
   if (isApi) {
     return isOffered
-      ? {
-          label: translate("jb_status_ready"),
-          note: translate("jb_status_ready_note")
-        }
-      : {
-          label: translate("jb_status_not_set_up"),
-          note: translate("jb_status_not_set_up_note")
-        };
+      ? (["jb_status_ready", "jb_status_ready_note"] as const)
+      : (["jb_status_not_set_up", "jb_status_not_set_up_note"] as const);
   }
 
   return isOffered
-    ? {
-        label: translate("jb_status_installed"),
-        note: translate("jb_status_installed_note")
-      }
-    : {
-        label: translate("jb_status_not_found"),
-        note: translate("jb_status_not_found_note")
-      };
+    ? (["jb_status_installed", "jb_status_installed_note"] as const)
+    : (["jb_status_not_found", "jb_status_not_found_note"] as const);
 }
 
 /** Where an agent of the Settings page is listed: run on this machine, or reached over a provider's API. */
@@ -109,37 +91,11 @@ export interface AgentEntry {
   readonly setupPage: string | undefined;
 }
 
-/** What the Settings page shows, as plain values a form edits. */
-export interface FormValues {
-  /** The addresses typed for providers, by provider id. */
-  readonly baseUrls: Readonly<Record<string, string>>;
-  readonly isNarrationEnabled: boolean;
-  readonly isNarrationAutoPlay: boolean;
-  readonly narrationVoice: VoiceName;
-  readonly narrationRate: number;
-  readonly outputDevice: OutputDevice | undefined;
-  readonly micMode: MicMode;
-  readonly isPadeReplyEnabled: boolean;
-}
-
 /** Where a word starts: its place in the sample's text, and its time in the audio. */
-export interface PreviewWord {
+interface PreviewWord {
   readonly character: number;
   readonly seconds: number;
 }
-
-/** What listening to a sample gives: its audio and where each word is, or why there is none. */
-export type Preview =
-  | {
-      readonly kind: typeof PreviewKind.FAILED;
-      readonly message: string;
-    }
-  | {
-      readonly kind: typeof PreviewKind.READY;
-      /** The clip's MP3, as base64. */
-      readonly audio: string;
-      readonly words: readonly PreviewWord[];
-    };
 
 /** Where each spoken word of `text` starts. */
 function previewWords({ text, words }: Parameters<typeof buildSubtitleSpans>[0]) {
@@ -169,54 +125,24 @@ export type SaveSetting = (change: { key: ConfigKey; value: unknown }) => Promis
 /** The Settings page's model: reads the settings as form values, writes a change to its key, keeps the API keys. */
 export function createSettingsForm({
   config: { reader, writer },
-  apiKeys,
-  onKeysChanged,
-  voices,
-  signInToVoices,
-  signOutOfVoices,
-  preview: synthesize,
-  offeredAgents,
-  agentIcon,
-  providerIcon,
-  logosLoaded,
-  onLogosChange,
-  registryAgents,
-  installAgent,
-  addedAgents
+  host,
+  logoFolder,
+  modelFile
 }: {
-  config: {
-    reader: ConfigReader;
-    writer: ConfigWriter;
-  };
-  apiKeys: () => ApiKeys;
-  onKeysChanged: () => Promise<void>;
-  voices: () => Promise<VoiceListing>;
-  /** Opens a company's own sign-in in a browser window; resolves when it ended, which `signal` makes it do. */
-  signInToVoices: (request: SignInRequest) => Promise<SignInResult>;
-  /** Lets go of a company's account on this computer. */
-  signOutOfVoices: (provider: VoiceProvider) => Promise<SignOutResult>;
-  preview: (text: string) => ReturnType<NarrationService["narrate"]>;
-  offeredAgents: () => Promise<readonly AgentId[]>;
-  agentIcon: (agent: AgentId) => string | undefined;
-  providerIcon: (provider: VoiceProvider) => string | undefined;
-  /** Waits for the logos `agentIcon` draws from: the page asks once, as it opens. */
-  logosLoaded: () => Promise<void>;
-  /** Calls its listener as each logo arrives; answers what stops it. */
-  onLogosChange: (listener: () => void) => () => void;
-  /** The ACP registry's agents; none when it cannot be read. */
-  registryAgents: () => Promise<readonly RegistryAgent[]>;
-  /** Installs a registry agent where the IDE reads it too (`acp.json`). */
-  installAgent: (options: { agent: RegistryAgent; signal: AbortSignal }) => Promise<unknown>;
-  /** The names `acp.json` lists, and taking one out of it. */
-  addedAgents: {
-    names: () => readonly string[];
-    remove: (name: AcpAgentName) => Promise<unknown>;
-  };
+  config: HostPorts["config"];
+  /** Asked each time: a hot swap puts another host in its place. */
+  host: () => CoreHost;
+  /** The downloaded logos' folder, which the ACP registry is kept in too. */
+  logoFolder: string;
+  modelFile: ModelFile;
 }) {
+  // Where the IDE lists the ACP agents it has
+  const acpFile = acpConfigPath(homedir());
+
   function values() {
     const settings = readSettings(reader);
     return {
-      // The addresses as typed, so that a half-typed one stays in its field
+      // By provider id, as typed, so that a half-typed one stays in its field
       baseUrls: stringRecordSchema.parse(reader.get(CONFIG_KEYS.BASE_URLS)),
       isNarrationEnabled: settings.narration.isEnabled,
       isNarrationAutoPlay: settings.narration.isAutoPlay,
@@ -225,7 +151,7 @@ export function createSettingsForm({
       outputDevice: settings.narration.outputDevice,
       micMode: settings.micMode,
       isPadeReplyEnabled: settings.isPadeReplyEnabled
-    } satisfies FormValues;
+    };
   }
 
   /** Saves `value` under `key`; what does not fit the setting reads back as its default. */
@@ -236,6 +162,10 @@ export function createSettingsForm({
 
   // The registry agents the last reading offered, so a row's Install finds its agent
   let installable: InstallableAgent[] = [];
+
+  function logoFile(logo: Logo | undefined) {
+    return logo === undefined ? undefined : modelFile({ logo: logo.dataUrl });
+  }
 
   /** A tool's landing page, by its own name or the one the registry knows it by. */
   function landingOf({ agent, registry }: { agent: AgentId; registry: readonly RegistryAgent[] }) {
@@ -254,7 +184,7 @@ export function createSettingsForm({
       isReady: false,
       status: translate("jb_status_not_installed"),
       note: agent.description ?? "",
-      iconSrc: agentIcon(id),
+      iconSrc: logoFile(host().agentLogo(id)),
       hasKeyField: false,
       fallbackBaseUrl: undefined,
       canInstall: true,
@@ -276,8 +206,8 @@ export function createSettingsForm({
 
       return verifyProvider({
         provider,
-        address: form.values().baseUrls[agent],
-        key: typedKey.trim() === "" ? await apiKeys().keyFor(provider) : typedKey.trim()
+        address: values().baseUrls[agent],
+        key: typedKey.trim() || (await host().apiKeys.keyFor(provider))
       });
     },
     /** Takes an agent `acp.json` lists out of it, and reads the agents again. */
@@ -287,8 +217,11 @@ export function createSettingsForm({
         return;
       }
 
-      await addedAgents.remove(name);
-      await onKeysChanged();
+      await removeAcpServer({
+        file: acpFile,
+        name
+      });
+      await host().refreshAgents();
     },
     /** Adds a registry agent to `acp.json`; `signal` stops an add that is still downloading. */
     async install({ agent, signal }: { agent: AgentId; signal: AbortSignal }) {
@@ -297,29 +230,33 @@ export function createSettingsForm({
         return;
       }
 
-      await installAgent({
+      await addRegistryAgent({
         agent: found.agent,
         signal
       });
-      await onKeysChanged();
+      await host().refreshAgents();
     },
     /** The logo files of the voices' companies: those already downloaded, so `watchAgents` says when to ask again. */
     async providerIcons() {
-      await logosLoaded();
-      return new Map(voiceProviderSchema.options.map(provider => [provider, providerIcon(provider)]));
+      await host().loadLogos();
+      return new Map(voiceProviderSchema.options.map(provider => [provider, logoFile(host().providerLogo(provider))]));
     },
     /** Every built-in agent, then the ACP agents found here, then what the registry offers to install. */
     async agents() {
-      const [offered, registry] = await Promise.all([offeredAgents(), registryAgents().catch(() => []), logosLoaded()]);
+      const [offered, registry] = await Promise.all([
+        host().offeredAgents(),
+        readPublicRegistry({ cacheFile: registryCacheFile(logoFolder) }).catch(() => []),
+        host().loadLogos()
+      ]);
       // The IDE answers for ACP agents: those it has are offered, and the ACP tools this extension knows are not listed
       const builtIn = BUILT_IN_AGENT_IDS.filter(agent => !isAcpCliTool(agent));
       const every = [...new Set<AgentId>([...builtIn, ...offered])];
-      const added = new Set(addedAgents.names());
+      const added = new Set<string>(readAcpConfig(acpFile).servers.map(server => server.name));
       const listed = every.map(agent => {
         const provider = apiProviderById(agent);
         const hasKeyField = KEY_PROVIDERS.some(candidate => candidate.id === agent);
         const isOffered = offered.includes(agent);
-        const status = agentStatus({
+        const [status, note] = statusMessages({
           isOffered,
           isAcp: isAcpAgentId(agent),
           isApi: provider !== undefined
@@ -329,9 +266,9 @@ export function createSettingsForm({
           name: agentCatalog.displayName(agent),
           kind: provider === undefined ? AgentKind.TOOL : AgentKind.PROVIDER,
           isReady: isOffered,
-          status: status.label,
-          note: status.note,
-          iconSrc: agentIcon(agent),
+          status: translate(status),
+          note: translate(note),
+          iconSrc: logoFile(host().agentLogo(agent)),
           hasKeyField,
           fallbackBaseUrl: provider === undefined ? undefined : (provider.defaultBaseUrl ?? ""),
           canInstall: false,
@@ -360,7 +297,7 @@ export function createSettingsForm({
       let stopInstalls: (() => void) | undefined;
       let isStopped = false;
       async function armInstalls() {
-        const missing = (await form.agents()).filter(entry => !entry.isReady && isCliTool(entry.agent));
+        const unready = (await form.agents()).filter(entry => !entry.isReady);
 
         stopInstalls?.();
 
@@ -369,10 +306,10 @@ export function createSettingsForm({
         }
 
         stopInstalls = watchInstalls({
-          commands: missing.flatMap(entry => (isCliTool(entry.agent) ? [entry.agent] : [])),
+          commands: unready.map(entry => entry.agent).filter(isCliTool),
           environment: process.env,
           async onInstalled() {
-            await onKeysChanged();
+            await host().refreshAgents();
             onChange();
             await armInstalls();
           }
@@ -380,7 +317,7 @@ export function createSettingsForm({
       }
 
       void armInstalls();
-      const stopLogos = onLogosChange(onChange);
+      const stopLogos = host().onLogosChange(onChange);
       return () => {
         isStopped = true;
         stopLogos();
@@ -393,34 +330,35 @@ export function createSettingsForm({
         value: withEntry({
           current: reader.get(CONFIG_KEYS.BASE_URLS),
           agent,
-          value: address.trim() === "" ? undefined : address.trim()
+          value: address.trim() || undefined
         })
       });
     },
     /** The narration voices, and the companies that could not list theirs. */
-    voices,
+    voices: () => host().narrationVoices(),
     /** Signs in to a company whose voices speak only for a signed-in listener. */
-    signIn: signInToVoices,
-    signOut: signOutOfVoices,
+    signIn: (request: SignInRequest) => host().signInToVoices(request),
+    signOut: (provider: VoiceProvider) => host().signOutOfVoices(provider),
     /** `text` said aloud in the chosen voice at the chosen speed. */
     async preview(text: string) {
-      const result = await synthesize(text);
+      const result = await host().previewVoice(text);
       if (result.kind !== SynthesisKind.SPOKEN) {
         return {
           kind: PreviewKind.FAILED,
           message: result.reason
-        } satisfies Preview;
+        };
       }
 
       const { clip } = result;
       return {
         kind: PreviewKind.READY,
+        // The clip's MP3
         audio: Buffer.from(clip.audio).toString("base64"),
         words: previewWords({
           text,
           words: clip.words
         })
-      } satisfies Preview;
+      };
     },
     async saveApiKey({ providerId, key }: { providerId: string; key: string }) {
       const provider = apiProviderById(providerId);
@@ -428,11 +366,11 @@ export function createSettingsForm({
         return;
       }
 
-      await apiKeys().set({
+      await host().apiKeys.set({
         provider,
         key
       });
-      await onKeysChanged();
+      await host().refreshAgents();
     },
     async clearApiKey(providerId: string) {
       const provider = apiProviderById(providerId);
@@ -440,14 +378,20 @@ export function createSettingsForm({
         return;
       }
 
-      await apiKeys().clear(provider);
-      await onKeysChanged();
+      await host().apiKeys.clear(provider);
+      await host().refreshAgents();
     }
   };
   return form;
 }
 
 export type SettingsForm = ReturnType<typeof createSettingsForm>;
+
+/** What the Settings page shows, as plain values a form edits. */
+export type FormValues = ReturnType<SettingsForm["values"]>;
+
+/** What listening to a sample gives: its audio and where each word is, or why there is none. */
+export type Preview = Awaited<ReturnType<SettingsForm["preview"]>>;
 
 /** The logo files of the voices' companies. */
 export type ProviderIcons = Awaited<ReturnType<SettingsForm["providerIcons"]>>;

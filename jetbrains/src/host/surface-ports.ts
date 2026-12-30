@@ -18,6 +18,9 @@ function attached<Surface extends object>() {
   };
 }
 
+/** The IDE's speakers play the clips in the views themselves, so no host reports where one is. */
+function showClip() {}
+
 /**
  * The chat for the host, which lives as long as the plugin: the chat component attaches while it is shown. A chat that
  * has just opened asks for its state itself, so what came while it was away is not kept.
@@ -33,14 +36,9 @@ export function createChatPort() {
     focusPrompt: view => line.view?.focusPrompt(view),
     insertPrompt: view => line.view?.insertPrompt(view),
     showVoiceTyping: view => line.view?.showVoiceTyping(view),
-    showClip() {
-      // The IDE's speakers play the clips in the views themselves, so no host reports where one is
-    }
+    showClip
   } satisfies ChatSurface & { attach: unknown };
 }
-
-/** The chat line of the host; see `createChatPort`. */
-export type ChatPort = ReturnType<typeof createChatPort>;
 
 /** The step card for the host: the card component attaches while it is shown, and asks for the step when it does. */
 export function createStepPort() {
@@ -51,9 +49,7 @@ export function createStepPort() {
     showStep: view => line.view?.showStep(view),
     showNarration: view => line.view?.showNarration(view),
     showNarrationFailed: view => line.view?.showNarrationFailed(view),
-    showClip() {
-      // The IDE's speakers play the clips in the views themselves, so no host reports where one is
-    },
+    showClip,
     focusReply: () => line.view?.focusReply()
   } satisfies StepSurface & { attach: unknown };
 }

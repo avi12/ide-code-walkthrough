@@ -2,7 +2,7 @@ import type { SecretVault } from "@ide-code-walkthrough/shared/host/secrets";
 import { PasswordCredential } from "intellij-svelte/web-apis";
 
 /** The part of the web's `navigator.credentials` the keys use. */
-export interface PasswordStore {
+interface PasswordStore {
   get(options: { password: true; id: string }): Promise<{ readonly password: string } | null>;
   store(credential: PasswordCredential): Promise<unknown>;
   delete(id: string): Promise<void>;

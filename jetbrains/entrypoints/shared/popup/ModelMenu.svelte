@@ -3,7 +3,7 @@
   import { Label, Panel, SearchField, Tree } from "intellij-svelte/components";
   import type { ChoiceScope, ModelView, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
   import type { Icons } from "@/jetbrains/src/view/art/icons.ts";
-  import { modelMenu, ModelRowKind } from "@/jetbrains/src/view/menus.ts";
+  import { modelMenu } from "@/jetbrains/src/view/menus.ts";
 
   // The popup of the model button: a search box over the agents, each opening onto its models
   const { model, scope, icons, onchoose }: {
@@ -61,8 +61,8 @@
         {@const row = menu.rows.get(id)}
         {#if row}
           <!-- The add action is not a model: it sits flush with the agents, set apart, with its own icon -->
-          <Panel class={["row", { action: row.kind === ModelRowKind.ACTION }]}>
-            {#if row.kind === ModelRowKind.ACTION}
+          <Panel class={["row", { action: row.isAction }]}>
+            {#if row.isAction}
               <Label icon="AllIcons.General.Add">{row.title}</Label>
             {:else}
               <!-- Every model, and an agent that is one model by itself, keeps the room of the checkmark, so their names

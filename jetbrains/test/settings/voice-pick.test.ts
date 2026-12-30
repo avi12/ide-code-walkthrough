@@ -6,8 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { configPorts } from "@/jetbrains/src/config/config-ports.ts";
 import type { ConfigValues } from "@/jetbrains/src/config/config-ports.ts";
-import { createSettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
-import { fakeBackend, fakePorts, IDLE_FORM_PORTS, WALKTHROUGH_ANSWER } from "@/jetbrains/test/fakes.ts";
+import { fakeBackend, fakePorts, settingsFormOf, WALKTHROUGH_ANSWER } from "@/jetbrains/test/fakes.ts";
 import { createEdgeClient } from "@/shared/src/node/narration/edge/client.ts";
 import { serverVoiceSchema } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
@@ -96,13 +95,9 @@ function wiredPlugin() {
       }
     }
   });
-  const form = createSettingsForm({
-    config,
-    voices: () => host.narrationVoices(),
-    ...IDLE_FORM_PORTS,
-    preview: text => host.previewVoice(text),
-    apiKeys: () => host.apiKeys,
-    onKeysChanged: () => Promise.resolve()
+  const form = settingsFormOf({
+    host,
+    config
   });
   return {
     gateway,

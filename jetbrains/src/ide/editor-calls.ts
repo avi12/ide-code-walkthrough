@@ -33,16 +33,7 @@ export function ideEditorCalls({
   return {
     openFile,
     readDocument,
-    async addHighlighters({ path, ranges, style }) {
-      const marks = await addHighlighters({
-        path,
-        ranges: [...ranges],
-        style
-      });
-      return {
-        remove: () => marks.remove()
-      };
-    },
+    addHighlighters,
     scrollTo,
     mountCard: ({ path, afterLine, keepInViewFromLine }) =>
       mountEmbed({

@@ -8,7 +8,7 @@ export const configSchema = z.object({
 export type ConfigValues = Readonly<z.infer<typeof configSchema>>;
 
 /** What the config ports need of the IDE's typed settings object. */
-export interface ValuesStore {
+interface ValuesStore {
   get(): ConfigValues;
   set(change: ConfigValues): void;
 }

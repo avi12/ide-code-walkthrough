@@ -1,18 +1,13 @@
 import { absolutePath, type FileChanges, type ReferenceFinder } from "@ide-code-walkthrough/shared/reliance";
 
-/** The part of the IDE's workspace calls the reliance logic uses. */
-export interface WorkspaceCalls {
-  resolveReferences(path: string): Promise<string[]>;
-  /** Calls `onChange` when the file at `path` changes on disk; returns what stops it. */
-  watchFile(file: { path: string; onChange: () => void }): () => void;
-}
+import type { watchFile } from "@/jetbrains/src/reliance/file-watch.ts";
 
 /** The files a file refers to, as the IDE's own code insight resolves them. */
-export function ideReferences(workspace: WorkspaceCalls) {
+export function ideReferences(resolveReferences: (path: string) => Promise<string[]>) {
   return {
     async referencedFiles(file) {
       try {
-        const found = (await workspace.resolveReferences(file)).map(absolutePath);
+        const found = (await resolveReferences(file)).map(absolutePath);
         return [...new Set(found)].filter(path => path !== file);
       } catch {
         return [];
@@ -22,11 +17,11 @@ export function ideReferences(workspace: WorkspaceCalls) {
 }
 
 /** Tells the stale watcher when a watched file changed on disk, which includes a save in the IDE. */
-export function ideFileChanges(workspace: WorkspaceCalls) {
+export function ideFileChanges(watchOne: typeof watchFile) {
   return {
     watch({ files, onChange }) {
       const stops = files.map(path =>
-        workspace.watchFile({
+        watchOne({
           path,
           onChange: () => onChange(path)
         })

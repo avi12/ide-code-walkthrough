@@ -30,7 +30,7 @@ const BADGE_SHAPES: Readonly<Record<AgentBadge, string>> = {
   [AgentBadge.LOCAL]: '<path d="M9 12.6l3-2.8 3 2.8M10 12v3.2h4V12"/>'
 };
 
-export interface ModelArt {
+interface ModelArt {
   /** The logo as a data URL; the placeholder is drawn without one. */
   readonly logo?: string | undefined;
   readonly badge?: AgentBadge | undefined;
@@ -109,3 +109,6 @@ export function createModelFiles(folder: string) {
     return file;
   };
 }
+
+/** What `createModelFiles` answers: the path of a picture, which is written when it is first asked for. */
+export type ModelFile = ReturnType<typeof createModelFiles>;

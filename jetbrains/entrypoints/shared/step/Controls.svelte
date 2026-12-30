@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { ICON_FOLDER, PRIMARY_ICONS } from "@/jetbrains/src/view/art/icon-art.ts";
-  import { runtime } from "intellij-svelte/web-apis";
+  import { PRIMARY_ICONS } from "@/jetbrains/src/view/art/icon-art.ts";
+  import { iconUrl } from "@/jetbrains/src/view/art/icons.ts";
   import { SkipDirection } from "@/shared/src/narration/text/sentences.ts";
   import { WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
@@ -42,7 +42,7 @@
     {/if}
     <Button
       class={["play", "primary"]}
-      iconSrc={runtime.getURL(`${ICON_FOLDER}/${(isPlaying ? PRIMARY_ICONS.PAUSE : PRIMARY_ICONS.PLAY).file}`)}
+      iconSrc={iconUrl((isPlaying ? PRIMARY_ICONS.PAUSE : PRIMARY_ICONS.PLAY).file)}
       isDefault
       label={playLabel}
       onclick={ontoggle}

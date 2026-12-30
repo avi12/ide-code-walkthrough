@@ -56,7 +56,6 @@
         onclick={() => (isOpen = !isOpen)}
         {tooltip}
         {...icon ? { icon } : {}}
-        {...iconSrc ? { iconSrc } : {}}
       />
     {/if}
   {/snippet}

@@ -1,22 +1,13 @@
 import { createCoreHost } from "@ide-code-walkthrough/shared/host";
+import type { StepHostMessage } from "@ide-code-walkthrough/shared/protocol";
 import { describe, expect, it, vi } from "vitest";
-import { z } from "zod";
 
 import { memento } from "@/jetbrains/src/ide/memento.ts";
 import { createUiMemory } from "@/jetbrains/src/view/memory/ui-memory.ts";
 import { fakeBackend, fakePorts, WALKTHROUGH_ANSWER } from "@/jetbrains/test/fakes.ts";
 
-const stepMessageSchema = z.object({
-  type: z.literal("step"),
-  data: z.object({
-    key: z.string(),
-    index: z.number(),
-    isAutoPlay: z.boolean()
-  })
-});
-
-function lastStep(messages: readonly unknown[]) {
-  return messages.flatMap(message => stepMessageSchema.safeParse(message).data?.data ?? []).at(-1);
+function lastStep(messages: readonly StepHostMessage[]) {
+  return messages.findLast(message => message.type === "step")?.data;
 }
 
 describe("the walkthrough across a restart", () => {

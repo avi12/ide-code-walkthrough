@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { CODICONS, ICON_FOLDER } from "@/jetbrains/src/view/art/icon-art.ts";
-  import { runtime } from "intellij-svelte/web-apis";
-  import type { Icons } from "@/jetbrains/src/view/art/icons.ts";
+  import { CODICONS } from "@/jetbrains/src/view/art/icon-art.ts";
+  import { type Icons, iconUrl } from "@/jetbrains/src/view/art/icons.ts";
   import { rememberTextBox } from "@/jetbrains/src/view/memory/text-box-memory.svelte.ts";
   import { TEXT_BOX, type UiMemory } from "@/jetbrains/src/view/memory/ui-memory.ts";
   import { directionOfText, translate } from "@ide-code-walkthrough/shared/i18n";
@@ -125,7 +124,7 @@
     {/if}
     <Pickers effort={view.effort} {icons} model={view.model} scope={ChoiceScope.CHAT} {send} />
     <Panel class="space" />
-    <Button class="primary" iconSrc={runtime.getURL(`${ICON_FOLDER}/${CODICONS.SEND.file}`)} isDefault onclick={submit}>{translate("composer_send")}</Button>
+    <Button class="primary" iconSrc={iconUrl(CODICONS.SEND.file)} isDefault onclick={submit}>{translate("composer_send")}</Button>
   </Panel>
 </Panel>
 

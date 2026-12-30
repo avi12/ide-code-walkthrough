@@ -10,6 +10,11 @@ import { markdownHtml, subtitlesHtml } from "@/jetbrains/src/view/html.ts";
 import { effortRows, recentRows } from "@/jetbrains/src/view/menus.ts";
 import { brand } from "@/shared/src/brand.ts";
 
+const icons: Icons = {
+  effort: id => id,
+  model: () => "model.svg"
+};
+
 describe("markdownHtml", () => {
   it("writes agent markup as text", () => {
     expect(markdownHtml("<img src=x onerror=alert(1)>")).not.toContain("<img");
@@ -63,11 +68,6 @@ describe("subtitlesHtml", () => {
 });
 
 describe("recentRows", () => {
-  const icons: Icons = {
-    effort: id => id,
-    model: () => "model.svg"
-  };
-
   it("gives each chat what opens it and what removes it", () => {
     const recent: RecentView = {
       id: brand<RecentView["id"]>("a"),
@@ -127,25 +127,19 @@ describe("icon files", () => {
 });
 
 describe("effortRows", () => {
-  it("says whose effort a pick changes", () => {
-    const icons: Icons = {
-      effort: id => id,
-      model: () => "model.svg"
-    };
-    for (const scope of Object.values(ChoiceScope)) {
-      const rows = effortRows({
-        effort: {
-          current: DEFAULT_EFFORT_ID,
-          levels: []
-        },
-        icons,
-        scope
-      });
-      expect(rows[0]?.press).toEqual({
-        type: "setEffort",
-        effort: DEFAULT_EFFORT_ID,
-        scope
-      });
-    }
+  it.each(Object.values(ChoiceScope))("says a pick changes the effort of the %s", scope => {
+    const rows = effortRows({
+      effort: {
+        current: DEFAULT_EFFORT_ID,
+        levels: []
+      },
+      icons,
+      scope
+    });
+    expect(rows[0]?.press).toEqual({
+      type: "setEffort",
+      effort: DEFAULT_EFFORT_ID,
+      scope
+    });
   });
 });

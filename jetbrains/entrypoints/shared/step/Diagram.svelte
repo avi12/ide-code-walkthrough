@@ -1,9 +1,10 @@
 <script lang="ts">
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { Label, Panel, SvgImage, TextArea } from "intellij-svelte/components";
+  import { matchMedia } from "intellij-svelte/web-apis";
+  import { createSubscriber } from "svelte/reactivity";
   import { animateDiagram } from "@/jetbrains/src/diagram/animate-svg.ts";
   import type { DiagramDrawer } from "@/jetbrains/src/diagram/diagram-drawer.ts";
-  import { watchTheme } from "@/jetbrains/src/diagram/theme-watch.ts";
   import { type DiagramDrawing, DiagramDrawingKind } from "@/shared/src/node/diagram/draw-diagram.ts";
   import { ACCESSIBLE_NAMES } from "@ide-code-walkthrough/shared/chat";
 
@@ -18,19 +19,18 @@
 
   // A drawing stays on screen while the next one is made, so a theme change does not blank the card
   let drawing = $state<DiagramDrawing>();
-  let themeChanges = $state(0);
 
-  $effect(() =>
-    watchTheme(() => {
-      themeChanges += 1;
-    })
-  );
+  /** Called where the drawing is asked for, so that a change of the IDE's theme asks for it again. */
+  const followTheme = createSubscriber(update => {
+    const scheme = matchMedia("(prefers-color-scheme: dark)");
+    scheme.addEventListener("change", update);
+    return () => scheme.removeEventListener("change", update);
+  });
 
   $effect(() => {
-    const current = source;
-    void themeChanges;
+    followTheme();
     let isStale = false;
-    void draw(current).then(result => {
+    void draw(source).then(result => {
       if (!isStale) {
         drawing = result;
       }

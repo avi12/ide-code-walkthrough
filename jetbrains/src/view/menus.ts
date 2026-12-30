@@ -14,15 +14,6 @@ import type {
 
 import type { Icons } from "@/jetbrains/src/view/art/icons.ts";
 
-export interface RecentRow {
-  readonly key: string;
-  readonly title: string;
-  readonly detail: string;
-  readonly iconSrc: string;
-  readonly press: WebviewMessage;
-  readonly remove: WebviewMessage;
-}
-
 /** The recent chats as the rows of their popup. */
 export function recentRows({
   recents,
@@ -60,28 +51,23 @@ export function recentRows({
       type: WalkthroughMessage.DELETE_RECENT,
       id: recent.id
     }
-  })) satisfies readonly RecentRow[];
+  }));
 }
 
-export interface ModelNode {
+export type RecentRow = ReturnType<typeof recentRows>[number];
+
+interface ModelNode {
   readonly id: string;
   readonly isExpanded?: boolean;
   readonly children?: readonly ModelNode[];
 }
 
-/** Where a row of the model menu sits: an agent at the top, one of its models under it, or an action. */
-export const ModelRowKind = {
-  AGENT: "agent",
-  MODEL: "model",
-  ACTION: "action"
-} as const;
-export type ModelRowKind = (typeof ModelRowKind)[keyof typeof ModelRowKind];
-
 interface ModelRow {
-  readonly kind: ModelRowKind;
   readonly title: string;
   readonly iconSrc?: string;
-  readonly isChecked: boolean;
+  readonly isChecked?: boolean;
+  /** Set for a row that is neither an agent nor a model. */
+  readonly isAction?: boolean;
   /** What choosing the row sends; a group's row only opens and closes. */
   readonly press?: WebviewMessage;
 }
@@ -109,10 +95,9 @@ export function modelMenu({
 }) {
   const words = query.trim().toLowerCase();
 
-  function leaf({ option, title, kind }: { option: ModelOption; title: string; kind: ModelRowKind }) {
+  function leaf({ option, title }: { option: ModelOption; title: string }) {
     const id = `${option.agent}/${option.model}`;
     const row: ModelRow = {
-      kind,
       title,
       iconSrc: icons.model(option, model.icons),
       isChecked: isSameOption({
@@ -149,8 +134,7 @@ export function modelMenu({
       return [
         leaf({
           option: first,
-          title: first.agentName,
-          kind: ModelRowKind.AGENT
+          title: first.agentName
         })
       ];
     }
@@ -160,22 +144,16 @@ export function modelMenu({
     const leaves = matches.map(option =>
       leaf({
         option,
-        title: modelOptionLabel(option),
-        kind: ModelRowKind.MODEL
+        title: modelOptionLabel(option)
       })
     );
-    const group: ModelRow = {
-      kind: ModelRowKind.AGENT,
-      title: first.agentName,
-      isChecked: false
-    };
     const entry: MenuEntry = {
       node: {
         id,
         isExpanded: words !== "" || first.agent === model.current.agent,
         children: leaves.map(child => child.node)
       },
-      rows: [[id, group], ...leaves.flatMap(child => child.rows)]
+      rows: [[id, { title: first.agentName }], ...leaves.flatMap(child => child.rows)]
     };
     return [entry];
   }
@@ -187,9 +165,8 @@ export function modelMenu({
 
     const id = "add-agent";
     const row: ModelRow = {
-      kind: ModelRowKind.ACTION,
       title: translate("picker_add_agent"),
-      isChecked: false,
+      isAction: true,
       press: {
         type: WalkthroughMessage.ADD_AGENT
       }

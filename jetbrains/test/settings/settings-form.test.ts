@@ -1,11 +1,10 @@
 import { KEY_PROVIDERS } from "@ide-code-walkthrough/shared";
-import { createApiKeys } from "@ide-code-walkthrough/shared/host/secrets";
-import { describe, expect, it } from "vitest";
+import { createCoreHost } from "@ide-code-walkthrough/shared/host";
+import { describe, expect, it, vi } from "vitest";
 
-import { createSettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
-import { IDLE_FORM_PORTS, valuesConfig } from "@/jetbrains/test/fakes.ts";
+import { fakeBackend, fakePorts, settingsFormOf } from "@/jetbrains/test/fakes.ts";
 
-function newForm(values: Record<string, unknown> = {}) {
+function newForm() {
   const stored = new Map<string, string>();
   const vault = {
     get: (name: string) => Promise.resolve(stored.get(name)),
@@ -18,34 +17,23 @@ function newForm(values: Record<string, unknown> = {}) {
       return Promise.resolve();
     }
   };
-  const changes: string[] = [];
-  const apiKeys = createApiKeys({
-    vault,
-    environment: {}
+  const { ports } = fakePorts({
+    backend: fakeBackend({ answer: "" }),
+    values: {}
   });
-  const form = createSettingsForm({
-    voices: () =>
-      Promise.resolve({
-        voices: [],
-        signedIn: []
-      }),
-    ...IDLE_FORM_PORTS,
-    preview: () =>
-      Promise.resolve({
-        kind: "failed" as const,
-        reason: "offline"
-      }),
-    config: valuesConfig(values),
-    apiKeys: () => apiKeys,
-    onKeysChanged() {
-      changes.push("keys");
-      return Promise.resolve();
+  const host = createCoreHost({
+    ports: {
+      ...ports,
+      vault
     }
   });
   return {
-    form,
+    form: settingsFormOf({
+      host,
+      config: ports.config
+    }),
     stored,
-    changes
+    refreshAgents: vi.spyOn(host, "refreshAgents")
   };
 }
 
@@ -76,36 +64,22 @@ describe("createSettingsForm", () => {
     expect(cleared.outputDevice).toBeUndefined();
   });
 
-  it("saves a change and reads it back, clamping a rate that is out of range", async () => {
+  it.each([
+    ["narration.autoPlay", true, { isNarrationAutoPlay: true }],
+    ["narration.rate", 500, { narrationRate: 100 }],
+    ["micMode", "nonsense", { micMode: "voiceTyping" }]
+  ] as const)("saves %s and reads it back, clamped or by default when it does not fit", async (key, value, shown) => {
     const { form } = newForm();
     expect(
-      (
-        await form.change({
-          key: "narration.autoPlay",
-          value: true
-        })
-      ).isNarrationAutoPlay
-    ).toBe(true);
-    expect(
-      (
-        await form.change({
-          key: "narration.rate",
-          value: 500
-        })
-      ).narrationRate
-    ).toBe(100);
-    expect(
-      (
-        await form.change({
-          key: "micMode",
-          value: "nonsense"
-        })
-      ).micMode
-    ).toBe("voiceTyping");
+      await form.change({
+        key,
+        value
+      })
+    ).toMatchObject(shown);
   });
 
   it("keeps an API key in the vault and refreshes the agents, and forgets it again", async () => {
-    const { form, stored, changes } = newForm();
+    const { form, stored, refreshAgents } = newForm();
     const provider = KEY_PROVIDERS[0];
     if (provider === undefined) {
       throw new Error("No provider takes a key");
@@ -118,11 +92,11 @@ describe("createSettingsForm", () => {
     expect([...stored.values()]).toEqual(["sk-123"]);
     await form.clearApiKey(provider.id);
     expect(stored.size).toBe(0);
-    expect(changes).toEqual(["keys", "keys"]);
+    expect(refreshAgents).toHaveBeenCalledTimes(2);
   });
 
   it("ignores a blank key and an unknown provider", async () => {
-    const { form, stored, changes } = newForm();
+    const { form, stored, refreshAgents } = newForm();
     await form.saveApiKey({
       providerId: KEY_PROVIDERS[0]?.id ?? "",
       key: "   "
@@ -132,6 +106,6 @@ describe("createSettingsForm", () => {
       key: "x"
     });
     expect(stored.size).toBe(0);
-    expect(changes).toEqual([]);
+    expect(refreshAgents).not.toHaveBeenCalled();
   });
 });

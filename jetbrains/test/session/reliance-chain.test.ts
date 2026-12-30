@@ -117,10 +117,7 @@ describe("the real watcher chain", () => {
     const watcher = createStaleWatcher({
       hasher: diskFileHasher,
       locator: createLocator(root),
-      changes: ideFileChanges({
-        resolveReferences: async () => [],
-        watchFile
-      }),
+      changes: ideFileChanges(watchFile),
       onStale: stale => reports.push(stale),
       delayMs: 50
     });

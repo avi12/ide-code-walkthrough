@@ -1,8 +1,9 @@
-// Where the pickers' pictures are: the effort bars come with the plugin, a model's is written once its logo is here.
+// Where the pictures are: the plugin comes with its own, a model's is written once its logo is here.
 import type { ModelOption, ModelView } from "@ide-code-walkthrough/shared/protocol";
+import { runtime } from "intellij-svelte/web-apis";
 
-import { effortIconFile } from "@/jetbrains/src/view/art/icon-art.ts";
-import { createModelFiles } from "@/jetbrains/src/view/art/model-art.ts";
+import { effortIconFile, ICON_FOLDER } from "@/jetbrains/src/view/art/icon-art.ts";
+import type { ModelFile } from "@/jetbrains/src/view/art/model-art.ts";
 
 export interface Icons {
   effort(id: string): string;
@@ -10,11 +11,15 @@ export interface Icons {
   model(option: Pick<ModelOption, "icon" | "badge"> | undefined, logos?: ModelView["icons"]): string;
 }
 
-/** The pickers' pictures, from the plugin's own folder and the model files it writes. */
-export function createIcons({ assetFolder, modelFolder }: { assetFolder: string; modelFolder: string }) {
-  const modelFile = createModelFiles(modelFolder);
+/** The address of a picture the plugin comes with, by the name of its file. */
+export function iconUrl(file: string) {
+  return runtime.getURL(`${ICON_FOLDER}/${file}`);
+}
+
+/** The pickers' pictures: the plugin's own, and the ones `modelFile` writes. */
+export function createIcons(modelFile: ModelFile) {
   return {
-    effort: id => `${assetFolder}/${effortIconFile(id)}`,
+    effort: id => iconUrl(effortIconFile(id)),
     model: (option, logos) =>
       modelFile({
         logo: option?.icon === undefined ? undefined : logos?.[option.icon],
