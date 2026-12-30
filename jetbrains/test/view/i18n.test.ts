@@ -39,13 +39,14 @@ describe("the JetBrains plugin's words", () => {
     expect(literalsIn(readFileSync(path.join(ENTRYPOINTS, file), "utf8"))).toEqual([]);
   });
 
-  it("writes an action's text and description as __MSG_name__ references", () => {
-    const actions = filesUnder({
+  it("writes a command's title and description as __MSG_name__ references", () => {
+    const commands = filesUnder({
       directory: ENTRYPOINTS,
-      extension: /\.action\.ts$/u
+      extension: /\.command\.ts$/u
     });
-    const literal = actions.flatMap(file =>
-      [...readFileSync(file, "utf8").matchAll(/^\s*(?:text|description): "(?!__MSG_)([^"]*)"/gmu)].map(
+    expect(commands).not.toEqual([]);
+    const literal = commands.flatMap(file =>
+      [...readFileSync(file, "utf8").matchAll(/^\s*(?:title|description): "(?!__MSG_)([^"]*)"/gmu)].map(
         match => `${path.basename(file)}: ${match[1] ?? ""}`
       )
     );
