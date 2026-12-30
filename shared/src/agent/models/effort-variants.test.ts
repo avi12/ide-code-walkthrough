@@ -49,36 +49,18 @@ describe("effort variants", () => {
     expect(variantEfforts(listed[1])).toBeUndefined();
   });
 
-  it("asks for the row of the picked level", () => {
+  it.each([
+    ["neon", "low", "neon-low"],
+    ["neon", undefined, "neon-high"],
+    ["neon-low", undefined, "neon-low"],
+    [undefined, "low", "neon-low"],
+    [undefined, undefined, undefined]
+  ] as const)("asks for the row of the picked level: %s at %s is %s", (id, effort, expected) => {
     expect(
       sent({
-        id: "neon",
-        effort: "low"
+        id,
+        effort
       })
-    ).toBe("neon-low");
-    expect(
-      sent({
-        id: "neon",
-        effort: undefined
-      })
-    ).toBe("neon-high");
-    expect(
-      sent({
-        id: "neon-low",
-        effort: undefined
-      })
-    ).toBe("neon-low");
-    expect(
-      sent({
-        id: undefined,
-        effort: "low"
-      })
-    ).toBe("neon-low");
-    expect(
-      sent({
-        id: undefined,
-        effort: undefined
-      })
-    ).toBeUndefined();
+    ).toBe(expected);
   });
 });

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { API_PROVIDERS } from "@/shared/src/agent/api/api-types.ts";
 import { modelName, modelSuggestions } from "@/shared/src/agent/models/model-catalog.ts";
-import { modelId } from "@/shared/src/walkthrough/index.ts";
+import { brand } from "@/shared/src/brand.ts";
+import type { ModelId } from "@/shared/src/model.ts";
 
 import { readableModelName } from "./readable-name.ts";
 
@@ -33,22 +34,20 @@ describe("a name read out of a model's id", () => {
 });
 
 describe("the name shown for a model", () => {
-  const [model] = [modelId("maker-model-2")].flatMap(id => id ?? []);
+  const model = brand<ModelId>("maker-model-2");
 
   it("is the tool's own one, and is read out of the id when the tool gives none or repeats the id", () => {
     const names = ["Model Two", undefined, model].map(name =>
-      model === undefined
-        ? undefined
-        : modelName({
-            model,
-            listed: [
-              {
-                id: model,
-                name,
-                isListed: true
-              }
-            ]
-          })
+      modelName({
+        model,
+        listed: [
+          {
+            id: model,
+            name,
+            isListed: true
+          }
+        ]
+      })
     );
     expect(names).toEqual(["Model Two", "Maker Model 2", "Maker Model 2"]);
   });

@@ -3,7 +3,6 @@ import type { ChatReply } from "@/shared/src/agent-contract.ts";
 import { ChatReplyType } from "@/shared/src/agent-contract.ts";
 import { NetworkLoss } from "@/shared/src/net/network-failure.ts";
 import { backoffDelayMs, RETRY_POLICIES, sleep } from "@/shared/src/net/retry.ts";
-import type { RetryPolicy } from "@/shared/src/net/retry.ts";
 
 /** How often a message that may already have been answered (and billed) is sent again. */
 export const MAX_RESENDS_AFTER_DROP = 2;
@@ -12,14 +11,12 @@ export async function askThroughOutages({
   ask,
   onWaiting,
   onResending,
-  signal,
-  policy = RETRY_POLICIES.offline
+  signal
 }: {
   ask: () => Promise<ChatReply>;
   onWaiting: () => void;
   onResending: () => void;
   signal: AbortSignal;
-  policy?: RetryPolicy;
 }) {
   let reply = await ask();
   let drops = 0;
@@ -36,7 +33,7 @@ export async function askThroughOutages({
     onWaiting();
     const isWaited = await sleep({
       ms: backoffDelayMs({
-        policy,
+        policy: RETRY_POLICIES.offline,
         retry
       }),
       signal

@@ -9,7 +9,7 @@ import { BLOCK_TAG } from "@/shared/src/walkthrough/parsing/walkthrough-prompt.t
 const FENCE = "```" + BLOCK_TAG;
 const STEPS_OPENING = /"steps"\s*:\s*\[/;
 
-export interface PartialAnswer {
+interface PartialAnswer {
   /** The text before the block. */
   readonly prose: string;
   readonly title: string | undefined;

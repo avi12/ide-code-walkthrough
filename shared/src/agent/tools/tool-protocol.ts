@@ -52,7 +52,7 @@ export const ToolRequestKind = {
 } as const;
 
 /** What a reply asks for: the tools it called (with any it called wrongly), or its answer. */
-export type ToolRequest =
+type ToolRequest =
   | {
       readonly kind: typeof ToolRequestKind.CALLS;
       readonly calls: readonly ToolCall[];
@@ -68,7 +68,6 @@ export type ToolRequest =
 export const OPEN_END_LINE = 2_147_483_647;
 
 export const TOOLS_BLOCK_TAG = "tools";
-export const WALKTHROUGH_BLOCK_TAG = BLOCK_TAG;
 
 const ROOT_NAMES: readonly string[] = ["", ".", "./"];
 const CALL_OPENERS: readonly string[] = ["[", "{"];
@@ -114,16 +113,11 @@ function entries(content: string) {
 /** The root for no path or `.`; undefined when the path is not one the project may show. */
 function listing(path: string | undefined) {
   const trimmed = path?.trim() ?? "";
-  if (ROOT_NAMES.includes(trimmed)) {
-    return {
-      kind: ToolCallKind.LIST,
-      directory: undefined
-    } satisfies ToolCall | undefined;
-  }
-
-  const directory = projectPath(trimmed.replace(/\/+$/, ""));
+  const isRoot = ROOT_NAMES.includes(trimmed);
+  const directory = isRoot ? undefined : projectPath(trimmed.replace(/\/+$/, ""));
+  const isRefused = directory === undefined && !isRoot;
   return (
-    directory === undefined
+    isRefused
       ? undefined
       : {
           kind: ToolCallKind.LIST,
@@ -177,7 +171,7 @@ function toCall(wire: WireCall) {
 export function readToolRequest(reply: string) {
   const lines = splitLines(reply);
   const blocks = findFencedBlocks(lines);
-  const isWalkthrough = blocks.some(block => block.tag.toLowerCase() === WALKTHROUGH_BLOCK_TAG);
+  const isWalkthrough = blocks.some(block => block.tag.toLowerCase() === BLOCK_TAG);
   const toolBlocks = blocks.filter(block => block.tag.toLowerCase() === TOOLS_BLOCK_TAG);
   if (isWalkthrough || toolBlocks.length === 0) {
     return {

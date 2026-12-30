@@ -6,7 +6,6 @@ import { translate } from "@/shared/src/i18n/index.ts";
 import type { SessionId } from "@/shared/src/model.ts";
 import { looksLikeNetworkLoss } from "@/shared/src/net/network-failure.ts";
 import { backoffDelayMs, RETRY_POLICIES, sleep } from "@/shared/src/net/retry.ts";
-import type { RetryPolicy } from "@/shared/src/net/retry.ts";
 
 import { answerText, continuationPrompt, joinAnswers, NOTHING_RECEIVED, readPartialAnswer } from "./partial-answer.ts";
 
@@ -18,13 +17,11 @@ type Failure = Extract<AgentEvent, { readonly type: typeof AgentEventType.FAILED
 export function startResumableRun({
   backend,
   request,
-  onEvent,
-  policy = RETRY_POLICIES.offline
+  onEvent
 }: {
   backend: AgentBackend;
   request: AgentRequest;
   onEvent: (event: AgentEvent) => void;
-  policy?: RetryPolicy;
 }) {
   const controller = new AbortController();
   const { signal } = controller;
@@ -118,7 +115,7 @@ export function startResumableRun({
     });
     const isWaited = await sleep({
       ms: backoffDelayMs({
-        policy,
+        policy: RETRY_POLICIES.offline,
         retry: waits
       }),
       signal

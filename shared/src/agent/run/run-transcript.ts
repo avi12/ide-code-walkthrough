@@ -108,10 +108,7 @@ export function createRunTranscript() {
     isEnded = true;
     const answer = finalAnswer(reported);
     if (answer.trim() === "") {
-      return {
-        type: AgentEventType.FAILED,
-        message: lastWarning ?? "The agent returned no answer"
-      } satisfies AgentEvent;
+      return failed({ message: lastWarning ?? "The agent returned no answer" });
     }
 
     return {
@@ -131,80 +128,35 @@ export function createRunTranscript() {
     return failed({ message: reason ?? `The agent exited with code ${end.code}` });
   }
 
-  function session(id: SessionId) {
-    if (id === sessionId) {
-      return [] satisfies AgentEvent[];
-    }
-
-    sessionId = id;
-    return [
-      {
-        type: AgentEventType.SESSION,
-        sessionId: id
-      }
-    ];
-  }
-
-  function startBlock() {
-    lastBlock = "";
-
-    if (text === "") {
-      return [] satisfies AgentEvent[];
-    }
-
-    text += BLOCK_BREAK;
-    return [
-      {
-        type: AgentEventType.DELTA,
-        text: BLOCK_BREAK
-      }
-    ];
-  }
-
-  function appendDelta(delta: string) {
-    if (delta === "") {
-      return [] satisfies AgentEvent[];
-    }
-
-    const opening = isBlockOpen ? ([] satisfies AgentEvent[]) : startBlock();
-    isBlockOpen = true;
-    text += delta;
-    lastBlock += delta;
-    return [
-      ...opening,
-      {
-        type: AgentEventType.DELTA,
-        text: delta
-      }
-    ];
-  }
-
-  function appendBlock(block: string) {
-    if (block.trim() === "") {
-      return [] satisfies AgentEvent[];
-    }
-
-    const opening = startBlock();
-    text += block;
-    lastBlock += block;
-    isBlockOpen = false;
-    return [
-      ...opening,
-      {
-        type: AgentEventType.DELTA,
-        text: block
-      }
-    ];
+  /** Adds to the answer; a new message is set apart from the one before. */
+  function append({ addition, isNewBlock }: { addition: string; isNewBlock: boolean }) {
+    const isBreakNeeded = isNewBlock && text !== "";
+    const pieces = isBreakNeeded ? [BLOCK_BREAK, addition] : [addition];
+    text += pieces.join("");
+    lastBlock = isNewBlock ? addition : lastBlock + addition;
+    return pieces.map(
+      piece =>
+        ({
+          type: AgentEventType.DELTA,
+          text: piece
+        }) satisfies AgentEvent
+    );
   }
 
   function signalEvents(signal: StreamSignal) {
-    if (isEnded) {
-      return [] satisfies AgentEvent[];
-    }
-
     switch (signal.kind) {
       case StreamSignalKind.SESSION:
-        return session(signal.id);
+        if (signal.id === sessionId) {
+          return [];
+        }
+
+        sessionId = signal.id;
+        return [
+          {
+            type: AgentEventType.SESSION,
+            sessionId
+          }
+        ];
       case StreamSignalKind.PROGRESS:
         return [
           {
@@ -212,13 +164,31 @@ export function createRunTranscript() {
             text: signal.text
           }
         ];
-      case StreamSignalKind.TEXT_DELTA:
-        return appendDelta(signal.text);
+      case StreamSignalKind.TEXT_DELTA: {
+        if (signal.text === "") {
+          return [];
+        }
+
+        const isNewBlock = !isBlockOpen;
+        isBlockOpen = true;
+        return append({
+          addition: signal.text,
+          isNewBlock
+        });
+      }
       case StreamSignalKind.TEXT_BLOCK:
-        return appendBlock(signal.text);
+        if (signal.text.trim() === "") {
+          return [];
+        }
+
+        isBlockOpen = false;
+        return append({
+          addition: signal.text,
+          isNewBlock: true
+        });
       case StreamSignalKind.BLOCK_END:
         isBlockOpen = false;
-        return [] satisfies AgentEvent[];
+        return [];
       case StreamSignalKind.RESULT:
         return [finished(signal.text)];
       case StreamSignalKind.WARNING:
@@ -239,28 +209,20 @@ export function createRunTranscript() {
     }
   }
 
-  function endEvents(end: ProcessEnd) {
-    if (isEnded) {
-      return [] satisfies AgentEvent[];
-    }
-
+  function endEvent(end: ProcessEnd) {
     switch (end.kind) {
       case ProcessEndKind.CANCELLED:
-        return [failed({ message: CANCELLED_MESSAGE })];
+        return failed({ message: CANCELLED_MESSAGE });
       case ProcessEndKind.LAUNCH_FAILED:
-        return [failed({ message: end.message })];
+        return failed({ message: end.message });
       case ProcessEndKind.EXITED:
-        return [exited(end)];
+        return exited(end);
     }
   }
 
   return {
-    accept(signal: StreamSignal) {
-      return toEvents(signalEvents(signal));
-    },
-    end(end: ProcessEnd) {
-      return toEvents(endEvents(end));
-    }
+    accept: (signal: StreamSignal) => toEvents(isEnded ? [] : signalEvents(signal)),
+    end: (end: ProcessEnd) => toEvents(isEnded ? [] : [endEvent(end)])
   };
 }
 

@@ -1,30 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lineRange, projectPath } from "@/shared/src/walkthrough/index.ts";
-
-import type { ToolCall } from "./tool-protocol.ts";
 import { OPEN_END_LINE, readToolRequest, toolPreamble } from "./tool-protocol.ts";
-
-function path(text: string) {
-  const parsed = projectPath(text);
-  if (parsed === undefined) {
-    throw new Error(`bad test path ${text}`);
-  }
-
-  return parsed;
-}
-
-function range({ start, end }: { start: number; end: number }) {
-  const parsed = lineRange({
-    start,
-    end
-  });
-  if (parsed === undefined) {
-    throw new Error("bad test range");
-  }
-
-  return parsed;
-}
 
 function calls(reply: string) {
   const request = readToolRequest(reply);
@@ -46,18 +22,18 @@ describe("tool protocol", () => {
       "```"
     ].join("\n");
     const request = calls(reply);
-    const expected: ToolCall[] = [
+    expect(request.calls).toEqual([
       {
         kind: "list",
         directory: undefined
       },
       {
         kind: "read",
-        path: path("src/Main.kt"),
-        lines: range({
+        path: "src/Main.kt",
+        lines: {
           start: 3,
           end: 9
-        })
+        }
       },
       {
         kind: "search",
@@ -66,10 +42,9 @@ describe("tool protocol", () => {
       },
       {
         kind: "list",
-        directory: path("src")
+        directory: "src"
       }
-    ];
-    expect(request.calls).toEqual(expected);
+    ]);
     expect(request.prose).toBe("Let me look around.");
     expect(request.rejected).toEqual([]);
   });
@@ -79,16 +54,16 @@ describe("tool protocol", () => {
     expect(calls(reply).calls).toEqual([
       {
         kind: "read",
-        path: path("a.kt"),
+        path: "a.kt",
         lines: undefined
       },
       {
         kind: "read",
-        path: path("b.kt"),
-        lines: range({
+        path: "b.kt",
+        lines: {
           start: 40,
           end: OPEN_END_LINE
-        })
+        }
       }
     ]);
   });
@@ -101,7 +76,7 @@ describe("tool protocol", () => {
     expect(request.calls).toEqual([
       {
         kind: "read",
-        path: path("ok.kt"),
+        path: "ok.kt",
         lines: undefined
       }
     ]);
