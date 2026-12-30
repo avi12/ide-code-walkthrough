@@ -1,3 +1,7 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { ChoiceScope, DEFAULT_EFFORT_ID } from "@ide-code-walkthrough/shared/protocol";
 import type { RecentView } from "@ide-code-walkthrough/shared/protocol";
 import { describe, expect, it } from "vitest";
@@ -5,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { areaColor } from "@/jetbrains/src/view/art/area-color.ts";
 import { effortArt, effortIconFile } from "@/jetbrains/src/view/art/icon-art.ts";
 import type { Icons } from "@/jetbrains/src/view/art/icons.ts";
-import { modelSvg } from "@/jetbrains/src/view/art/model-art.ts";
+import { createModelFiles, modelSvg } from "@/jetbrains/src/view/art/model-art.ts";
 import { markdownHtml, subtitlesHtml } from "@/jetbrains/src/view/html.ts";
 import { effortRows, recentRows } from "@/jetbrains/src/view/menus.ts";
 import { brand } from "@/shared/src/brand.ts";
@@ -117,6 +121,18 @@ describe("icon files", () => {
     expect(plain).not.toContain("<circle");
     expect(badged).toContain("<circle");
     expect(badged).toContain('width="12"');
+  });
+
+  it("writes a picture once, so the IDE never reads one that is being written again after a hot swap", () => {
+    const folder = mkdtempSync(path.join(tmpdir(), "model-art-"));
+    const file = createModelFiles(folder)({ badge: "key" });
+    const longAgo = new Date("2020-01-01");
+    utimesSync(file, longAgo, longAgo);
+    expect(createModelFiles(folder)({ badge: "key" })).toBe(file);
+    expect(statSync(file).mtime).toEqual(longAgo);
+    expect(readFileSync(file, "utf8")).toMatch(/^<svg/);
+    expect(readdirSync(folder)).toHaveLength(2);
+    rmSync(folder, { recursive: true });
   });
 
   it("gives an area a hue of its own, dark on a light theme and light on a dark one", () => {

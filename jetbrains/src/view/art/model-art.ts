@@ -2,7 +2,7 @@
 // agent in its corner. The IDE takes a path, and picks the `_dark` sibling in a dark theme. A logo is an untrusted
 // SVG: nothing here reads it as more than text, and only the IDE's own SVG loader draws it.
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { themedLogo } from "@ide-code-walkthrough/shared/node";
@@ -82,6 +82,17 @@ export function modelSvg({ logo, badge, color }: ModelArt & { color: string }) {
   });
 }
 
+/** Writes a file that is named by its content: whole and only once, because the IDE may be drawing it already. */
+function writeOnce({ file, text }: { file: string; text: string }) {
+  if (existsSync(file)) {
+    return;
+  }
+
+  const draft = `${file}.${process.pid}`;
+  writeFileSync(draft, text);
+  renameSync(draft, file);
+}
+
 /** Writes each picture once into `folder` and answers the path of its light file. */
 export function createModelFiles(folder: string) {
   const written = new Map<string, string>();
@@ -93,15 +104,23 @@ export function createModelFiles(folder: string) {
       return known;
     }
 
-    const name = createHash("sha256").update(key).digest("hex");
-    mkdirSync(folder, { recursive: true });
-    for (const { suffix, color } of THEME_VARIANTS) {
-      const content = modelSvg({
+    const drawings = THEME_VARIANTS.map(({ suffix, color }) => ({
+      suffix,
+      text: modelSvg({
         logo,
         badge,
         color
+      })
+    }));
+    const name = createHash("sha256")
+      .update(drawings.map(({ text }) => text).join(""))
+      .digest("hex");
+    mkdirSync(folder, { recursive: true });
+    for (const { suffix, text } of drawings) {
+      writeOnce({
+        file: path.join(folder, `${name}${suffix}.svg`),
+        text
       });
-      writeFileSync(path.join(folder, `${name}${suffix}.svg`), content);
     }
 
     const file = path.join(folder, `${name}.svg`);
