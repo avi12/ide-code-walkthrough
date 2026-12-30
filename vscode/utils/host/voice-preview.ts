@@ -5,15 +5,13 @@ import { type ClipPlayer, createOsAudio } from "@ide-code-walkthrough/shared/hos
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import * as vscode from "vscode";
 
+import { warn } from "@/vscode/utils/host/vscode-adapters.ts";
+
 const Icon = {
   FROM_START: "debug-restart",
   PLAY: "play",
   PAUSE: "debug-pause"
 } as const;
-
-function warn(message: string) {
-  vscode.window.showWarningMessage(message).then(undefined, () => undefined);
-}
 
 /**
  * Lets the user hear the voice or the audio output just picked, named by `subject`: a quick pick with the sample, and in its title the rewind (once there is

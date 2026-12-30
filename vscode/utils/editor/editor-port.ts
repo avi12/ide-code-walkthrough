@@ -3,9 +3,10 @@ import type { CardPlace, EditorCard, EditorFile, EditorPort, LineSpan } from "@i
 import * as vscode from "vscode";
 
 import type { StepCard } from "@/vscode/utils/card/step-card.ts";
+import { warn } from "@/vscode/utils/host/vscode-adapters.ts";
 
 /** Where the step's card goes: below the lines it is about. */
-export type StepCardPort = Pick<StepCard, "place" | "close">;
+type StepCardPort = Pick<StepCard, "place" | "close">;
 
 /** A file open in an editor. */
 export interface VsCodeFile extends EditorFile {
@@ -13,8 +14,8 @@ export interface VsCodeFile extends EditorFile {
   readonly editor: vscode.TextEditor;
 }
 
-function toRange({ lines, document }: { lines: LineSpan; document: vscode.TextDocument }) {
-  return new vscode.Range(lines.startLine, 0, lines.endLine, document.lineAt(lines.endLine).text.length);
+function toRange({ lines, file }: { lines: LineSpan; file: VsCodeFile }) {
+  return new vscode.Range(lines.startLine, 0, lines.endLine, file.document.lineAt(lines.endLine).text.length);
 }
 
 /** The step presenter's editor, answered by VS Code. */
@@ -36,13 +37,10 @@ export function vscodeEditorPort({ root, card }: { root: vscode.Uri; card: StepC
     })
   };
 
-  function place({ file, lines }: CardPlace<VsCodeFile>) {
+  function place(target: CardPlace<VsCodeFile>) {
     card.place({
-      uri: file.document.uri,
-      range: toRange({
-        lines,
-        document: file.document
-      })
+      uri: target.file.document.uri,
+      range: toRange(target)
     });
     return Promise.resolve();
   }
@@ -53,8 +51,8 @@ export function vscodeEditorPort({ root, card }: { root: vscode.Uri; card: StepC
     async openFile(file) {
       // The card leaves the last step's lines while the next ones are being opened
       card.place(undefined);
-      const document: vscode.TextDocument = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, file));
-      const editor: vscode.TextEditor = await vscode.window.showTextDocument(document, {
+      const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, file));
+      const editor = await vscode.window.showTextDocument(document, {
         viewColumn: vscode.ViewColumn.One,
         preserveFocus: true,
         preview: true
@@ -65,29 +63,20 @@ export function vscodeEditorPort({ root, card }: { root: vscode.Uri; card: StepC
         lineCount: document.lineCount
       };
     },
-    showFile({ file, lines, isLit }) {
-      if (!isLit) {
-        file.editor.revealRange(
-          toRange({
-            lines,
-            document: file.document
-          }),
-          vscode.TextEditorRevealType.InCenterIfOutsideViewport
-        );
+    showFile(target) {
+      if (!target.isLit) {
+        target.file.editor.revealRange(toRange(target), vscode.TextEditorRevealType.InCenterIfOutsideViewport);
       }
 
       return Promise.resolve();
     },
-    highlight({ file, lines, mark }) {
-      file.editor.setDecorations(decorations[mark], [
-        toRange({
-          lines,
-          document: file.document
-        })
-      ]);
+    highlight(target) {
+      const { editor } = target.file;
+      const decoration = decorations[target.mark];
+      editor.setDecorations(decoration, [toRange(target)]);
       return Promise.resolve({
         remove() {
-          file.editor.setDecorations(decorations[mark], []);
+          editor.setDecorations(decoration, []);
           return Promise.resolve();
         }
       });
@@ -111,15 +100,13 @@ export function vscodeEditorPort({ root, card }: { root: vscode.Uri; card: StepC
             startLine: line,
             endLine: line
           },
-          document: file.document
+          file
         }),
         vscode.TextEditorRevealType.AtTop
       );
       return Promise.resolve();
     },
-    warn(message) {
-      void vscode.window.showWarningMessage(message);
-    },
+    warn,
     dispose() {
       decorations[LineMark.STEP].dispose();
       decorations[LineMark.FOCUS].dispose();

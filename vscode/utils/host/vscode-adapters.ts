@@ -17,6 +17,11 @@ export const workspaceConfig = {
   } satisfies ConfigWriter
 };
 
+/** Shows a warning, with nothing to answer. */
+export function warn(message: string) {
+  void vscode.window.showWarningMessage(message);
+}
+
 /** Sets the context keys that the manifest's `when` clauses read. */
 export function setContext(values: Partial<Record<ContextKey, boolean>>) {
   for (const [key, isOn] of Object.entries(values)) {

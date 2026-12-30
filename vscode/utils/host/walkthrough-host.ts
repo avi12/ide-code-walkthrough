@@ -25,7 +25,7 @@ import { createDiagramOpener } from "@/vscode/utils/diagram/vscode-diagram-surfa
 import { vscodeEditorPort } from "@/vscode/utils/editor/editor-port.ts";
 import type { VsCodeFile } from "@/vscode/utils/editor/editor-port.ts";
 import { bundledClipPlayer } from "@/vscode/utils/host/audio-output.ts";
-import { setContext, workspaceConfig, workspaceProjectFiles } from "@/vscode/utils/host/vscode-adapters.ts";
+import { setContext, warn, workspaceConfig, workspaceProjectFiles } from "@/vscode/utils/host/vscode-adapters.ts";
 import { BUNDLED_NATIVE_PATH, Command, ContextKey, FILE_SCHEME, VsCodeCommand } from "@/vscode/utils/ids.ts";
 import { vscodeLanguageModels } from "@/vscode/utils/language-models/vscode-language-models.ts";
 import { languageServerReferences, workspaceFileChanges } from "@/vscode/utils/reliance/vscode-reliance.ts";
@@ -72,9 +72,7 @@ function vscodePorts({
           chat,
           step
         }),
-        warn(message) {
-          void vscode.window.showWarningMessage(message);
-        }
+        warn
       }),
     presenter,
     reliance: {
@@ -91,9 +89,7 @@ function vscodePorts({
       info(message) {
         void vscode.window.showInformationMessage(message);
       },
-      warn(message) {
-        void vscode.window.showWarningMessage(message);
-      },
+      warn,
       async offer({ message, action, run }) {
         const pressed = await vscode.window.showWarningMessage(message, action);
         if (pressed === action) {
@@ -127,10 +123,10 @@ function vscodePorts({
 /** The walkthrough host inside VS Code: its chat, its editor and its settings. */
 export function createWalkthroughHost({
   context,
-  options = {}
+  options
 }: {
   context: vscode.ExtensionContext;
-  options?: HostOptions;
+  options: HostOptions;
 }) {
   const root = vscode.workspace.workspaceFolders?.[0]?.uri;
   // The surfaces are built before the host they report to, which they are connected to once it is
@@ -212,7 +208,6 @@ export function createWalkthroughHost({
   return {
     ...core,
     chat,
-    showChat,
     showStep,
     /** Opens the current step with the cursor in its card's reply box, which a comment card cannot be given. */
     replyToStep() {
@@ -232,5 +227,5 @@ export function createWalkthroughHost({
   };
 }
 
-/** The walkthrough host inside VS Code: what `createWalkthroughHost` returns. */
+/** What `createWalkthroughHost` returns. */
 export type WalkthroughHost = ReturnType<typeof createWalkthroughHost>;
