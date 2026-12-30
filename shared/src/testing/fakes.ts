@@ -2,6 +2,7 @@ import { brand } from "@/shared/src/brand.ts";
 import type { ClipPlayback } from "@/shared/src/host/audio/host-clip-playback.ts";
 // The agent, narration and answer both hosts' tests script; nothing here needs an editor.
 import type { AgentBackend, AgentEvent, AgentRequest, NarrationClip, VoiceName } from "@/shared/src/index.ts";
+import type { ProgramWatch } from "@/shared/src/node/agents/program-watch.ts";
 import { createAgentRegistry } from "@/shared/src/node/index.ts";
 import type { NarrationService } from "@/shared/src/node/index.ts";
 
@@ -103,11 +104,20 @@ export function holdingBackend() {
   return recordingBackend(() => undefined);
 }
 
+/** Watches nothing and never tells of a change: what comes of a look is up to the test. */
+export function idleProgramWatch() {
+  return {
+    arm: () => Promise.resolve(),
+    stop() {}
+  } satisfies ProgramWatch;
+}
+
 /** Only a non-CLI agent resolves, and always to `backend`; no CLI is installed. */
 export function registryFor(backend: AgentBackend) {
   return createAgentRegistry({
     detect: () => new Map(),
-    nonCliBackend: () => backend
+    nonCliBackend: () => backend,
+    watcher: idleProgramWatch
   });
 }
 

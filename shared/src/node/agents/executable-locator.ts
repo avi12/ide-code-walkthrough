@@ -27,6 +27,19 @@ export function commandName(file: string) {
   return file.replace(PROGRAM_EXTENSION, "");
 }
 
+/** The folders a PATH value names, in its order, without the quotes some have on Windows. */
+export function pathFolders({ value, isWindows }: { value: string; isWindows: boolean }) {
+  return value
+    .split(pathFlavor(isWindows).delimiter)
+    .map(entry => entry.trim().replace(/^"|"$/g, ""))
+    .filter(entry => entry.length > 0);
+}
+
+/** Whether a package's folder is one of `program`'s: WinGet names it after the publisher and the program. */
+export function isPackageOf({ folderName, program }: { folderName: string; program: string }) {
+  return folderName.toLowerCase().includes(program.toLowerCase());
+}
+
 /** Finds an executable by name, Windows shims (.exe, .cmd, .bat, .ps1) included. */
 export function findExecutable({
   name,
@@ -39,9 +52,13 @@ export function findExecutable({
 }) {
   const flavor = pathFlavor(environment.isWindows);
   const candidates = environment.isWindows ? WINDOWS_EXTENSIONS.map(extension => name + extension) : [name];
-  const lowered = name.toLowerCase();
   const packageDirectories = environment.packageRoots.flatMap(root =>
-    probe.children(root).filter(child => flavor.basename(child).toLowerCase().includes(lowered))
+    probe.children(root).filter(child =>
+      isPackageOf({
+        folderName: flavor.basename(child),
+        program: name
+      })
+    )
   );
   return [...environment.directories, ...packageDirectories]
     .flatMap(directory => candidates.map(candidate => flavor.join(directory, candidate)))

@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 
 // Fetches and unpacks an agent the registry ships as a program of its own.
 import { IS_WINDOWS, NodePlatform } from "@/shared/src/host/os-audio/system/platform.ts";
+import { windowsTool } from "@/shared/src/node/agents/windows-tool.ts";
 
 import { downloadBytes } from "./download.ts";
 import type { BinaryTarget, RegistryAgent } from "./registry-schema.ts";
@@ -34,8 +35,7 @@ async function unpack({ archive, folder }: { archive: string; folder: string }) 
   const run = promisify(execFile);
   if (IS_WINDOWS) {
     // Windows' own tar reads zip too; the one Git puts on PATH does not
-    const tar = path.join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "tar.exe");
-    await run(tar, ["-xf", archive, "-C", folder], { windowsHide: true });
+    await run(windowsTool("tar.exe"), ["-xf", archive, "-C", folder], { windowsHide: true });
     return;
   }
 

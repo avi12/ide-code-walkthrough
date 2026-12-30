@@ -86,15 +86,25 @@ function textOf(file: string) {
   }
 }
 
-/** Reads the IDE's registry files; only Windows' folders for them are known. */
-export function readRegistryAgents(environment: Readonly<Record<string, string | undefined>>) {
+/** The IDE's registry files: what is installed, and all there is; only Windows' folders for them are known. */
+export function registryFiles(environment: Readonly<Record<string, string | undefined>>) {
   const { APPDATA: roaming, LOCALAPPDATA: local } = environment;
-  if (roaming === undefined || local === undefined) {
+  return roaming === undefined || local === undefined
+    ? undefined
+    : {
+        installed: path.join(roaming, "JetBrains", "acp-agents", "installed.json"),
+        registry: path.join(local, "JetBrains", "acp-agents", "registry.json")
+      };
+}
+
+/** Reads the agents installed from the IDE's registry; none where it has no files. */
+export function readRegistryAgents(files: ReturnType<typeof registryFiles>) {
+  if (files === undefined) {
     return [];
   }
 
-  const installed = textOf(path.join(roaming, "JetBrains", "acp-agents", "installed.json"));
-  const registry = textOf(path.join(local, "JetBrains", "acp-agents", "registry.json"));
+  const installed = textOf(files.installed);
+  const registry = textOf(files.registry);
   return installed === undefined || registry === undefined
     ? []
     : parseRegistryAgents({

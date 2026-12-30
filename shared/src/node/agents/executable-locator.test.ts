@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { extraDirectories, findExecutable, packageRoots, spawnPlan } from "./executable-locator.ts";
+import { extraDirectories, findExecutable, packageRoots, pathFolders, spawnPlan } from "./executable-locator.ts";
 
 const win = path.win32;
 const links = win.join("C:/Users/me/AppData/Local/Microsoft/WinGet/Links");
@@ -26,6 +26,23 @@ function locate({ name, files }: { name: string; files: readonly string[] }) {
 }
 
 describe("executable locator", () => {
+  it.each([
+    [
+      true,
+      String.raw`C:\Tools;"C:\My tools";; D:\Last `,
+      [String.raw`C:\Tools`, String.raw`C:\My tools`, String.raw`D:\Last`]
+    ],
+    [false, "/usr/bin:/opt/my tools/bin::", ["/usr/bin", "/opt/my tools/bin"]],
+    [true, "", []]
+  ])("splits a PATH as its system does: windows %s, %s", (isWindows, value, folders) => {
+    expect(
+      pathFolders({
+        value,
+        isWindows
+      })
+    ).toEqual(folders);
+  });
+
   it("finds an exe on the path", () => {
     const claude = win.join(links, "claude.exe");
     expect(

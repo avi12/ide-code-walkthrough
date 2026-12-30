@@ -179,12 +179,3 @@ export async function manageAgents({ context, refresh }: AgentCommandPorts) {
     void vscode.window.showErrorMessage(translate("agents_failed", errorText(error)));
   }
 }
-
-/** Looks for the agents anew when the config is saved in the editor. */
-export function watchAgentConfig(refresh: AgentCommandPorts["refresh"]) {
-  return vscode.workspace.onDidSaveTextDocument(document => {
-    if (document.uri.fsPath.toLowerCase() === configFile().toLowerCase()) {
-      void refresh();
-    }
-  });
-}

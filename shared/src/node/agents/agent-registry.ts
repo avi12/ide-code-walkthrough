@@ -9,6 +9,8 @@ import { CLI_TOOLS, isCliTool } from "@/shared/src/node/cli/cli-commands.ts";
 
 import { createCachedRead } from "./cached-read.ts";
 import { createLocator } from "./program-search.ts";
+import { createProgramWatch } from "./program-watch.ts";
+import type { ProgramWatch, WantedPrograms } from "./program-watch.ts";
 
 type InstalledClis = ReadonlyMap<CliTool, string>;
 
@@ -54,6 +56,8 @@ interface AgentRegistryOptions {
   readonly acp?: AcpAgents;
   /** Builds the backend of an API or web agent, which this package does not know. */
   readonly nonCliBackend?: (agent: AgentId) => AgentBackend | undefined;
+  /** What says that agents may have come or gone; a test's says nothing, so it opens no watch of real folders. */
+  readonly watcher?: (options: { onTouched: () => void }) => ProgramWatch;
   /** Rewrites a request into the model ids the agent's own list names; as asked when absent. */
   readonly asTaken?: (query: { agent: AgentId; request: AgentRequest }) => AgentRequest;
 }
@@ -64,6 +68,7 @@ export function createAgentRegistry({
   now = Date.now,
   acp,
   nonCliBackend = () => undefined,
+  watcher = createProgramWatch,
   asTaken = ({ request }) => request
 }: AgentRegistryOptions = {}) {
   const acpClis = createAcpCliAgents();
@@ -79,6 +84,26 @@ export function createAgentRegistry({
   /** The installed ACP agents, in config order. */
   function installedAcp() {
     return acp?.installed() ?? ([] satisfies readonly AcpAgentId[]);
+  }
+
+  /** Forgets the cached detection. */
+  function refresh() {
+    locations.forget();
+    acp?.refresh();
+  }
+
+  /** What a look compares with the one before: the tools and where they are, and the ACP agents as they are listed. */
+  function found() {
+    return JSON.stringify([[...locations.get()], acp?.servers()]);
+  }
+
+  /** Every tool there is, not only those that are here: one that is missing is what an installer brings. */
+  function wanted() {
+    const { programs = [], files = [] } = acp?.wanted() ?? {};
+    return {
+      programs: [...CLI_TOOLS, ...programs],
+      files
+    } satisfies WantedPrograms;
   }
 
   function rawBackend(agent: AgentId) {
@@ -136,9 +161,67 @@ export function createAgentRegistry({
       return (agent === undefined ? undefined : backend(agent)) satisfies AgentBackend | undefined;
     },
     /** Forgets the cached detection, for after the user installs a CLI. */
-    refresh() {
-      locations.forget();
-      acp?.refresh();
+    refresh,
+    /**
+     * Follows the agents as they are installed and removed, by whatever means: `onChange` runs when a look finds
+     * others than the look before.
+     *
+     * @param onChange - What runs; what is cached is new by then.
+     * @returns `look`, which looks now and resolves once it has, and `stop`.
+     */
+    watch(onChange: () => void) {
+      let last = found();
+      let isStopped = false;
+      let turn = Promise.resolve();
+      const watched = watcher({
+        onTouched() {
+          void look();
+        }
+      });
+
+      async function lookOnce() {
+        if (isStopped) {
+          return;
+        }
+
+        // Whoever asked since the last look was told this, which may be of a moment halfway through an update
+        const shown = found();
+        // What is watched follows from the agents `acp.json` lists now
+        acp?.refresh();
+        await watched.arm(wanted());
+
+        if (isStopped) {
+          return;
+        }
+
+        // Only now that it is watched: what comes after this look is told of
+        refresh();
+        const current = found();
+        const isNews = current !== last || current !== shown;
+        last = current;
+
+        if (isNews) {
+          onChange();
+        }
+      }
+
+      /** One at a time, so an older look never has the last word. */
+      function look() {
+        turn = turn.then(lookOnce).catch((error: unknown) => {
+          console.warn("The agents were not looked for", error);
+        });
+        return turn;
+      }
+
+      // The registry's PATH was not read yet when the agents were first looked for
+      void look();
+      return {
+        look,
+        stop() {
+          isStopped = true;
+          watched.stop();
+        }
+      };
     },
     /** Ends every ACP agent process. */
     dispose() {

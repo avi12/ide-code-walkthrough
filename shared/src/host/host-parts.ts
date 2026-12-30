@@ -112,8 +112,15 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
       }
     }
   });
-  // Who else draws the logos (the Settings page), told as one arrives
-  const logoListeners = new Set<() => void>();
+  // Who else draws the agents (the Settings page), told as a logo arrives and as an agent comes or goes
+  const agentListeners = new Set<() => void>();
+
+  function tellAgentListeners() {
+    for (const listener of agentListeners) {
+      listener();
+    }
+  }
+
   const logos =
     ports.logoFolder === undefined
       ? undefined
@@ -121,9 +128,7 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
           folder: ports.logoFolder,
           onChange() {
             publish();
-            for (const listener of logoListeners) {
-              listener();
-            }
+            tellAgentListeners();
           }
         });
   const publisher = createPublisher({
@@ -190,7 +195,8 @@ export function createHostParts({ ports, onPadeChange }: { ports: HostPorts; onP
     publisher,
     publish,
     logos,
-    logoListeners,
+    agentListeners,
+    tellAgentListeners,
     stopModelWatch,
     editorModelWatch,
     settings,

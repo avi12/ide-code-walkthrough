@@ -35,6 +35,16 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
     void session.refresh();
   }
 
+  async function refreshAgents() {
+    parts.sources.refresh();
+    await session.refresh();
+  }
+
+  // An agent installed or removed while the editor runs shows in the chat's list, and wherever else agents are drawn
+  const agentWatch = parts.sources.watch(() => {
+    void refreshAgents().then(parts.tellAgentListeners);
+  });
+
   /** The agent's own logo once it is downloaded, as the chat's model menu shows it. */
   function agentLogo(agent: AgentId) {
     return parts.logos?.logoOf({
@@ -75,6 +85,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
       void ports.openDiagram?.(source);
     },
     ready() {
+      void agentWatch.look();
       publish();
       parts.steps.resend();
       void parts.pade.refresh();
@@ -194,6 +205,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
     narrateCurrentStep: parts.narrateCurrentStep,
     /** `isHandedOver`: a hot swap's next host takes the chat over, so the step card stays where it is. */
     dispose({ isHandedOver = false }: { isHandedOver?: boolean } = {}) {
+      agentWatch.stop();
       parts.stopModelWatch();
       parts.logos?.dispose();
       parts.editorModelWatch?.dispose();
@@ -258,13 +270,15 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
       parts.promptFocus.focus({ text });
     },
     offeredAgents: () => parts.sources.offered(),
-    /** Calls `listener` as each logo arrives; answers what stops it. */
-    onLogosChange(listener: () => void) {
-      parts.logoListeners.add(listener);
+    /** Calls `listener` as a logo arrives and as an agent is installed or removed; answers what stops it. */
+    onAgentsChange(listener: () => void) {
+      parts.agentListeners.add(listener);
       return () => {
-        parts.logoListeners.delete(listener);
+        parts.agentListeners.delete(listener);
       };
     },
+    /** Looks for the agents now, without waiting to be told of a change; the listeners hear when it finds others. */
+    lookForAgents: agentWatch.look,
     /** Waits until the logos' catalogs are read, so `agentLogo` answers for every agent they name. */
     async loadLogos() {
       await parts.logos?.load();
@@ -272,9 +286,10 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
     agentLogo,
     /** The logo a voice's company has in the model menu, once it is downloaded. */
     providerLogo: (provider: VoiceProvider) => agentLogo(PROVIDER_AGENTS[provider]),
-    async refreshAgents() {
-      parts.sources.refresh();
-      await session.refresh();
+    /** Reads the agents again now, and once more when a look at the newest PATH finds others. */
+    refreshAgents() {
+      void agentWatch.look();
+      return refreshAgents();
     },
     /** `text` as audio, in the chosen voice and at the chosen speed: what a step would sound like. */
     previewVoice(text: string) {

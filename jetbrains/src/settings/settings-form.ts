@@ -24,8 +24,7 @@ import {
   readPublicRegistry,
   registryCacheFile,
   removeAcpServer,
-  stringRecordSchema,
-  watchInstalls
+  stringRecordSchema
 } from "@ide-code-walkthrough/shared/node";
 import type { Logo, RegistryAgent, SignInRequest } from "@ide-code-walkthrough/shared/node";
 import { CONFIG_KEYS, readSettings, withEntry } from "@ide-code-walkthrough/shared/settings";
@@ -33,6 +32,12 @@ import type { ConfigKey } from "@ide-code-walkthrough/shared/settings";
 
 import type { ModelFile } from "@/jetbrains/src/view/art/model-art.ts";
 import { MILLISECONDS_PER_SECOND } from "@/shared/src/time.ts";
+
+/**
+ * How often an open page looks for the agents by itself. The host tells of what changes in the folders it watches; an
+ * installer that brings a folder of its own and only then puts it on PATH writes where nobody watches yet.
+ */
+export const LOOK_INTERVAL_MS = 30 * MILLISECONDS_PER_SECOND;
 
 /** What came of asking to hear a sample. */
 export const PreviewKind = {
@@ -193,7 +198,7 @@ export function createSettingsForm({
     } satisfies AgentEntry;
   }
 
-  const form = {
+  return {
     values,
     change,
     /** Checks a provider with the key typed for it (else the saved one) and the address typed for it. */
@@ -289,38 +294,20 @@ export function createSettingsForm({
       return [...listed, ...installable.map(registryRow)];
     },
     /**
-     * Calls `onChange` when what `agents` answers may differ: a logo arrived, or the tool of an agent not found was
-     * installed. Answers what stops it.
+     * Calls `onChange` when what `agents` answers may differ: a logo arrived, or an agent was installed or removed.
+     * Answers what stops it.
      */
     watchAgents(onChange: () => void) {
-      let stopInstalls: (() => void) | undefined;
-      let isStopped = false;
-      async function armInstalls() {
-        const unready = (await form.agents()).filter(entry => !entry.isReady);
-
-        stopInstalls?.();
-
-        if (isStopped) {
-          return;
-        }
-
-        stopInstalls = watchInstalls({
-          commands: unready.map(entry => entry.agent).filter(isCliTool),
-          environment: process.env,
-          async onInstalled() {
-            await host().refreshAgents();
-            onChange();
-            await armInstalls();
-          }
-        });
+      function look() {
+        void host().lookForAgents();
       }
 
-      void armInstalls();
-      const stopLogos = host().onLogosChange(onChange);
+      const stopListening = host().onAgentsChange(onChange);
+      look();
+      const looking = setInterval(look, LOOK_INTERVAL_MS);
       return () => {
-        isStopped = true;
-        stopLogos();
-        stopInstalls?.();
+        clearInterval(looking);
+        stopListening();
       };
     },
     chooseBaseUrl({ agent, address }: { agent: AgentId; address: string }) {
@@ -381,7 +368,6 @@ export function createSettingsForm({
       await host().refreshAgents();
     }
   };
-  return form;
 }
 
 export type SettingsForm = ReturnType<typeof createSettingsForm>;

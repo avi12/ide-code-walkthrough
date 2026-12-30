@@ -7,7 +7,7 @@ import { setLocale, translate } from "@ide-code-walkthrough/shared/i18n";
 import { CONFIG_KEYS } from "@ide-code-walkthrough/shared/settings";
 import * as vscode from "vscode";
 
-import { manageAgents, watchAgentConfig } from "@/vscode/utils/host/agents-command.ts";
+import { manageAgents } from "@/vscode/utils/host/agents-command.ts";
 import { bundledClipPlayer } from "@/vscode/utils/host/audio-output.ts";
 import { chooseOutputDevice, type OutputPickerPorts } from "@/vscode/utils/host/output-command.ts";
 import { showRecentChats } from "@/vscode/utils/host/recents-command.ts";
@@ -258,7 +258,6 @@ export function activate({ context, options = {} }: { context: vscode.ExtensionC
   } satisfies Record<Exclude<Command, typeof Command.TOGGLE_PLAYBACK>, () => unknown>;
   context.subscriptions.push(
     host,
-    watchAgentConfig(() => host.refreshAgents()),
     ...Object.entries(commands).map(([id, run]) => vscode.commands.registerCommand(id, run))
   );
 }

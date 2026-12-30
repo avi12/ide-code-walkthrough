@@ -142,6 +142,7 @@ export function createAgentSources({
         })
       ] satisfies readonly AgentId[];
     },
+    watch: agents.watch,
     refresh() {
       agents.refresh();
       sharedLocalModels.forget();

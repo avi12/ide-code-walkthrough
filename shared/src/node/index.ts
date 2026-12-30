@@ -1,7 +1,6 @@
 export * from "./acp/index.ts";
 export * from "./agents/agent-registry.ts";
 export * from "./cli/cli-acp-table.ts";
-export * from "./cli/install-watch.ts";
 export * from "./cli/cli-commands.ts";
 export * from "./stream-parsers/json-lines.ts";
 export * from "./models/local-models.ts";

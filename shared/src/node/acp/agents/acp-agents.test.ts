@@ -157,7 +157,7 @@ describe("AcpAgents", () => {
         ],
         problem: undefined
       }),
-      locate: located => (located === "not-installed" ? undefined : located)
+      commandLocator: () => command => (command === "not-installed" ? undefined : command)
     });
   }
 
