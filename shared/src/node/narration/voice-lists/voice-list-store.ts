@@ -34,8 +34,8 @@ export interface VoiceListStore {
   load(): Promise<ServerVoice[] | undefined>;
   /** Puts a list just fetched in the place of the one before. */
   keep(voices: ServerVoice[]): Promise<void>;
-  /** Goes with the sign-in it was asked for with. */
-  forget(): Promise<void>;
+  /** After a sign-out: the list goes with the account its voices need, and stays where they speak for anybody. */
+  signedOut(): Promise<void>;
 }
 
 /** A voice nobody has said anything of yet: neither its company, nor its own sound. */
@@ -45,7 +45,7 @@ function isUndescribed({ description, accent }: ServerVoice) {
 
 export function createVoiceListStore({
   provider,
-  isSignedIn = () => Promise.resolve(true),
+  isSignedIn,
   fetch,
   hearAccent,
   file = path.join(FOLDER, `${provider}-voices.json`)
@@ -141,7 +141,7 @@ export function createVoiceListStore({
   return {
     async load() {
       const kept = await read();
-      const isUsable = kept !== undefined && (await isSignedIn());
+      const isUsable = kept !== undefined && ((await isSignedIn?.()) ?? true);
       if (!isUsable) {
         return undefined;
       }
@@ -151,7 +151,11 @@ export function createVoiceListStore({
       return kept.voices;
     },
     keep,
-    async forget() {
+    async signedOut() {
+      if (isSignedIn === undefined) {
+        return;
+      }
+
       listenedAt = 0;
       await rm(file, { force: true });
     }

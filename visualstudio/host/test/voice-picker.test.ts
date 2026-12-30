@@ -174,7 +174,7 @@ describe("voicePicker", () => {
     });
     expect(options.map(({ detail }) => detail)).toEqual([
       "Couldn't get Microsoft's voices. Check the connection and try again.",
-      "Couldn't get Google's voices. Check the connection and try again.",
+      "Sign in to Google to use its voices",
       "Sign in to Anthropic to use its voices",
       "Sign in to OpenAI to use its voices"
     ]);

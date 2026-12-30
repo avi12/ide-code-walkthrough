@@ -135,6 +135,26 @@ function signInNote({ label, account }: Pick<CompanyItem, "label" | "account">) 
   }
 }
 
+/** What the listener's account at a company is to its voices now. */
+function accountState({
+  provider,
+  isSignedIn,
+  hasVoices
+}: {
+  provider: VoiceProvider;
+  isSignedIn: boolean;
+  hasVoices: boolean;
+}) {
+  if (isSignedIn) {
+    return AccountState.SIGNED_IN;
+  }
+
+  const signedOut = SIGNED_OUT_STATES[provider];
+  // Such a company lists its voices only to an account, so the first list takes one
+  const isListMissing = signedOut === AccountState.OPTIONAL && !hasVoices;
+  return isListMissing ? AccountState.REQUIRED : signedOut;
+}
+
 /** The voices, arranged to be picked by company, then by language, and then by name. */
 export interface VoiceCatalog {
   /** Every company, also one whose voices could not be listed: it then has no languages. */
@@ -171,7 +191,11 @@ export function createVoiceCatalog({ voices, signedIn }: VoiceListing) {
   const companies = voiceProviderSchema.options.map(provider => {
     const own = languages.filter(language => language.provider === provider);
     const label = PROVIDER_NAMES[provider];
-    const account = signedIn.includes(provider) ? AccountState.SIGNED_IN : SIGNED_OUT_STATES[provider];
+    const account = accountState({
+      provider,
+      isSignedIn: signedIn.includes(provider),
+      hasVoices: own.length > 0
+    });
     return {
       provider,
       label,

@@ -5,7 +5,7 @@ import type { VoiceName } from "@/shared/src/model.ts";
 import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 
 import { DEFAULT_VOICE } from "./types.ts";
-import type { Voice, VoiceGender } from "./types.ts";
+import type { Voice, VoiceGender, VoiceListing } from "./types.ts";
 import { createVoiceCatalog, personName } from "./voice-catalog.ts";
 import type { VoiceGroupId } from "./voice-catalog.ts";
 import { ACCOUNT_VOICE, voiceProvider } from "./voice-provider.ts";
@@ -182,6 +182,26 @@ describe("VoiceCatalog", () => {
       ["chatgpt", 0]
     ]);
     expect(offline.firstVoiceOf("microsoft")).toBeUndefined();
+  });
+
+  it("needs Google's account for the first list only, and Claude's for its voices", () => {
+    function accountsWith(voices: VoiceListing["voices"]) {
+      const { companies } = createVoiceCatalog({
+        voices,
+        signedIn: []
+      });
+      return Object.fromEntries(companies.map(({ provider, account }) => [provider, account]));
+    }
+    expect(accountsWith([])).toEqual({
+      microsoft: "none",
+      google: "required",
+      claude: "required",
+      chatgpt: "required"
+    });
+    expect(accountsWith(GOOGLE_VOICES)).toMatchObject({
+      google: "optional",
+      claude: "required"
+    });
   });
 
   it("lists only one company's voices under a row, so picking a language never changes the company", () => {

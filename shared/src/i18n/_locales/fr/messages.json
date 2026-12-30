@@ -376,30 +376,6 @@
   "voice_accent_american": {
     "message": "Accent américain"
   },
-  "voice_mood_engaged": {
-    "message": "Impliquée"
-  },
-  "voice_mood_calm": {
-    "message": "Calme"
-  },
-  "voice_mood_bright": {
-    "message": "Claire"
-  },
-  "voice_mood_energetic": {
-    "message": "Énergique"
-  },
-  "voice_mood_serene": {
-    "message": "Sereine"
-  },
-  "voice_pitch_higher": {
-    "message": "Voix aiguë"
-  },
-  "voice_pitch_middle": {
-    "message": "Voix moyenne"
-  },
-  "voice_pitch_deeper": {
-    "message": "Voix grave"
-  },
   "voice_provider_title": {
     "message": "Voix de narration : fournisseur"
   },

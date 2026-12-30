@@ -272,23 +272,42 @@ describe("Google's client", () => {
     expect(sent).toBe(' Hello  she said, צה"ל');
   });
 
-  it("lists and speaks for a listener who isn't signed in", async () => {
-    const client = createClient({
-      voices: {
-        load: () => Promise.resolve(undefined)
-      },
+  it("lists and speaks for a listener who is signed in no more, from the list Google gave", async () => {
+    const client = createGoogleClient({
+      isSignedIn: () => Promise.resolve(false),
       openChannel: answering([sound(), endOfData]),
       fetchPage
     });
-    const list = await client.voiceList();
-    expect(list?.isSignedIn).toBe(false);
-    expect(list?.voices.find(({ shortName }) => shortName === orbit)?.description).toBe("Energetic · Deeper voice");
+    expect(await client.voiceList()).toEqual({
+      voices: GOOGLE_VOICES,
+      isSignedIn: false
+    });
     expect(
       await client.synthesize({
         text: "Hello",
         voice: orbit
       })
     ).toMatchObject({ kind: "spoken" });
+  });
+
+  it("has no voice until Google gave its list, and says what brings it", async () => {
+    const client = createClient({
+      voices: {
+        load: () => Promise.resolve(undefined)
+      },
+      openChannel: () => Promise.reject(new Error("asked without a voice")),
+      fetchPage
+    });
+    expect(await client.voiceList()).toBeUndefined();
+    expect(
+      await client.synthesize({
+        text: "Hello",
+        voice: orbit
+      })
+    ).toEqual({
+      kind: "failed",
+      reason: "Sign in to Google to use its voices"
+    });
   });
 
   it("reports a text the server turns down", async () => {

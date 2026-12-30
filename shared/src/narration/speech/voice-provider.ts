@@ -45,15 +45,15 @@ export function voiceProvider(name: VoiceName) {
 export const AccountState = {
   /** There is none to have. */
   NONE: "none",
-  /** Its voices speak for anybody; an account only brings its newest list of them. */
+  /** Its voices are listed and speak for anybody; an account only brings a newer list of them. */
   OPTIONAL: "optional",
-  /** It has no voices for anybody who isn't signed in. */
+  /** Without one there is no voice to pick. */
   REQUIRED: "required",
   SIGNED_IN: "signedIn"
 } as const;
 export type AccountState = (typeof AccountState)[keyof typeof AccountState];
 
-/** What an account is to each company's voices while nobody is signed in to it. */
+/** What an account is to each company's voices, once they are listed, while nobody is signed in to it. */
 export const SIGNED_OUT_STATES = {
   [VoiceProvider.MICROSOFT]: AccountState.NONE,
   [VoiceProvider.GOOGLE]: AccountState.OPTIONAL,

@@ -6,7 +6,7 @@ import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
 import { createGoogleSpeech } from "./speech.ts";
-import { googleSession, readGoogleVoices } from "./voice-list.ts";
+import { readGoogleVoices } from "./voice-list.ts";
 
 const say = createGoogleSpeech();
 
@@ -22,7 +22,6 @@ async function hearAccent({ serverId }: ServerVoice) {
 /** The one store of this process: the sign-in saves into it and the voices are read from it. */
 export const googleVoices = createVoiceListStore({
   provider: VoiceProvider.GOOGLE,
-  isSignedIn: googleSession.isSignedIn,
   hearAccent,
   fetch: () => readGoogleVoices()
 });

@@ -49,6 +49,19 @@ describe("the kept list", () => {
     expect(await store.load()).toEqual(GOOGLE_VOICES);
     isSignedIn = false;
     expect(await store.load()).toBeUndefined();
+    isSignedIn = true;
+    await store.signedOut();
+    expect(await store.load()).toBeUndefined();
+  });
+
+  it("stays after a sign-out where the voices speak for anybody", async () => {
+    const store = storeWith(() => Promise.resolve(undefined));
+    await store.keep(GOOGLE_VOICES);
+    await store.signedOut();
+    expect(await store.load()).toEqual(GOOGLE_VOICES);
+    vi.setSystemTime(Date.now() + 31 * DAY_MS);
+    await store.load();
+    expect(await store.load()).toEqual(GOOGLE_VOICES);
   });
 
   it("is empty until a sign-in, then asks again only after a month and replaces the list", async () => {
@@ -91,14 +104,15 @@ describe("the kept list", () => {
       return "british" as const;
     });
     const store = createVoiceListStore({
-      provider: VoiceProvider.GOOGLE,
+      provider: VoiceProvider.CLAUDE,
       file: path.join(folder, "voices.json"),
+      isSignedIn: () => Promise.resolve(true),
       fetch: () => Promise.resolve(GOOGLE_VOICES),
       hearAccent
     });
     const keeping = store.keep(GOOGLE_VOICES);
     await vi.waitFor(() => expect(hearAccent).toHaveBeenCalled());
-    await store.forget();
+    await store.signedOut();
     opened[0]?.();
     await keeping;
     expect(await store.load()).toBeUndefined();

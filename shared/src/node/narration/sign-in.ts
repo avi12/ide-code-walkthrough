@@ -45,7 +45,7 @@ export interface SignInRequest extends SignInOptions {
 
 /** The company's own sign-in page, and what is kept on this computer of who signed in there. */
 interface VoiceAccount extends SignInPage, SignIn<ServerVoice[]> {
-  readonly voices: Pick<VoiceListStore, "keep" | "forget">;
+  readonly voices: Pick<VoiceListStore, "keep" | "signedOut">;
 }
 
 /** The account at each company there is one to have at. */
@@ -97,14 +97,14 @@ export async function signInToProvider({ provider, ...options }: SignInRequest) 
 }
 
 /**
- * Lets go of the company's account on this computer: its cookies, its voices and what the sign-in browser holds, so the
- * next sign-in asks who it is. The site itself is told nothing, and the listener's own browser stays as it is.
+ * Lets go of the company's account on this computer: its cookies, the voices that need it and what the sign-in browser
+ * holds, so the next sign-in asks who it is. The site itself is told nothing, and the listener's own browser stays as it is.
  */
 export async function signOutOfProvider(provider: VoiceProvider) {
   const account = ACCOUNTS[provider];
   try {
     await account?.session.forget();
-    await account?.voices.forget();
+    await account?.voices.signedOut();
     await forgetSignIns();
     return { kind: SignOutResultKind.SIGNED_OUT } satisfies SignOutResult;
   } catch (error) {

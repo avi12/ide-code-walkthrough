@@ -381,38 +381,6 @@
     "message": "American Accent",
     "description": "Behind a voice's name: how it sounds"
   },
-  "voice_mood_engaged": {
-    "message": "Engaged",
-    "description": "How one of Google's voices sounds, behind its name"
-  },
-  "voice_mood_calm": {
-    "message": "Calm",
-    "description": "How one of Google's voices sounds, behind its name"
-  },
-  "voice_mood_bright": {
-    "message": "Bright",
-    "description": "How one of Google's voices sounds, behind its name"
-  },
-  "voice_mood_energetic": {
-    "message": "Energetic",
-    "description": "How one of Google's voices sounds, behind its name"
-  },
-  "voice_mood_serene": {
-    "message": "Serene",
-    "description": "How one of Google's voices sounds, behind its name"
-  },
-  "voice_pitch_higher": {
-    "message": "Higher voice",
-    "description": "How one of Google's voices sounds, behind its name"
-  },
-  "voice_pitch_middle": {
-    "message": "Mid-range voice",
-    "description": "How one of Google's voices sounds, behind its name"
-  },
-  "voice_pitch_deeper": {
-    "message": "Deeper voice",
-    "description": "How one of Google's voices sounds, behind its name"
-  },
   "voice_provider_title": {
     "message": "Narration voice: provider"
   },
