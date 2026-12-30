@@ -3,10 +3,10 @@ import { durationMs } from "@/shared/src/audio/index.ts";
 import type { PcmPlayer } from "@/shared/src/host/audio/pcm-player.ts";
 import { PlayOutcomeKind } from "@/shared/src/host/audio/pcm-player.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
-import { MILLISECONDS_PER_SECOND } from "@/shared/src/narration/speech/assemble.ts";
 import type { ClipId, ClipStateView, WebviewMessage } from "@/shared/src/protocol/index.ts";
 import { WalkthroughMessage } from "@/shared/src/protocol/messaging/protocol-map.ts";
 import { errorText } from "@/shared/src/text.ts";
+import { MILLISECONDS_PER_SECOND } from "@/shared/src/time.ts";
 
 const STATE_INTERVAL_MS = 100;
 

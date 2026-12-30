@@ -1,12 +1,12 @@
 import {
   buildSentenceTimeline,
-  MILLISECONDS_PER_SECOND,
   sentenceIndexOfWord,
   type SentenceTimeline,
   skipTarget,
   wordIndexAt
 } from "@/shared/src/narration/index.ts";
 import type { NarrationView } from "@/shared/src/protocol/index.ts";
+import { MILLISECONDS_PER_SECOND } from "@/shared/src/time.ts";
 
 import type { ClipAudio, ClipHost } from "./clip-audio.ts";
 

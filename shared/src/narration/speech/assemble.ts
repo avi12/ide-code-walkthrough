@@ -1,11 +1,11 @@
 import { createWordLocator } from "@/shared/src/narration/text/chunks.ts";
 import { sanitizeText } from "@/shared/src/narration/text/ssml.ts";
+import { MILLISECONDS_PER_SECOND } from "@/shared/src/time.ts";
 
 import { AudioFormat } from "./types.ts";
 import type { NarrationClip, SpokenChunk, WordBoundary } from "./types.ts";
 
 export const BITS_PER_BYTE = 8;
-export const MILLISECONDS_PER_SECOND = 1000;
 const TICKS_PER_MILLISECOND = 10_000;
 export const TICKS_PER_SECOND = TICKS_PER_MILLISECOND * MILLISECONDS_PER_SECOND;
 

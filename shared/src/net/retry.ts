@@ -1,5 +1,6 @@
 // The one retry and backoff policy: exponential delays with jitter, a bounded number of attempts, the server's
 // Retry-After honored, and every wait cut at once by an abort signal.
+import { MILLISECONDS_PER_SECOND } from "@/shared/src/time.ts";
 
 export interface RetryPolicy {
   /** The first try and every retry of it; `Infinity` for a wait that only a cancel ends. */
@@ -37,7 +38,6 @@ export const RETRY_POLICIES = {
 
 /** A server asking for a longer pause than this is not waited for. */
 const MAX_RETRY_AFTER_MS = 60_000;
-const MILLISECONDS_PER_SECOND = 1_000;
 const HALF = 0.5;
 
 /** What makes a result worth another attempt. */

@@ -6,7 +6,7 @@ import { HttpMethod, HttpOutcomeKind, HttpStatus, send } from "@/shared/src/agen
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { translate } from "@/shared/src/i18n/index.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
-import { HOUR_MS } from "@/shared/src/node/files/json-file.ts";
+import { HOUR_MS } from "@/shared/src/time.ts";
 
 import { isRegistryAgent, isRegistryFile } from "./registry-schema.ts";
 import type { RegistryAgent } from "./registry-schema.ts";

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import { DAY_MS } from "@/shared/src/node/files/json-file.ts";
+import { DAY_MS } from "@/shared/src/time.ts";
 
 import { createSiteSession } from "./site-session.ts";
 import type { KeptSession, SiteCookie } from "./site-session.ts";

@@ -10,7 +10,8 @@ import { createVoiceCatalog } from "@/shared/src/narration/speech/voice-catalog.
 import { PROVIDER_NAMES } from "@/shared/src/narration/speech/voice-provider.ts";
 import type { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { appFolder } from "@/shared/src/node/files/app-folder.ts";
-import { DAY_MS, readJson, writeJson } from "@/shared/src/node/files/json-file.ts";
+import { readJson, writeJson } from "@/shared/src/node/files/json-file.ts";
+import { DAY_MS } from "@/shared/src/time.ts";
 
 import { serverVoiceSchema } from "./server-voice.ts";
 import type { ServerVoice } from "./server-voice.ts";

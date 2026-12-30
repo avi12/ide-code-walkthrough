@@ -1,7 +1,7 @@
 // Ported from avi/reverse-engineer-edge-tts/src/lib/edge-tts/{constants,gec}.ts (see research/README.md there)
 import { createHash } from "node:crypto";
 
-import { MILLISECONDS_PER_SECOND } from "@/shared/src/narration/speech/assemble.ts";
+import { MILLISECONDS_PER_SECOND } from "@/shared/src/time.ts";
 
 // Not a secret: the fixed public client id every copy of Microsoft Edge sends to its Read Aloud service, the same one
 // open-source Edge TTS clients use

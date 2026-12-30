@@ -6,10 +6,10 @@ import { z } from "zod";
 
 import type { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { appFolder } from "@/shared/src/node/files/app-folder.ts";
-import { DAY_MS } from "@/shared/src/node/files/json-file.ts";
 import { PROTECTED_EXTENSION } from "@/shared/src/node/files/protected-file.ts";
 import { createSealedStore } from "@/shared/src/node/files/sealed-store.ts";
 import type { SealedStore } from "@/shared/src/node/files/sealed-store.ts";
+import { DAY_MS } from "@/shared/src/time.ts";
 
 const FOLDER = appFolder();
 const REQUEST_TIMEOUT_MS = 60_000;

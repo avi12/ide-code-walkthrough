@@ -1,7 +1,7 @@
-import { DAY_MS } from "@/shared/src/node/files/json-file.ts";
 import { activeOf } from "@/shared/src/node/pade/records/records.ts";
 import type { BridgeCandidate, DetectionFacts, PadeLink, PadeSessionRecord } from "@/shared/src/node/pade/types.ts";
 import { PadeLinkKind } from "@/shared/src/node/pade/types.ts";
+import { DAY_MS } from "@/shared/src/time.ts";
 
 /** PADE keeps a session's model-state file this long; past it nobody resumes the conversation. */
 export const RECORD_RETENTION_MS = 14 * DAY_MS;

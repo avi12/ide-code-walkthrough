@@ -32,8 +32,7 @@ import { CONFIG_KEYS, readSettings, withEntry } from "@ide-code-walkthrough/shar
 import type { ConfigKey } from "@ide-code-walkthrough/shared/settings";
 
 import type { ModelFile } from "@/jetbrains/src/view/art/model-art.ts";
-
-const MILLISECONDS = 1000;
+import { MILLISECONDS_PER_SECOND } from "@/shared/src/time.ts";
 
 /** What came of asking to hear a sample. */
 export const PreviewKind = {
@@ -109,7 +108,7 @@ function previewWords({ text, words }: Parameters<typeof buildSubtitleSpans>[0])
     if (word !== undefined) {
       found.push({
         character,
-        seconds: word.offsetMilliseconds / MILLISECONDS
+        seconds: word.offsetMilliseconds / MILLISECONDS_PER_SECOND
       });
     }
 

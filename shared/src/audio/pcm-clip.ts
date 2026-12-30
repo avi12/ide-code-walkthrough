@@ -1,5 +1,5 @@
 // A decoded clip: 16-bit little-endian PCM, interleaved by channel. Every host plays this one shape.
-import { MILLISECONDS_PER_SECOND } from "@/shared/src/narration/speech/assemble.ts";
+import { MILLISECONDS_PER_SECOND } from "@/shared/src/time.ts";
 
 const PCM16_MAX = 0x7fff;
 const PCM16_MIN = -0x8000;

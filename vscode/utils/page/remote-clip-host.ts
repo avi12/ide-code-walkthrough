@@ -6,7 +6,7 @@ import {
   type WebviewMessage
 } from "@ide-code-walkthrough/shared/protocol";
 
-import { MILLISECONDS_PER_SECOND } from "@/shared/src/narration/speech/assemble.ts";
+import { MILLISECONDS_PER_SECOND } from "@/shared/src/time.ts";
 
 type Send = (message: WebviewMessage) => unknown;
 

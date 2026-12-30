@@ -1,7 +1,7 @@
 import { brand } from "@/shared/src/brand.ts";
 import type { Brand } from "@/shared/src/brand.ts";
 import type { NetworkLoss } from "@/shared/src/net/network-failure.ts";
-import { HOUR_MS } from "@/shared/src/node/files/json-file.ts";
+import { HOUR_MS } from "@/shared/src/time.ts";
 
 /** A Microsoft account access token. Never logged, shown or put in an error message. */
 export type AccessToken = Brand<string, "AccessToken">;

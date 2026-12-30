@@ -2,7 +2,6 @@
 import type { ClipStateView, NarrationView } from "@ide-code-walkthrough/shared/protocol";
 import { STEP_CLIP, WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
 
-import { MILLISECONDS_PER_SECOND } from "@/shared/src/narration/speech/assemble.ts";
 import {
   buildSentenceTimeline,
   sentenceIndexOfWord,
@@ -10,6 +9,7 @@ import {
   skipTarget,
   wordIndexAt
 } from "@/shared/src/narration/text/sentences.ts";
+import { MILLISECONDS_PER_SECOND } from "@/shared/src/time.ts";
 import type { Send } from "@/vscode/utils/native/pickers.ts";
 
 /** The sentence index while none is spoken. */

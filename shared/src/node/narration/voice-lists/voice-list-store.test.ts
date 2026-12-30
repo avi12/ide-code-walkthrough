@@ -8,8 +8,8 @@ import { brand } from "@/shared/src/brand.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 import { createVoiceCatalog } from "@/shared/src/narration/speech/voice-catalog.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
-import { DAY_MS } from "@/shared/src/node/files/json-file.ts";
 import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
+import { DAY_MS } from "@/shared/src/time.ts";
 
 import { createVoiceListStore, spokenVoice } from "./voice-list-store.ts";
 

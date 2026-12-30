@@ -1,9 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-export const HOUR_MS = 3_600_000;
-export const DAY_MS = 24 * HOUR_MS;
-
 export async function readJson(file: string) {
   try {
     const value: unknown = JSON.parse(await readFile(file, "utf8"));
