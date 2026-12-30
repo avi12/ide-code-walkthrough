@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { parseJson } from "@/shared/src/agent/tools/json.ts";
+import { firstJsonText, jsonCharacters, parseJson } from "@/shared/src/agent/tools/json.ts";
 import { createGuard } from "@/shared/src/guard.ts";
 
 /** A fenced block: `firstLine` is the opening fence, `endLine` is exclusive and past the closing fence. */
@@ -67,36 +67,6 @@ export function asObject(value: unknown) {
   return isRecord(value) ? value : undefined;
 }
 
-/** The end (exclusive) of the object that starts at `start`, found by balancing braces outside strings. */
-function objectEnd({ text, start }: { text: string; start: number }) {
-  let depth = 0;
-  let isInString = false;
-  let isEscaped = false;
-  for (let index = start; index < text.length; index++) {
-    const char = text.charAt(index);
-    if (isInString) {
-      const isPreviousEscaped: boolean = isEscaped;
-      isEscaped = char === "\\" && !isPreviousEscaped;
-      isInString = char !== '"' || isPreviousEscaped;
-      continue;
-    }
-
-    if (char === '"') {
-      isInString = true;
-      isEscaped = false;
-    } else if (char === "{") {
-      depth++;
-    } else if (char === "}") {
-      depth--;
-
-      if (depth === 0) {
-        return index + 1;
-      }
-    }
-  }
-  return undefined;
-}
-
 const CONTROL_ESCAPES: Readonly<Record<string, string>> = {
   "\n": "\\n",
   "\r": "\\r",
@@ -105,37 +75,18 @@ const CONTROL_ESCAPES: Readonly<Record<string, string>> = {
 
 /** Raw line breaks and tabs inside strings, which an agent often writes, escaped so strict JSON accepts them. */
 function escapeControlsInStrings(json: string) {
-  let isInString = false;
-  let isEscaped = false;
   let escaped = "";
-  for (const char of json) {
-    if (isInString) {
-      escaped += CONTROL_ESCAPES[char] ?? char;
-      const isPreviousEscaped: boolean = isEscaped;
-      isEscaped = char === "\\" && !isPreviousEscaped;
-      isInString = char !== '"' || isPreviousEscaped;
-    } else {
-      escaped += char;
-      isInString = char === '"';
-      isEscaped = false;
-    }
+  for (const { char, isInString } of jsonCharacters(json)) {
+    escaped += (isInString ? CONTROL_ESCAPES[char] : undefined) ?? char;
   }
   return escaped;
 }
 
 /** Lenient JSON: skips text before the first `{`, ignores anything after the first object, takes raw line breaks in strings. */
 export function firstJsonObject(content: string) {
-  const start = content.indexOf("{");
-  const end =
-    start < 0
-      ? undefined
-      : objectEnd({
-          text: content,
-          start
-        });
-  if (end === undefined) {
-    return undefined;
-  }
-
-  return asObject(parseJson(escapeControlsInStrings(content.slice(start, end))));
+  const text = firstJsonText({
+    content,
+    openers: ["{"]
+  });
+  return asObject(parseJson(escapeControlsInStrings(text ?? "")));
 }

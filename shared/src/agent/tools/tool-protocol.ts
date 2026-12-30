@@ -14,7 +14,7 @@ import {
 import { jsonObjectSchema } from "@/shared/src/walkthrough/parsing/fenced-blocks.ts";
 import { BLOCK_TAG } from "@/shared/src/walkthrough/parsing/walkthrough-prompt.ts";
 
-import { lenientFirstJson } from "./json.ts";
+import { firstJsonText, parseJson } from "./json.ts";
 
 export const ToolCallKind = {
   LIST: "list",
@@ -99,10 +99,12 @@ export function toolPreamble(maxRounds: number) {
 type WireCall = z.infer<typeof toolCallSchema>;
 
 function entries(content: string) {
-  const value = lenientFirstJson({
-    content,
-    openers: CALL_OPENERS
-  });
+  const value = parseJson(
+    firstJsonText({
+      content,
+      openers: CALL_OPENERS
+    }) ?? ""
+  );
   if (Array.isArray(value)) {
     return value;
   }

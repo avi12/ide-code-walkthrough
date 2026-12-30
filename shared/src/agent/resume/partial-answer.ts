@@ -1,7 +1,7 @@
 // What of a cut-off walkthrough answer arrived whole, so only the rest has to be asked for.
 import { z } from "zod";
 
-import { parseJson } from "@/shared/src/agent/tools/json.ts";
+import { jsonCharacters, parseJson } from "@/shared/src/agent/tools/json.ts";
 import { walkthroughBlockStepSchema } from "@/shared/src/walkthrough/contracts/agent-blocks.ts";
 import type { WalkthroughBlockStep } from "@/shared/src/walkthrough/contracts/agent-blocks.ts";
 import { BLOCK_TAG } from "@/shared/src/walkthrough/parsing/walkthrough-prompt.ts";
@@ -29,31 +29,25 @@ function closedObjects(array: string) {
   const objects: string[] = [];
   let depth = 0;
   let start = 0;
-  let isInString = false;
-  for (let index = 0; index < array.length; index += 1) {
-    const character = array[index];
+  for (const { char, index, isInString } of jsonCharacters(array)) {
     if (isInString) {
-      if (character === "\\") {
-        index += 1;
-      } else {
-        isInString = character !== '"';
-      }
-    } else if (character === '"') {
-      isInString = true;
-    } else if (character === "{") {
-      if (depth === 0) {
-        start = index;
-      }
+      continue;
+    }
 
+    const isArrayOver = char === "]" && depth === 0;
+    if (isArrayOver) {
+      break;
+    }
+
+    if (char === "{") {
+      start = depth === 0 ? index : start;
       depth += 1;
-    } else if (character === "}") {
+    } else if (char === "}") {
       depth -= 1;
 
       if (depth === 0) {
         objects.push(array.slice(start, index + 1));
       }
-    } else if (character === "]" && depth === 0) {
-      break;
     }
   }
   return objects;
