@@ -1,14 +1,15 @@
 # Webviews (Svelte 5 + TypeScript)
 
-Two pages, one IIFE bundle each, built into `vscode/out/pages/`:
+Two pages, one IIFE bundle each, built into `vscode/out/pages/`. VS Code shows the chat (its step card is native) and
+Visual Studio shows both; JetBrains draws its own:
 
-| Page                | Script    | Stylesheet |
-| ------------------- | --------- | ---------- |
-| Chat (sidebar view) | `chat.js` | `chat.css` |
-| Step (editor panel) | `step.js` | `step.css` |
+| Page | Script    | Stylesheet |
+| ---- | --------- | ---------- |
+| Chat | `chat.js` | `chat.css` |
+| Step | `step.js` | `step.css` |
 
-Build: `vite build -c webview/vite.config.ts --mode chat` and `--mode step` (run from `vscode/`).
-Test: `vitest run -c webview/vitest.config.ts`. Check: `svelte-check --tsconfig ./webview/tsconfig.json`.
+Build: `bun run build` in `vscode/` (`vscode-svelte` builds each `entrypoints/<page>/main.ts` with `webview/vite.config.ts`).
+Test: `vitest run`. Check: `svelte-check --tsconfig ./webview/tsconfig.json`.
 
 ## What the host HTML needs
 

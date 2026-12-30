@@ -20,7 +20,7 @@ Menus carry every action. Keys, as in the JetBrains plugin: Ctrl+Alt+Shift+W ask
 
 API keys are never settings. **Set an API Key...** keeps one in VS Code's secret storage; the provider's environment variable (for example `ANTHROPIC_API_KEY`) wins over it. **Clear an API Key...** removes it.
 
-Finished chats are kept per workspace in Recent Chats. In VS Code everything is native: the chat is a tree with the answers as Markdown previews, the question an input box, and each step a comment thread below its lines.
+Finished chats are kept per workspace in Recent Chats. The chat is a page beside the code, and each step a card below its lines.
 
 ## Build
 
@@ -43,14 +43,11 @@ Saving a host module swaps that module and the modules that import it, then star
 
 ## Layout
 
-- `utils/session/` the snapshot, the store, the agent conversation and `WalkthroughSession`, the one service everything meets through
-- `utils/settings/` typed accessors over `codeWalkthrough.*` configuration
-- `utils/secrets/` API keys in `SecretStorage`
-- `utils/editor/` step navigation and line decorations (`line-math.ts` is the pure part)
-- `utils/native/` the chat tree, the answer documents and the step's comment thread; `utils/webview/` the message router
-- `utils/tools/` the read-only project tools over `workspace.fs`, confined to the workspace folder
-- `utils/host/` the composition root: `WalkthroughHost` wires everything and answers the pages
-- `utils/page/` and `components/` what the pages share; `public/` the microphone worklet, shipped as it is
-- `webview/` the Svelte pages that Visual Studio and JetBrains show; `../shared` the shared code
+- `../shared` the session, the agents, the tools, the settings model and the narration; what follows only joins them to VS Code
+- `utils/host/` the composition root: `walkthrough-host.ts` gives the shared host its VS Code ports, and the commands
+- `utils/chat/` the chat's page; `utils/card/` and `utils/native/` the step below its lines, its playback and the pickers
+- `utils/editor/`, `utils/diagram/`, `utils/language-models/` and `utils/reliance/` one port each: the lit lines, diagrams, VS Code's own models and what an answer relied on
+- `utils/page/` and `components/` what the pages share
+- `webview/` the Svelte pages, which Visual Studio shows too
 
 Any Agent Client Protocol (ACP) agent works too. List it in `~/.jetbrains/acp.json`, the file JetBrains' AI Assistant reads, so one entry serves both IDEs (for example the Gemini CLI, which is no longer built in): `{ "agent_servers": { "gemini": { "command": "gemini", "args": ["--experimental-acp"], "env": {} } } }`. Each entry whose command is installed shows in the chat's agent picker under its name (no model or effort setting), is never chosen by `auto`, and is read-only: it may read project files, never write or run commands. The file is re-read when the picker refreshes; a sign-in the agent asks for is done with the agent's own tool.
