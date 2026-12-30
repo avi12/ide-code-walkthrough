@@ -159,13 +159,15 @@
     width: 48px;
   }
 
+  /* The least size keeps the box whole in a row that is too narrow */
   .mic {
     display: flex;
-    flex-shrink: 0;
     justify-content: center;
     align-items: center;
     width: 28px;
+    min-width: 28px;
     height: 28px;
+    min-height: 28px;
   }
 
   /* Too narrow for one row even with the drop-downs down to their icons: one control a row */

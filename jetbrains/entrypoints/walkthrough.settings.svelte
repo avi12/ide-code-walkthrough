@@ -242,15 +242,17 @@
     align-items: center;
   }
 
+  /* A row that is too narrow squeezes what has no least width, so the name and the input say theirs. The published
+     intellij-svelte has no flex-shrink */
   .form :global(.row .name) {
-    flex-shrink: 0;
     width: 110px;
+    min-width: 110px;
   }
 
   /* One width for every input, so their right edges line up, whatever stands behind it */
   .form :global(.row .field) {
-    flex-shrink: 0;
     width: 260px;
+    min-width: 260px;
   }
 
   /* A line about a field starts where its outline does: the name's width and the row's gap, as the line and the field
