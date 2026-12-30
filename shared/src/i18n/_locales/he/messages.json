@@ -1002,13 +1002,8 @@
     }
   },
   "jb_voice_account_note": {
-    "message": "הטקסט המוקרא נשלח אל $COMPANY$. בחירת קול כאן מגדירה אותו לכל חשבון ChatGPT שלכם, כך ש-ChatGPT יקריא בקול הזה בכל מקום שבו תשתמשו בו.",
-    "placeholders": {
-      "company": {
-        "content": "$1",
-        "example": "OpenAI"
-      }
-    }
+    "message": "בחירת קול כאן מגדירה אותו לכל חשבון ChatGPT שלכם, כך ש-ChatGPT יקריא בקול הזה בכל מקום שבו תשתמשו בו.",
+    "description": "Under where the text goes, for ChatGPT's voices alone"
   },
   "jb_speed": {
     "message": "מהירות",

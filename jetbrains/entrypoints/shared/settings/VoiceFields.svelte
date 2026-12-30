@@ -171,6 +171,9 @@
     return accountFailure?.company === provider ? accountFailure.message : company?.signInNote;
   });
 
+  /** Only ChatGPT's voice is one setting of the whole account. */
+  const isWholeAccountVoice = $derived(provider === VoiceProvider.CHATGPT && languages.length > 0);
+
   // The sign-in and all there is about the voice change places as two whole blocks, and a part of the voice's comes and
   // goes with what the provider has. Each is made of what it shows, which it keeps while it slides away
   const signInBlock = $derived(
@@ -194,6 +197,7 @@
         choices: voices,
         selectedIndex: voices.findIndex(choice => choice.name === voice),
         note: voiceNote(provider),
+        wholeAccountNote: isWholeAccountVoice ? translate("jb_voice_account_note") : undefined,
         account: account === AccountState.NONE
           ? undefined
           : {
@@ -215,8 +219,7 @@
       return translate("voices_unavailable", PROVIDER_NAMES[company]);
     }
 
-    const isAccountVoice = company === VoiceProvider.CHATGPT;
-    return translate(isAccountVoice ? "jb_voice_account_note" : "jb_voice_company_note", PROVIDER_NAMES[company]);
+    return translate("jb_voice_company_note", PROVIDER_NAMES[company]);
   }
 
   function pickVoice(picked: VoiceName) {
@@ -299,7 +302,7 @@
     {/snippet}
   </KeptReveal>
   <KeptReveal value={voiceBlock}>
-    {#snippet children({ languageField, choices, selectedIndex, note, account })}
+    {#snippet children({ languageField, choices, selectedIndex, note, wholeAccountNote, account })}
       <Panel class="voice-block">
         <KeptReveal value={languageField}>
           {#snippet children(field)}
@@ -335,6 +338,7 @@
           </Panel>
         {/if}
         <HtmlPane class="help beside-name" html={textHtml(note)} />
+        <SlidingNote text={wholeAccountNote} />
         <KeptReveal value={account}>
           {#snippet children({ company, state, note })}
             <Panel class="voice-block below-field">

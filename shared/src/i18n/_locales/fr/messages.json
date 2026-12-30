@@ -1008,13 +1008,8 @@
     }
   },
   "jb_voice_account_note": {
-    "message": "Le texte lu est envoyé à $COMPANY$. Choisir une voix ici la définit pour tout votre compte ChatGPT, qui lira alors avec cette voix partout où vous l'utilisez.",
-    "placeholders": {
-      "company": {
-        "content": "$1",
-        "example": "OpenAI"
-      }
-    }
+    "message": "Choisir une voix ici la définit pour tout votre compte ChatGPT, qui lira alors avec cette voix partout où vous l'utilisez.",
+    "description": "Under where the text goes, for ChatGPT's voices alone"
   },
   "jb_speed": {
     "message": "Vitesse",

@@ -1014,13 +1014,8 @@
     }
   },
   "jb_voice_account_note": {
-    "message": "The text read aloud is sent to $COMPANY$. Picking a voice here sets it for your whole ChatGPT account, so ChatGPT reads in that voice everywhere you use it.",
-    "placeholders": {
-      "company": {
-        "content": "$1",
-        "example": "OpenAI"
-      }
-    }
+    "message": "Picking a voice here sets it for your whole ChatGPT account, so ChatGPT reads in that voice everywhere you use it.",
+    "description": "Under where the text goes, for ChatGPT's voices alone"
   },
   "jb_speed": {
     "message": "Speed",
