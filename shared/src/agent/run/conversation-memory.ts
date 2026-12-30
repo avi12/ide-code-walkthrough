@@ -5,13 +5,8 @@ interface Exchange {
   readonly answer: string;
 }
 
-export interface ConversationMemoryLimits {
-  readonly maxConversations?: number;
-  readonly maxHistoryLength?: number;
-}
-
-const DEFAULT_MAX_CONVERSATIONS = 20;
-const DEFAULT_MAX_HISTORY_LENGTH = 16_000;
+const MAX_CONVERSATIONS = 20;
+const MAX_HISTORY_LENGTH = 16_000;
 const REQUEST_TAIL = 2_000;
 const ANSWER_HEAD = 8_000;
 
@@ -34,20 +29,19 @@ function fittingHistory({ turns, maxLength }: { turns: readonly string[]; maxLen
  * follow-up replays them in front of its own prompt. Bounded: the least recently used conversations and the oldest
  * turns go first.
  */
-export function createConversationMemory(limits: ConversationMemoryLimits = {}) {
-  const maxConversations = limits.maxConversations ?? DEFAULT_MAX_CONVERSATIONS;
-  const maxHistoryLength = limits.maxHistoryLength ?? DEFAULT_MAX_HISTORY_LENGTH;
+export function createConversationMemory({
+  maxConversations = MAX_CONVERSATIONS,
+  maxHistoryLength = MAX_HISTORY_LENGTH
+}: {
+  maxConversations?: number;
+  maxHistoryLength?: number;
+} = {}) {
+  /** The least recently used first. */
   const conversations = new Map<SessionId, readonly Exchange[]>();
 
-  function touch(id: SessionId) {
-    const exchanges = conversations.get(id);
-    if (exchanges === undefined) {
-      return [] satisfies readonly Exchange[];
-    }
-
+  function keep({ id, exchanges }: { id: SessionId; exchanges: readonly Exchange[] }) {
     conversations.delete(id);
     conversations.set(id, exchanges);
-    return exchanges;
   }
 
   return {
@@ -57,25 +51,29 @@ export function createConversationMemory(limits: ConversationMemoryLimits = {}) 
         request: request.slice(-REQUEST_TAIL),
         answer: answer.slice(0, ANSWER_HEAD)
       };
-      const earlier = conversations.get(id) ?? [];
-      conversations.delete(id);
-      conversations.set(id, [...earlier, exchange]);
-      while (conversations.size > maxConversations) {
-        const eldest = conversations.keys().next();
-        if (eldest.done === true) {
-          return;
-        }
+      keep({
+        id,
+        exchanges: [...(conversations.get(id) ?? []), exchange]
+      });
 
-        conversations.delete(eldest.value);
+      const eldest = conversations.size > maxConversations ? conversations.keys().next().value : undefined;
+      if (eldest !== undefined) {
+        conversations.delete(eldest);
       }
     },
     /** `prompt` with the conversation's earlier turns in front, newest last; just `prompt` for a new conversation. */
     withHistory({ id, prompt }: { id: SessionId | undefined; prompt: string }) {
-      const exchanges = id === undefined ? [] : touch(id);
+      const exchanges = id === undefined ? undefined : conversations.get(id);
+      if (id === undefined || exchanges === undefined) {
+        return prompt;
+      }
+
+      keep({
+        id,
+        exchanges
+      });
       const history = fittingHistory({
-        turns: exchanges.map(
-          exchange => `### You were asked\n${exchange.request}\n\n### You answered\n${exchange.answer}`
-        ),
+        turns: exchanges.map(({ request, answer }) => `### You were asked\n${request}\n\n### You answered\n${answer}`),
         maxLength: maxHistoryLength
       });
       return history === undefined ? prompt : `# Earlier in this conversation\n\n${history}\n\n# Now\n\n${prompt}`;

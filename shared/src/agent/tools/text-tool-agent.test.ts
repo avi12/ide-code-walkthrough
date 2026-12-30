@@ -2,45 +2,36 @@ import { describe, expect, it } from "vitest";
 
 import type { AgentEvent, ChatReply } from "@/shared/src/agent-contract.ts";
 import { CANCELLED_MESSAGE } from "@/shared/src/agent/run/run-transcript.ts";
+import { brand } from "@/shared/src/brand.ts";
 import type { SessionId } from "@/shared/src/model.ts";
-import { sessionId } from "@/shared/src/walkthrough/index.ts";
 
 import { runTextToolAgent } from "./text-tool-agent.ts";
-import type { TextToolAgentOptions } from "./text-tool-agent.ts";
-
-function session(text: string) {
-  const id = sessionId(text);
-  if (id === undefined) {
-    throw new Error("bad test id");
-  }
-
-  return id;
-}
 
 const WALKTHROUGH =
   "It starts in main.\n\n```walkthrough\n" +
   '{"title":"How","summary":"s","steps":[{"file":"a.kt","startLine":1,"endLine":1,"title":"t",' +
   '"explanation":"e","narration":"n"}]}\n```';
 
-interface RunOptions {
-  readonly session?: SessionId;
-  readonly aborted?: boolean;
-}
-
-async function run({ replies, options = {} }: { replies: readonly ChatReply[]; options?: RunOptions }) {
+/** Runs the agent against a chat that gives `replies` in turn. */
+async function run({
+  replies,
+  session,
+  signal = new AbortController().signal
+}: {
+  replies: readonly ChatReply[];
+  session?: SessionId;
+  signal?: AbortSignal;
+}) {
   const prompts: string[] = [];
-  const remaining = [...replies];
-  const agentOptions: TextToolAgentOptions = {
+  const events: AgentEvent[] = [];
+  const remaining = replies.values();
+  await runTextToolAgent({
     serviceName: "Chat",
     transport: {
-      async ask({ prompt }) {
+      ask({ prompt }) {
         prompts.push(prompt);
-        const next = remaining.shift();
-        if (next === undefined) {
-          throw new Error("no more replies");
-        }
-
-        return next;
+        const next = remaining.next().value;
+        return next === undefined ? Promise.reject(new Error("no more replies")) : Promise.resolve(next);
       }
     },
     tools: async call => ({
@@ -48,33 +39,21 @@ async function run({ replies, options = {} }: { replies: readonly ChatReply[]; o
       progress: "Reading a.kt",
       text: "1| fun main() {}"
     }),
-    maxRounds: 3
-  };
-  const events: AgentEvent[] = [];
-  const controller = new AbortController();
-  if (options.aborted === true) {
-    controller.abort();
-  }
-
-  await runTextToolAgent({
-    options: agentOptions,
+    maxRounds: 3,
     task: "task",
-    session: options.session,
+    session,
     emit: batch => events.push(...batch),
-    signal: controller.signal
+    signal
   });
   return {
     events,
     prompts
-  } satisfies {
-    events: AgentEvent[];
-    prompts: string[];
   };
 }
 
 describe("the text tool agent", () => {
   it("explores with tools, then finishes with the walkthrough and the conversation id", async () => {
-    const id = session("conversation");
+    const id = brand<SessionId>("conversation");
     const { events, prompts } = await run({
       replies: [
         {
@@ -85,7 +64,7 @@ describe("the text tool agent", () => {
         {
           type: "answered",
           text: WALKTHROUGH,
-          conversation: session("another")
+          conversation: brand<SessionId>("another")
         }
       ]
     });
@@ -120,18 +99,16 @@ describe("the text tool agent", () => {
   });
 
   it("keeps the id of a resumed conversation", async () => {
-    const resumed = session("earlier");
+    const resumed = brand<SessionId>("earlier");
     const { events } = await run({
       replies: [
         {
           type: "answered",
           text: "Short answer.",
-          conversation: session("new")
+          conversation: brand<SessionId>("new")
         }
       ],
-      options: {
-        session: resumed
-      }
+      session: resumed
     });
     expect(events[0]).toEqual({
       type: "session",
@@ -182,9 +159,7 @@ describe("the text tool agent", () => {
   it("ends a cancelled run as cancelled without asking", async () => {
     const { events, prompts } = await run({
       replies: [],
-      options: {
-        aborted: true
-      }
+      signal: AbortSignal.abort()
     });
     expect(events).toEqual([
       {

@@ -1,11 +1,17 @@
-import type { AgentBackend, ChatTransport, Effort } from "@/shared/src/agent-contract.ts";
+import type {
+  AgentBackend,
+  AgentEvent,
+  AgentId,
+  AgentRequest,
+  AgentRun,
+  ChatTransport,
+  Effort
+} from "@/shared/src/agent-contract.ts";
 import { AgentEventType } from "@/shared/src/agent-contract.ts";
-import type { ApiKey, ApiProvider, ApiProviderId, BaseUrl } from "@/shared/src/agent/api/api-types.ts";
-import { requireApiProvider } from "@/shared/src/agent/api/api-types.ts";
-import { ApiAccess } from "@/shared/src/agent/api/api-types.ts";
-import { createApiTransport } from "@/shared/src/agent/api/transports/api-transports.ts";
-import { startAgentRun } from "@/shared/src/agent/run/agent-run.ts";
-import type { RunControls } from "@/shared/src/agent/run/agent-run.ts";
+import type { ApiConfig, ApiKey, ApiProvider, ApiProviderId, BaseUrl } from "@/shared/src/agent/api/api-types.ts";
+import { ApiProtocol, requireApiProvider } from "@/shared/src/agent/api/api-types.ts";
+import { createAnthropicTransport } from "@/shared/src/agent/api/transports/anthropic-transport.ts";
+import { createOpenAiTransport } from "@/shared/src/agent/api/transports/openai-compatible-transport.ts";
 import { runTextToolAgent } from "@/shared/src/agent/tools/text-tool-agent.ts";
 import type { ToolCall, ToolResult } from "@/shared/src/agent/tools/tool-protocol.ts";
 import type { ModelId, SessionId } from "@/shared/src/model.ts";
@@ -26,140 +32,130 @@ export interface ApiConfigSource {
   effort(agent: ApiProviderId): Effort | undefined;
 }
 
-export interface ApiAgentDependencies {
-  readonly config: ApiConfigSource;
-  readonly projectTools: (projectRoot: string) => ProjectTools;
-  /** What outlives a run: the earlier turns of each conversation, replayed by follow-ups. */
-  readonly memory?: ConversationMemory;
-}
-
-/** One turn of a model that only gets text, run by the text tool agent over the project's read-only tools. */
-export async function runTextToolTurn({
-  controls: { request, deliver, signal },
-  serviceName,
-  transport,
-  tools,
-  memory,
-  session
-}: {
-  controls: RunControls;
-  serviceName: string;
-  transport: ChatTransport;
-  tools: ProjectTools;
-  memory: ConversationMemory;
-  session: SessionId | undefined;
-}) {
-  await runTextToolAgent({
-    options: {
-      serviceName,
-      transport,
-      tools: call => tools.run(call)
-    },
-    task: memory.withHistory({
-      id: request.resumeSessionId,
-      prompt: request.prompt
-    }),
-    session,
-    emit(events) {
-      for (const item of events) {
-        deliver(item);
-      }
-    },
-    signal
-  });
-}
-
-/** A backend for `agent` whose runs are remembered in `memory` and carried out by `execute`. */
-export function createTextToolBackend<Agent extends AgentBackend["agent"]>({
-  agent,
-  memory,
-  execute
-}: {
-  agent: Agent;
-  memory: ConversationMemory;
-  execute: (controls: RunControls) => Promise<void>;
-}) {
-  return {
-    agent,
-    start: ({ request, onEvent }) =>
-      startAgentRun({
-        request,
-        onEvent,
-        memory,
-        execute
-      })
-  } satisfies AgentBackend;
-}
-
-/** The failure to report before asking `provider`, when its settings are incomplete. */
-function missingSetting({
-  provider,
-  baseUrl,
-  key
-}: {
-  provider: ApiProvider;
-  baseUrl: BaseUrl | undefined;
-  key: ApiKey | undefined;
-}) {
-  if (baseUrl === undefined) {
-    return `Set ${provider.displayName}'s address in Settings`;
-  }
-
-  const isKeyMissing = key === undefined && provider.access === ApiAccess.KEY_REQUIRED;
-  if (isKeyMissing) {
-    const hint = provider.keyVariable === undefined ? "" : ` (or set ${provider.keyVariable})`;
-    return `Add ${provider.displayName}'s key in Settings${hint}`;
-  }
-
-  return undefined;
+/** What one question is asked with. */
+interface PreparedTurn {
+  readonly serviceName: string;
+  readonly transport: ChatTransport;
+  readonly session: SessionId | undefined;
 }
 
 /**
- * An API (Anthropic, OpenAI, or a local OpenAI-compatible server) as an agent. The model cannot read the project, so
- * the text tool agent runs the read-only tools for it, over the provider's transport.
+ * A model that only gets text as an agent: the text tool agent runs the project's read-only tools for it. A run ends
+ * once, and an error `prepare` throws fails it.
  */
+export function createTextToolBackend({
+  agent,
+  memory,
+  projectTools,
+  prepare
+}: {
+  agent: AgentId;
+  /** What outlives a run: the earlier turns of each conversation, replayed by follow-ups. */
+  memory: ConversationMemory;
+  projectTools: (projectRoot: string) => ProjectTools;
+  prepare: (request: AgentRequest) => Promise<PreparedTurn>;
+}) {
+  return {
+    agent,
+    start({ request, onEvent }) {
+      const controller = new AbortController();
+      let isEnded = false;
+      function deliver(event: AgentEvent) {
+        if (isEnded) {
+          return;
+        }
+
+        isEnded = event.type === AgentEventType.FINISHED || event.type === AgentEventType.FAILED;
+
+        const isRememberable = event.type === AgentEventType.FINISHED && event.sessionId !== undefined;
+        if (isRememberable) {
+          memory.remember({
+            id: event.sessionId,
+            request: request.prompt,
+            answer: event.text
+          });
+        }
+
+        onEvent(event);
+      }
+
+      async function run() {
+        const { serviceName, transport, session } = await prepare(request);
+        const tools = projectTools(request.projectRoot);
+        await runTextToolAgent({
+          serviceName,
+          transport,
+          tools: call => tools.run(call),
+          task: memory.withHistory({
+            id: request.resumeSessionId,
+            prompt: request.prompt
+          }),
+          session,
+          emit(events) {
+            for (const event of events) {
+              deliver(event);
+            }
+          },
+          signal: controller.signal
+        });
+      }
+
+      void run().catch((error: unknown) => {
+        deliver({
+          type: AgentEventType.FAILED,
+          message: error instanceof Error ? error.message : "The agent failed"
+        });
+      });
+      return { cancel: () => controller.abort() } satisfies AgentRun;
+    }
+  } satisfies AgentBackend;
+}
+
+/** An API (Anthropic, OpenAI, or a local OpenAI-compatible server) as an agent. */
 export function createApiAgentBackend({
   agent,
   config,
   projectTools,
   memory = createConversationMemory()
-}: ApiAgentDependencies & { readonly agent: ApiProviderId }) {
+}: {
+  agent: ApiProviderId;
+  config: ApiConfigSource;
+  projectTools: (projectRoot: string) => ProjectTools;
+  memory?: ConversationMemory;
+}) {
   const provider = requireApiProvider(agent);
   return createTextToolBackend({
     agent,
     memory,
-    async execute(controls: RunControls) {
-      const { request, deliver } = controls;
+    projectTools,
+    async prepare(request) {
       const baseUrl = config.baseUrl(provider);
-      // The key is only looked up once the address is known, as the store may prompt for it
-      const key = baseUrl === undefined ? undefined : await config.key(provider);
-      const missing = missingSetting({
-        provider,
-        baseUrl,
-        key
-      });
-      if (missing !== undefined || baseUrl === undefined) {
-        deliver({
-          type: AgentEventType.FAILED,
-          message: missing ?? ""
-        });
-        return;
+      if (baseUrl === undefined) {
+        throw new Error(`Set ${provider.displayName}'s address in Settings`);
       }
 
-      await runTextToolTurn({
-        controls,
+      // The key is only looked up once the address is known, as the store may prompt for it
+      const key = await config.key(provider);
+      const isKeyMissing = key === undefined && provider.isKeyRequired;
+      if (isKeyMissing) {
+        throw new Error(`Add ${provider.displayName}'s key in Settings (or set ${provider.keyVariable})`);
+      }
+
+      const target: ApiConfig = {
+        provider,
+        baseUrl,
+        key,
+        model: request.model ?? config.model(agent),
+        effort: request.effort ?? config.effort(agent)
+      };
+      return {
         serviceName: provider.displayName,
-        transport: createApiTransport({
-          provider,
-          baseUrl,
-          key,
-          model: request.model ?? config.model(agent),
-          effort: request.effort ?? config.effort(agent)
-        }),
-        tools: projectTools(request.projectRoot),
-        memory,
+        transport:
+          provider.protocol === ApiProtocol.ANTHROPIC_MESSAGES
+            ? createAnthropicTransport(target)
+            : createOpenAiTransport({ config: target }),
         session: request.resumeSessionId ?? sessionId(crypto.randomUUID())
-      });
+      };
     }
   });
 }

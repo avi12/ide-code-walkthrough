@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { AgentEvent } from "@/shared/src/agent-contract.ts";
+import { runToEnd } from "@/shared/src/agent/run/run-test-support.ts";
 import { accessToken } from "@/shared/src/node/copilot/auth/access.ts";
 import { sessionId } from "@/shared/src/walkthrough/index.ts";
 
@@ -27,26 +27,7 @@ describe("MicrosoftCopilotBackend", () => {
           remainingAllowance: 5
         })
     });
-    const events: AgentEvent[] = [];
-    const ended = new Promise<void>(resolve => {
-      backend.start({
-        request: {
-          projectRoot: "C:\\p",
-          prompt: "How?",
-          resumeSessionId: undefined,
-          model: undefined,
-          effort: undefined
-        },
-        onEvent(event) {
-          events.push(event);
-
-          if (event.type === "finished" || event.type === "failed") {
-            resolve();
-          }
-        }
-      });
-    });
-    await ended;
+    const events = await runToEnd({ backend });
     expect(events.map(event => event.type)).toEqual(["progress", "session", "finished"]);
     expect(events.at(-1)).toMatchObject({
       type: "finished",

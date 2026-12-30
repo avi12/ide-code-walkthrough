@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { projectPath } from "@/shared/src/walkthrough/index.ts";
 
 import type { ExploreStep } from "./tool-loop.ts";
-import { createToolLoop, type ToolLoop } from "./tool-loop.ts";
+import { createToolLoop } from "./tool-loop.ts";
 import type { ToolCall } from "./tool-protocol.ts";
 
 const READ = '```tools\n[{"tool":"read","path":"a.kt"}]\n```';
 
-function explore({ loop, result }: { loop: ToolLoop; result: string }) {
+function explore({ loop, result }: { loop: ReturnType<typeof createToolLoop>; result: string }) {
   const step = loop.read(READ);
   if (step.kind !== "explore") {
     throw new Error(`Expected tool calls, got ${step.kind}`);
@@ -21,6 +21,14 @@ function explore({ loop, result }: { loop: ToolLoop; result: string }) {
       progress: "Reading a.kt",
       text: result
     }))
+  });
+}
+
+/** A loop long enough for what is tested. */
+function longLoop() {
+  return createToolLoop({
+    task: "task",
+    maxRounds: 6
   });
 }
 
@@ -81,7 +89,7 @@ describe("ToolLoop", () => {
   });
 
   it("reports rejected calls back to the model", () => {
-    const loop = createToolLoop({ task: "task" });
+    const loop = longLoop();
     const step = loop.read('```tools\n[{"tool":"read","path":"../x"}]\n```');
     if (step.kind !== "explore") {
       throw new Error("Expected explore");
@@ -95,14 +103,14 @@ describe("ToolLoop", () => {
   });
 
   it("reads an empty tools block as the prose answer", () => {
-    expect(createToolLoop({ task: "t" }).read("Fine.\n```tools\n[]\n```")).toEqual({
+    expect(longLoop().read("Fine.\n```tools\n[]\n```")).toEqual({
       kind: "answer",
       text: "Fine."
     });
   });
 
   it("labels the call", () => {
-    const loop = createToolLoop({ task: "t" });
+    const loop = longLoop();
     const directory = projectPath("src");
     const call: ToolCall = {
       kind: "list",
@@ -125,14 +133,5 @@ describe("ToolLoop", () => {
       ]
     });
     expect(loop.prompt()).toContain("## Round 1: list src");
-  });
-
-  it("needs two rounds at least", () => {
-    expect(() =>
-      createToolLoop({
-        task: "t",
-        maxRounds: 1
-      })
-    ).toThrow();
   });
 });

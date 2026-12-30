@@ -1,27 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import { editorAgentId, parseAgentId } from "@/shared/src/agent-contract.ts";
-import type { AgentEvent } from "@/shared/src/agent-contract.ts";
 import { createConversationMemory } from "@/shared/src/agent/run/conversation-memory.ts";
-import { modelId } from "@/shared/src/walkthrough/index.ts";
+import { runToEnd } from "@/shared/src/agent/run/run-test-support.ts";
+import { brand } from "@/shared/src/brand.ts";
+import type { ModelId } from "@/shared/src/model.ts";
 
 import { createEditorModelBackend } from "./editor-model-backend.ts";
 import { createEditorModels } from "./editor-models.ts";
-import type { EditorModel } from "./editor-models.ts";
+import type { EditorModel, EditorModels } from "./editor-models.ts";
 import { editorVendorNames } from "./vendor-names.ts";
 
 const AGENT = editorAgentId("copilot");
 
 function model({ id, reply = "done" }: { id: string; reply?: string }) {
-  const known = modelId(id);
-  if (known === undefined) {
-    throw new Error(id);
-  }
-
   return {
     vendor: "copilot",
     vendorName: "Copilot",
-    id: known,
+    id: brand<ModelId>(id),
     name: id.toUpperCase(),
     transport: {
       ask: () =>
@@ -57,18 +53,20 @@ function connected(list: () => readonly EditorModel[]) {
   };
 }
 
+/** The name of the model that answers when none is picked. */
+async function defaultName(models: EditorModels) {
+  const found = await models.find({
+    agent: AGENT,
+    model: undefined
+  });
+  return found?.name;
+}
+
 describe("EditorModels", () => {
   it("offers one agent per vendor, answering with Auto unless a model is picked", async () => {
     const { models } = connected(() => [model({ id: "gpt" }), model({ id: "auto" })]);
 
-    expect(
-      (
-        await models.find({
-          agent: AGENT,
-          model: undefined
-        })
-      )?.name
-    ).toBe("AUTO");
+    expect(await defaultName(models)).toBe("AUTO");
     expect(models.agents()).toEqual([AGENT]);
     expect(parseAgentId(AGENT)).toBe(AGENT);
   });
@@ -79,14 +77,7 @@ describe("EditorModels", () => {
     list = [model({ id: "gpt" })];
     change();
 
-    expect(
-      (
-        await models.find({
-          agent: AGENT,
-          model: undefined
-        })
-      )?.name
-    ).toBe("GPT");
+    expect(await defaultName(models)).toBe("GPT");
   });
 
   it("answers a question through the picked model", async () => {
@@ -102,24 +93,9 @@ describe("EditorModels", () => {
       memory: createConversationMemory(),
       projectTools: () => ({ run: () => Promise.reject(new Error("no tools asked")) })
     });
-    const finished = await new Promise<AgentEvent>(resolve => {
-      backend.start({
-        request: {
-          projectRoot: "/work",
-          prompt: "why",
-          resumeSessionId: undefined,
-          model: undefined,
-          effort: undefined
-        },
-        onEvent(event) {
-          if (event.type === "finished" || event.type === "failed") {
-            resolve(event);
-          }
-        }
-      });
-    });
+    const events = await runToEnd({ backend });
 
-    expect(finished).toMatchObject({
+    expect(events.at(-1)).toMatchObject({
       type: "finished",
       text: "the answer"
     });

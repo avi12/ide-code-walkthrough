@@ -1,31 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { sessionId } from "@/shared/src/walkthrough/index.ts";
+import { brand } from "@/shared/src/brand.ts";
+import type { SessionId } from "@/shared/src/model.ts";
 
 import { createConversationMemory } from "./conversation-memory.ts";
 
-function session(text: string) {
-  const id = sessionId(text);
-  if (id === undefined) {
-    throw new Error("bad test id");
-  }
-
-  return id;
-}
-
-const id = session("c");
+const id = brand<SessionId>("c");
 
 describe("ConversationMemory", () => {
-  it("returns just the prompt for a new conversation", () => {
+  it.each([undefined, id])("returns just the prompt for a new conversation, named %s", name => {
     expect(
       createConversationMemory().withHistory({
-        id: undefined,
-        prompt: "prompt"
-      })
-    ).toBe("prompt");
-    expect(
-      createConversationMemory().withHistory({
-        id,
+        id: name,
         prompt: "prompt"
       })
     ).toBe("prompt");
@@ -75,18 +61,18 @@ describe("ConversationMemory", () => {
   it("forgets the least recently used conversation", () => {
     const memory = createConversationMemory({ maxConversations: 1 });
     memory.remember({
-      id: session("a"),
+      id: brand<SessionId>("a"),
       request: "q",
       answer: "a"
     });
     memory.remember({
-      id: session("b"),
+      id: brand<SessionId>("b"),
       request: "q",
       answer: "b"
     });
     expect(
       memory.withHistory({
-        id: session("a"),
+        id: brand<SessionId>("a"),
         prompt: "p"
       })
     ).toBe("p");

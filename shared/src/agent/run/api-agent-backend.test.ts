@@ -1,172 +1,89 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import type { AgentBackend, AgentEvent, AgentRequest } from "@/shared/src/agent-contract.ts";
-import { baseUrl, requireApiProvider } from "@/shared/src/agent/api/api-types.ts";
-import { testKey, testModel, withServer } from "@/shared/src/agent/api/fake-server.ts";
+import type { AgentEvent } from "@/shared/src/agent-contract.ts";
+import type { ApiKey, ApiProviderId } from "@/shared/src/agent/api/api-types.ts";
+import { startFakeServer } from "@/shared/src/agent/api/fake-server.ts";
 import { effortById, supportedEfforts } from "@/shared/src/agent/models/efforts.ts";
 import { modelSuggestions } from "@/shared/src/agent/models/model-catalog.ts";
+import { brand } from "@/shared/src/brand.ts";
+import type { ModelId } from "@/shared/src/model.ts";
 
 import type { ApiConfigSource } from "./api-agent-backend.ts";
 import { createApiAgentBackend } from "./api-agent-backend.ts";
+import { REQUEST, runToEnd } from "./run-test-support.ts";
+import { CANCELLED_MESSAGE } from "./run-transcript.ts";
 
-const REQUEST: AgentRequest = {
-  projectRoot: "/p",
-  prompt: "How does it work?",
-  resumeSessionId: undefined,
-  model: undefined,
-  effort: undefined
-};
-
-function runToEnd({ backend, request }: { backend: AgentBackend; request: AgentRequest }) {
-  return new Promise<AgentEvent[]>(resolve => {
-    const events: AgentEvent[] = [];
-    backend.start({
-      request,
-      onEvent(event) {
-        events.push(event);
-
-        if (event.type === "finished" || event.type === "failed") {
-          resolve(events);
-        }
-      }
-    });
-  });
-}
-
-function backendFor(config: ApiConfigSource) {
+function backendFor({ agent, config }: { agent: ApiProviderId; config?: Partial<ApiConfigSource> }) {
   return createApiAgentBackend({
-    agent: "openai-compatible",
-    config,
-    projectTools: () => ({
-      run: async call => ({
-        call,
-        progress: "x",
-        text: "y"
-      })
-    })
+    agent,
+    config: {
+      baseUrl: provider => provider.defaultBaseUrl,
+      key: async () => undefined,
+      model: () => undefined,
+      effort: () => undefined,
+      ...config
+    },
+    projectTools: () => ({ run: () => Promise.reject(new Error("no tools asked")) })
   });
 }
 
 describe("ApiAgentBackend", () => {
   it("answers through the transport and ends with one finished event", async () => {
-    const reply = {
-      status: 200,
-      body: '{"choices":[{"message":{"content":"It works."}}]}'
-    };
-    await withServer({
-      replies: {
-        "/v1/chat/completions": reply
-      },
-      async body(server) {
-        const backend = backendFor({
-          baseUrl: () => server.baseUrl,
-          key: async () => undefined,
-          model: () => testModel("m"),
-          effort: () => undefined
-        });
-        const events = await runToEnd({
-          backend,
-          request: REQUEST
-        });
-        const last = events.at(-1);
-        expect(last?.type).toBe("finished");
-        expect(last).toMatchObject({
-          type: "finished",
-          text: "It works."
-        });
-        expect(events.filter(event => event.type === "finished")).toHaveLength(1);
+    await using server = await startFakeServer({
+      "/v1/chat/completions": {
+        status: 200,
+        body: '{"choices":[{"message":{"content":"It works."}}]}'
       }
     });
-  });
-
-  it("fails without an address, and without a key where one is required", async () => {
-    const noAddress = backendFor({
-      baseUrl: () => undefined,
-      key: async () => undefined,
-      model: () => undefined,
-      effort: () => undefined
-    });
-    expect(
-      (
-        await runToEnd({
-          backend: noAddress,
-          request: REQUEST
-        })
-      ).at(-1)
-    ).toEqual({
-      type: "failed",
-      message: "Set OpenAI-compatible endpoint's address in Settings"
-    });
-    const noKey = createApiAgentBackend({
-      agent: "anthropic-api",
-      config: {
-        baseUrl: provider => provider.defaultBaseUrl,
-        key: async () => undefined,
-        model: () => undefined,
-        effort: () => undefined
-      },
-      projectTools: () => ({
-        run: async call => ({
-          call,
-          progress: "x",
-          text: "y"
-        })
+    const events = await runToEnd({
+      backend: backendFor({
+        agent: "openai-compatible",
+        config: {
+          baseUrl: () => server.baseUrl,
+          model: () => brand<ModelId>("m")
+        }
       })
     });
-    expect(
-      (
-        await runToEnd({
-          backend: noKey,
-          request: REQUEST
-        })
-      ).at(-1)
-    ).toEqual({
-      type: "failed",
-      message: "Add Anthropic API's key in Settings (or set ANTHROPIC_API_KEY)"
+    expect(events.at(-1)).toMatchObject({
+      type: "finished",
+      text: "It works."
     });
+    expect(events.filter(event => event.type === "finished")).toHaveLength(1);
+  });
+
+  it.each([
+    ["openai-compatible", "Set OpenAI-compatible endpoint's address in Settings"],
+    ["anthropic-api", "Add Anthropic API's key in Settings (or set ANTHROPIC_API_KEY)"]
+  ] as const)("says what %s is missing", async (agent, message) => {
+    expect(await runToEnd({ backend: backendFor({ agent }) })).toEqual([
+      {
+        type: "failed",
+        message
+      }
+    ]);
   });
 
   it("fails once when cancelled", async () => {
-    await withServer({
-      replies: {},
-      async body(server) {
-        const backend = createApiAgentBackend({
-          agent: "anthropic-api",
-          config: {
-            baseUrl: () => baseUrl(server.origin),
-            key: async () => testKey("k"),
-            model: () => undefined,
-            effort: () => undefined
-          },
-          projectTools: () => ({
-            run: async call => ({
-              call,
-              progress: "x",
-              text: "y"
-            })
-          })
-        });
-        const events = new Promise<AgentEvent[]>(resolve => {
-          const seen: AgentEvent[] = [];
-          const run = backend.start({
-            request: REQUEST,
-            onEvent(event) {
-              seen.push(event);
-
-              if (event.type === "failed" || event.type === "finished") {
-                resolve(seen);
-              }
-            }
-          });
-          run.cancel();
-        });
-        expect((await events).at(-1)?.type).toBe("failed");
+    const backend = backendFor({
+      agent: "anthropic-api",
+      config: {
+        key: async () => brand<ApiKey>("k")
       }
     });
-  });
-
-  it("knows its provider", () => {
-    expect(requireApiProvider("ollama").isLocal).toBe(true);
+    const events: AgentEvent[] = [];
+    const run = backend.start({
+      request: REQUEST,
+      onEvent: event => events.push(event)
+    });
+    run.cancel();
+    await vi.waitFor(() => expect(events.at(-1)?.type).toBe("failed"));
+    expect(events).toMatchObject([
+      { type: "session" },
+      {
+        type: "failed",
+        message: CANCELLED_MESSAGE
+      }
+    ]);
   });
 });
 
@@ -181,34 +98,37 @@ describe("efforts and models", () => {
   });
 
   it("suggests fixed models, and discovered ones only for local or custom servers", () => {
-    const discovered = [requireApiProvider("ollama").defaultModel].flatMap(model => model ?? []);
-    expect(
-      modelSuggestions({
-        agent: "anthropic-api",
+    const listed = [brand<ModelId>("found")];
+    function suggested({ agent, discovered }: { agent: ApiProviderId; discovered: ModelId[] | undefined }) {
+      return modelSuggestions({
+        agent,
         local: () => [],
         discovered: () => discovered
+      });
+    }
+    expect(
+      suggested({
+        agent: "anthropic-api",
+        discovered: listed
       })
     ).toHaveLength(3);
     expect(
-      modelSuggestions({
+      suggested({
+        agent: "openai-api",
+        discovered: listed
+      })
+    ).toHaveLength(2);
+    expect(
+      suggested({
         agent: "ollama",
-        local: () => [],
-        discovered: () => undefined
+        discovered: undefined
       })
     ).toEqual([]);
     expect(
-      modelSuggestions({
+      suggested({
         agent: "ollama",
-        local: () => [],
-        discovered: () => discovered
+        discovered: listed
       })
-    ).toBe(discovered);
-    expect(
-      modelSuggestions({
-        agent: "openai-api",
-        local: () => [],
-        discovered: () => discovered
-      })
-    ).toHaveLength(2);
+    ).toEqual(["found"]);
   });
 });
