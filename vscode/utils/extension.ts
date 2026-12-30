@@ -165,6 +165,7 @@ async function chooseVoice({ host, clipPlayer }: { host: WalkthroughHost; clipPl
     save: chosen => host.chooseVoice(chosen),
     signIn: request => host.signInToVoices(request),
     signOut: provider => host.signOutOfVoices(provider),
+    tellAccount: request => host.tellVoiceAccount(request),
     logo: provider => host.providerLogo(provider)
   });
   if (voiceName !== undefined) {

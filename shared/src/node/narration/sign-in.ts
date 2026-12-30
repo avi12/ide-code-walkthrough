@@ -9,6 +9,8 @@ import { CLAUDE_SIGN_IN_URL, CLAUDE_SIGNED_IN_URL, claudeSession } from "./claud
 import { claudeVoices, fetchClaudeVoices } from "./claude/voices.ts";
 import { GEMINI_URL, GOOGLE_SIGN_IN_URL, googleSession, readGoogleVoices } from "./google/voice-list.ts";
 import { googleVoices } from "./google/voices.ts";
+import { initialsAvatar, pictureAvatar } from "./site/account/avatar.ts";
+import { accountLabel } from "./site/account/site-account.ts";
 import { forgetSignIns, signInInBrowser } from "./site/site-sign-in.ts";
 import type { SignIn, SignInOptions } from "./site/site-sign-in.ts";
 import type { ServerVoice } from "./voice-lists/server-voice.ts";
@@ -41,6 +43,14 @@ export type SignOutResult =
 /** Which company to sign in to, and how. */
 export interface SignInRequest extends SignInOptions {
   readonly provider: VoiceProvider;
+}
+
+/** Who is signed in to a company, as the settings show it. */
+export interface SignedInAccount {
+  /** The account's address or, where it has none, its name. */
+  readonly label: string;
+  /** Its picture, or its initials, as a round SVG. */
+  readonly avatar: string;
 }
 
 /** The company's own sign-in page, and what is kept on this computer of who signed in there. */
@@ -93,6 +103,39 @@ export async function signInToProvider({ provider, ...options }: SignInRequest) 
       kind: SignInResultKind.FAILED,
       message: translate("sign_in_failed", [errorText(error), PROVIDER_NAMES[provider]])
     } satisfies SignInResult;
+  }
+}
+
+/**
+ * Tells who is signed in to a company: undefined while that is not known, else at once with their initials, and again
+ * with their own picture if there is one, once it is loaded.
+ */
+export async function tellAccount({
+  provider,
+  onAccount
+}: {
+  provider: VoiceProvider;
+  onAccount: (account: SignedInAccount | undefined) => void;
+}) {
+  const session = ACCOUNTS[provider]?.session;
+  const account = await session?.account();
+  const label = account && accountLabel(account);
+  if (account === undefined || label === undefined) {
+    onAccount(undefined);
+    return;
+  }
+
+  onAccount({
+    label,
+    avatar: initialsAvatar(account)
+  });
+  const avatar = await pictureAvatar(account);
+  const isStillTheirs = avatar !== undefined && (await session?.account()) === account;
+  if (isStillTheirs) {
+    onAccount({
+      label,
+      avatar
+    });
   }
 }
 

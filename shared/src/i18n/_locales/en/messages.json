@@ -1548,6 +1548,15 @@
     "message": "Account",
     "description": "Field name: the account at the voice's company"
   },
+  "voices_signed_in_as": {
+    "message": "Signed in as $ACCOUNT$",
+    "description": "Beside the account's picture; the account is an e-mail address, or a name where there is none",
+    "placeholders": {
+      "account": {
+        "content": "$1"
+      }
+    }
+  },
   "voices_switch_account": {
     "message": "Switch account",
     "description": "Button: signs in to the voice's company with another account"

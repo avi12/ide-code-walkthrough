@@ -108,6 +108,8 @@ export const window = {
       title: "",
       items: NO_ITEMS,
       selectedItems: NO_ITEMS,
+      activeItems: NO_ITEMS,
+      keepScrollPosition: false,
       buttons: NO_ITEMS,
       busy: false,
       onDidTriggerButton: () => ({ dispose: () => undefined }),

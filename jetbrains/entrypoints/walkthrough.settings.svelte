@@ -264,6 +264,18 @@
     margin-left: 118px;
   }
 
+  .form :global(.avatar) {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+  }
+
+  .form :global(.signed-in-as) {
+    flex: 1;
+    min-width: 0;
+    color: var(--muted);
+  }
+
   .form :global(.playback) {
     display: flex;
     flex-direction: column;

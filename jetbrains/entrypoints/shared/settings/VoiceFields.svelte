@@ -1,7 +1,7 @@
 <script lang="ts">
   import { AccountState, personName, PROVIDER_NAMES, voiceProvider, VoiceProvider } from "@ide-code-walkthrough/shared";
   import type { VoiceCatalog, VoiceName } from "@ide-code-walkthrough/shared";
-  import { SignInResultKind, SignOutResultKind } from "@ide-code-walkthrough/shared/node";
+  import { type SignedInAccount, SignInResultKind, SignOutResultKind } from "@ide-code-walkthrough/shared/node";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { textHtml } from "@/jetbrains/src/view/html.ts";
   import { iconUrl } from "@/jetbrains/src/view/art/icons.ts";
@@ -9,7 +9,7 @@
   import { browsedProviders } from "@/jetbrains/src/view/memory/swap-memory.ts";
   import { onDestroy } from "svelte";
   import type { Snippet } from "svelte";
-  import { Button, ComboBox, HtmlPane, Label, Panel, TextField } from "intellij-svelte/components";
+  import { Button, ComboBox, HtmlPane, Label, Panel, SvgImage, TextField } from "intellij-svelte/components";
   import type { ProviderIcons, SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 
   import KeptReveal from "@/jetbrains/entrypoints/shared/common/KeptReveal.svelte";
@@ -98,6 +98,38 @@
   let accountFailure = $state.raw<AccountFailure>();
   let attempt: AbortController | undefined;
 
+  /** Who is signed in to a company; undefined while that is not known. */
+  interface ToldAccount {
+    readonly company: VoiceProvider;
+    readonly account: SignedInAccount | undefined;
+  }
+  let signedIn = $state.raw<ToldAccount>();
+
+  // Asked for the company in view alone, as its picture is loaded from elsewhere, and again with each new list of the
+  // companies, which a sign-in and a sign-out bring
+  $effect(() => {
+    if (company?.account !== AccountState.SIGNED_IN) {
+      return;
+    }
+
+    const { provider: asked } = company;
+    let isStale = false;
+    void form.tellAccount({
+      provider: asked,
+      onAccount(account) {
+        if (!isStale) {
+          signedIn = {
+            company: asked,
+            account
+          };
+        }
+      }
+    });
+    return () => {
+      isStale = true;
+    };
+  });
+
   /** Lets go of the sign-in at once, whatever it is waiting for, and closes its window. */
   function cancelSignIn() {
     attempt?.abort();
@@ -121,6 +153,7 @@
       }
 
       if (result.kind === SignInResultKind.SIGNED_IN) {
+        signedIn = undefined;
         await reloadCatalog(company);
 
         if (provider === company) {
@@ -145,6 +178,8 @@
     accountFailure = undefined;
     try {
       const result = await form.signOut(company);
+      signedIn = undefined;
+
       if (result.kind === SignOutResultKind.FAILED) {
         accountFailure = {
           company,
@@ -161,6 +196,10 @@
   const account = $derived(company?.account ?? AccountState.NONE);
   /** Until then the provider has no voice, and nothing else to set. */
   const isSignInNeeded = $derived(account === AccountState.REQUIRED);
+  const person = $derived.by(() => {
+    const isTold = account === AccountState.SIGNED_IN && signedIn?.company === provider;
+    return isTold ? signedIn?.account : undefined;
+  });
 
   /** How the provider's sign-in goes, why the last one or its sign-out failed, or what a sign-in is. */
   const accountNote = $derived.by(() => {
@@ -203,7 +242,8 @@
           : {
             company: provider,
             state: account,
-            note: accountNote
+            note: accountNote,
+            person
           }
       }
   );
@@ -340,7 +380,7 @@
         <HtmlPane class="help beside-name" html={textHtml(note)} />
         <SlidingNote text={wholeAccountNote} />
         <KeptReveal value={account}>
-          {#snippet children({ company, state, note })}
+          {#snippet children({ company, state, note, person })}
             <Panel class="voice-block below-field">
               <Panel class="row">
                 <Label class="name">{translate("voices_account")}:</Label>
@@ -367,6 +407,14 @@
                   </Button>
                 {/if}
               </Panel>
+              <KeptReveal value={person}>
+                {#snippet children({ label, avatar })}
+                  <Panel class="row beside-name">
+                    <SvgImage class="avatar" {label} svg={avatar} />
+                    <Label class="signed-in-as">{translate("voices_signed_in_as", label)}</Label>
+                  </Panel>
+                {/snippet}
+              </KeptReveal>
               <SlidingNote text={note} />
             </Panel>
           {/snippet}

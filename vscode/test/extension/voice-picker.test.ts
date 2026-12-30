@@ -1,6 +1,6 @@
 import { PROVIDER_NAMES } from "@ide-code-walkthrough/shared";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
-import type { SignInRequest } from "@ide-code-walkthrough/shared/node";
+import type { SignInRequest, tellAccount } from "@ide-code-walkthrough/shared/node";
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -11,6 +11,7 @@ import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 import { DEFAULT_VOICE } from "@/shared/src/walkthrough/model/brands.ts";
 import { fakeNarration } from "@/vscode/test/support.ts";
 import { fake } from "@/vscode/test/vscode-mock.ts";
+import { svgUri } from "@/vscode/utils/host/svg-uri.ts";
 import { chooseNarrationVoice } from "@/vscode/utils/host/voice-command.ts";
 
 /** One of the voices Claude's sign-in brings. */
@@ -57,6 +58,13 @@ function setUp({
       signOut(provider: string) {
         signOuts.push(provider);
         return Promise.resolve({ kind: "signedOut" as const });
+      },
+      tellAccount({ onAccount }: Parameters<typeof tellAccount>[0]) {
+        onAccount({
+          label: "ada@example.com",
+          avatar: "<svg/>"
+        });
+        return Promise.resolve();
       },
       logo: () => ({
         id: "logo",
@@ -154,6 +162,18 @@ describe("the voice picker", () => {
     expect(signOuts).toEqual(["google"]);
     const [, google] = fake.recorded.quickPicks[1]?.items ?? [];
     expect(google).toMatchObject({ buttons: [{ tooltip: translate("sign_in", "Google") }] });
+  });
+
+  it("says who is signed in, with their picture on the button that changes who that is", async () => {
+    const { ports } = setUp({ listing: GOOGLE_SIGNED_IN });
+    fake.quickPickAnswers.push(() => undefined);
+    await chooseNarrationVoice(ports);
+    const [microsoft, google] = fake.recorded.quickPicks[0]?.items ?? [];
+    expect(microsoft).not.toHaveProperty("detail");
+    expect(google).toMatchObject({
+      detail: translate("voices_signed_in_as", "ada@example.com"),
+      buttons: [{ iconPath: svgUri("<svg/>") }, {}]
+    });
   });
 
   it("saves nothing when a list is dismissed", async () => {

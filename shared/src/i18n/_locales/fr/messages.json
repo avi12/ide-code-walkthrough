@@ -1527,6 +1527,14 @@
   "voices_account": {
     "message": "Compte"
   },
+  "voices_signed_in_as": {
+    "message": "Connecté en tant que $ACCOUNT$",
+    "placeholders": {
+      "account": {
+        "content": "$1"
+      }
+    }
+  },
   "voices_switch_account": {
     "message": "Changer de compte"
   },

@@ -325,6 +325,8 @@ export function createSettingsForm({
     /** Signs in to a company whose voices speak only for a signed-in listener. */
     signIn: (request: SignInRequest) => host().signInToVoices(request),
     signOut: (provider: VoiceProvider) => host().signOutOfVoices(provider),
+    /** Tells who is signed in to a company, and again once their picture is loaded. */
+    tellAccount: (request: Parameters<CoreHost["tellVoiceAccount"]>[0]) => host().tellVoiceAccount(request),
     /** `text` said aloud in the chosen voice at the chosen speed. */
     async preview(text: string) {
       const result = await host().previewVoice(text);

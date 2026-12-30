@@ -1521,6 +1521,14 @@
   "voices_account": {
     "message": "חשבון"
   },
+  "voices_signed_in_as": {
+    "message": "מחובר בתור $ACCOUNT$",
+    "placeholders": {
+      "account": {
+        "content": "$1"
+      }
+    }
+  },
   "voices_switch_account": {
     "message": "החלפת חשבון"
   },

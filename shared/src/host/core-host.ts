@@ -11,6 +11,7 @@ import type { HostPorts } from "@/shared/src/host/host-ports.ts";
 import { routeMessage } from "@/shared/src/host/webview/message-router.ts";
 import type { HostActions } from "@/shared/src/host/webview/message-router.ts";
 import type { AgentId, VoiceName, VoiceProvider } from "@/shared/src/index.ts";
+import { tellAccount } from "@/shared/src/node/index.ts";
 import { parseWebviewMessage } from "@/shared/src/protocol/index.ts";
 import type { WebviewMessage } from "@/shared/src/protocol/index.ts";
 import { currentStep } from "@/shared/src/session/index.ts";
@@ -304,6 +305,7 @@ export function createCoreHost({ ports, overrides = {} }: { ports: HostPorts; ov
     /** Opens a company's own sign-in in a browser window; resolves when it ended. */
     signInToVoices: parts.voiceAccounts.signIn,
     signOutOfVoices: parts.voiceAccounts.signOut,
+    tellVoiceAccount: tellAccount,
     async chooseVoice(voice: VoiceName) {
       await ports.config.writer.update(CONFIG_KEYS.NARRATION_VOICE, voice);
       publish();

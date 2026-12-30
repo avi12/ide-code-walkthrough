@@ -2,7 +2,14 @@ import { AccountState, PROVIDER_NAMES } from "@ide-code-walkthrough/shared";
 import type { VoiceListing, VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
 import { translate } from "@ide-code-walkthrough/shared/i18n";
 import { SignInResultKind, SignOutResultKind, themedLogo } from "@ide-code-walkthrough/shared/node";
-import type { Logo, SignInRequest, SignInResult, SignOutResult } from "@ide-code-walkthrough/shared/node";
+import type {
+  Logo,
+  SignedInAccount,
+  SignInRequest,
+  SignInResult,
+  SignOutResult,
+  tellAccount
+} from "@ide-code-walkthrough/shared/node";
 import { voiceChoices } from "@ide-code-walkthrough/shared/settings";
 import type { LanguageChoice, ProviderChoice, VoiceChoice } from "@ide-code-walkthrough/shared/settings";
 import * as vscode from "vscode";
@@ -42,6 +49,8 @@ interface VoicePickerPorts {
   signIn(request: SignInRequest): Promise<SignInResult>;
   /** Lets go of a company's account on this computer. */
   signOut(provider: VoiceProvider): Promise<SignOutResult>;
+  /** Tells who is signed in to a company, and again once their picture is loaded. */
+  tellAccount: typeof tellAccount;
   /** The company's logo, once it is downloaded. */
   logo(provider: VoiceProvider): Logo | undefined;
 }
@@ -104,8 +113,12 @@ function logoIcon(logo: Logo) {
   };
 }
 
-/** What can be done about the account on a company's row, beside picking it. */
-function accountButtons({ account, label }: ProviderChoice) {
+/**
+ * What can be done about the account on a company's row, beside picking it. A list has room for a picture on its buttons
+ * alone, so whoever is signed in is seen on the one that changes who that is.
+ */
+function accountButtons({ company, person }: { company: ProviderChoice; person: SignedInAccount | undefined }) {
+  const { account, label } = company;
   switch (account) {
     case AccountState.OPTIONAL:
       return [
@@ -119,7 +132,7 @@ function accountButtons({ account, label }: ProviderChoice) {
       return [
         {
           action: ProviderAction.SWITCH_ACCOUNT,
-          iconPath: new vscode.ThemeIcon("arrow-swap"),
+          iconPath: person === undefined ? new vscode.ThemeIcon("arrow-swap") : svgUri(person.avatar),
           tooltip: translate("voices_switch_account")
         },
         {
@@ -133,20 +146,66 @@ function accountButtons({ account, label }: ProviderChoice) {
   }
 }
 
+function providerRow({
+  company,
+  logo,
+  person
+}: {
+  company: ProviderChoice;
+  logo: Logo | undefined;
+  person: SignedInAccount | undefined;
+}) {
+  return {
+    ...company,
+    ...(logo === undefined ? {} : { iconPath: logoIcon(logo) }),
+    ...(person === undefined ? {} : { detail: translate("voices_signed_in_as", person.label) }),
+    buttons: accountButtons({
+      company,
+      person
+    })
+  } satisfies ProviderRow;
+}
+
 /** Shows the companies, each with buttons for the account there; undefined when dismissed. */
 async function askProvider(ports: VoicePickerPorts) {
   const choices = await readChoices(ports);
-  const rows = choices.providers().map(choice => {
-    const logo = ports.logo(choice.provider);
-    return {
-      ...choice,
-      ...(logo === undefined ? {} : { iconPath: logoIcon(logo) }),
-      buttons: accountButtons(choice)
-    } satisfies ProviderRow;
-  });
+  const companies = choices.providers();
+  const people = new Map<VoiceProvider, SignedInAccount | undefined>();
+  let isOpen = true;
   const picker = vscode.window.createQuickPick<ProviderRow>();
   picker.title = translate("voice_provider_title");
-  picker.items = rows;
+  picker.keepScrollPosition = true;
+
+  function showRows() {
+    const [active] = picker.activeItems;
+    picker.items = companies.map(company =>
+      providerRow({
+        company,
+        logo: ports.logo(company.provider),
+        person: people.get(company.provider)
+      })
+    );
+
+    if (active !== undefined) {
+      picker.activeItems = picker.items.filter(({ provider }) => provider === active.provider);
+    }
+  }
+
+  showRows();
+  for (const { provider, account } of companies) {
+    if (account === AccountState.SIGNED_IN) {
+      void ports.tellAccount({
+        provider,
+        onAccount(person) {
+          people.set(provider, person);
+
+          if (isOpen) {
+            showRows();
+          }
+        }
+      });
+    }
+  }
   return new Promise<
     | {
         choices: typeof choices;
@@ -179,6 +238,7 @@ async function askProvider(ports: VoicePickerPorts) {
       })
     );
     picker.onDidHide(() => {
+      isOpen = false;
       resolve(undefined);
       picker.dispose();
     });
