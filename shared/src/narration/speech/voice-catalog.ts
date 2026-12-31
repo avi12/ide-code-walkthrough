@@ -124,10 +124,12 @@ function voiceItemLabel(voice: Voice) {
     .join(DESCRIPTION_SEPARATOR);
 }
 
-function signInNote({ label, account }: Pick<CompanyItem, "label" | "account">) {
+function signInNote({ provider, label, account }: Pick<CompanyItem, "provider" | "label" | "account">) {
   switch (account) {
     case AccountState.REQUIRED:
-      return translate("voices_sign_in_note", label);
+      return SIGNED_OUT_STATES[provider] === AccountState.OPTIONAL
+        ? translate("voices_no_public_list_note", label)
+        : translate("voices_sign_in_note", label);
     case AccountState.OPTIONAL:
       return translate("voices_optional_sign_in_note", label);
     default:
@@ -203,6 +205,7 @@ export function createVoiceCatalog({ voices, signedIn }: VoiceListing) {
       isAnyLanguage: own.some(language => language.locale === ANY_LANGUAGE),
       account,
       signInNote: signInNote({
+        provider,
         label,
         account
       })

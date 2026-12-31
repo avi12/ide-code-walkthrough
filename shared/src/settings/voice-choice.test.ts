@@ -63,7 +63,7 @@ describe("voice choices", () => {
         account: "required",
         hasVoices: false,
         description: "Sign in to Google to use its voices",
-        detail: expect.stringContaining("Google's own sign-in")
+        detail: expect.stringContaining("Google's voices need no account")
       },
       {
         label: "Anthropic",

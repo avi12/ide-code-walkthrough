@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { brand } from "@/shared/src/brand.ts";
+import { translate } from "@/shared/src/i18n/index.ts";
 import type { VoiceName } from "@/shared/src/model.ts";
 import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 
@@ -202,6 +203,18 @@ describe("VoiceCatalog", () => {
       google: "optional",
       claude: "required"
     });
+  });
+
+  it("says that Google's voices need no account when only their list is missing", () => {
+    function noteWith(voices: VoiceListing["voices"]) {
+      const { companies } = createVoiceCatalog({
+        voices,
+        signedIn: []
+      });
+      return companies.find(({ provider }) => provider === "google")?.signInNote;
+    }
+    expect(noteWith([])).toBe(translate("voices_no_public_list_note", "Google"));
+    expect(noteWith(GOOGLE_VOICES)).toBe(translate("voices_optional_sign_in_note", "Google"));
   });
 
   it("lists only one company's voices under a row, so picking a language never changes the company", () => {

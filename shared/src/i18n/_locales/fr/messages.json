@@ -1524,6 +1524,15 @@
       }
     }
   },
+  "voices_no_public_list_note": {
+    "message": "Les voix de $COMPANY$ ne demandent pas de compte, mais leur liste n'a pas pu être lue pour l'instant. Réessayez plus tard, ou connectez-vous pour utiliser la liste de votre compte. Ce n'est pas officiel et les conditions de $COMPANY$ ne l'autorisent peut-être pas : c'est à vos risques.",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
+  },
   "voices_account": {
     "message": "Compte"
   },

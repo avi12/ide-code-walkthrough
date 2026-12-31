@@ -1544,6 +1544,15 @@
       }
     }
   },
+  "voices_no_public_list_note": {
+    "message": "$COMPANY$'s voices need no account, but their list couldn't be read just now. Try again later, or sign in to use the list of your account. This is unofficial and $COMPANY$'s terms may not allow it, so use it at your own risk.",
+    "placeholders": {
+      "company": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
+  },
   "voices_account": {
     "message": "Account",
     "description": "Field name: the account at the voice's company"
