@@ -150,7 +150,7 @@ function accountState({
   }
 
   const signedOut = SIGNED_OUT_STATES[provider];
-  // Such a company lists its voices only to an account, so the first list takes one
+  // Its public list could not be had: only an account brings one then
   const isListMissing = signedOut === AccountState.OPTIONAL && !hasVoices;
   return isListMissing ? AccountState.REQUIRED : signedOut;
 }

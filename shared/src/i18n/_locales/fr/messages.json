@@ -1516,7 +1516,7 @@
     }
   },
   "voices_optional_sign_in_note": {
-    "message": "Ces voix fonctionnent sans compte. Se connecter ne sert qu'à obtenir la liste la plus récente de $COMPANY$. Ce n'est pas officiel et les conditions de $COMPANY$ ne l'autorisent peut-être pas : c'est à vos risques.",
+    "message": "Ces voix fonctionnent sans compte. Se connecter ajoute seulement quelques voix que $COMPANY$ montre à ses utilisateurs. Ce n'est pas officiel et les conditions de $COMPANY$ ne l'autorisent peut-être pas : c'est à vos risques.",
     "placeholders": {
       "company": {
         "content": "$1",

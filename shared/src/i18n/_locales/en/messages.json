@@ -1536,7 +1536,7 @@
     }
   },
   "voices_optional_sign_in_note": {
-    "message": "These voices work without an account. Signing in only brings $COMPANY$'s newest list of them. This is unofficial and $COMPANY$'s terms may not allow it, so use it at your own risk.",
+    "message": "These voices work without an account. Signing in only adds a few that $COMPANY$ lists for its users. This is unofficial and $COMPANY$'s terms may not allow it, so use it at your own risk.",
     "placeholders": {
       "company": {
         "content": "$1",

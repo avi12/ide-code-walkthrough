@@ -35,7 +35,7 @@ const PageValue = {
 } as const;
 type PageValue = (typeof PageValue)[keyof typeof PageValue];
 
-/** The one sign-in of this process. Google's voices speak for anybody, and only their list needs it. */
+/** The one sign-in of this process. Google's voices speak for anybody, and only the whole list of them needs it. */
 export const googleSession = createSiteSession({
   provider: VoiceProvider.GOOGLE,
   origin: GEMINI_ORIGIN,

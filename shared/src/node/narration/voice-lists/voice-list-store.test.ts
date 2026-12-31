@@ -9,7 +9,7 @@ import type { VoiceName } from "@/shared/src/model.ts";
 import { createVoiceCatalog } from "@/shared/src/narration/speech/voice-catalog.ts";
 import { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
-import { DAY_MS } from "@/shared/src/time.ts";
+import { DAY_MS, MINUTE_MS } from "@/shared/src/time.ts";
 
 import { createVoiceListStore, spokenVoice } from "./voice-list-store.ts";
 
@@ -36,6 +36,63 @@ describe("the kept list", () => {
       fetch
     });
   }
+
+  function publicStore({
+    fetchPublic,
+    fetch = () => Promise.resolve(undefined)
+  }: {
+    fetchPublic: Fetch;
+    fetch?: Fetch;
+  }) {
+    return createVoiceListStore({
+      provider: VoiceProvider.GOOGLE,
+      file: path.join(folder, "voices.json"),
+      fetch,
+      fetchPublic
+    });
+  }
+
+  const publicVoices = GOOGLE_VOICES.slice(1, 3);
+
+  it("starts with the one the company shows to anybody, asked for once", async () => {
+    const fetchPublic = vi.fn<Fetch>(() => Promise.resolve(publicVoices));
+    const store = publicStore({ fetchPublic });
+    expect(await Promise.all([store.load(), store.load()])).toEqual([publicVoices, publicVoices]);
+    expect(fetchPublic).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + 31 * DAY_MS);
+    await store.load();
+    await vi.waitFor(() => expect(fetchPublic).toHaveBeenCalledTimes(2));
+  });
+
+  it("asks for the public one again a minute after it could not be had", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchPublic = vi.fn<Fetch>(() => Promise.resolve(publicVoices));
+    fetchPublic.mockRejectedValueOnce(new Error("offline"));
+    const store = publicStore({ fetchPublic });
+    expect(await store.load()).toBeUndefined();
+    expect(await store.load()).toBeUndefined();
+    expect(fetchPublic).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + MINUTE_MS);
+    expect(await store.load()).toEqual(publicVoices);
+    warn.mockRestore();
+  });
+
+  it("keeps an account's list rather than the public one, also after the sign-out", async () => {
+    const fetchPublic = vi.fn<Fetch>(() => Promise.resolve(publicVoices));
+    const fetch = vi.fn<Fetch>(() => Promise.resolve(undefined));
+    const store = publicStore({
+      fetchPublic,
+      fetch
+    });
+    expect(await store.load()).toEqual(publicVoices);
+    await store.keep(GOOGLE_VOICES);
+    await store.signedOut();
+    vi.setSystemTime(Date.now() + 31 * DAY_MS);
+    await store.load();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(await store.load()).toEqual(GOOGLE_VOICES);
+    expect(fetchPublic).toHaveBeenCalledTimes(1);
+  });
 
   it("is not given while nobody is signed in to a company that needs it", async () => {
     let isSignedIn = true;

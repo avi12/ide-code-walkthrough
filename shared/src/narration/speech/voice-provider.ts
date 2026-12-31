@@ -45,7 +45,7 @@ export function voiceProvider(name: VoiceName) {
 export const AccountState = {
   /** There is none to have. */
   NONE: "none",
-  /** Its voices are listed and speak for anybody; an account only brings a newer list of them. */
+  /** Its voices are listed and speak for anybody; an account only brings a longer list of them. */
   OPTIONAL: "optional",
   /** Without one there is no voice to pick. */
   REQUIRED: "required",

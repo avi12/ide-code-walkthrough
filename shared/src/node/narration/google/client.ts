@@ -15,8 +15,8 @@ const MP3_BITS_PER_SECOND = 64_000;
 const PARALLEL_REQUESTS = 4;
 
 /**
- * Google's voices. Only their list takes an account, once: from then on they speak for anybody. A text comes here only
- * when the listener picked one of them.
+ * Google's voices. They speak for anybody, and an account only brings a longer list of them. A text comes here only when
+ * the listener picked one of them.
  */
 export function createGoogleClient({
   voices = googleVoices,

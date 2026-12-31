@@ -11,7 +11,7 @@ import { PROVIDER_NAMES } from "@/shared/src/narration/speech/voice-provider.ts"
 import type { VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { appFolder } from "@/shared/src/node/files/app-folder.ts";
 import { readJson, writeJson } from "@/shared/src/node/files/json-file.ts";
-import { DAY_MS } from "@/shared/src/time.ts";
+import { DAY_MS, MINUTE_MS } from "@/shared/src/time.ts";
 
 import { serverVoiceSchema } from "./server-voice.ts";
 import type { ServerVoice } from "./server-voice.ts";
@@ -24,13 +24,15 @@ const keptListSchema = z.object({
   fetchedAt: z.number(),
   /** The language of its descriptions. */
   locale: z.string(),
+  /** Whether it is the one the company shows to anybody, not the one of an account. */
+  isPublic: z.boolean().default(false),
   voices: z.array(serverVoiceSchema).min(1)
 });
 type KeptList = z.infer<typeof keptListSchema>;
 
 /** A company's own list of its voices, kept on disk for every IDE of this user. */
 export interface VoiceListStore {
-  /** Undefined until there is one, and once nobody is signed in to a company that speaks for no one else. An old list is given all the same, and replaced behind it. */
+  /** Undefined when there is none to be had, and once nobody is signed in to a company that speaks for no one else. An old list is given all the same, and replaced behind it. */
   load(): Promise<ServerVoice[] | undefined>;
   /** Whether the sign-in the list came with is no longer good. One the listener let go of took its list along. */
   hasExpired(): Promise<boolean>;
@@ -49,6 +51,7 @@ export function createVoiceListStore({
   provider,
   isSignedIn,
   fetch,
+  fetchPublic,
   hearAccent,
   file = path.join(FOLDER, `${provider}-voices.json`)
 }: {
@@ -57,12 +60,16 @@ export function createVoiceListStore({
   isSignedIn?: () => Promise<boolean>;
   /** Asks the company, for descriptions in the listener's language if it has them; undefined when nobody is signed in. */
   fetch: () => Promise<ServerVoice[] | undefined>;
+  /** Asks a company that shows a list to anybody for that one; an account's list is kept rather than it. */
+  fetchPublic?: () => Promise<ServerVoice[] | undefined>;
   /** Listens to a voice its company has no words for, once; undefined when it could not be heard now. */
   hearAccent?: (voice: ServerVoice) => Promise<VoiceAccent | undefined>;
   file?: string;
 }) {
   let triedAt = 0;
   let listenedAt = 0;
+  let startedAt = 0;
+  let starting: Promise<void> | undefined;
 
   async function read() {
     return keptListSchema.safeParse(await readJson(file)).data;
@@ -107,11 +114,12 @@ export function createVoiceListStore({
     }
   }
 
-  async function keep(voices: ServerVoice[]) {
+  async function replace({ voices, isPublic }: Pick<KeptList, "voices" | "isPublic">) {
     const before = await read();
     const list = {
       fetchedAt: Date.now(),
       locale: getLocale(),
+      isPublic,
       voices: voices.map(voice => ({
         ...voice,
         accent: before?.voices.find(({ serverId }) => serverId === voice.serverId)?.accent
@@ -119,6 +127,52 @@ export function createVoiceListStore({
     } satisfies KeptList;
     await write(list);
     await listen(list);
+  }
+
+  function keep(voices: ServerVoice[]) {
+    return replace({
+      voices,
+      isPublic: false
+    });
+  }
+
+  /** The first list of a company that shows one to anybody, unless a sign-in brings its own in the meantime. */
+  async function start() {
+    try {
+      const voices = await fetchPublic?.();
+      const isNeeded = voices !== undefined && (await read()) === undefined;
+      if (isNeeded) {
+        await replace({
+          voices,
+          isPublic: true
+        });
+      }
+    } catch (error) {
+      console.warn(`${PROVIDER_NAMES[provider]}'s public list of voices could not be had`, error);
+    }
+  }
+
+  /** Whoever asks within a minute shares one request, also one that failed. */
+  function startOnce() {
+    const isDue = Date.now() - startedAt >= MINUTE_MS;
+    if (isDue) {
+      startedAt = Date.now();
+      starting = start();
+    }
+
+    return starting;
+  }
+
+  /** The kept list or, where there is none yet, the one the company shows to anybody. */
+  async function readOrStart() {
+    const kept = await read();
+    const isStarting = kept === undefined && fetchPublic !== undefined;
+    if (!isStarting) {
+      return kept;
+    }
+
+    await startOnce();
+    return read();
   }
 
   /** At most once a day in this process; a list that cannot be had leaves the one there is. */
@@ -130,10 +184,15 @@ export function createVoiceListStore({
 
     triedAt = Date.now();
     try {
-      const voices = await fetch();
-      const isKept = voices !== undefined && (await read()) !== undefined;
+      const ofAccount = await fetch();
+      const kept = await read();
+      const voices = ofAccount ?? (kept?.isPublic === true ? await fetchPublic?.() : undefined);
+      const isKept = voices !== undefined && kept !== undefined;
       if (isKept) {
-        await keep(voices);
+        await replace({
+          voices,
+          isPublic: ofAccount === undefined
+        });
       }
     } catch (error) {
       console.warn(`${PROVIDER_NAMES[provider]}'s voices were not listed again`, error);
@@ -142,7 +201,7 @@ export function createVoiceListStore({
 
   return {
     async load() {
-      const kept = await read();
+      const kept = await readOrStart();
       const isUsable = kept !== undefined && ((await isSignedIn?.()) ?? true);
       if (!isUsable) {
         return undefined;
