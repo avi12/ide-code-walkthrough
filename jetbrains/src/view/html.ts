@@ -118,6 +118,9 @@ export function titleHtml(text: string) {
 /** The gray of the words already said, which reads on both themes. */
 const SAID_WORD_COLOR = "#808080";
 
+/** A fill like a primary button's, which reads on both themes; unlike bold, it moves none of the words after it. */
+const SPOKEN_WORD_STYLE = "background-color: #2f66d8; color: #ffffff";
+
 /** The narration's words: the spoken one lit, the ones before it dimmed. */
 export function subtitlesHtml({ spans, currentWord }: { spans: readonly SubtitleSpan[]; currentWord: number }) {
   const words = spans.map(({ text, word }) => {
@@ -127,7 +130,7 @@ export function subtitlesHtml({ spans, currentWord }: { spans: readonly Subtitle
     }
 
     if (word === currentWord) {
-      return `<b><u>${escaped}</u></b>`;
+      return `<span style="${SPOKEN_WORD_STYLE}">${escaped}</span>`;
     }
 
     return word < currentWord ? `<font color="${SAID_WORD_COLOR}">${escaped}</font>` : escaped;

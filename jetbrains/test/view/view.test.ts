@@ -67,7 +67,7 @@ describe("subtitlesHtml", () => {
       ],
       currentWord: 1
     });
-    expect(html).toContain("<b><u>two</u></b>");
+    expect(html).toMatch(/one<\/font><span style="background-color: #[\da-f]{6}; color: #[\da-f]{6}">two<\/span>/);
   });
 });
 
