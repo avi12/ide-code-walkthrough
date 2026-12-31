@@ -159,8 +159,9 @@
     border-radius: 8px;
   }
 
+  /* As tall as what it holds, so the card grows with it, and shrinks where the editor has less room */
   .body {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
   }
 
