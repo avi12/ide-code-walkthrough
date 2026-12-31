@@ -409,7 +409,7 @@
               </Panel>
               <KeptReveal value={person}>
                 {#snippet children({ name, avatar })}
-                  <Panel class="row beside-name">
+                  <Panel class="row account-line">
                     <SvgImage class="avatar" label={name} svg={avatar} />
                     <Label class="signed-in-as">{translate("voices_signed_in_as", name)}</Label>
                   </Panel>

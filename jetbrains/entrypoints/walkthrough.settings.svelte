@@ -264,10 +264,18 @@
     margin-left: 118px;
   }
 
+  /* Beside the name as well, by its padding: what slides open is laid out without its own margins */
+  .form :global(.account-line) {
+    padding-top: 6px;
+    padding-left: 118px;
+  }
+
+  /* A button stands 3px inside its own edge, and the picture lines up with the ones above it */
   .form :global(.avatar) {
     flex-shrink: 0;
     width: 24px;
     height: 24px;
+    margin-left: 3px;
   }
 
   .form :global(.signed-in-as) {
