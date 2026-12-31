@@ -20,7 +20,7 @@
   // Whose voice, as Edge+ asks it in Edge: a provider with its logo, then that provider's voices alone. Any provider
   // can be picked; a signed-out one asks for its sign-in and nothing else, and the voice in use stays until it has one.
   // A provider with voices in many languages has too many to scroll through, so its fields are typed in
-  const { form, voice: saved, catalog, providerIcons, onpick, reloadCatalog, children: voiceSettings }: {
+  const { form, voice: saved, catalog, providerIcons, onpick, onpickcompany, reloadCatalog, children: voiceSettings }: {
     form: SettingsForm;
     /** The saved one. */
     voice: VoiceName;
@@ -28,6 +28,8 @@
     /** The companies' logo files, the ones their models have in the chat. */
     providerIcons: ProviderIcons | undefined;
     onpick: (voice: VoiceName) => void;
+    /** Another company, with the voice it starts with; without one while it has none to use. */
+    onpickcompany: (voice: VoiceName | undefined) => void;
     /** Lists the voices again, for a provider that has just been signed in to or out of. */
     reloadCatalog: (provider: VoiceProvider) => Promise<void>;
     /** What is set for a voice, shown once there is one: not for a provider still to be signed in to. */
@@ -276,14 +278,15 @@
     const wanted = lastVoices[picked] ?? catalog.startingNameOf(picked);
     if (wanted === undefined) {
       browsed = picked;
-      return;
+    } else {
+      browsed = undefined;
+      lastVoices = {
+        ...lastVoices,
+        [providerInUse]: saved
+      };
     }
 
-    lastVoices = {
-      ...lastVoices,
-      [providerInUse]: saved
-    };
-    pickVoice(wanted);
+    onpickcompany(wanted);
   }
 
   function pickLanguage(language: VoiceCatalog["languages"][number] | undefined) {

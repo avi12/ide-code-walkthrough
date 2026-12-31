@@ -3,13 +3,12 @@
   import { directionOfText, translate } from "@ide-code-walkthrough/shared/i18n";
   import { ACCESSIBLE_NAMES, TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
   import { MAX_RATE_PERCENT, MIN_RATE_PERCENT, NORMAL_RATE, voiceProvider } from "@ide-code-walkthrough/shared";
-  import type { VoiceCatalog, VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
+  import type { OutputDevice, VoiceCatalog, VoiceName, VoiceProvider } from "@ide-code-walkthrough/shared";
   import { CONFIG_KEYS } from "@ide-code-walkthrough/shared/settings";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { CheckBox, Label, Panel, Slider, TextField } from "intellij-svelte/components";
-  import { PreviewPlayback } from "@/jetbrains/src/audio/preview-playback.svelte.ts";
-  import { PreviewKind } from "@/jetbrains/src/settings/settings-form.ts";
-  import type { FormValues, Preview, ProviderIcons, SaveSetting, SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
+  import { VoiceSample } from "@/jetbrains/src/audio/voice-sample.svelte.ts";
+  import type { FormValues, ProviderIcons, SaveSetting, SettingsForm } from "@/jetbrains/src/settings/settings-form.ts";
 
   import IconButton from "@/jetbrains/entrypoints/shared/common/IconButton.svelte";
   import OutputField from "@/jetbrains/entrypoints/shared/settings/OutputField.svelte";
@@ -30,110 +29,41 @@
 
   const RATE_STEP_PERCENT = 10;
 
-  let sample = $state(translate("voice_preview_sample"));
-  let preview = $state.raw<Preview>();
-  // The text the clip was made from: once the field differs, its one button makes a new clip
-  let previewed = $state("");
-  /** Where in the sample the clip now playing starts. */
-  let startCharacter = 0;
-  let request = 0;
-  const player = new PreviewPlayback();
-  onDestroy(() => player.stop());
-
-  /** Whether the clip is of the text in the field. */
-  const hasClip = $derived(preview?.kind === PreviewKind.READY && previewed === sample);
-  $effect(() => {
-    if (!hasClip) {
-      player.stop();
-    }
-  });
+  const sample = new VoiceSample(text => form.preview(text));
+  onDestroy(() => sample.drop());
   const playTooltip = $derived.by(() => {
-    if (!hasClip) {
+    if (!sample.isReady) {
       return translate("jb_play_preview");
     }
 
-    return translate(player.isPlaying ? TOOLTIPS.PAUSE : TOOLTIPS.PLAY);
+    return translate(sample.isPlaying ? TOOLTIPS.PAUSE : TOOLTIPS.PLAY);
   });
-
-  /** Why there is no clip. */
-  const failure = $derived(preview?.kind === PreviewKind.FAILED ? preview.message : undefined);
-
-  /** What went wrong is about the voice, speed or sign-in it was tried with. */
-  function forgetFailure() {
-    if (failure !== undefined) {
-      preview = undefined;
-    }
-  }
 
   /** The clip of a company whose account changed was made for the one before, which may have another voice. */
   async function reloadVoices(company: VoiceProvider) {
     await reloadCatalog();
-
-    if (voiceProvider(values.narrationVoice) === company) {
-      request += 1;
-      preview = undefined;
-    }
-
-    forgetFailure();
-  }
-
-  async function playFrom(character: number) {
-    const current = ++request;
-    const next = await form.preview(sample.slice(character));
-    // A later change asked for another clip meanwhile
-    if (current !== request) {
-      return;
-    }
-
-    startCharacter = character;
-    preview = next;
-    previewed = sample;
-
-    if (next.kind === PreviewKind.READY) {
-      player.start(next.audio);
+    const isInUse = voiceProvider(values.narrationVoice) === company;
+    // What went wrong may have been about the sign-in it was tried with
+    const isOutdated = isInUse || sample.failure !== undefined;
+    if (isOutdated) {
+      sample.drop();
     }
   }
 
-  function playSample() {
-    if (sample.trim() !== "") {
-      void playFrom(0);
-    }
+  async function pickRate(rate: number) {
+    await save({
+      key: CONFIG_KEYS.NARRATION_RATE,
+      value: rate
+    });
+    sample.replay();
   }
 
-  /** After a change of voice or speed: carries on from the word being said, or from the start once it has ended. */
-  function replay() {
-    forgetFailure();
-
-    if (preview?.kind !== PreviewKind.READY) {
-      return;
-    }
-
-    const word = preview.words.findLast(candidate => candidate.seconds <= player.seconds);
-    void playFrom(player.isEnded ? 0 : startCharacter + (word?.character ?? 0));
-  }
-
-  /** From the sample's start, which takes a new clip when this one holds only its end, as after a change of voice midway. */
-  function rewind() {
-    if (startCharacter === 0) {
-      player.restart();
-    } else {
-      void playFrom(0);
-    }
-  }
-
-  function pressPlay() {
-    if (!hasClip) {
-      playSample();
-    } else if (player.isEnded) {
-      rewind();
-    } else {
-      player.toggle();
-    }
-  }
-
-  async function saveAndReplay(change: Parameters<SaveSetting>[0]) {
-    await save(change);
-    replay();
+  async function pickOutput(device: OutputDevice | undefined) {
+    await save({
+      key: CONFIG_KEYS.NARRATION_OUTPUT_DEVICE,
+      value: device ?? ""
+    });
+    sample.playOnDevice();
   }
 
   function speedLabel(rate: number) {
@@ -144,12 +74,26 @@
     return rate > 0 ? translate("jb_speed_faster", rate) : translate("jb_speed_slower", -rate);
   }
 
-  function pickVoice(voice: VoiceName) {
+  function saveVoice(voice: VoiceName) {
+    return save({
+      key: CONFIG_KEYS.NARRATION_VOICE,
+      value: voice
+    });
+  }
+
+  async function pickVoice(voice: VoiceName) {
     if (voice !== values.narrationVoice) {
-      void saveAndReplay({
-        key: CONFIG_KEYS.NARRATION_VOICE,
-        value: voice
-      });
+      await saveVoice(voice);
+      sample.replay();
+    }
+  }
+
+  /** Another company's voice is heard only once it is asked for. */
+  function pickCompany(voice: VoiceName | undefined) {
+    sample.drop();
+
+    if (voice !== undefined) {
+      void saveVoice(voice);
     }
   }
 </script>
@@ -163,40 +107,37 @@
         label={translate("jb_speed")}
         max={MAX_RATE_PERCENT}
         min={MIN_RATE_PERCENT}
-        oninput={({ value }) => saveAndReplay({ key: CONFIG_KEYS.NARRATION_RATE, value })}
+        oninput={({ value }) => pickRate(value)}
         step={RATE_STEP_PERCENT}
         value={values.narrationRate}
       />
       <Label class="help">{speedLabel(values.narrationRate)}</Label>
     </Panel>
-    <OutputField
-      device={values.outputDevice}
-      onpick={device => save({ key: CONFIG_KEYS.NARRATION_OUTPUT_DEVICE, value: device ?? "" })}
-    />
+    <OutputField device={values.outputDevice} onpick={pickOutput} />
     <Panel class="row">
       <Label class="name">{translate("jb_preview_text")}:</Label>
       <TextField
-        style={`direction: ${directionOfText(sample)}`}
+        style={`direction: ${directionOfText(sample.text)}`}
         class="field"
         label={translate("jb_preview_text")}
-        onsubmit={playSample}
-        bind:value={sample}
+        onsubmit={() => sample.play()}
+        bind:value={sample.text}
       />
       <!-- Until a clip is made from this text, rewind is grayed and play makes one -->
       <IconButton
         icon={IdeIcon.RESTART}
-        isEnabled={hasClip}
-        onclick={rewind}
+        isEnabled={sample.isReady}
+        onclick={() => sample.rewind()}
         tooltip={translate(TOOLTIPS.FROM_START)}
       />
       <IconButton
-        icon={player.isPlaying ? IdeIcon.PAUSE : IdeIcon.PLAY}
+        icon={sample.isPlaying ? IdeIcon.PAUSE : IdeIcon.PLAY}
         label={translate(ACCESSIBLE_NAMES.PREVIEW)}
-        onclick={pressPlay}
+        onclick={() => sample.press()}
         tooltip={playTooltip}
       />
     </Panel>
-    <SlidingNote text={failure} />
+    <SlidingNote text={sample.failure} />
   </Panel>
 {/snippet}
 
@@ -218,7 +159,15 @@
     </CheckBox>
   </Panel>
   {#if catalog}
-    <VoiceFields {catalog} {form} onpick={pickVoice} {providerIcons} reloadCatalog={reloadVoices} voice={values.narrationVoice}>
+    <VoiceFields
+      {catalog}
+      {form}
+      onpick={pickVoice}
+      onpickcompany={pickCompany}
+      {providerIcons}
+      reloadCatalog={reloadVoices}
+      voice={values.narrationVoice}
+    >
       {@render playback()}
     </VoiceFields>
   {:else}
