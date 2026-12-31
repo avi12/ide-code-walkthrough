@@ -28,10 +28,12 @@
   let messages = $state<ScrollPane>();
   const keptScrollTop = untrack(() => binding.memory.read().chatScrollTop);
 
-  // Once, as the messages first show: after that the scrolling is the user's
+  // Once, as the messages first show: after that the scrolling is the user's. The pane's own position is not followed
+  // here, or every turn of the wheel would come back to where the chat opened
   $effect(() => {
+    const pane = messages;
     if (keptScrollTop !== undefined) {
-      messages?.scrollTo({ top: keptScrollTop });
+      untrack(() => pane?.scrollTo({ top: keptScrollTop }));
     }
   });
   // The newest answer, said by a screen reader once it is complete; the answers already there when the chat opens are not
