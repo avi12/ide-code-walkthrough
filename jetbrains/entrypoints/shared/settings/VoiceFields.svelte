@@ -4,8 +4,8 @@
   import { type SignedInAccount, SignInResultKind, SignOutResultKind } from "@ide-code-walkthrough/shared/node";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { textHtml } from "@/jetbrains/src/view/html.ts";
-  import { iconUrl } from "@/jetbrains/src/view/art/icons.ts";
-  import { ACCOUNT_ICONS, themedIconFile } from "@/jetbrains/src/view/art/themed-art.ts";
+  import { themedIconUrl } from "@/jetbrains/src/view/art/icons.ts";
+  import { ACCOUNT_ICONS, ACTION_ICONS } from "@/jetbrains/src/view/art/themed-art.ts";
   import { browsedProviders } from "@/jetbrains/src/view/memory/swap-memory.ts";
   import { onDestroy } from "svelte";
   import type { Snippet } from "svelte";
@@ -299,7 +299,7 @@
 
 {#snippet signInButton(company: VoiceProvider)}
   <Button
-    iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SIGN_IN))}
+    iconSrc={themedIconUrl(ACCOUNT_ICONS.SIGN_IN)}
     isEnabled={!isSigningOut}
     onclick={() => signIn({ company })}
   >
@@ -307,7 +307,7 @@
   </Button>
 {/snippet}
 {#snippet cancelButton()}
-  <Button onclick={cancelSignIn}>{translate("jb_cancel")}</Button>
+  <Button iconSrc={themedIconUrl(ACTION_ICONS.CANCEL)} onclick={cancelSignIn}>{translate("jb_cancel")}</Button>
 {/snippet}
 
 <Panel class="row">
@@ -393,7 +393,7 @@
                   {@render signInButton(company)}
                 {:else}
                   <Button
-                    iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SWITCH))}
+                    iconSrc={themedIconUrl(ACCOUNT_ICONS.SWITCH)}
                     isEnabled={!isSigningOut}
                     onclick={() => signIn({ company, isAnotherAccount: true })}
                     tooltip={translate("voices_switch_account_note")}
@@ -401,7 +401,7 @@
                     {translate("voices_switch_account")}
                   </Button>
                   <Button
-                    iconSrc={iconUrl(themedIconFile(ACCOUNT_ICONS.SIGN_OUT))}
+                    iconSrc={themedIconUrl(ACCOUNT_ICONS.SIGN_OUT)}
                     isEnabled={!isSigningOut}
                     onclick={() => signOut(company)}
                     tooltip={translate("voices_disconnect_note")}

@@ -1,5 +1,7 @@
 <script lang="ts">
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
+  import { themedIconUrl } from "@/jetbrains/src/view/art/icons.ts";
+  import { ACCOUNT_ICONS, ACTION_ICONS } from "@/jetbrains/src/view/art/themed-art.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { Button, Label, Link, Panel, Reveal, TextField } from "intellij-svelte/components";
   import { open } from "intellij-svelte/web-apis";
@@ -118,7 +120,7 @@
       const { stop } = adding;
       return {
         title: translate("jb_cancel"),
-        icon: IdeIcon.CANCEL,
+        icon: ACTION_ICONS.CANCEL,
         tooltip: "",
         run: () => stop.abort()
       };
@@ -127,7 +129,7 @@
     if (entry.canRemove) {
       return {
         title: translate("jb_remove"),
-        icon: IdeIcon.REMOVE,
+        icon: ACTION_ICONS.REMOVE,
         tooltip: translate("jb_remove_note"),
         run: () => remove(entry)
       };
@@ -136,7 +138,7 @@
     if (entry.canInstall) {
       return {
         title: translate("jb_install"),
-        icon: IdeIcon.ADD,
+        icon: ACTION_ICONS.INSTALL,
         tooltip: translate("jb_install_note"),
         run: () => add(entry)
       };
@@ -153,9 +155,18 @@
   /** The row's one button opens its fields; once set up it says Configure, as Disconnect and Verify are inside. */
   function actionOf(entry: AgentEntry) {
     const isConnect = entry.hasKeyField && !entry.isReady;
+    const { title, icon } = isConnect
+      ? {
+        title: translate("jb_connect"),
+        icon: ACTION_ICONS.CONNECT
+      }
+      : {
+        title: translate("jb_configure"),
+        icon: ACTION_ICONS.CONFIGURE
+      };
     return {
-      title: isConnect ? translate("jb_connect") : translate("jb_configure"),
-      icon: openAgent === entry.agent ? IdeIcon.COLLAPSE : IdeIcon.EXPAND,
+      title,
+      icon: openAgent === entry.agent ? ACTION_ICONS.COLLAPSE : icon,
       run: () => toggle(entry)
     };
   }
@@ -171,7 +182,9 @@
     <AgentRow {entry} {isShown}>
       {@const toolButton = toolAction(entry)}
       {#if toolButton !== undefined}
-        <Button icon={toolButton.icon} onclick={toolButton.run} tooltip={toolButton.tooltip}>{toolButton.title}</Button>
+        <Button iconSrc={themedIconUrl(toolButton.icon)} onclick={toolButton.run} tooltip={toolButton.tooltip}>
+          {toolButton.title}
+        </Button>
       {/if}
     </AgentRow>
   {/snippet}
@@ -186,7 +199,7 @@
   {#snippet row(entry, isShown)}
     {@const action = actionOf(entry)}
     <AgentRow {entry} {isShown}>
-      <Button icon={action.icon} onclick={action.run}>{action.title}</Button>
+      <Button iconSrc={themedIconUrl(action.icon)} onclick={action.run}>{action.title}</Button>
     </AgentRow>
     <Reveal isOpen={openAgent === entry.agent && isShown}>
       <Panel class="agent-fields">
@@ -206,7 +219,7 @@
               onsubmit={() => saveApiKey(entry)}
               bind:value={apiKey}
             />
-            <Button icon={IdeIcon.SAVE} onclick={() => saveApiKey(entry)}>{translate("jb_save")}</Button>
+            <Button iconSrc={themedIconUrl(ACTION_ICONS.SAVE)} onclick={() => saveApiKey(entry)}>{translate("jb_save")}</Button>
           </Panel>
         {/if}
         {#if entry.fallbackBaseUrl !== undefined}
@@ -223,9 +236,17 @@
         {/if}
         {@const check = checks[entry.agent]}
         <Panel class="row">
-          <Button icon={IdeIcon.VERIFY} isEnabled={check !== "pending"} onclick={() => verify(entry)}>{translate("jb_verify")}</Button>
+          <Button
+            iconSrc={themedIconUrl(ACTION_ICONS.VERIFY)}
+            isEnabled={check !== "pending"}
+            onclick={() => verify(entry)}
+          >
+            {translate("jb_verify")}
+          </Button>
           {#if entry.hasKeyField && entry.isReady}
-            <Button icon={IdeIcon.CANCEL} onclick={() => disconnect(entry)}>{translate("jb_disconnect")}</Button>
+            <Button iconSrc={themedIconUrl(ACCOUNT_ICONS.SIGN_OUT)} onclick={() => disconnect(entry)}>
+              {translate("jb_disconnect")}
+            </Button>
           {/if}
           {#if check === "pending"}
             <Label class="agent-status">{translate("jb_verifying")}</Label>

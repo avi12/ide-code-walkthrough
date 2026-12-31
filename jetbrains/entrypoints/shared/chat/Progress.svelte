@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
+  import { themedIconUrl } from "@/jetbrains/src/view/art/icons.ts";
+  import { ACTION_ICONS } from "@/jetbrains/src/view/art/themed-art.ts";
   import { WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import { Button, Label, Panel, ProgressBar, Spinner } from "intellij-svelte/components";
@@ -29,7 +30,9 @@
         <Label class="pattern" live="polite">{progress.pattern}</Label>
       {/if}
     </Panel>
-    <Button icon={IdeIcon.CANCEL} onclick={() => send({ type: WalkthroughMessage.CANCEL })}>{translate("busy_cancel")}</Button>
+    <Button iconSrc={themedIconUrl(ACTION_ICONS.CANCEL)} onclick={() => send({ type: WalkthroughMessage.CANCEL })}>
+      {translate("busy_cancel")}
+    </Button>
   </Panel>
   <ProgressBar
     isIndeterminate={!isDone && share === undefined}

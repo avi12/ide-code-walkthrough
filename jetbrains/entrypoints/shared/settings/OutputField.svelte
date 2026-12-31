@@ -4,8 +4,7 @@
   import { watchOutputDevices } from "@/jetbrains/src/audio/output-device.ts";
   import { OUTPUT_ICONS } from "@ide-code-walkthrough/shared/page/output-icons.ts";
   import { outputChoices } from "@ide-code-walkthrough/shared/settings";
-  import { iconUrl } from "@/jetbrains/src/view/art/icons.ts";
-  import { themedIconFile } from "@/jetbrains/src/view/art/themed-art.ts";
+  import { themedIconUrl } from "@/jetbrains/src/view/art/icons.ts";
   import { ComboBox, Label, Panel } from "intellij-svelte/components";
 
   // What everything read aloud is heard on: the system's default, or one device whatever the default is
@@ -32,7 +31,7 @@
     isCutOffValueInTooltip
     items={choices.map(({ label, kind }) => ({
       text: label,
-      iconSrc: iconUrl(themedIconFile(OUTPUT_ICONS[kind]))
+      iconSrc: themedIconUrl(OUTPUT_ICONS[kind])
     }))}
     label={translate("audio_output")}
     onchange={({ selectedIndex }) => onpick(choices[selectedIndex]?.device)}
