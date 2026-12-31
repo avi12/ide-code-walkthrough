@@ -8,8 +8,10 @@ import type { RatePercent } from "@/shared/src/narration/index.ts";
 import { createSpeechEngine } from "@/shared/src/node/narration/engine.ts";
 import { GOOGLE_VOICES } from "@/shared/src/testing/google-voices.ts";
 
+import { createApiKeySource } from "./api-key.ts";
 import type { OpenChannel } from "./channel.ts";
 import { createGoogleClient as createClient } from "./client.ts";
+import type { FetchPage } from "./gemini-page.ts";
 import { decodeMessage, encodeMessage } from "./protobuf.ts";
 import type { Bytes, EncodedField } from "./protobuf.ts";
 import { SILENCE_TIMEOUT_MILLISECONDS } from "./speech.ts";
@@ -109,9 +111,28 @@ function speak({ text, openChannel, voice = orbit }: { text: string; openChannel
   });
 }
 
+/** Keys that are kept in memory alone, since the real place is the listener's own. */
+function keysFrom(page: FetchPage) {
+  let key: unknown;
+  return createApiKeySource({
+    fetchPage: page,
+    kept: {
+      load: () => Promise.resolve(key),
+      save(found) {
+        key = found;
+        return Promise.resolve();
+      }
+    }
+  });
+}
+
 /** The client of a listener who has Google's list. */
-function createGoogleClient(options: Parameters<typeof createClient>[0]) {
+function createGoogleClient({
+  fetchPage: page,
+  ...options
+}: Omit<NonNullable<Parameters<typeof createClient>[0]>, "keys"> & { fetchPage: FetchPage }) {
   return createClient({
+    keys: keysFrom(page),
     voices: {
       load: () => Promise.resolve(GOOGLE_VOICES)
     },
@@ -296,7 +317,7 @@ describe("Google's client", () => {
         load: () => Promise.resolve(undefined)
       },
       openChannel: () => Promise.reject(new Error("asked without a voice")),
-      fetchPage
+      keys: keysFrom(fetchPage)
     });
     expect(await client.voiceList()).toBeUndefined();
     expect(

@@ -5,6 +5,7 @@ import { ACCENT_TEXT, accentOf } from "@/shared/src/node/narration/accent/accent
 import type { ServerVoice } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import { createVoiceListStore } from "@/shared/src/node/narration/voice-lists/voice-list-store.ts";
 
+import { googleKeys } from "./api-key.ts";
 import { readPublicVoices } from "./public-list.ts";
 import { createGoogleSpeech } from "./speech.ts";
 import { readGoogleVoices } from "./voice-list.ts";
@@ -25,5 +26,5 @@ export const googleVoices = createVoiceListStore({
   provider: VoiceProvider.GOOGLE,
   hearAccent,
   fetch: () => readGoogleVoices(),
-  fetchPublic: () => readPublicVoices()
+  fetchPublic: () => readPublicVoices({ fetchPage: googleKeys.fetchPage })
 });

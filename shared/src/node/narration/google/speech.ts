@@ -9,11 +9,10 @@ import type { ServerVoiceId } from "@/shared/src/node/narration/voice-lists/serv
 // any time. Ported from avi/reverse-engineer-edge-tts/src/lib/google-tts (see research/gemini.md there)
 import { errorText } from "@/shared/src/text.ts";
 
-import { createApiKeySource } from "./api-key.ts";
-import type { GoogleApiKey } from "./api-key.ts";
+import { googleKeys } from "./api-key.ts";
+import type { ApiKeySource, GoogleApiKey } from "./api-key.ts";
 import { ChannelRefusal, exchangeMessages, openGoogleChannel } from "./channel.ts";
 import type { OpenChannel } from "./channel.ts";
-import type { FetchPage } from "./gemini-page.ts";
 import { parseSpeechResponse, ResponseStatus, speechRequest } from "./messages.ts";
 import { createWordReader } from "./word-reader.ts";
 
@@ -151,13 +150,11 @@ async function attemptChunk({
 /** Google's speech service, anonymous: says a text with the voice it knows by that id. */
 export function createGoogleSpeech({
   openChannel = openGoogleChannel,
-  fetchPage
+  keys = googleKeys
 }: {
   openChannel?: OpenChannel;
-  fetchPage?: FetchPage | undefined;
+  keys?: Pick<ApiKeySource, "read" | "readAnother">;
 } = {}) {
-  const keys = createApiKeySource(fetchPage);
-
   function speakWith(request: SpeechRequest & { apiKey: GoogleApiKey }) {
     return speakWithRetry<GoogleAttempt>(() =>
       attemptChunk({
@@ -167,7 +164,7 @@ export function createGoogleSpeech({
     );
   }
 
-  return async (request: SpeechRequest) => {
+  async function speak(request: SpeechRequest) {
     const apiKey = await keys.read();
     if (apiKey === undefined) {
       return failedOutcome(translate("narration_google_no_key"));
@@ -191,5 +188,13 @@ export function createGoogleSpeech({
       apiKey: changedKey
     });
     return second.outcome;
+  }
+
+  return async (request: SpeechRequest) => {
+    try {
+      return await speak(request);
+    } catch (error) {
+      return failedOutcome(translate("narration_google_failed", errorText(error)));
+    }
   };
 }
