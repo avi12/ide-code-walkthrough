@@ -7,6 +7,7 @@ import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { DEFAULT_LOCALE, getLocale } from "@/shared/src/i18n/index.ts";
 import { ANY_LANGUAGE, DESCRIPTION_SEPARATOR } from "@/shared/src/narration/speech/types.ts";
 import { VOICE_PREFIXES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
+import { fetchWithLongHeaders } from "@/shared/src/node/long-header-fetch.ts";
 import { createSiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 import type { SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 import {
@@ -39,7 +40,8 @@ type PageValue = (typeof PageValue)[keyof typeof PageValue];
 export const googleSession = createSiteSession({
   provider: VoiceProvider.GOOGLE,
   origin: GEMINI_ORIGIN,
-  readAccount: readGoogleAccount
+  readAccount: readGoogleAccount,
+  fetch: fetchWithLongHeaders
 });
 
 /** `[id, language, name, description, samples, gender, closing line, ...]` */

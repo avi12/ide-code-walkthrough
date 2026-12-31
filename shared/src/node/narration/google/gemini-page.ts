@@ -2,6 +2,7 @@
 import { HttpMethod, HttpOutcomeKind, HttpStatus, send } from "@/shared/src/agent/api/transports/http.ts";
 import { parseJson } from "@/shared/src/agent/tools/json.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
+import { fetchWithLongHeaders } from "@/shared/src/node/long-header-fetch.ts";
 import { siteAccountSchema } from "@/shared/src/node/narration/site/account/site-account.ts";
 import type { SiteRequest, SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 
@@ -25,6 +26,7 @@ export async function fetchGeminiPage() {
     method: HttpMethod.GET,
     headers: {},
     timeoutMs: PAGE_TIMEOUT_MS,
+    fetch: fetchWithLongHeaders,
     retry: RETRY_POLICIES.request
   });
   const isPage = outcome.kind === HttpOutcomeKind.RESPONSE && outcome.status === HttpStatus.OK;

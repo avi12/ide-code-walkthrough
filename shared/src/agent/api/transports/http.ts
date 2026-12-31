@@ -53,6 +53,8 @@ interface HttpRequestSpec {
   readonly body?: string;
   readonly timeoutMs: number;
   readonly signal?: AbortSignal;
+  /** For a site the usual `fetch` cannot read. */
+  readonly fetch?: typeof globalThis.fetch;
   /** Retries what is safe to: a GET after any passing failure, a POST only when the server cannot have worked on it. */
   readonly retry?: RetryPolicy;
 }
@@ -107,6 +109,7 @@ export function isRobotCheck({ headers }: Pick<Response, "headers">) {
 async function exchange(spec: HttpRequestSpec) {
   const timeout = AbortSignal.timeout(spec.timeoutMs);
   const signal = spec.signal === undefined ? timeout : AbortSignal.any([spec.signal, timeout]);
+  const { fetch = globalThis.fetch } = spec;
   try {
     const response = await fetch(spec.url, {
       method: spec.method,
