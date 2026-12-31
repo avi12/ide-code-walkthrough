@@ -17,10 +17,6 @@ const CHATTING = {
   capabilities: ["chat"]
 };
 const START = {
-  account: {
-    email_address: "ada@example.com",
-    full_name: "Ada Vale"
-  },
   org_growthbook: {
     features: {
       "3144359428": {
@@ -95,8 +91,16 @@ function socketThat(act: (handlers: SocketHandlers) => void) {
 }
 
 describe("asking Claude over HTTPS", () => {
-  it("reads whose account it is from there too, and answers nobody to a check for robots", async () => {
-    expect(await readClaudeAccount(claude().session)).toEqual({ name: "Ada Vale" });
+  it("reads whose account it is, and answers nobody to a check for robots", async () => {
+    const { session: signedIn, asked } = fakeSession({
+      answer: () =>
+        Response.json({
+          email_address: "ada@example.com",
+          full_name: "Ada Vale"
+        })
+    });
+    expect(await readClaudeAccount(signedIn)).toEqual({ name: "Ada Vale" });
+    expect(asked).toEqual([{ path: "/api/account" }]);
     const { session } = fakeSession({
       answer: () =>
         new Response("", {

@@ -24,6 +24,7 @@ export const CLAUDE_SIGN_IN_URL = `${CLAUDE_ORIGIN}/login`;
 export const CLAUDE_SIGNED_IN_URL = `${CLAUDE_ORIGIN}/new`;
 
 const ORGANIZATIONS_PATH = "/api/organizations";
+const ACCOUNT_PATH = "/api/account";
 const SPEECH_PATH = "/api/ws/text_to_speech/text_stream";
 const CHAT_CAPABILITY = "chat";
 /** The cookie claude.ai keeps the organization in use in. */
@@ -41,7 +42,6 @@ const ABNORMAL_CLOSE_CODE = 1006;
 
 export const ClaudeAnswerKind = {
   VOICES: "voices",
-  ACCOUNT: "account",
   SPOKEN: "spoken",
   SIGNED_OUT: "signedOut",
   /** The site asked for a check that no robot is calling, which is never answered or worked around. */
@@ -90,9 +90,9 @@ const settingSchema = z.object({
   defaultValue: z.unknown()
 });
 const startSchema = z.object({ org_growthbook: z.object({ features: z.record(z.string(), z.unknown()) }) });
-const startedAccountSchema = z.object({
-  account: z.object({ full_name: siteAccountSchema.shape.name }).transform(({ full_name: name }) => ({ name }))
-});
+const accountSchema = z
+  .object({ full_name: siteAccountSchema.shape.name })
+  .transform(({ full_name: name }) => ({ name }));
 const serverMessageSchema = z.object({ type: z.string() });
 
 /** Why a signed-in listener did not get what was asked for. */
@@ -215,8 +215,8 @@ function languagesIn(start: unknown) {
   return voicesSettingSchema.safeParse(forced ?? setting?.defaultValue).data?.speech_input.supported_languages ?? [];
 }
 
-/** Asks claude.ai for what it tells its apps as they start, and answers what `read` finds in that. */
-async function askForStart<Answer>({ session, read }: { session: SiteSession; read: (start: unknown) => Answer }) {
+/** Asks claude.ai for the voices of the signed-in account, which it tells its apps as they start. */
+export async function askClaudeForVoices(session: SiteSession) {
   const organization = await findOrganization(session);
   if (typeof organization !== "string") {
     return organization;
@@ -232,31 +232,20 @@ async function askForStart<Answer>({ session, read }: { session: SiteSession; re
     session,
     response
   });
-  return refusal ?? read(await response?.json());
-}
+  if (refusal !== undefined) {
+    return refusal;
+  }
 
-/** Asks claude.ai for the voices of the signed-in account. */
-export function askClaudeForVoices(session: SiteSession) {
-  return askForStart({
-    session,
-    read: start =>
-      ({
-        kind: ClaudeAnswerKind.VOICES,
-        languages: languagesIn(start)
-      }) satisfies ClaudeVoices
-  });
+  return {
+    kind: ClaudeAnswerKind.VOICES,
+    languages: languagesIn(await response?.json())
+  } satisfies ClaudeVoices;
 }
 
 /** Who is signed in, without a picture: claude.ai has none. It says so only to a browser, as with the voices. */
 export async function readClaudeAccount(session: SiteSession) {
-  const answer = await askForStart({
-    session,
-    read: start => ({
-      kind: ClaudeAnswerKind.ACCOUNT,
-      account: startedAccountSchema.safeParse(start).data?.account
-    })
-  });
-  return answer.kind === ClaudeAnswerKind.ACCOUNT ? answer.account : undefined;
+  const response = await session.request({ path: ACCOUNT_PATH });
+  return response?.ok === true ? accountSchema.safeParse(await response.json()).data : undefined;
 }
 
 interface Speech extends SpeechRequest {
