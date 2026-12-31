@@ -1461,7 +1461,7 @@
   },
   "voices_robot_check": {
     "message": "the site wants to check that no robot is asking, and Code Walkthrough can't answer that for you",
-    "description": "The reason at the end of sign_in_failed and narration_chatgpt_failed"
+    "description": "The reason at the end of sign_in_failed, narration_chatgpt_failed and narration_google_failed"
   },
   "sign_in_site_silent": {
     "message": "the site didn't answer",

@@ -35,6 +35,7 @@ export type HttpOutcome =
       readonly status: number;
       readonly body: string;
       readonly retryAfterMs?: number;
+      readonly isRobotCheck?: true;
     }
   | { readonly kind: typeof HttpOutcomeKind.TIMEOUT }
   | { readonly kind: typeof HttpOutcomeKind.CANCELLED }
@@ -98,12 +99,15 @@ export async function send(spec: HttpRequestSpec) {
   return (spec.signal?.aborted === true ? { kind: HttpOutcomeKind.CANCELLED } : outcome) satisfies HttpOutcome;
 }
 
+/** Where Google sends a connection it finds too busy. */
+const GOOGLE_ROBOT_CHECK = /^https:\/\/[^/]+\.google\.[^/]+\/sorry\//u;
+
 /**
- * The site answered with a check for robots in place of what was asked.
+ * The site answered with a check for robots in place of what was asked: Cloudflare's in a header, Google's as a redirect.
  * https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/
  */
 export function isRobotCheck({ headers }: Pick<Response, "headers">) {
-  return headers.get("cf-mitigated") === "challenge";
+  return headers.get("cf-mitigated") === "challenge" || GOOGLE_ROBOT_CHECK.test(headers.get("location") ?? "");
 }
 
 async function exchange(spec: HttpRequestSpec) {
@@ -122,7 +126,8 @@ async function exchange(spec: HttpRequestSpec) {
       kind: HttpOutcomeKind.RESPONSE,
       status: response.status,
       body: await response.text(),
-      ...(pause === undefined ? {} : { retryAfterMs: pause })
+      ...(pause === undefined ? {} : { retryAfterMs: pause }),
+      ...(isRobotCheck(response) ? { isRobotCheck: true } : {})
     } satisfies HttpOutcome;
   } catch (error) {
     if (spec.signal?.aborted === true) {
