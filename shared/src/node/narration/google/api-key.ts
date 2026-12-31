@@ -3,7 +3,8 @@ import { z } from "zod";
 import { HttpMethod, HttpOutcomeKind, HttpStatus, send } from "@/shared/src/agent/api/transports/http.ts";
 import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
 
-const PAGE_URL = "https://gemini.google.com/app";
+import { GEMINI_URL } from "./gemini-page.ts";
+
 const PAGE_TIMEOUT_MS = 10_000;
 const KEY_IN_PAGE = /"VVlN6d":"([^"]+)"/;
 
@@ -18,7 +19,7 @@ export type FetchPage = () => Promise<string | undefined>;
 
 async function fetchGeminiPage() {
   const outcome = await send({
-    url: PAGE_URL,
+    url: GEMINI_URL,
     method: HttpMethod.GET,
     headers: {},
     timeoutMs: PAGE_TIMEOUT_MS,

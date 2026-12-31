@@ -8,7 +8,7 @@ import { DEFAULT_LOCALE, getLocale } from "@/shared/src/i18n/index.ts";
 import { ANY_LANGUAGE, DESCRIPTION_SEPARATOR } from "@/shared/src/narration/speech/types.ts";
 import { VOICE_PREFIXES, VoiceProvider } from "@/shared/src/narration/speech/voice-provider.ts";
 import { createSiteSession } from "@/shared/src/node/narration/site/site-session.ts";
-import type { SiteRequest, SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
+import type { SiteSession } from "@/shared/src/node/narration/site/site-session.ts";
 import {
   genderOf,
   listOf,
@@ -17,15 +17,13 @@ import {
 } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 import type { ServerVoice, ServerVoiceId } from "@/shared/src/node/narration/voice-lists/server-voice.ts";
 
-const GEMINI_ORIGIN = "https://gemini.google.com";
-/** Google's sign-in goes on to it once somebody is signed in. */
-export const GEMINI_URL = `${GEMINI_ORIGIN}/app`;
+import { askGemini, GEMINI_ORIGIN, GEMINI_PAGE_PATH, GEMINI_URL, readGoogleAccount } from "./gemini-page.ts";
+
 export const GOOGLE_SIGN_IN_URL = `https://accounts.google.com/ServiceLogin?${new URLSearchParams({ continue: GEMINI_URL })}`;
 /** The English whose list names a voice's accent. */
 const AMERICAN_ENGLISH = "en-US";
 const LIST_CALL = "ehqUIc";
 const ANSWER_ROW = "wrb.fr";
-const PAGE_PATH = "/app";
 const CALL_PATH = "/_/BardChatUi/data/batchexecute";
 
 /** What Gemini's page tells its own script, which a call has to repeat. */
@@ -40,7 +38,8 @@ type PageValue = (typeof PageValue)[keyof typeof PageValue];
 /** The one sign-in of this process. Google's voices speak for anybody, and only their list needs it. */
 export const googleSession = createSiteSession({
   provider: VoiceProvider.GOOGLE,
-  origin: GEMINI_ORIGIN
+  origin: GEMINI_ORIGIN,
+  readAccount: readGoogleAccount
 });
 
 /** `[id, language, name, description, samples, gender, closing line, ...]` */
@@ -113,16 +112,12 @@ function answerLine(body: string) {
 
 /** Asks Google for its voices, described in the listener's language; undefined when nobody is signed in. */
 export async function readGoogleVoices(session: SiteSession = googleSession) {
-  async function ask(request: SiteRequest) {
-    const response = await session.request(request);
-    if (response?.ok === false) {
-      throw new Error(`Gemini answered with status ${response.status}`);
+  const html = await askGemini({
+    session,
+    request: {
+      path: GEMINI_PAGE_PATH
     }
-
-    return response?.text();
-  }
-
-  const html = await ask({ path: PAGE_PATH });
+  });
   const token =
     html === undefined
       ? ""
@@ -136,7 +131,7 @@ export async function readGoogleVoices(session: SiteSession = googleSession) {
 
   const query = new URLSearchParams({
     rpcids: LIST_CALL,
-    "source-path": PAGE_PATH,
+    "source-path": GEMINI_PAGE_PATH,
     bl: pageValue({
       html,
       name: PageValue.BUILD
@@ -150,13 +145,16 @@ export async function readGoogleVoices(session: SiteSession = googleSession) {
   const answers = await Promise.all(
     listsFor(getLocale()).map(async list => {
       const call = JSON.stringify([[[LIST_CALL, JSON.stringify(list), null, "generic"]]]);
-      const body = await ask({
-        path: `${CALL_PATH}?${query}`,
-        method: "POST",
-        body: new URLSearchParams({
-          "f.req": call,
-          at: token
-        })
+      const body = await askGemini({
+        session,
+        request: {
+          path: `${CALL_PATH}?${query}`,
+          method: "POST",
+          body: new URLSearchParams({
+            "f.req": call,
+            at: token
+          })
+        }
       });
       return answerLine(body ?? "");
     })

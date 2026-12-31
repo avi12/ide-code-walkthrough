@@ -7,7 +7,8 @@ import { CHATGPT_SIGN_IN_URL, CHATGPT_SIGNED_IN_URL, chatGptSession } from "./ch
 import { chatGptVoices, fetchChatGptVoices } from "./chatgpt/voices.ts";
 import { CLAUDE_SIGN_IN_URL, CLAUDE_SIGNED_IN_URL, claudeSession } from "./claude/service.ts";
 import { claudeVoices, fetchClaudeVoices } from "./claude/voices.ts";
-import { GEMINI_URL, GOOGLE_SIGN_IN_URL, googleSession, readGoogleVoices } from "./google/voice-list.ts";
+import { GEMINI_URL } from "./google/gemini-page.ts";
+import { GOOGLE_SIGN_IN_URL, googleSession, readGoogleVoices } from "./google/voice-list.ts";
 import { googleVoices } from "./google/voices.ts";
 import { initialsAvatar, pictureAvatar } from "./site/account/avatar.ts";
 import { forgetSignIns, signInInBrowser } from "./site/site-sign-in.ts";
