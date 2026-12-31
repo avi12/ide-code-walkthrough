@@ -5,19 +5,22 @@ interface IconTheme {
   readonly fill: string;
   readonly blue: string;
   readonly red: string;
+  readonly green: string;
 }
 
 const LIGHT: IconTheme = {
   outline: "#6C707E",
   fill: "#EBECF0",
   blue: "#3574F0",
-  red: "#DB3B4B"
+  red: "#DB3B4B",
+  green: "#208A3C"
 };
 const DARK: IconTheme = {
   outline: "#CED0D6",
   fill: "#43454A",
   blue: "#548AF7",
-  red: "#DB5C5C"
+  red: "#DB5C5C",
+  green: "#57965C"
 };
 
 /** An icon as the SVG for a light theme and the one for a dark theme. */
