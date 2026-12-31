@@ -1,11 +1,8 @@
 import { z } from "zod";
 
-import { HttpMethod, HttpOutcomeKind, HttpStatus, send } from "@/shared/src/agent/api/transports/http.ts";
-import { RETRY_POLICIES } from "@/shared/src/net/retry.ts";
+import { fetchGeminiPage } from "./gemini-page.ts";
+import type { FetchPage } from "./gemini-page.ts";
 
-import { GEMINI_URL } from "./gemini-page.ts";
-
-const PAGE_TIMEOUT_MS = 10_000;
 const KEY_IN_PAGE = /"VVlN6d":"([^"]+)"/;
 
 const googleApiKeySchema = z
@@ -14,25 +11,10 @@ const googleApiKeySchema = z
   .brand<"GoogleApiKey">();
 export type GoogleApiKey = z.infer<typeof googleApiKeySchema>;
 
-/** The seam tests fake: Gemini's page as text, or undefined when it cannot be had. */
-export type FetchPage = () => Promise<string | undefined>;
-
-async function fetchGeminiPage() {
-  const outcome = await send({
-    url: GEMINI_URL,
-    method: HttpMethod.GET,
-    headers: {},
-    timeoutMs: PAGE_TIMEOUT_MS,
-    retry: RETRY_POLICIES.request
-  });
-  const isPage = outcome.kind === HttpOutcomeKind.RESPONSE && outcome.status === HttpStatus.OK;
-  return isPage ? outcome.body : undefined;
-}
-
 /**
  * The key the speech service answers to: the Gemini web app's own, which every copy of its public page carries. It is
- * read from there when a Google voice first speaks, so neither the repository nor a build holds a copy, a listener of
- * Microsoft's voices never asks Google for anything, and a key Google changes is picked up by itself.
+ * read from there when a Google voice first speaks, so neither the repository nor a build holds a copy, and
+ * a key Google changes is picked up by itself.
  */
 export function createApiKeySource(fetchPage: FetchPage = fetchGeminiPage) {
   let known: Promise<GoogleApiKey | undefined> | undefined;

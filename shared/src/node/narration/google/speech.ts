@@ -10,9 +10,10 @@ import type { ServerVoiceId } from "@/shared/src/node/narration/voice-lists/serv
 import { errorText } from "@/shared/src/text.ts";
 
 import { createApiKeySource } from "./api-key.ts";
-import type { FetchPage, GoogleApiKey } from "./api-key.ts";
+import type { GoogleApiKey } from "./api-key.ts";
 import { ChannelRefusal, exchangeMessages, openGoogleChannel } from "./channel.ts";
 import type { OpenChannel } from "./channel.ts";
+import type { FetchPage } from "./gemini-page.ts";
 import { parseSpeechResponse, ResponseStatus, speechRequest } from "./messages.ts";
 import { createWordReader } from "./word-reader.ts";
 
