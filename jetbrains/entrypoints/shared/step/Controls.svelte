@@ -89,7 +89,6 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    box-sizing: border-box;
     width: 36px;
     height: 26px;
     border: 1px solid var(--card-border);
