@@ -63,6 +63,19 @@ function narrationMessage() {
   } as const;
 }
 
+function shownSession() {
+  const sent: unknown[] = [];
+  const session = new StepSession({
+    send: message => sent.push(message),
+    clipHost: nativeClipHost()
+  });
+  session.showStep(STEP);
+  return {
+    session,
+    sent
+  };
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   FakePlayer.instances.length = 0;
@@ -111,5 +124,44 @@ describe("a step session on the IDE's speakers", () => {
     expect(session.player.isLoaded).toBe(false);
     expect(session.player.currentWord).toBe(-1);
     expect(player?.isClosed).toBe(true);
+  });
+
+  it("is preparing from the press of play until the voice plays, and asks for it once", async () => {
+    const { session, sent } = shownSession();
+    expect(session.isPreparing).toBe(false);
+
+    await session.togglePlay();
+    await session.togglePlay();
+    expect(session.isPreparing).toBe(true);
+    expect(sent).toEqual([{ type: "narrate" }]);
+
+    await session.receive(narrationMessage());
+    expect(session.player.isPlaying).toBe(true);
+    expect(session.isPreparing).toBe(false);
+  });
+
+  it("stops preparing when the voice fails, and a press asks again", async () => {
+    const { session, sent } = shownSession();
+    await session.togglePlay();
+    session.failNarration({
+      key: KEY,
+      message: "No voice."
+    });
+    expect(session.isPreparing).toBe(false);
+    expect(session.status).toBe("No voice.");
+
+    await session.togglePlay();
+    expect(session.isPreparing).toBe(true);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("is not preparing the next step because of the one before", async () => {
+    const { session } = shownSession();
+    await session.togglePlay();
+    session.showStep({
+      ...STEP,
+      key: brand<StepKey>("step-2")
+    });
+    expect(session.isPreparing).toBe(false);
   });
 });

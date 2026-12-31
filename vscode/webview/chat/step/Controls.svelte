@@ -1,16 +1,23 @@
 <script lang="ts">
   import { translate } from "@ide-code-walkthrough/shared/i18n";
   import type { StepView } from "@ide-code-walkthrough/shared/protocol";
-  import { IconButton, tooltip } from "vscode-svelte/components";
+  import { IconButton, ProgressRing, tooltip } from "vscode-svelte/components";
   import type { NarrationPlayer } from "@ide-code-walkthrough/shared/page/narration.svelte.ts";
   import StepMove from "@/vscode/webview/chat/step/StepMove.svelte";
 
-  const { step, player, onplay }: {
+  const { step, player, isPreparing, onplay }: {
     step: StepView;
     player: NarrationPlayer;
-    onplay: () => void 
+    isPreparing: boolean;
+    onplay: () => void;
   } = $props();
-  const playLabel = $derived(translate(player.isPlaying ? "tooltip_pause" : "tooltip_play"));
+  const playLabel = $derived.by(() => {
+    if (isPreparing) {
+      return translate("voice_preparing");
+    }
+
+    return translate(player.isPlaying ? "tooltip_pause" : "tooltip_play");
+  });
 </script>
 
 <div class="controls">
@@ -40,17 +47,22 @@
     <div class="play">
       <IconButton
         {@attach tooltip(playLabel)}
+        aria-busy={isPreparing}
         aria-pressed={player.isPlaying}
         label={playLabel}
         onclick={onplay}
       >
-        <svg aria-hidden="true" height="12" viewBox="0 0 12 12" width="12">
-          {#if player.isPlaying}
-            <path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z" fill="currentColor" />
-          {:else}
-            <path d="M3 1.5v9l7.5-4.5z" fill="currentColor" />
-          {/if}
-        </svg>
+        {#if isPreparing}
+          <ProgressRing aria-hidden="true" label={playLabel} />
+        {:else}
+          <svg aria-hidden="true" height="12" viewBox="0 0 12 12" width="12">
+            {#if player.isPlaying}
+              <path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z" fill="currentColor" />
+            {:else}
+              <path d="M3 1.5v9l7.5-4.5z" fill="currentColor" />
+            {/if}
+          </svg>
+        {/if}
       </IconButton>
     </div>
   {/if}
@@ -87,6 +99,9 @@
     --icon-button-padding: 0;
     --icon-button-min-width: var(--control-height);
     --icon-button-border: transparent;
+    --vscode-svelte-progress-ring-size: 12px;
+    --vscode-svelte-progress-ring-color: currentColor;
+    --vscode-svelte-progress-ring-duration: 900ms;
 
     margin-inline-end: 4px;
   }

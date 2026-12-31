@@ -120,7 +120,7 @@
           <span class="location mono muted">{step.location}</span>
         </span>
       </div>
-      <Controls onplay={() => session.togglePlay()} {player} {step} />
+      <Controls isPreparing={session.isPreparing} onplay={() => session.togglePlay()} {player} {step} />
     </header>
 
     <div bind:this={body} class="body">

@@ -33,7 +33,7 @@ export class AnswerPlayback {
         ({
           turn: answer.turn,
           status: answer.status,
-          isPreparing: answer.isRequested && !answer.clip,
+          isPreparing: answer.isPreparing,
           isPlaying: this.#playing.has(answer.turn)
         }) satisfies AnswerState
     );

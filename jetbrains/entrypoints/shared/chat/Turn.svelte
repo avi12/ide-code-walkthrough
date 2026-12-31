@@ -2,7 +2,7 @@
   import { Role } from "@ide-code-walkthrough/shared";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
-  import { Button, HtmlPane, Label, Panel } from "intellij-svelte/components";
+  import { Button, HtmlPane, Label, Panel, Spinner } from "intellij-svelte/components";
   import type { ChatView, TurnView, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
   import type { AnswerState } from "@/jetbrains/src/audio/answer-playback.svelte.ts";
   import { textHtml } from "@/jetbrains/src/view/html.ts";
@@ -37,6 +37,9 @@
           >
             {translate(answer?.isPlaying ? LISTEN_LABELS.PAUSE : LISTEN_LABELS.PLAY)}
           </Button>
+          {#if answer?.isPreparing}
+            <Spinner />
+          {/if}
           <Label class="status" live="polite">{answer?.status ?? ""}</Label>
         </Panel>
       {/if}

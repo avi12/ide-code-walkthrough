@@ -21,10 +21,11 @@ export class StepSession {
   step = $state<StepView>();
   status = $state<string>();
   spans = $state<readonly SubtitleSpan[]>();
+  /** From the press of play until the voice is heard or says why not, which is when the button shows it is at work. */
+  isPreparing = $state(false);
   readonly player: NarrationPlayer;
   readonly #send: SendToHost;
 
-  #isRequested = false;
   #currentKey: StepKey | undefined;
 
   /**
@@ -77,7 +78,7 @@ export class StepSession {
     if (isNewStep) {
       this.#currentKey = next.key;
       this.player.stop();
-      this.#isRequested = false;
+      this.isPreparing = false;
       this.spans = undefined;
       this.status = undefined;
     }
@@ -98,9 +99,14 @@ export class StepSession {
     this.player.load(view);
     this.spans = view.spans;
     const isPlaying = await this.player.play();
-    // Another step may have been shown while the clip was starting, and the line would be about the old one
-    const isRefused = !isPlaying && view.key === this.#currentKey;
-    if (isRefused) {
+    // Another step may have been shown while the clip was starting, and what follows would be about the old one
+    if (view.key !== this.#currentKey) {
+      return;
+    }
+
+    this.isPreparing = false;
+
+    if (!isPlaying) {
       this.status = translate("step_press_play");
     }
   }
@@ -110,16 +116,16 @@ export class StepSession {
       return;
     }
 
-    this.#isRequested = false;
+    this.isPreparing = false;
     this.status = view.message;
   }
 
   #requestNarration() {
-    if (this.#isRequested) {
+    if (this.isPreparing) {
       return;
     }
 
-    this.#isRequested = true;
+    this.isPreparing = true;
     this.status = translate("voice_preparing");
     this.#send({ type: WalkthroughMessage.NARRATE });
   }

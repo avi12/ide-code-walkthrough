@@ -22,7 +22,13 @@ export class AnswerAudio {
     this.#send = send;
   }
 
+  /** Whether the host was asked for the audio and has not answered yet. */
+  get isPreparing() {
+    return this.isRequested && !this.clip;
+  }
+
   request() {
+    this.clip = undefined;
     this.isRequested = true;
     this.status = translate("voice_preparing");
     this.#send({

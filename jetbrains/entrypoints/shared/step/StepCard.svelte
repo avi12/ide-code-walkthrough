@@ -93,6 +93,7 @@
       <Controls
         isLoaded={player.isLoaded}
         isPlaying={player.isPlaying}
+        isPreparing={session.isPreparing}
         onskip={direction => player.skip(direction)}
         ontoggle={async () => await session.togglePlay()}
         {send}

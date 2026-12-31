@@ -5,15 +5,16 @@
   import { WalkthroughMessage } from "@ide-code-walkthrough/shared/protocol";
   import { IdeIcon } from "@/jetbrains/src/view/art/ide-icons.ts";
   import { translate } from "@ide-code-walkthrough/shared/i18n";
-  import { Button, Panel } from "intellij-svelte/components";
+  import { Button, Panel, Spinner } from "intellij-svelte/components";
   import type { StepView, WebviewMessage } from "@ide-code-walkthrough/shared/protocol";
   import { ACCESSIBLE_NAMES, TOOLTIPS } from "@ide-code-walkthrough/shared/chat";
 
   import IconButton from "@/jetbrains/entrypoints/shared/common/IconButton.svelte";
 
-  const { step, isPlaying, isLoaded, ontoggle, onskip, send }: {
+  const { step, isPlaying, isPreparing, isLoaded, ontoggle, onskip, send }: {
     step: StepView;
     isPlaying: boolean;
+    isPreparing: boolean;
     isLoaded: boolean;
     ontoggle: () => void;
     onskip: (direction: SkipDirection) => void;
@@ -40,14 +41,21 @@
         tooltip={translate(TOOLTIPS.FORWARD_SENTENCE)}
       />
     {/if}
-    <Button
-      class={["play", "primary"]}
-      iconSrc={iconUrl((isPlaying ? PRIMARY_ICONS.PAUSE : PRIMARY_ICONS.PLAY).file)}
-      isDefault
-      label={playLabel}
-      onclick={ontoggle}
-      tooltip={playLabel}
-    />
+    {#if isPreparing}
+      <!-- In the button's place and of its size, so nothing beside it moves while the voice is prepared -->
+      <Panel class="preparing">
+        <Spinner label={translate("voice_preparing")} tooltip={translate("voice_preparing")} />
+      </Panel>
+    {:else}
+      <Button
+        class={["play", "primary"]}
+        iconSrc={iconUrl((isPlaying ? PRIMARY_ICONS.PAUSE : PRIMARY_ICONS.PLAY).file)}
+        isDefault
+        label={playLabel}
+        onclick={ontoggle}
+        tooltip={playLabel}
+      />
+    {/if}
   {/if}
   <Panel class="pager">
     <IconButton
@@ -75,6 +83,17 @@
   .play {
     width: 36px;
     cursor: pointer;
+  }
+
+  .preparing {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    width: 36px;
+    height: 26px;
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
   }
 
   .pager {
