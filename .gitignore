@@ -14,3 +14,4 @@ vscode/CHANGELOG.md
 vscode/.svelte-check/
 .fallow/
 .vscode-svelte/
+.intellij-svelte/
