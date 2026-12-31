@@ -272,8 +272,8 @@
 
   /* A button stands 3px inside its own edge, and the picture lines up with the ones above it */
   .form :global(.avatar) {
-    flex-shrink: 0;
     width: 24px;
+    min-width: 24px;
     height: 24px;
     margin-left: 3px;
   }
